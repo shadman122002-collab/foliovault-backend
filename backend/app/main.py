@@ -40,6 +40,8 @@ from app.models import (
     RecipientGrant,
 )
 from app.renderer import (
+    _cache_decrypted_pdf,
+    get_cached_decrypted_pdf,
     get_cached_watermarked_page_png,
     inspect_pdf_page_count,
     purge_document_page_cache,
@@ -59,6 +61,9 @@ from app.schemas import (
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
+    OwnerStorageInventoryResponse,
+    OwnerStorageObject,
+    DeleteStorageObjectRequest,
     OwnerGrantItem,
     CreateRecipientGrantRequest,
     OwnerLoginRequest,
@@ -206,6 +211,128 @@ def owner_storage_check(
         "round_trip": "passed",
         "cleanup": "passed",
     }
+
+
+
+
+
+@app.get(
+    "/api/v1/owner/storage",
+    response_model=OwnerStorageInventoryResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("10/minute")
+def owner_storage_inventory(
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """List actual object-store files and byte usage without downloading their bodies."""
+    try:
+        stored_objects = get_blob_store(settings).list_objects()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_INVENTORY_FAILED",
+                "message": "The storage provider could not list bucket objects.",
+            },
+        ) from exc
+
+    documents = db.scalars(select(Document)).all()
+    documents_by_key = {doc.blob_key: doc for doc in documents}
+    document_objects = [obj for obj in stored_objects if obj.key.startswith("documents/")]
+    files: list[OwnerStorageObject] = []
+    untracked_count = 0
+
+    for obj in sorted(document_objects, key=lambda item: (item.last_modified or datetime.min.replace(tzinfo=timezone.utc)), reverse=True):
+        doc = documents_by_key.get(obj.key)
+        is_registered = doc is not None
+        if not is_registered:
+            untracked_count += 1
+        files.append(
+            OwnerStorageObject(
+                blob_key=obj.key,
+                size_bytes=obj.size_bytes,
+                last_modified=obj.last_modified,
+                document_id=doc.id if doc else None,
+                title=doc.title if doc else obj.key.rsplit("/", 1)[-1],
+                recipient_label=doc.recipient_label if doc else None,
+                is_registered=is_registered,
+            )
+        )
+
+    quota_bytes = settings.OBJECT_STORAGE_QUOTA_BYTES
+    quota_label = "Owner-configured quota" if quota_bytes else None
+    if quota_bytes is None and settings.STORAGE_BACKEND.lower() in {"neon", "neon_object_storage", "object-storage"}:
+        quota_bytes = 5_000_000_000
+        quota_label = "Neon Free-plan reference (5 GB); actual plan may differ"
+
+    return OwnerStorageInventoryResponse(
+        object_count=len(stored_objects),
+        file_count=len(document_objects),
+        untracked_file_count=untracked_count,
+        total_size_bytes=sum(obj.size_bytes for obj in stored_objects),
+        quota_bytes=quota_bytes,
+        quota_label=quota_label,
+        files=files,
+    )
+
+
+@app.delete(
+    "/api/v1/owner/storage/objects",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_delete_orphan_storage_object(
+    request: Request,
+    body: DeleteStorageObjectRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Delete an orphaned document object only; registered files use document deletion."""
+    key = body.blob_key
+    if (
+        not key.startswith("documents/")
+        or key.startswith("/")
+        or "\\" in key
+        or any(segment in {"", ".", ".."} for segment in key.split("/"))
+        or len(key) > 200
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_STORAGE_KEY", "message": "Only valid documents/ object keys can be removed."},
+        )
+
+    registered = db.scalar(select(Document.id).where(Document.blob_key == key))
+    if registered is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_DELETE_REQUIRED",
+                "message": "This file belongs to a registered document. Delete it through the document action so every recipient grant is revoked.",
+            },
+        )
+
+    try:
+        objects = get_blob_store(settings).list_objects(prefix=key)
+        exact_match = next((obj for obj in objects if obj.key == key), None)
+        if exact_match is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "STORAGE_OBJECT_NOT_FOUND", "message": "Storage object was not found."},
+            )
+        get_blob_store(settings).delete_encrypted_blob(key)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "STORAGE_OBJECT_DELETE_FAILED", "message": "Storage object could not be deleted."},
+        ) from exc
+
+    return OwnerActionResponse(status="orphan_object_deleted")
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -1068,30 +1195,35 @@ async def get_watermarked_page_image(
                 "Pragma": "no-cache",
                 "X-Content-Type-Options": "nosniff",
                 "X-FolioVault-Page-Cache": "HIT",
+                "X-FolioVault-PDF-Cache": "HIT",
             },
         )
 
-    blob_store = get_blob_store(settings)
-    try:
-        ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
-        plaintext_pdf = decrypt_pdf_envelope(
-            ciphertext=ciphertext,
-            wrapped_dek_b64=doc.wrapped_dek_b64,
-            dek_nonce_b64=doc.dek_nonce_b64,
-            pdf_nonce_b64=doc.pdf_nonce_b64,
-            master_key=settings.master_key_bytes,
-            document_id=doc.id,
-        )
-    except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
-        ) from exc
+    plaintext_pdf = get_cached_decrypted_pdf(doc.id)
+    pdf_cache_status = "HIT" if plaintext_pdf is not None else "MISS"
+    if plaintext_pdf is None:
+        blob_store = get_blob_store(settings)
+        try:
+            ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
+            plaintext_pdf = decrypt_pdf_envelope(
+                ciphertext=ciphertext,
+                wrapped_dek_b64=doc.wrapped_dek_b64,
+                dek_nonce_b64=doc.dek_nonce_b64,
+                pdf_nonce_b64=doc.pdf_nonce_b64,
+                master_key=settings.master_key_bytes,
+                document_id=doc.id,
+            )
+            _cache_decrypted_pdf(doc.id, plaintext_pdf)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
+            ) from exc
 
     png_bytes = await render_watermarked_page_png(
         pdf_bytes=plaintext_pdf,
@@ -1110,5 +1242,6 @@ async def get_watermarked_page_image(
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
             "X-FolioVault-Page-Cache": "MISS",
+            "X-FolioVault-PDF-Cache": pdf_cache_status,
         },
     )
