@@ -1,0 +1,597 @@
+import base64
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from io import BytesIO
+import os
+from pathlib import Path
+import sys
+import uuid
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from fastapi.testclient import TestClient
+from PIL import Image, ImageChops
+import pypdfium2 as pdfium
+import pytest
+from sqlalchemy import select
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.config import get_settings  # noqa: E402
+from app.crypto import (  # noqa: E402
+    build_canonical_request_payload,
+    build_challenge_signing_payload,
+    decrypt_pdf_envelope,
+    encrypt_pdf_envelope,
+    issue_access_token,
+)
+from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import ActivationCode, DeviceBinding, OwnerCredential  # noqa: E402
+
+
+def _make_sample_pdf(num_pages: int = 2) -> bytes:
+    """Create a valid minimal PDF using Pillow or hand-built cross-reference table."""
+    pages_obj_ids = []
+    objects = []
+    # 1: Catalog, 2: Pages
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    kids = " ".join(f"{3 + i * 2} 0 R" for i in range(num_pages))
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {num_pages} >>\nendobj\n".encode("ascii"))
+
+    for i in range(num_pages):
+        page_id = 3 + i * 2
+        content_id = page_id + 1
+        stream = f"BT /F1 18 Tf 72 720 Td (FolioVault Test Page {i + 1}) Tj ET\n".encode("ascii")
+        objects.append(
+            f"{page_id} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {content_id} 0 R /Resources << >> >>\nendobj\n".encode("ascii")
+        )
+        objects.append(
+            f"{content_id} 0 obj\n<< /Length {len(stream)} >>\nstream\n".encode("ascii")
+            + stream
+            + b"endstream\nendobj\n"
+        )
+        pages_obj_ids.append(page_id)
+
+    buf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(buf))
+        buf.extend(obj)
+
+    xref_pos = len(buf)
+    buf.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets[1:]:
+        buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    buf.extend(
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(buf)
+
+
+def _generate_ec_keypair():
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    spki_b64 = base64.b64encode(
+        private_key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    ).decode("ascii")
+    return private_key, spki_b64
+
+
+def _sign_pop_headers(
+    private_key: ec.EllipticCurvePrivateKey,
+    device_id: str,
+    raw_token: str,
+    method: str,
+    path: str,
+    query_items: list[tuple[str, str]] | None = None,
+    timestamp_override: int | None = None,
+    nonce_override: str | None = None,
+) -> dict[str, str]:
+    ts = str(timestamp_override if timestamp_override is not None else int(datetime.now(timezone.utc).timestamp()))
+    nonce = nonce_override or uuid.uuid4().hex
+    payload = build_canonical_request_payload(
+        method=method,
+        path=path,
+        query_items=query_items or [],
+        device_id=device_id,
+        raw_token=raw_token,
+        timestamp_str=ts,
+        nonce=nonce,
+    )
+    sig = base64.b64encode(private_key.sign(payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+    return {
+        "Authorization": f"Bearer {raw_token}",
+        "X-Device-Id": device_id,
+        "X-Request-Timestamp": ts,
+        "X-Request-Nonce": nonce,
+        "X-Request-Signature": sig,
+    }
+
+
+@pytest.fixture(autouse=True)
+def clean_env_and_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setenv("OWNER_BOOTSTRAP_SECRET", "Correct-Horse-Battery-Staple-2026!")
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", base64.b64encode(b"\x11" * 32).decode("ascii"))
+    monkeypatch.setenv("ACTIVATION_HMAC_PEPPER", "test-pepper-secret-value")
+    monkeypatch.setenv("TOKEN_SIGNING_SECRET", "test-jwt-signing-secret-value-32chars")
+    monkeypatch.setenv("LOCAL_STORAGE_DIR", str(tmp_path / "blobs"))
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "false")
+    get_settings.cache_clear()
+
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
+
+
+def _owner_login(client: TestClient, passphrase: str = "Correct-Horse-Battery-Staple-2026!") -> str:
+    res = client.post("/api/v1/owner/auth/login", json={"passphrase": passphrase})
+    assert res.status_code == 200
+    return res.json()["session_token"]
+
+
+def _upload_and_issue_code(client: TestClient, owner_token: str, pages: int = 2):
+    pdf_bytes = _make_sample_pdf(pages)
+    up = client.post(
+        "/api/v1/owner/documents",
+        headers={"Authorization": f"Bearer {owner_token}"},
+        files={"file": ("secret_brief.pdf", pdf_bytes, "application/pdf")},
+        data={
+            "title": "Q4 Confidential Brief",
+            "recipient_label": "Alex Rivera",
+            "owner_note": "Read only.",
+        },
+    )
+    assert up.status_code == 201
+    doc_id = up.json()["document_id"]
+    assert up.json()["page_count"] == pages
+
+    code_res = client.post(
+        f"/api/v1/owner/documents/{doc_id}/activation-code",
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert code_res.status_code == 200
+    return doc_id, code_res.json()["activation_code"], code_res.json()["activation_ref"], pdf_bytes
+
+
+def test_aes_gcm_envelope_encryption_and_tamper_rejection():
+    master_key = os.urandom(32)
+    doc_id = str(uuid.uuid4())
+    plaintext = _make_sample_pdf(1)
+
+    env = encrypt_pdf_envelope(plaintext, master_key, doc_id)
+    assert env.ciphertext != plaintext
+
+    decrypted = decrypt_pdf_envelope(
+        ciphertext=env.ciphertext,
+        wrapped_dek_b64=env.wrapped_dek_b64,
+        dek_nonce_b64=env.dek_nonce_b64,
+        pdf_nonce_b64=env.pdf_nonce_b64,
+        master_key=master_key,
+        document_id=doc_id,
+    )
+    assert decrypted == plaintext
+
+    tampered = bytearray(env.ciphertext)
+    tampered[0] ^= 0xFF
+    with pytest.raises(ValueError):
+        decrypt_pdf_envelope(
+            ciphertext=bytes(tampered),
+            wrapped_dek_b64=env.wrapped_dek_b64,
+            dek_nonce_b64=env.dek_nonce_b64,
+            pdf_nonce_b64=env.pdf_nonce_b64,
+            master_key=master_key,
+            document_id=doc_id,
+        )
+
+
+def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch):
+    # Fails closed when no bootstrap secret configured
+    monkeypatch.delenv("OWNER_BOOTSTRAP_SECRET", raising=False)
+    monkeypatch.delenv("OWNER_BOOTSTRAP_SECRET_HASH", raising=False)
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        fail_res = client.post("/api/v1/owner/auth/login", json={"passphrase": "anything-long-enough"})
+        assert fail_res.status_code == 503
+
+    # Configure bootstrap secret, login, and rotate credential
+    monkeypatch.setenv("OWNER_BOOTSTRAP_SECRET", "Initial-Bootstrap-Secret-2026!")
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        token1 = _owner_login(client, "Initial-Bootstrap-Secret-2026!")
+        rot = client.post(
+            "/api/v1/owner/auth/rotate",
+            headers={"Authorization": f"Bearer {token1}"},
+            json={
+                "current_passphrase": "Initial-Bootstrap-Secret-2026!",
+                "new_passphrase": "Rotated-Strong-Passphrase-2026!",
+            },
+        )
+        assert rot.status_code == 200
+        token2 = rot.json()["session_token"]
+        assert rot.json()["credential_version"] == 2
+
+        # Old token must be immediately revoked by transactional rotation
+        old_use = client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {token1}"})
+        assert old_use.status_code == 401
+
+        # New token works
+        new_use = client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {token2}"})
+        assert new_use.status_code == 200
+
+    # Simulate restart with original env bootstrap secret still set -> MUST NOT overwrite rotated DB credential
+    monkeypatch.setenv("OWNER_BOOTSTRAP_SECRET", "Initial-Bootstrap-Secret-2026!")
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        assert client.post("/api/v1/owner/auth/login", json={"passphrase": "Initial-Bootstrap-Secret-2026!"}).status_code == 401
+        token3 = _owner_login(client, "Rotated-Strong-Passphrase-2026!")
+        assert client.post("/api/v1/owner/auth/logout", headers={"Authorization": f"Bearer {token3}"}).status_code == 200
+        assert client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {token3}"}).status_code == 401
+
+
+def test_activation_reuse_rejection_and_hashed_code_storage():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, code, _, _ = _upload_and_issue_code(client, owner_token)
+
+        with SessionLocal() as db:
+            stored = db.scalar(select(ActivationCode).where(ActivationCode.document_id == doc_id))
+            assert stored is not None
+            assert stored.code_hash != code
+
+        _, spki1 = _generate_ec_keypair()
+        act1 = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code,
+                "public_key_spki_b64": spki1,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Pixel 9",
+            },
+        )
+        assert act1.status_code == 200
+        assert act1.json()["key_security_level"] == "TEE"
+
+        # Second activation attempt with same code must be rejected (409)
+        _, spki2 = _generate_ec_keypair()
+        act2 = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code,
+                "public_key_spki_b64": spki2,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Attacker Phone",
+            },
+        )
+        assert act2.status_code == 409
+
+
+def test_one_active_device_per_document_and_independent_document_grants():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+
+        # Document A gets its own device grant.
+        doc_a, code_a, _, _ = _upload_and_issue_code(client, owner_token)
+        private_a, public_a = _generate_ec_keypair()
+        act_a = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code_a,
+                "public_key_spki_b64": public_a,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Recipient A device",
+            },
+        )
+        assert act_a.status_code == 200
+        device_a = act_a.json()["device_id"]
+        token_a = act_a.json()["access_token"]
+
+        # A second activation code cannot be issued while A's device grant is active.
+        blocked_code = client.post(
+            f"/api/v1/owner/documents/{doc_a}/activation-code",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert blocked_code.status_code == 409
+        assert blocked_code.json()["detail"]["code"] == "DOCUMENT_ALREADY_BOUND"
+
+        # Document B is independent and can be bound to a different device.
+        doc_b, code_b, _, _ = _upload_and_issue_code(client, owner_token)
+        private_b, public_b = _generate_ec_keypair()
+        act_b = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code_b,
+                "public_key_spki_b64": public_b,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Recipient B device",
+            },
+        )
+        assert act_b.status_code == 200
+
+        # A device-bound token for document A cannot access document B.
+        path_b = f"/api/v1/documents/{doc_b}"
+        cross_document_headers = _sign_pop_headers(
+            private_a, device_a, token_a, "GET", path_b
+        )
+        cross_document = client.get(path_b, headers=cross_document_headers)
+        assert cross_document.status_code == 403
+        assert cross_document.json()["detail"]["code"] == "FORBIDDEN_DOCUMENT"
+
+        # Revoking A's one grant permits a replacement device; B remains unaffected.
+        revoke_a = client.post(
+            f"/api/v1/owner/devices/{device_a}/revoke",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert revoke_a.status_code == 200
+        replacement_code = client.post(
+            f"/api/v1/owner/documents/{doc_a}/activation-code",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert replacement_code.status_code == 200
+        _, replacement_public = _generate_ec_keypair()
+        replacement = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": replacement_code.json()["activation_code"],
+                "public_key_spki_b64": replacement_public,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Replacement A device",
+            },
+        )
+        assert replacement.status_code == 200
+
+        with SessionLocal() as db:
+            bindings_a = db.scalars(
+                select(DeviceBinding).where(DeviceBinding.document_id == doc_a)
+            ).all()
+            bindings_b = db.scalars(
+                select(DeviceBinding).where(DeviceBinding.document_id == doc_b)
+            ).all()
+            assert sum(not row.is_revoked for row in bindings_a) == 1
+            assert sum(not row.is_revoked for row in bindings_b) == 1
+
+
+def test_pop_stolen_token_replay_nonce_replay_and_concurrent_atomicity():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, code, _, _ = _upload_and_issue_code(client, owner_token, pages=2)
+
+        priv1, spki1 = _generate_ec_keypair()
+        act = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code,
+                "public_key_spki_b64": spki1,
+                "key_security_level": "STRONGBOX",
+                "device_label": "Authorized Pixel",
+            },
+        )
+        assert act.status_code == 200
+        device_id = act.json()["device_id"]
+        token = act.json()["access_token"]
+
+        page_path = f"/api/v1/documents/{doc_id}/pages/1"
+
+        # 1. Unauthorized without PoP headers
+        assert client.get(page_path, headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+        # 2. Stolen token signed with a DIFFERENT device keypair fails
+        attacker_priv, _ = _generate_ec_keypair()
+        stolen_headers = _sign_pop_headers(attacker_priv, device_id, token, "GET", page_path)
+        assert client.get(page_path, headers=stolen_headers).status_code == 401
+
+        # 3. Expired timestamp outside +-60s fails
+        stale_ts = int(datetime.now(timezone.utc).timestamp()) - 180
+        stale_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path, timestamp_override=stale_ts)
+        assert client.get(page_path, headers=stale_headers).status_code == 401
+
+        # 4. Path mismatch (signed for page 1, sent to page 2) fails
+        mismatch_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path)
+        assert client.get(f"/api/v1/documents/{doc_id}/pages/2", headers=mismatch_headers).status_code == 401
+
+        # 5. Valid PoP succeeds and returns watermarked PNG with no-store headers
+        valid_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path)
+        ok_res = client.get(page_path, headers=valid_headers)
+        assert ok_res.status_code == 200
+        assert ok_res.headers["content-type"] == "image/png"
+        assert "no-store" in ok_res.headers["cache-control"]
+
+        # 6. Sequential nonce replay fails
+        replay_res = client.get(page_path, headers=valid_headers)
+        assert replay_res.status_code == 401
+
+        # 7. Concurrent identical nonce replay race -> strictly 1 succeeds, 1 rejected
+        shared_nonce = uuid.uuid4().hex
+        race_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path, nonce_override=shared_nonce)
+
+        def fire():
+            return client.get(page_path, headers=race_headers).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = sorted(list(pool.map(lambda _: fire(), range(2))))
+        assert statuses == [200, 401]
+
+
+def test_watermark_baked_into_rendered_page_image():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, code, activation_ref, raw_pdf = _upload_and_issue_code(client, owner_token, pages=1)
+        priv, spki = _generate_ec_keypair()
+        act = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code,
+                "public_key_spki_b64": spki,
+                "key_security_level": "TEE",
+                "device_label": "Test Device",
+            },
+        ).json()
+        device_id = act["device_id"]
+        token = act["access_token"]
+
+        page_path = f"/api/v1/documents/{doc_id}/pages/1"
+        headers = _sign_pop_headers(priv, device_id, token, "GET", page_path)
+        res = client.get(page_path, headers=headers)
+        assert res.status_code == 200
+
+        rendered_img = Image.open(BytesIO(res.content)).convert("RGB")
+
+        # Render plain unwatermarked baseline of same PDF at exact rendered size
+        pdf = pdfium.PdfDocument(raw_pdf)
+        plain_img = pdf[0].render(scale=150.0 / 72.0).to_pil().convert("RGB").resize(rendered_img.size)
+        pdf.close()
+
+        diff = ImageChops.difference(rendered_img, plain_img)
+        nonzero_pixels = sum(1 for px in diff.getdata() if px != (0, 0, 0))
+        # Watermark adds visible cobalt-tinted pixels across the page
+        assert nonzero_pixels > 500
+        assert activation_ref.encode("utf-8") not in res.content  # rasterized pixels, not raw metadata text
+
+
+def test_token_expiry_renewal_revocation_and_document_disable():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, code, activation_ref, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        priv, spki = _generate_ec_keypair()
+        act = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code,
+                "public_key_spki_b64": spki,
+                "key_security_level": "TEE",
+                "device_label": "Friend Phone",
+            },
+        ).json()
+        device_id = act["device_id"]
+
+        settings = get_settings()
+        expired_token, _ = issue_access_token(
+            device_id=device_id,
+            document_id=doc_id,
+            activation_ref=activation_ref,
+            signing_secret=settings.token_signing_secret,
+            ttl_seconds=1,
+            now=datetime.now(timezone.utc) - timedelta(hours=25),
+        )
+        page_path = f"/api/v1/documents/{doc_id}/pages/1"
+        expired_headers = _sign_pop_headers(priv, device_id, expired_token, "GET", page_path)
+        assert client.get(page_path, headers=expired_headers).status_code == 401
+
+        # Challenge-response renewal succeeds while authorized
+        ch = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
+        ts_iso = datetime.now(timezone.utc).isoformat()
+        ch_payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, ts_iso)
+        ch_sig = base64.b64encode(priv.sign(ch_payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        ex = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": ch["nonce_id"],
+                "timestamp_iso": ts_iso,
+                "signature_b64": ch_sig,
+            },
+        )
+        assert ex.status_code == 200
+        fresh_token = ex.json()["access_token"]
+
+        # Fresh token + PoP works
+        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 200
+
+        # Disable document -> immediate 403 on page fetch & challenge
+        assert client.patch(
+            f"/api/v1/owner/documents/{doc_id}",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"is_enabled": False},
+        ).status_code == 200
+        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 403
+        assert client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).status_code == 403
+
+        # Re-enable document, then revoke device -> immediate 403 permanently
+        assert client.patch(
+            f"/api/v1/owner/documents/{doc_id}",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"is_enabled": True},
+        ).status_code == 200
+        assert client.post(
+            f"/api/v1/owner/devices/{device_id}/revoke",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        ).status_code == 200
+        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 403
+        assert client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).status_code == 403
+
+
+def test_upload_validation_rejects_non_pdf_oversize_and_page_limit(monkeypatch):
+    monkeypatch.setenv("MAX_PDF_PAGES", "2")
+    get_settings.cache_clear()
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+
+        bad_magic = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("not_pdf.pdf", b"NOTAPDF-hello", "application/pdf")},
+            data={"title": "Bad", "recipient_label": "Test"},
+        )
+        assert bad_magic.status_code == 400
+
+        too_many_pages = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("big.pdf", _make_sample_pdf(3), "application/pdf")},
+            data={"title": "Too Many", "recipient_label": "Test"},
+        )
+        assert too_many_pages.status_code == 422
+
+
+def test_neon_object_storage_adapter_path_style_and_private_roundtrip(monkeypatch):
+    from io import BytesIO as _BytesIO
+    import app.storage as storage_mod
+    from app.storage import NeonObjectBlobStore, get_blob_store
+
+    monkeypatch.setenv("STORAGE_BACKEND", "neon")
+    monkeypatch.setenv("NEON_STORAGE_BUCKET", "uploads")
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://storage.example.neon.tech")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+    monkeypatch.setenv("AWS_REGION", "us-east-2")
+    get_settings.cache_clear()
+
+    captured = {}
+    stored_objects = {}
+
+    class FakeS3Client:
+        def put_object(self, **kwargs):
+            captured["put_kwargs"] = kwargs
+            stored_objects[(kwargs["Bucket"], kwargs["Key"])] = kwargs["Body"]
+
+        def get_object(self, **kwargs):
+            return {"Body": _BytesIO(stored_objects[(kwargs["Bucket"], kwargs["Key"])])}
+
+    def fake_boto_client(service, **kwargs):
+        captured["service"] = service
+        captured["client_kwargs"] = kwargs
+        return FakeS3Client()
+
+    monkeypatch.setattr(storage_mod.boto3, "client", fake_boto_client)
+
+    store = get_blob_store(get_settings())
+    assert isinstance(store, NeonObjectBlobStore)
+    assert captured["service"] == "s3"
+    assert captured["client_kwargs"]["endpoint_url"] == "https://storage.example.neon.tech"
+    assert captured["client_kwargs"]["config"].s3 == {"addressing_style": "path"}
+
+    store.put_encrypted_blob("documents/test.enc", b"ciphertext-bytes")
+    assert "ACL" not in captured["put_kwargs"]
+    assert captured["put_kwargs"]["Bucket"] == "uploads"
+    assert store.get_encrypted_blob("documents/test.enc") == b"ciphertext-bytes"
+

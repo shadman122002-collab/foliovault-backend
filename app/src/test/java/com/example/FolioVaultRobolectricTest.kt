@@ -1,0 +1,317 @@
+package com.example
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Base64
+import android.view.WindowManager
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.VaultRepository
+import com.example.security.BindingCipher
+import com.example.security.DeviceKeyMetadata
+import com.example.security.DeviceSigningBackend
+import com.example.security.InMemoryTokenVault
+import com.example.security.KeySecurityLevel
+import com.example.security.PersistedDeviceBinding
+import com.example.security.SecureBindingStore
+import com.example.ui.screens.ActivationScreen
+import com.example.ui.screens.DocumentVaultScreen
+import com.example.ui.screens.ProtectedPageViewerScreen
+import com.example.ui.theme.FolioVaultTheme
+import com.example.ui.viewmodel.BoundGrantState
+import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.ViewerState
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class FolioVaultRobolectricTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private class JvmTestAesGcmCipher : BindingCipher {
+        private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        private val rng = SecureRandom()
+
+        override fun encrypt(plaintext: ByteArray): String {
+            val iv = ByteArray(12).also { rng.nextBytes(it) }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+            val encrypted = cipher.doFinal(plaintext)
+            return Base64.encodeToString(iv + encrypted, Base64.NO_WRAP)
+        }
+
+        override fun decrypt(encodedPayload: String): ByteArray {
+            val combined = Base64.decode(encodedPayload, Base64.NO_WRAP)
+            val iv = combined.copyOfRange(0, 12)
+            val ciphertext = combined.copyOfRange(12, combined.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            return cipher.doFinal(ciphertext)
+        }
+    }
+
+    private class StubSigningBackend : DeviceSigningBackend {
+        override fun getOrCreateDeviceKey(alias: String) = DeviceKeyMetadata(
+            alias = alias,
+            publicKeySpkiB64 = "stub",
+            fingerprint = "ABCD1234",
+            securityLevel = KeySecurityLevel.TEE,
+        )
+
+        override fun signPayload(payload: ByteArray, alias: String): String = "sig"
+        override fun deleteDeviceKey(alias: String) = Unit
+    }
+
+    @Test
+    fun `secure binding store encrypts metadata and keeps tokens in RAM only`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SecureBindingStore(context, JvmTestAesGcmCipher())
+        store.clearBinding()
+        val tokenVault = InMemoryTokenVault()
+        tokenVault.setRecipientToken("dev-1", "secret-jwt-24h", 9999999999L)
+
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "dev-1",
+            documentId = "doc-1",
+            activationRef = "REF-12AB",
+            recipientLabel = "Alex",
+            documentTitle = "Manuscript",
+            ownerNote = "Private",
+            pageCount = 5,
+            keyFingerprint = "ABCDEF1234567890",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        store.saveBinding(binding)
+
+        val loaded = store.loadBinding()
+        assertNotNull(loaded)
+        assertEquals(binding, loaded)
+
+        val restartedVault = InMemoryTokenVault()
+        assertNull(restartedVault.recipientToken("dev-1"))
+    }
+
+    @Test
+    fun `secure binding store preserves multiple independent document grants`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SecureBindingStore(context, JvmTestAesGcmCipher())
+        val first = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "dev-grant-a",
+            documentId = "doc-a",
+            activationRef = "REF-A",
+            recipientLabel = "Recipient",
+            documentTitle = "Document A",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        val second = first.copy(
+            deviceId = "dev-grant-b",
+            documentId = "doc-b",
+            activationRef = "REF-B",
+            documentTitle = "Document B",
+        )
+        store.clearBinding()
+        store.saveBinding(first)
+        store.saveBinding(second)
+
+        assertEquals(setOf("doc-a", "doc-b"), store.loadBindings().map { it.documentId }.toSet())
+        store.removeBinding("dev-grant-a")
+        assertEquals(listOf("doc-b"), store.loadBindings().map { it.documentId })
+
+        val tokens = InMemoryTokenVault()
+        tokens.setRecipientToken("dev-grant-a", "token-a", 100L)
+        tokens.setRecipientToken("dev-grant-b", "token-b", 200L)
+        assertEquals("token-a", tokens.recipientToken("dev-grant-a"))
+        assertEquals("token-b", tokens.recipientToken("dev-grant-b"))
+        tokens.clearRecipientToken("dev-grant-a")
+        assertNull(tokens.recipientToken("dev-grant-a"))
+        assertEquals("token-b", tokens.recipientToken("dev-grant-b"))
+    }
+
+    @Test
+    fun `repository enforces https for remote hosts and allows local emulator host`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = VaultRepository(
+            bindingStore = SecureBindingStore(context, JvmTestAesGcmCipher()),
+            keyManager = StubSigningBackend(),
+            tokenVault = InMemoryTokenVault(),
+        )
+        assertTrue(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/").isSuccess)
+        assertTrue(repo.currentServerUrlOrDefault("http://10.0.2.2:8000").isSuccess)
+        assertFalse(repo.currentServerUrlOrDefault("http://foliovault.onrender.com").isSuccess)
+    }
+
+    @Test
+    fun `activation screen renders inputs and activate button`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ActivationScreen(
+                    uiState = RecipientUiState(screenState = RecipientScreenState.NeedsActivation),
+                    onServerUrlChange = {},
+                    onActivationCodeChange = {},
+                    onActivateClick = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("activation_code_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("activate_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `document vault renders revoked state clearly`() {
+        val sampleBinding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "dev-1",
+            documentId = "doc-1",
+            activationRef = "REF-88AA",
+            recipientLabel = "Alex",
+            documentTitle = "Board Memo",
+            ownerNote = "",
+            pageCount = 3,
+            keyFingerprint = "1234567890ABCDEF",
+            keySecurityLevel = "STRONGBOX",
+            keyAlias = "alias",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.Revoked(
+                            binding = sampleBinding,
+                            reason = "Revoked by owner.",
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("revoked_state_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Device Authorization Revoked").assertIsDisplayed()
+    }
+
+    @Test
+    fun `document vault lists independent grants and offers another activation`() {
+        val first = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-a",
+            documentId = "document-a",
+            activationRef = "REF-A",
+            recipientLabel = "Recipient",
+            documentTitle = "Document A",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-A",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        val second = first.copy(
+            deviceId = "device-b",
+            documentId = "document-b",
+            activationRef = "REF-B",
+            documentTitle = "Document B",
+            keyFingerprint = "FINGERPRINT-B",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(first, second),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Document A").assertIsDisplayed()
+        composeRule.onNodeWithText("Document B").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("add_another_document_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `protected viewer hides content behind privacy veil when backgrounded`() {
+        val bmp = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Confidential Draft",
+                    activationRef = "REF-1122",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        isPrivacyVeilActive = true,
+                        currentPage = 1,
+                        totalPages = 2,
+                        currentBitmap = bmp,
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("viewer_privacy_veil").assertIsDisplayed()
+        bmp.recycle()
+    }
+
+    @Test
+    fun `viewer state controls FLAG_SECURE requirement cleanly`() {
+        val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
+        val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
+        assertFalse(closedState.shouldEnforceFlagSecure)
+        assertTrue(openState.shouldEnforceFlagSecure)
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
+            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            assertTrue((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0)
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+}

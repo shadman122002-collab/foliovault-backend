@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">FolioVault</string>
+    <string name="tagline">Private, Device-Bound Document Reading</string>
+    <string name="mode_recipient">Recipient</string>
+    <string name="mode_owner">Owner Console</string>
+    <string name="server_url_label">Server Base URL (HTTPS)</string>
+    <string name="server_url_hint">https://your-service.onrender.com</string>
+    <string name="activation_code_label">One-Time Activation Code</string>
+    <string name="activation_code_hint">XXXX-XXXX-XXXX</string>
+    <string name="activate_cta">Bind Device &amp; Unlock</string>
+    <string name="open_protected_pdf">Open Protected Document</string>
+    <string name="renew_token_cta">Renew Access via Device Key</string>
+    <string name="reset_binding_cta">Unlink This Device</string>
+    <string name="owner_signin_title">Owner Console Sign-In</string>
+    <string name="owner_passphrase_label">Owner Admin Passphrase</string>
+    <string name="owner_signin_cta">Authenticate</string>
+    <string name="owner_upload_cta">Select &amp; Upload PDF</string>
+    <string name="viewer_privacy_veil">Protected Content Hidden</string>
+</resources>

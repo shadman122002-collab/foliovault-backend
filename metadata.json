@@ -1,0 +1,6 @@
+{
+  "name": "FolioVault",
+  "description": "Best-effort private PDF protection app with Android Keystore device binding, FLAG_SECURE watermarked viewer, and FastAPI encrypted cloud storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

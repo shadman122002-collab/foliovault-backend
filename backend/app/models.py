@@ -1,0 +1,163 @@
+from datetime import datetime, timezone
+import uuid
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class OwnerCredential(Base):
+    __tablename__ = "owner_credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    sessions: Mapped[list["OwnerSession"]] = relationship(
+        back_populates="credential", cascade="all, delete-orphan"
+    )
+
+
+class OwnerSession(Base):
+    __tablename__ = "owner_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    credential_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("owner_credentials.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    credential: Mapped["OwnerCredential"] = relationship(back_populates="sessions")
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    recipient_label: Mapped[str] = mapped_column(String(120), nullable=False)
+    owner_note: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    wrapped_dek_b64: Mapped[str] = mapped_column(Text, nullable=False)
+    dek_nonce_b64: Mapped[str] = mapped_column(String(64), nullable=False)
+    pdf_nonce_b64: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    plaintext_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    activation_codes: Mapped[list["ActivationCode"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    device_bindings: Mapped[list["DeviceBinding"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+
+
+class ActivationCode(Base):
+    __tablename__ = "activation_codes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    activation_ref: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    is_consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_invalidated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    document: Mapped["Document"] = relationship(back_populates="activation_codes")
+    device_binding: Mapped["DeviceBinding | None"] = relationship(
+        back_populates="activation_code", uselist=False
+    )
+
+
+class DeviceBinding(Base):
+    __tablename__ = "device_bindings"
+    __table_args__ = (
+        # A document may have historical revoked bindings, but only one live device grant.
+        # The database constraint closes races between simultaneous activation requests.
+        Index(
+            "uq_device_bindings_one_active_per_document",
+            "document_id",
+            unique=True,
+            postgresql_where=text("is_revoked = false"),
+            sqlite_where=text("is_revoked = 0"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    activation_code_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("activation_codes.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    activation_ref: Mapped[str] = mapped_column(String(24), nullable=False)
+    public_key_spki_b64: Mapped[str] = mapped_column(Text, nullable=False)
+    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False)
+    key_algorithm: Mapped[str] = mapped_column(String(48), nullable=False)
+    key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
+    device_label: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    document: Mapped["Document"] = relationship(back_populates="device_bindings")
+    activation_code: Mapped["ActivationCode"] = relationship(back_populates="device_binding")
+    challenges: Mapped[list["AuthChallenge"]] = relationship(
+        back_populates="device", cascade="all, delete-orphan"
+    )
+    used_nonces: Mapped[list["UsedRequestNonce"]] = relationship(
+        back_populates="device", cascade="all, delete-orphan"
+    )
+
+
+class AuthChallenge(Base):
+    __tablename__ = "auth_challenges"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    document_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    nonce_b64: Mapped[str] = mapped_column(String(96), nullable=False)
+    is_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    device: Mapped["DeviceBinding"] = relationship(back_populates="challenges")
+
+
+class UsedRequestNonce(Base):
+    __tablename__ = "used_request_nonces"
+    __table_args__ = (
+        UniqueConstraint("device_id", "nonce", name="uq_used_request_nonces_device_nonce"),
+        Index("ix_used_request_nonces_expires_at", "expires_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False
+    )
+    nonce: Mapped[str] = mapped_column(String(128), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    device: Mapped["DeviceBinding"] = relationship(back_populates="used_nonces")

@@ -1,0 +1,90 @@
+package com.example.data
+
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Multipart
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.Path
+
+interface FolioVaultApi {
+
+    @GET("api/v1/health")
+    suspend fun health(): Response<HealthDto>
+
+    @POST("api/v1/activate")
+    suspend fun activate(@Body body: ActivateRequestDto): Response<ActivateResponseDto>
+
+    @POST("api/v1/auth/challenge")
+    suspend fun createChallenge(@Body body: ChallengeRequestDto): Response<ChallengeResponseDto>
+
+    @POST("api/v1/auth/token")
+    suspend fun exchangeToken(@Body body: TokenExchangeRequestDto): Response<TokenExchangeResponseDto>
+
+    @GET("api/v1/documents/{documentId}")
+    suspend fun getDocumentMeta(
+        @Path("documentId") documentId: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<DocumentMetaResponseDto>
+
+    // Owner Console endpoints
+    @POST("api/v1/owner/auth/login")
+    suspend fun ownerLogin(@Body body: OwnerLoginRequestDto): Response<OwnerSessionResponseDto>
+
+    @POST("api/v1/owner/auth/logout")
+    suspend fun ownerLogout(@Header("Authorization") authorization: String): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/owner/auth/revoke-sessions")
+    suspend fun ownerRevokeAllSessions(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/owner/auth/rotate")
+    suspend fun ownerRotateCredential(
+        @Header("Authorization") authorization: String,
+        @Body body: OwnerRotateRequestDto,
+    ): Response<OwnerSessionResponseDto>
+
+    @Multipart
+    @POST("api/v1/owner/documents")
+    suspend fun ownerUploadDocument(
+        @Header("Authorization") authorization: String,
+        @Part file: MultipartBody.Part,
+        @Part("title") title: RequestBody,
+        @Part("recipient_label") recipientLabel: RequestBody,
+        @Part("owner_note") ownerNote: RequestBody,
+    ): Response<OwnerDocumentUploadResponseDto>
+
+    @GET("api/v1/owner/documents")
+    suspend fun ownerListDocuments(
+        @Header("Authorization") authorization: String,
+    ): Response<List<OwnerDocumentItemDto>>
+
+    @POST("api/v1/owner/documents/{documentId}/activation-code")
+    suspend fun ownerGenerateActivationCode(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+    ): Response<GenerateActivationCodeResponseDto>
+
+    @PATCH("api/v1/owner/documents/{documentId}")
+    suspend fun ownerUpdateDocumentAccess(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+        @Body body: UpdateDocumentAccessRequestDto,
+    ): Response<OwnerDocumentUploadResponseDto>
+
+    @POST("api/v1/owner/devices/{deviceId}/revoke")
+    suspend fun ownerRevokeDevice(
+        @Header("Authorization") authorization: String,
+        @Path("deviceId") deviceId: String,
+    ): Response<DeviceSummaryDto>
+}

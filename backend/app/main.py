@@ -1,0 +1,920 @@
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+import secrets
+import uuid
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.crypto import (
+    build_challenge_signing_payload,
+    decrypt_pdf_envelope,
+    encrypt_pdf_envelope,
+    ensure_utc,
+    generate_activation_code,
+    generate_activation_ref,
+    hash_activation_code,
+    hash_owner_secret,
+    hash_session_token,
+    issue_access_token,
+    parse_and_validate_ec_p256_public_key,
+    verify_ecdsa_p256_signature,
+    verify_owner_secret,
+)
+from app.database import Base, SessionLocal, engine, get_db
+from app.models import (
+    ActivationCode,
+    AuthChallenge,
+    DeviceBinding,
+    Document,
+    OwnerCredential,
+    OwnerSession,
+)
+from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
+from app.schemas import (
+    ActivateRequest,
+    ActivateResponse,
+    ActivationStatusSummary,
+    ChallengeRequest,
+    ChallengeResponse,
+    DeviceSummary,
+    DocumentMetaResponse,
+    GenerateActivationCodeResponse,
+    HealthResponse,
+    OwnerActionResponse,
+    OwnerDocumentItem,
+    OwnerDocumentUploadResponse,
+    OwnerLoginRequest,
+    OwnerRotateRequest,
+    OwnerSessionResponse,
+    TokenExchangeRequest,
+    TokenExchangeResponse,
+    UpdateDocumentAccessRequest,
+)
+from app.security import (
+    AuthorizedDeviceContext,
+    AuthorizedOwnerContext,
+    ensure_owner_bootstrap_if_empty,
+    require_authorized_device_with_pop,
+    require_owner_session,
+)
+from app.storage import get_blob_store
+
+
+settings_init = get_settings()
+limiter = Limiter(key_func=get_remote_address, enabled=settings_init.RATE_LIMIT_ENABLED)
+
+
+def validate_production_configuration(settings: Settings) -> None:
+    """Fail closed instead of silently running production on SQLite or local disk."""
+    if not settings.ENV.lower() == "production":
+        return
+
+    if not settings.normalized_database_url.startswith("postgresql+psycopg://"):
+        raise RuntimeError("Production DATABASE_URL must point to PostgreSQL via psycopg.")
+
+    storage_backend = settings.STORAGE_BACKEND.lower()
+    if storage_backend not in {"neon", "neon_object_storage", "object-storage", "r2"}:
+        raise RuntimeError("Production STORAGE_BACKEND must be 'neon' or 'r2'; local storage is not persistent.")
+
+    # Accessing these properties validates presence, format, and minimum key material.
+    _ = settings.master_key_bytes
+    _ = settings.activation_pepper_bytes
+    _ = settings.token_signing_secret
+    # Constructing the adapter validates the required provider credentials without uploading data.
+    get_blob_store(settings)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings = get_settings()
+    validate_production_configuration(settings)
+    if settings.ENV.lower() in {"development", "test"}:
+        Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        owner_credential = ensure_owner_bootstrap_if_empty(db, settings)
+        if settings.ENV.lower() == "production" and owner_credential is None:
+            raise RuntimeError(
+                "No active Owner Console credential exists. Configure OWNER_BOOTSTRAP_SECRET "
+                "for first startup or verify the existing owner credential in PostgreSQL."
+            )
+    yield
+
+
+app = FastAPI(
+    title="FolioVault Cloud API",
+    version="2.0.0",
+    docs_url="/docs" if settings_init.ENV.lower() != "production" else None,
+    redoc_url=None,
+    lifespan=lifespan,
+)
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+cors_origins = [o.strip() for o in settings_init.CORS_ORIGINS.split(",") if o.strip()]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Device-Id",
+            "X-Request-Timestamp",
+            "X-Request-Nonce",
+            "X-Request-Signature",
+        ],
+    )
+
+
+@app.exception_handler(Exception)
+async def safe_unhandled_exception_handler(_: Request, __: Exception):
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": {"code": "INTERNAL_ERROR", "message": "An unexpected server error occurred."}},
+    )
+
+
+@app.get("/health", response_model=HealthResponse)
+@app.get("/api/v1/health", response_model=HealthResponse)
+def health(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    db.execute(text("SELECT 1"))
+    now = datetime.now(timezone.utc)
+    return HealthResponse(
+        status="ok",
+        storage_backend=settings.STORAGE_BACKEND,
+        server_time=now,
+        server_epoch_seconds=int(now.timestamp()),
+    )
+
+
+@app.post("/api/v1/owner/auth/login", response_model=OwnerSessionResponse)
+@limiter.limit("10/minute")
+def owner_login(
+    request: Request,
+    body: OwnerLoginRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    cred = ensure_owner_bootstrap_if_empty(db, settings)
+    if cred is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "OWNER_AUTH_NOT_CONFIGURED", "message": "Owner bootstrap credential is not configured on the server."},
+        )
+    if not verify_owner_secret(body.passphrase, cred.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_OWNER_CREDENTIALS", "message": "Invalid owner passphrase."},
+        )
+
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(seconds=settings.OWNER_SESSION_TTL_SECONDS)
+    raw_token = secrets.token_urlsafe(32)
+    session = OwnerSession(
+        credential_id=cred.id,
+        token_hash=hash_session_token(raw_token),
+        expires_at=expires_at,
+        is_revoked=False,
+    )
+    db.add(session)
+    db.commit()
+
+    return OwnerSessionResponse(
+        session_token=raw_token,
+        expires_at=expires_at,
+        credential_version=cred.version,
+    )
+
+
+@app.post("/api/v1/owner/auth/logout", response_model=OwnerActionResponse)
+def owner_logout(
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    owner.session.is_revoked = True
+    db.commit()
+    return OwnerActionResponse(status="logged_out", revoked_sessions=1)
+
+
+@app.post("/api/v1/owner/auth/revoke-sessions", response_model=OwnerActionResponse)
+def owner_revoke_all_sessions(
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    res = db.execute(
+        update(OwnerSession)
+        .where(OwnerSession.is_revoked.is_(False))
+        .values(is_revoked=True)
+    )
+    db.commit()
+    return OwnerActionResponse(status="sessions_revoked", revoked_sessions=res.rowcount or 0)
+
+
+@app.post("/api/v1/owner/auth/rotate", response_model=OwnerSessionResponse)
+@limiter.limit("10/hour")
+def owner_rotate_credential(
+    request: Request,
+    body: OwnerRotateRequest,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    if not verify_owner_secret(body.current_passphrase, owner.credential.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_OWNER_CREDENTIALS", "message": "Current owner passphrase is incorrect."},
+        )
+    if body.current_passphrase == body.new_passphrase:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "WEAK_ROTATION", "message": "New passphrase must differ from the current passphrase."},
+        )
+
+    now = datetime.now(timezone.utc)
+    new_hash = hash_owner_secret(body.new_passphrase)
+    new_version = owner.credential.version + 1
+    raw_token = secrets.token_urlsafe(32)
+    expires_at = now + timedelta(seconds=settings.OWNER_SESSION_TTL_SECONDS)
+
+    # Atomic single transaction: deactivate old credential, revoke all prior sessions, insert new credential & session
+    db.execute(
+        update(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .values(is_active=False, revoked_at=now)
+    )
+    db.execute(
+        update(OwnerSession)
+        .where(OwnerSession.is_revoked.is_(False))
+        .values(is_revoked=True)
+    )
+
+    new_cred = OwnerCredential(
+        version=new_version,
+        password_hash=new_hash,
+        is_active=True,
+        created_at=now,
+    )
+    db.add(new_cred)
+    db.flush()
+
+    new_session = OwnerSession(
+        credential_id=new_cred.id,
+        token_hash=hash_session_token(raw_token),
+        expires_at=expires_at,
+        is_revoked=False,
+        created_at=now,
+    )
+    db.add(new_session)
+    db.commit()
+
+    return OwnerSessionResponse(
+        session_token=raw_token,
+        expires_at=expires_at,
+        credential_version=new_cred.version,
+    )
+
+
+@app.post(
+    "/api/v1/owner/documents",
+    response_model=OwnerDocumentUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+async def upload_document(
+    request: Request,
+    file: UploadFile = File(...),
+    title: str = Form(..., min_length=1, max_length=180),
+    recipient_label: str = Form(..., min_length=1, max_length=120),
+    owner_note: str = Form(default="", max_length=500),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    raw_bytes = await file.read(settings.MAX_PDF_UPLOAD_BYTES + 1)
+    if len(raw_bytes) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "EMPTY_FILE", "message": "Uploaded file is empty."},
+        )
+    if len(raw_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
+        )
+    if not raw_bytes.startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
+        )
+
+    page_count = await inspect_pdf_page_count(raw_bytes, settings)
+
+    document_id = str(uuid.uuid4())
+    blob_key = f"documents/{document_id}.enc"
+    envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+
+    blob_store = get_blob_store(settings)
+    blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
+
+    doc = Document(
+        id=document_id,
+        title=title.strip(),
+        recipient_label=recipient_label.strip(),
+        owner_note=owner_note.strip(),
+        blob_key=blob_key,
+        wrapped_dek_b64=envelope.wrapped_dek_b64,
+        dek_nonce_b64=envelope.dek_nonce_b64,
+        pdf_nonce_b64=envelope.pdf_nonce_b64,
+        file_size_bytes=len(raw_bytes),
+        page_count=page_count,
+        plaintext_sha256=envelope.plaintext_sha256,
+        is_enabled=True,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+
+    return OwnerDocumentUploadResponse(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+    )
+
+
+@app.get(
+    "/api/v1/owner/documents",
+    response_model=list[OwnerDocumentItem],
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def list_owner_documents(request: Request, db: Session = Depends(get_db)):
+    docs = db.scalars(select(Document).order_by(Document.created_at.desc())).all()
+    items: list[OwnerDocumentItem] = []
+    for doc in docs:
+        latest_code = db.scalar(
+            select(ActivationCode)
+            .where(ActivationCode.document_id == doc.id)
+            .order_by(ActivationCode.created_at.desc())
+        )
+        devices = db.scalars(
+            select(DeviceBinding)
+            .where(DeviceBinding.document_id == doc.id)
+            .order_by(DeviceBinding.created_at.desc())
+        ).all()
+        items.append(
+            OwnerDocumentItem(
+                document_id=doc.id,
+                title=doc.title,
+                recipient_label=doc.recipient_label,
+                owner_note=doc.owner_note,
+                file_size_bytes=doc.file_size_bytes,
+                page_count=doc.page_count,
+                is_enabled=doc.is_enabled,
+                created_at=ensure_utc(doc.created_at),
+                latest_activation=(
+                    ActivationStatusSummary(
+                        activation_ref=latest_code.activation_ref,
+                        is_consumed=latest_code.is_consumed,
+                        is_invalidated=latest_code.is_invalidated,
+                        consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
+                        expires_at=ensure_utc(latest_code.expires_at),
+                    )
+                    if latest_code
+                    else None
+                ),
+                bound_devices=[
+                    DeviceSummary(
+                        device_id=d.id,
+                        activation_ref=d.activation_ref,
+                        key_fingerprint=d.key_fingerprint,
+                        key_algorithm=d.key_algorithm,
+                        key_security_level=d.key_security_level,  # type: ignore[arg-type]
+                        device_label=d.device_label,
+                        is_revoked=d.is_revoked,
+                        revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
+                        last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
+                        created_at=ensure_utc(d.created_at),
+                    )
+                    for d in devices
+                ],
+            )
+        )
+    return items
+
+
+@app.post(
+    "/api/v1/owner/documents/{document_id}/activation-code",
+    response_model=GenerateActivationCodeResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("30/hour")
+def generate_document_activation_code(
+    request: Request,
+    document_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+    if not doc.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."},
+        )
+
+    active_device_id = db.scalar(
+        select(DeviceBinding.id).where(
+            DeviceBinding.document_id == document_id,
+            DeviceBinding.is_revoked.is_(False),
+        ).limit(1)
+    )
+    if active_device_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_ALREADY_BOUND",
+                "message": "This document already has an active device. Revoke that device before issuing a replacement activation code.",
+            },
+        )
+
+    db.execute(
+        update(ActivationCode)
+        .where(ActivationCode.document_id == document_id, ActivationCode.is_consumed.is_(False))
+        .values(is_invalidated=True)
+    )
+
+    plaintext_code = generate_activation_code()
+    code_hash = hash_activation_code(plaintext_code, settings.activation_pepper_bytes)
+    activation_ref = generate_activation_ref()
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
+
+    entry = ActivationCode(
+        document_id=document_id,
+        code_hash=code_hash,
+        activation_ref=activation_ref,
+        expires_at=expires_at,
+    )
+    db.add(entry)
+    db.commit()
+
+    return GenerateActivationCodeResponse(
+        document_id=document_id,
+        activation_ref=activation_ref,
+        activation_code=plaintext_code,
+        expires_at=expires_at,
+    )
+
+
+@app.patch(
+    "/api/v1/owner/documents/{document_id}",
+    response_model=OwnerDocumentUploadResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def update_document_access(
+    request: Request,
+    document_id: str,
+    body: UpdateDocumentAccessRequest,
+    db: Session = Depends(get_db),
+):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+    doc.is_enabled = body.is_enabled
+    db.commit()
+    db.refresh(doc)
+    return OwnerDocumentUploadResponse(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+    )
+
+
+@app.post(
+    "/api/v1/owner/devices/{device_id}/revoke",
+    response_model=DeviceSummary,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db)):
+    device = db.get(DeviceBinding, device_id)
+    if device is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
+        )
+    if not device.is_revoked:
+        device.is_revoked = True
+        device.revoked_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(device)
+
+    return DeviceSummary(
+        device_id=device.id,
+        activation_ref=device.activation_ref,
+        key_fingerprint=device.key_fingerprint,
+        key_algorithm=device.key_algorithm,
+        key_security_level=device.key_security_level,  # type: ignore[arg-type]
+        device_label=device.device_label,
+        is_revoked=device.is_revoked,
+        revoked_at=ensure_utc(device.revoked_at) if device.revoked_at else None,
+        last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
+        created_at=ensure_utc(device.created_at),
+    )
+
+
+@app.post("/api/v1/activate", response_model=ActivateResponse)
+@limiter.limit("10/minute")
+def activate_device(
+    request: Request,
+    body: ActivateRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    try:
+        _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)},
+        ) from exc
+
+    code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
+    activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
+
+    if activation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."},
+        )
+    if activation.is_invalidated:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "CODE_SUPERSEDED", "message": "This activation code has been replaced by a newer code."},
+        )
+    if activation.is_consumed:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "CODE_ALREADY_USED", "message": "Activation code has already been used on a device."},
+        )
+    now = datetime.now(timezone.utc)
+    if ensure_utc(activation.expires_at) <= now:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
+        )
+
+    doc = db.get(Document, activation.document_id)
+    if doc is None or not doc.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_DISABLED", "message": "Document access is currently disabled by the owner."},
+        )
+
+    active_device_id = db.scalar(
+        select(DeviceBinding.id).where(
+            DeviceBinding.document_id == doc.id,
+            DeviceBinding.is_revoked.is_(False),
+        ).limit(1)
+    )
+    if active_device_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_ALREADY_BOUND",
+                "message": "This document is already assigned to another active device.",
+            },
+        )
+
+    update_res = db.execute(
+        update(ActivationCode)
+        .where(
+            ActivationCode.id == activation.id,
+            ActivationCode.is_consumed.is_(False),
+            ActivationCode.is_invalidated.is_(False),
+        )
+        .values(is_consumed=True, consumed_at=now)
+    )
+    if update_res.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "CODE_ALREADY_USED", "message": "Activation code has already been used."},
+        )
+
+    device = DeviceBinding(
+        document_id=doc.id,
+        activation_code_id=activation.id,
+        activation_ref=activation.activation_ref,
+        public_key_spki_b64=body.public_key_spki_b64,
+        key_fingerprint=key_fingerprint,
+        key_algorithm=body.key_algorithm.strip(),
+        key_security_level=body.key_security_level,
+        device_label=body.device_label.strip(),
+        last_seen_at=now,
+    )
+    db.add(device)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_ALREADY_BOUND",
+                "message": "This document was activated on another device first. Ask the owner to revoke it before rebinding.",
+            },
+        ) from exc
+
+    token, token_expires_at = issue_access_token(
+        device_id=device.id,
+        document_id=doc.id,
+        activation_ref=device.activation_ref,
+        signing_secret=settings.token_signing_secret,
+        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        now=now,
+    )
+    db.commit()
+
+    return ActivateResponse(
+        device_id=device.id,
+        activation_ref=device.activation_ref,
+        key_fingerprint=device.key_fingerprint,
+        key_security_level=device.key_security_level,  # type: ignore[arg-type]
+        access_token=token,
+        token_expires_at=token_expires_at,
+        document=DocumentMetaResponse(
+            document_id=doc.id,
+            title=doc.title,
+            recipient_label=doc.recipient_label,
+            owner_note=doc.owner_note,
+            file_size_bytes=doc.file_size_bytes,
+            page_count=doc.page_count,
+            activation_ref=device.activation_ref,
+            is_enabled=doc.is_enabled,
+            created_at=ensure_utc(doc.created_at),
+            server_epoch_seconds=int(now.timestamp()),
+        ),
+    )
+
+
+@app.post("/api/v1/auth/challenge", response_model=ChallengeResponse)
+@limiter.limit("30/minute")
+def create_auth_challenge(
+    request: Request,
+    body: ChallengeRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    device = db.get(DeviceBinding, body.device_id)
+    if device is None or device.document_id != body.document_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
+        )
+    if device.is_revoked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
+        )
+    doc = db.get(Document, device.document_id)
+    if doc is None or not doc.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
+        )
+
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS)
+    nonce_b64 = secrets.token_urlsafe(32)
+    challenge = AuthChallenge(
+        device_id=device.id,
+        document_id=doc.id,
+        nonce_b64=nonce_b64,
+        expires_at=expires_at,
+    )
+    db.add(challenge)
+    db.commit()
+    db.refresh(challenge)
+
+    return ChallengeResponse(
+        nonce_id=challenge.id,
+        nonce_b64=challenge.nonce_b64,
+        expires_at=ensure_utc(challenge.expires_at),
+    )
+
+
+@app.post("/api/v1/auth/token", response_model=TokenExchangeResponse)
+@limiter.limit("30/minute")
+def exchange_signed_challenge_for_token(
+    request: Request,
+    body: TokenExchangeRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    device = db.get(DeviceBinding, body.device_id)
+    if device is None or device.document_id != body.document_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
+        )
+    if device.is_revoked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
+        )
+    doc = db.get(Document, device.document_id)
+    if doc is None or not doc.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
+        )
+
+    challenge = db.get(AuthChallenge, body.nonce_id)
+    if challenge is None or challenge.device_id != device.id or challenge.document_id != doc.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_CHALLENGE", "message": "Authentication challenge not found."},
+        )
+
+    now = datetime.now(timezone.utc)
+    if challenge.is_used:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "CHALLENGE_USED", "message": "Authentication challenge was already consumed."},
+        )
+    if ensure_utc(challenge.expires_at) <= now:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "CHALLENGE_EXPIRED", "message": "Authentication challenge expired."},
+        )
+
+    consume_res = db.execute(
+        update(AuthChallenge)
+        .where(AuthChallenge.id == challenge.id, AuthChallenge.is_used.is_(False))
+        .values(is_used=True)
+    )
+    if consume_res.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "CHALLENGE_USED", "message": "Authentication challenge was already consumed."},
+        )
+
+    payload_bytes = build_challenge_signing_payload(
+        nonce_b64=challenge.nonce_b64,
+        device_id=device.id,
+        document_id=doc.id,
+        timestamp_iso=body.timestamp_iso,
+    )
+    if not verify_ecdsa_p256_signature(device.public_key_spki_b64, payload_bytes, body.signature_b64):
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_SIGNATURE", "message": "Device private key proof-of-possession failed."},
+        )
+
+    device.last_seen_at = now
+    token, token_expires_at = issue_access_token(
+        device_id=device.id,
+        document_id=doc.id,
+        activation_ref=device.activation_ref,
+        signing_secret=settings.token_signing_secret,
+        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        now=now,
+    )
+    db.commit()
+
+    return TokenExchangeResponse(
+        access_token=token,
+        token_expires_at=token_expires_at,
+        activation_ref=device.activation_ref,
+        document=DocumentMetaResponse(
+            document_id=doc.id,
+            title=doc.title,
+            recipient_label=doc.recipient_label,
+            owner_note=doc.owner_note,
+            file_size_bytes=doc.file_size_bytes,
+            page_count=doc.page_count,
+            activation_ref=device.activation_ref,
+            is_enabled=doc.is_enabled,
+            created_at=ensure_utc(doc.created_at),
+            server_epoch_seconds=int(now.timestamp()),
+        ),
+    )
+
+
+@app.get("/api/v1/documents/{document_id}", response_model=DocumentMetaResponse)
+@limiter.limit("60/minute")
+def get_document_meta(
+    request: Request,
+    document_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+):
+    if auth.document.id != document_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "FORBIDDEN_DOCUMENT", "message": "Token is not scoped to this document."},
+        )
+    doc = auth.document
+    now = datetime.now(timezone.utc)
+    return DocumentMetaResponse(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        owner_note=doc.owner_note,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        activation_ref=auth.device.activation_ref,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+        server_epoch_seconds=int(now.timestamp()),
+    )
+
+
+@app.get("/api/v1/documents/{document_id}/pages/{page_number}")
+@limiter.limit("90/minute")
+async def get_watermarked_page_image(
+    request: Request,
+    document_id: str,
+    page_number: int,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    settings: Settings = Depends(get_settings),
+):
+    if auth.document.id != document_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "FORBIDDEN_DOCUMENT", "message": "Token is not scoped to this document."},
+        )
+    doc = auth.document
+    if page_number < 1 or page_number > doc.page_count:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
+        )
+
+    blob_store = get_blob_store(settings)
+    try:
+        ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
+        plaintext_pdf = decrypt_pdf_envelope(
+            ciphertext=ciphertext,
+            wrapped_dek_b64=doc.wrapped_dek_b64,
+            dek_nonce_b64=doc.dek_nonce_b64,
+            pdf_nonce_b64=doc.pdf_nonce_b64,
+            master_key=settings.master_key_bytes,
+            document_id=doc.id,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
+        ) from exc
+
+    png_bytes = await render_watermarked_page_png(
+        pdf_bytes=plaintext_pdf,
+        page_number=page_number,
+        recipient_label=doc.recipient_label,
+        activation_ref=auth.device.activation_ref,
+        settings=settings,
+    )
+
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

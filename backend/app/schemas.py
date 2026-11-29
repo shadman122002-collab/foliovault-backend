@@ -1,0 +1,146 @@
+from datetime import datetime
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+KeySecurityLevel = Literal["STRONGBOX", "TEE", "SOFTWARE", "UNKNOWN"]
+
+
+class HealthResponse(BaseModel):
+    status: str
+    storage_backend: str
+    server_time: datetime
+    server_epoch_seconds: int
+
+
+class OwnerLoginRequest(BaseModel):
+    passphrase: str = Field(..., min_length=8, max_length=256)
+
+
+class OwnerSessionResponse(BaseModel):
+    session_token: str
+    expires_at: datetime
+    credential_version: int
+
+
+class OwnerRotateRequest(BaseModel):
+    current_passphrase: str = Field(..., min_length=8, max_length=256)
+    new_passphrase: str = Field(..., min_length=14, max_length=256)
+
+
+class OwnerActionResponse(BaseModel):
+    status: str
+    revoked_sessions: int = 0
+    credential_version: int | None = None
+
+
+class DeviceSummary(BaseModel):
+    device_id: str
+    activation_ref: str
+    key_fingerprint: str
+    key_algorithm: str
+    key_security_level: KeySecurityLevel
+    device_label: str
+    is_revoked: bool
+    revoked_at: datetime | None
+    last_seen_at: datetime | None
+    created_at: datetime
+
+
+class ActivationStatusSummary(BaseModel):
+    activation_ref: str
+    is_consumed: bool
+    is_invalidated: bool
+    consumed_at: datetime | None
+    expires_at: datetime
+
+
+class OwnerDocumentItem(BaseModel):
+    document_id: str
+    title: str
+    recipient_label: str
+    owner_note: str
+    file_size_bytes: int
+    page_count: int
+    is_enabled: bool
+    created_at: datetime
+    latest_activation: ActivationStatusSummary | None
+    bound_devices: list[DeviceSummary]
+
+
+class OwnerDocumentUploadResponse(BaseModel):
+    document_id: str
+    title: str
+    recipient_label: str
+    file_size_bytes: int
+    page_count: int
+    is_enabled: bool
+    created_at: datetime
+
+
+class GenerateActivationCodeResponse(BaseModel):
+    document_id: str
+    activation_ref: str
+    activation_code: str
+    expires_at: datetime
+
+
+class UpdateDocumentAccessRequest(BaseModel):
+    is_enabled: bool
+
+
+class ActivateRequest(BaseModel):
+    activation_code: str = Field(..., min_length=8, max_length=32)
+    public_key_spki_b64: str = Field(..., min_length=40, max_length=2048)
+    key_algorithm: str = Field(default="EC_P256_SHA256", min_length=3, max_length=48)
+    key_security_level: KeySecurityLevel = "UNKNOWN"
+    device_label: str = Field(..., min_length=2, max_length=120)
+
+
+class DocumentMetaResponse(BaseModel):
+    document_id: str
+    title: str
+    recipient_label: str
+    owner_note: str
+    file_size_bytes: int
+    page_count: int
+    activation_ref: str
+    is_enabled: bool
+    created_at: datetime
+    server_epoch_seconds: int | None = None
+
+
+class ActivateResponse(BaseModel):
+    device_id: str
+    activation_ref: str
+    key_fingerprint: str
+    key_security_level: KeySecurityLevel
+    access_token: str
+    token_expires_at: datetime
+    document: DocumentMetaResponse
+
+
+class ChallengeRequest(BaseModel):
+    device_id: str = Field(..., min_length=10, max_length=64)
+    document_id: str = Field(..., min_length=10, max_length=64)
+
+
+class ChallengeResponse(BaseModel):
+    nonce_id: str
+    nonce_b64: str
+    expires_at: datetime
+
+
+class TokenExchangeRequest(BaseModel):
+    device_id: str = Field(..., min_length=10, max_length=64)
+    document_id: str = Field(..., min_length=10, max_length=64)
+    nonce_id: str = Field(..., min_length=10, max_length=64)
+    timestamp_iso: str = Field(..., min_length=16, max_length=64)
+    signature_b64: str = Field(..., min_length=32, max_length=1024)
+
+
+class TokenExchangeResponse(BaseModel):
+    access_token: str
+    token_expires_at: datetime
+    activation_ref: str
+    document: DocumentMetaResponse

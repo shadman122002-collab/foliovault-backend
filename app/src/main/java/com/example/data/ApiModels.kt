@@ -1,0 +1,173 @@
+package com.example.data
+
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+
+@JsonClass(generateAdapter = true)
+data class HealthDto(
+    val status: String,
+    @Json(name = "storage_backend") val storageBackend: String,
+    @Json(name = "server_time") val serverTime: String,
+    @Json(name = "server_epoch_seconds") val serverEpochSeconds: Long,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerLoginRequestDto(
+    val passphrase: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerSessionResponseDto(
+    @Json(name = "session_token") val sessionToken: String,
+    @Json(name = "expires_at") val expiresAt: String,
+    @Json(name = "credential_version") val credentialVersion: Int,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerRotateRequestDto(
+    @Json(name = "current_passphrase") val currentPassphrase: String,
+    @Json(name = "new_passphrase") val newPassphrase: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerActionResponseDto(
+    val status: String,
+    @Json(name = "revoked_sessions") val revokedSessions: Int = 0,
+    @Json(name = "credential_version") val credentialVersion: Int? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class DeviceSummaryDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "key_fingerprint") val keyFingerprint: String,
+    @Json(name = "key_algorithm") val keyAlgorithm: String,
+    @Json(name = "key_security_level") val keySecurityLevel: String,
+    @Json(name = "device_label") val deviceLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    @Json(name = "revoked_at") val revokedAt: String? = null,
+    @Json(name = "last_seen_at") val lastSeenAt: String? = null,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ActivationStatusSummaryDto(
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "is_consumed") val isConsumed: Boolean,
+    @Json(name = "is_invalidated") val isInvalidated: Boolean,
+    @Json(name = "consumed_at") val consumedAt: String? = null,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerDocumentItemDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "owner_note") val ownerNote: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "latest_activation") val latestActivation: ActivationStatusSummaryDto? = null,
+    @Json(name = "bound_devices") val boundDevices: List<DeviceSummaryDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerDocumentUploadResponseDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class GenerateActivationCodeResponseDto(
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "activation_code") val activationCode: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateDocumentAccessRequestDto(
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class ActivateRequestDto(
+    @Json(name = "activation_code") val activationCode: String,
+    @Json(name = "public_key_spki_b64") val publicKeySpkiB64: String,
+    @Json(name = "key_algorithm") val keyAlgorithm: String,
+    @Json(name = "key_security_level") val keySecurityLevel: String,
+    @Json(name = "device_label") val deviceLabel: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class DocumentMetaResponseDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "owner_note") val ownerNote: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "server_epoch_seconds") val serverEpochSeconds: Long? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ActivateResponseDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "key_fingerprint") val keyFingerprint: String,
+    @Json(name = "key_security_level") val keySecurityLevel: String,
+    @Json(name = "access_token") val accessToken: String,
+    @Json(name = "token_expires_at") val tokenExpiresAt: String,
+    val document: DocumentMetaResponseDto,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChallengeRequestDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "document_id") val documentId: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChallengeResponseDto(
+    @Json(name = "nonce_id") val nonceId: String,
+    @Json(name = "nonce_b64") val nonceB64: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class TokenExchangeRequestDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "nonce_id") val nonceId: String,
+    @Json(name = "timestamp_iso") val timestampIso: String,
+    @Json(name = "signature_b64") val signatureB64: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class TokenExchangeResponseDto(
+    @Json(name = "access_token") val accessToken: String,
+    @Json(name = "token_expires_at") val tokenExpiresAt: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    val document: DocumentMetaResponseDto,
+)
+
+@JsonClass(generateAdapter = true)
+data class ApiErrorWrapperDto(
+    val detail: ApiErrorDetailDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ApiErrorDetailDto(
+    val code: String = "UNKNOWN_ERROR",
+    val message: String = "Request failed.",
+)

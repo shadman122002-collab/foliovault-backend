@@ -1,0 +1,648 @@
+package com.example.data
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import com.example.security.DeviceSigningBackend
+import com.example.security.InMemoryTokenVault
+import com.example.security.PersistedDeviceBinding
+import com.example.security.RequestProofSigner
+import com.example.security.SecureBindingStore
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.io.IOException
+import java.net.URI
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+
+sealed class VaultResult<out T> {
+    data class Success<T>(val data: T) : VaultResult<T>()
+    data class Failure(
+        val code: String,
+        val message: String,
+        val httpStatus: Int? = null,
+    ) : VaultResult<Nothing>()
+}
+
+class VaultRepository(
+    private val bindingStore: SecureBindingStore,
+    private val keyManager: DeviceSigningBackend,
+    private val tokenVault: InMemoryTokenVault,
+) {
+    private val moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+
+    private val errorAdapter = moshi.adapter(ApiErrorWrapperDto::class.java)
+
+    // Strictly NO HTTP disk cache and NO sensitive header/body logging
+    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .cache(null)
+        .connectTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(65, TimeUnit.SECONDS)
+        .writeTimeout(65, TimeUnit.SECONDS)
+        .build()
+
+    @Volatile
+    private var serverClockOffsetSeconds: Long = 0L
+
+    fun currentServerUrlOrDefault(rawUrl: String): Result<String> {
+        val trimmed = rawUrl.trim().trimEnd('/')
+        if (trimmed.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Enter your cloud API server URL."))
+        }
+        return try {
+            val uri = URI(trimmed)
+            val scheme = uri.scheme?.lowercase()
+            val host = uri.host?.lowercase() ?: return Result.failure(
+                IllegalArgumentException("Server URL must include a valid host."),
+            )
+            val isLocalHost = host == "10.0.2.2" || host == "127.0.0.1" || host == "localhost"
+            if (scheme != "https" && !(scheme == "http" && isLocalHost)) {
+                return Result.failure(
+                    IllegalArgumentException("HTTPS is required for all remote FolioVault servers."),
+                )
+            }
+            Result.success(trimmed)
+        } catch (_: Exception) {
+            Result.failure(IllegalArgumentException("Enter a valid HTTPS server URL."))
+        }
+    }
+
+    private fun buildApi(baseUrl: String): FolioVaultApi {
+        return Retrofit.Builder()
+            .baseUrl("$baseUrl/")
+            .client(httpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+            .create(FolioVaultApi::class.java)
+    }
+
+    suspend fun loadSavedServerUrl(): String {
+        return bindingStore.loadServerUrl() ?: DEFAULT_PLACEHOLDER_URL
+    }
+
+    suspend fun saveServerUrl(url: String) {
+        bindingStore.saveServerUrl(url)
+    }
+
+    suspend fun loadBindings(): List<PersistedDeviceBinding> = bindingStore.loadBindings()
+
+    fun hasValidRecipientTokenInMemory(binding: PersistedDeviceBinding): Boolean {
+        val token = tokenVault.recipientToken(binding.deviceId) ?: return false
+        val nowSec = adjustedEpochSeconds()
+        return token.isNotBlank() && tokenVault.recipientTokenExpiresAtEpochSec(binding.deviceId) > nowSec + 15
+    }
+
+    fun recipientTokenExpiresAtEpoch(binding: PersistedDeviceBinding): Long =
+        tokenVault.recipientTokenExpiresAtEpochSec(binding.deviceId)
+
+    fun clearRecipientToken(binding: PersistedDeviceBinding) {
+        tokenVault.clearRecipientToken(binding.deviceId)
+    }
+
+    fun ownerSessionToken(): String? = tokenVault.ownerSessionToken
+    fun ownerCredentialVersion(): Int = tokenVault.ownerCredentialVersion
+    fun ownerSessionExpiresAtEpoch(): Long = tokenVault.ownerSessionExpiresAtEpochSec
+
+    suspend fun activateDevice(
+        serverUrl: String,
+        activationCode: String,
+    ): VaultResult<PersistedDeviceBinding> = withContext(Dispatchers.IO) {
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        bindingStore.saveServerUrl(normalizedUrl)
+
+        val keyMeta = try {
+            keyManager.getOrCreateDeviceKey()
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "KEYSTORE_ERROR",
+                "Unable to initialize Android Keystore device key.",
+            )
+        }
+
+        val api = buildApi(normalizedUrl)
+        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".take(100).ifBlank { "Android Device" }
+
+        val response = safeApiCall {
+            api.activate(
+                ActivateRequestDto(
+                    activationCode = activationCode.trim(),
+                    publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
+                    keyAlgorithm = keyMeta.algorithm,
+                    keySecurityLevel = keyMeta.securityLevel.apiValue,
+                    deviceLabel = deviceLabel,
+                ),
+            )
+        }
+
+        return@withContext when (response) {
+            is VaultResult.Failure -> response
+            is VaultResult.Success -> {
+                val body = response.data
+                body.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                // If this is a replacement grant for a document already listed locally,
+                // discard the old device token before replacing the encrypted record.
+                bindingStore.loadBindings()
+                    .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
+                    .forEach { tokenVault.clearRecipientToken(it.deviceId) }
+                val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
+                tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
+
+                val binding = PersistedDeviceBinding(
+                    serverUrl = normalizedUrl,
+                    deviceId = body.deviceId,
+                    documentId = body.document.documentId,
+                    activationRef = body.activationRef,
+                    recipientLabel = body.document.recipientLabel,
+                    documentTitle = body.document.title,
+                    ownerNote = body.document.ownerNote,
+                    pageCount = body.document.pageCount,
+                    keyFingerprint = body.keyFingerprint,
+                    keySecurityLevel = body.keySecurityLevel,
+                    keyAlias = keyMeta.alias,
+                )
+                bindingStore.saveBinding(binding)
+                VaultResult.Success(binding)
+            }
+        }
+    }
+
+    suspend fun renewAccessToken(binding: PersistedDeviceBinding): VaultResult<PersistedDeviceBinding> =
+        withContext(Dispatchers.IO) {
+            val api = buildApi(binding.serverUrl)
+            val challengeResult = safeApiCall {
+                api.createChallenge(
+                    ChallengeRequestDto(
+                        deviceId = binding.deviceId,
+                        documentId = binding.documentId,
+                    ),
+                )
+            }
+            val challenge = when (challengeResult) {
+                is VaultResult.Failure -> return@withContext challengeResult
+                is VaultResult.Success -> challengeResult.data
+            }
+
+            val timestampIso = Instant.ofEpochSecond(adjustedEpochSeconds()).toString()
+            val payload = RequestProofSigner.buildChallengePayload(
+                nonceB64 = challenge.nonceB64,
+                deviceId = binding.deviceId,
+                documentId = binding.documentId,
+                timestampIso = timestampIso,
+            )
+            val signatureB64 = try {
+                keyManager.signPayload(payload, binding.keyAlias)
+            } catch (_: Exception) {
+                return@withContext VaultResult.Failure(
+                    "KEYSTORE_SIGN_ERROR",
+                    "Failed to sign challenge with Android Keystore key.",
+                )
+            }
+
+            val exchangeResult = safeApiCall {
+                api.exchangeToken(
+                    TokenExchangeRequestDto(
+                        deviceId = binding.deviceId,
+                        documentId = binding.documentId,
+                        nonceId = challenge.nonceId,
+                        timestampIso = timestampIso,
+                        signatureB64 = signatureB64,
+                    ),
+                )
+            }
+
+            return@withContext when (exchangeResult) {
+                is VaultResult.Failure -> exchangeResult
+                is VaultResult.Success -> {
+                    val data = exchangeResult.data
+                    data.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                    tokenVault.setRecipientToken(
+                        binding.deviceId,
+                        data.accessToken,
+                        parseIsoEpochSeconds(data.tokenExpiresAt),
+                    )
+                    val updated = binding.copy(
+                        documentTitle = data.document.title,
+                        recipientLabel = data.document.recipientLabel,
+                        ownerNote = data.document.ownerNote,
+                        pageCount = data.document.pageCount,
+                    )
+                    bindingStore.saveBinding(updated)
+                    VaultResult.Success(updated)
+                }
+            }
+        }
+
+    suspend fun refreshDocumentMeta(binding: PersistedDeviceBinding): VaultResult<PersistedDeviceBinding> =
+        withContext(Dispatchers.IO) {
+            val tokenRes = ensureValidRecipientToken(binding)
+            if (tokenRes is VaultResult.Failure) return@withContext tokenRes
+
+            val token = tokenVault.recipientToken(binding.deviceId)
+                ?: return@withContext VaultResult.Failure("TOKEN_MISSING", "Access token unavailable.")
+
+            val path = "/api/v1/documents/${binding.documentId}"
+            val ts = adjustedEpochSeconds()
+            val nonce = RequestProofSigner.generateNonceHex()
+            val payload = RequestProofSigner.buildCanonicalRequestPayload(
+                method = "GET",
+                path = path,
+                queryItems = emptyList(),
+                deviceId = binding.deviceId,
+                rawToken = token,
+                timestampSeconds = ts,
+                nonce = nonce,
+            )
+            val signature = try {
+                keyManager.signPayload(payload, binding.keyAlias)
+            } catch (_: Exception) {
+                return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
+            }
+
+            val api = buildApi(binding.serverUrl)
+            val metaRes = safeApiCall {
+                api.getDocumentMeta(
+                    documentId = binding.documentId,
+                    authorization = "Bearer $token",
+                    deviceId = binding.deviceId,
+                    timestamp = ts.toString(),
+                    nonce = nonce,
+                    signature = signature,
+                )
+            }
+
+            when (metaRes) {
+                is VaultResult.Failure -> {
+                    if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED") {
+                        syncServerTime(api)
+                        val renewed = renewAccessToken(binding)
+                        if (renewed is VaultResult.Success) {
+                            return@withContext renewed
+                        }
+                    }
+                    metaRes
+                }
+                is VaultResult.Success -> {
+                    val doc = metaRes.data
+                    doc.serverEpochSeconds?.let { syncClockOffset(it) }
+                    val updated = binding.copy(
+                        documentTitle = doc.title,
+                        recipientLabel = doc.recipientLabel,
+                        ownerNote = doc.ownerNote,
+                        pageCount = doc.pageCount,
+                    )
+                    bindingStore.saveBinding(updated)
+                    VaultResult.Success(updated)
+                }
+            }
+        }
+
+    suspend fun fetchProtectedPageBitmap(
+        binding: PersistedDeviceBinding,
+        pageNumber: Int,
+        retriedAfterRefresh: Boolean = false,
+    ): VaultResult<Bitmap> = withContext(Dispatchers.IO) {
+        val tokenRes = ensureValidRecipientToken(binding)
+        if (tokenRes is VaultResult.Failure) return@withContext tokenRes
+
+        val token = tokenVault.recipientToken(binding.deviceId)
+            ?: return@withContext VaultResult.Failure("TOKEN_MISSING", "Access token unavailable.")
+
+        val path = "/api/v1/documents/${binding.documentId}/pages/$pageNumber"
+        val ts = adjustedEpochSeconds()
+        val nonce = RequestProofSigner.generateNonceHex()
+        val payload = RequestProofSigner.buildCanonicalRequestPayload(
+            method = "GET",
+            path = path,
+            queryItems = emptyList(),
+            deviceId = binding.deviceId,
+            rawToken = token,
+            timestampSeconds = ts,
+            nonce = nonce,
+        )
+        val signature = try {
+            keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
+        }
+
+        val request = Request.Builder()
+            .url("${binding.serverUrl}$path")
+            .get()
+            .cacheControl(CacheControl.FORCE_NETWORK)
+            .header("Authorization", "Bearer $token")
+            .header("X-Device-Id", binding.deviceId)
+            .header("X-Request-Timestamp", ts.toString())
+            .header("X-Request-Nonce", nonce)
+            .header("X-Request-Signature", signature)
+            .build()
+
+        return@withContext try {
+            httpClient.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val err = parseErrorBody(resp.body?.string(), resp.code)
+                    if (!retriedAfterRefresh &&
+                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
+                    ) {
+                        syncServerTime(buildApi(binding.serverUrl))
+                        val renew = renewAccessToken(binding)
+                        if (renew is VaultResult.Success) {
+                            return@use fetchProtectedPageBitmap(
+                                binding = renew.data,
+                                pageNumber = pageNumber,
+                                retriedAfterRefresh = true,
+                            )
+                        }
+                    }
+                    err
+                } else {
+                    val rawBytes = resp.body?.bytes()
+                        ?: return@use VaultResult.Failure("EMPTY_IMAGE", "Page image response was empty.")
+                    try {
+                        val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+                            ?: return@use VaultResult.Failure("DECODE_ERROR", "Unable to render protected page image.")
+                        VaultResult.Success(bitmap)
+                    } finally {
+                        rawBytes.fill(0)
+                    }
+                }
+            }
+        } catch (_: IOException) {
+            VaultResult.Failure(
+                "NETWORK_ERROR",
+                "Could not reach server. If using a free-tier host, it may be waking up from sleep.",
+            )
+        } catch (_: Exception) {
+            VaultResult.Failure("UNEXPECTED_ERROR", "Failed to load protected page.")
+        }
+    }
+
+    suspend fun unlinkBinding(binding: PersistedDeviceBinding) {
+        tokenVault.clearRecipientToken(binding.deviceId)
+        bindingStore.removeBinding(binding.deviceId)
+        // All document grants on this install share one hardware-backed signing key.
+        // Keep it until the last local grant is removed.
+        if (bindingStore.loadBindings().isEmpty()) {
+            try {
+                keyManager.deleteDeviceKey(binding.keyAlias)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // --- Owner Console Operations ---
+
+    suspend fun ownerLogin(serverUrl: String, passphrase: String): VaultResult<Int> =
+        withContext(Dispatchers.IO) {
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            bindingStore.saveServerUrl(normalizedUrl)
+            val api = buildApi(normalizedUrl)
+            when (val res = safeApiCall { api.ownerLogin(OwnerLoginRequestDto(passphrase)) }) {
+                is VaultResult.Failure -> res
+                is VaultResult.Success -> {
+                    tokenVault.setOwnerSession(
+                        token = res.data.sessionToken,
+                        expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
+                        credentialVersion = res.data.credentialVersion,
+                    )
+                    VaultResult.Success(res.data.credentialVersion)
+                }
+            }
+        }
+
+    suspend fun ownerLogout(serverUrl: String): VaultResult<Unit> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+        tokenVault.clearOwnerSession()
+        if (token == null) return@withContext VaultResult.Success(Unit)
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrNull() ?: return@withContext VaultResult.Success(Unit)
+        safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }
+        VaultResult.Success(Unit)
+    }
+
+    suspend fun ownerRevokeAllSessions(serverUrl: String): VaultResult<Int> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        when (val res = safeApiCall { buildApi(normalizedUrl).ownerRevokeAllSessions("Bearer $token") }) {
+            is VaultResult.Failure -> res
+            is VaultResult.Success -> {
+                tokenVault.clearOwnerSession()
+                VaultResult.Success(res.data.revokedSessions)
+            }
+        }
+    }
+
+    suspend fun ownerRotateCredential(
+        serverUrl: String,
+        currentPassphrase: String,
+        newPassphrase: String,
+    ): VaultResult<Int> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        val res = safeApiCall {
+            buildApi(normalizedUrl).ownerRotateCredential(
+                authorization = "Bearer $token",
+                body = OwnerRotateRequestDto(currentPassphrase, newPassphrase),
+            )
+        }
+        when (res) {
+            is VaultResult.Failure -> res
+            is VaultResult.Success -> {
+                tokenVault.setOwnerSession(
+                    token = res.data.sessionToken,
+                    expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
+                    credentialVersion = res.data.credentialVersion,
+                )
+                VaultResult.Success(res.data.credentialVersion)
+            }
+        }
+    }
+
+    suspend fun ownerListDocuments(serverUrl: String): VaultResult<List<OwnerDocumentItemDto>> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
+        }
+
+    suspend fun ownerUploadPdf(
+        serverUrl: String,
+        pdfBytes: ByteArray,
+        fileName: String,
+        title: String,
+        recipientLabel: String,
+        ownerNote: String,
+    ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        val filePart = MultipartBody.Part.createFormData(
+            name = "file",
+            filename = fileName.ifBlank { "document.pdf" },
+            body = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+        )
+        val textType = "text/plain".toMediaType()
+        try {
+            safeApiCall {
+                buildApi(normalizedUrl).ownerUploadDocument(
+                    authorization = "Bearer $token",
+                    file = filePart,
+                    title = title.trim().toRequestBody(textType),
+                    recipientLabel = recipientLabel.trim().toRequestBody(textType),
+                    ownerNote = ownerNote.trim().toRequestBody(textType),
+                )
+            }
+        } finally {
+            pdfBytes.fill(0)
+        }
+    }
+
+    suspend fun ownerGenerateActivationCode(
+        serverUrl: String,
+        documentId: String,
+    ): VaultResult<GenerateActivationCodeResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerGenerateActivationCode("Bearer $token", documentId) }
+    }
+
+    suspend fun ownerToggleDocumentAccess(
+        serverUrl: String,
+        documentId: String,
+        isEnabled: Boolean,
+    ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerUpdateDocumentAccess(
+                authorization = "Bearer $token",
+                documentId = documentId,
+                body = UpdateDocumentAccessRequestDto(isEnabled),
+            )
+        }
+    }
+
+    suspend fun ownerRevokeDevice(
+        serverUrl: String,
+        deviceId: String,
+    ): VaultResult<DeviceSummaryDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerRevokeDevice("Bearer $token", deviceId) }
+    }
+
+    private suspend fun ensureValidRecipientToken(binding: PersistedDeviceBinding): VaultResult<Unit> {
+        if (hasValidRecipientTokenInMemory(binding)) return VaultResult.Success(Unit)
+        return when (val res = renewAccessToken(binding)) {
+            is VaultResult.Failure -> res
+            is VaultResult.Success -> VaultResult.Success(Unit)
+        }
+    }
+
+    private suspend fun syncServerTime(api: FolioVaultApi) {
+        try {
+            val res = api.health()
+            if (res.isSuccessful) {
+                res.body()?.serverEpochSeconds?.let { syncClockOffset(it) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun syncClockOffset(serverEpochSeconds: Long) {
+        val localEpoch = System.currentTimeMillis() / 1000L
+        serverClockOffsetSeconds = serverEpochSeconds - localEpoch
+    }
+
+    private fun adjustedEpochSeconds(): Long {
+        return (System.currentTimeMillis() / 1000L) + serverClockOffsetSeconds
+    }
+
+    private fun parseIsoEpochSeconds(iso: String): Long {
+        return try {
+            Instant.parse(iso).epochSecond
+        } catch (_: Exception) {
+            adjustedEpochSeconds() + 86_400L
+        }
+    }
+
+    private suspend fun <T> safeApiCall(block: suspend () -> Response<T>): VaultResult<T> {
+        return try {
+            val response = block()
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    VaultResult.Success(body)
+                } else {
+                    VaultResult.Failure("EMPTY_RESPONSE", "Server returned an empty body.", response.code())
+                }
+            } else {
+                parseErrorBody(response.errorBody()?.string(), response.code())
+            }
+        } catch (_: IOException) {
+            VaultResult.Failure(
+                "NETWORK_ERROR",
+                "Cannot reach server. Check your URL or wait briefly if the free-tier server is waking up.",
+            )
+        } catch (_: Exception) {
+            VaultResult.Failure("UNEXPECTED_ERROR", "An unexpected error occurred while contacting the server.")
+        }
+    }
+
+    private fun parseErrorBody(rawBody: String?, httpStatus: Int): VaultResult.Failure {
+        if (!rawBody.isNullOrBlank()) {
+            try {
+                val parsed = errorAdapter.fromJson(rawBody)
+                val detail = parsed?.detail
+                if (detail != null) {
+                    return VaultResult.Failure(detail.code, detail.message, httpStatus)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return VaultResult.Failure(
+            code = "HTTP_$httpStatus",
+            message = "Server returned status $httpStatus.",
+            httpStatus = httpStatus,
+        )
+    }
+
+    companion object {
+        const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
+    }
+}

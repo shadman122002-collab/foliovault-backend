@@ -1,0 +1,276 @@
+package com.example.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.GenerateActivationCodeResponseDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.data.VaultRepository
+import com.example.data.VaultResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class OwnerUiState(
+    val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
+    val passphraseInput: String = "",
+    val isAuthenticated: Boolean = false,
+    val credentialVersion: Int = 0,
+    val sessionExpiresAtEpoch: Long = 0L,
+    val isBusy: Boolean = false,
+    val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
+    val statusBanner: String? = null,
+    val errorBanner: String? = null,
+)
+
+class OwnerViewModel(
+    private val repository: VaultRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(OwnerUiState())
+    val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val savedUrl = repository.loadSavedServerUrl()
+            _uiState.update {
+                it.copy(
+                    serverUrl = savedUrl,
+                    isAuthenticated = repository.ownerSessionToken() != null,
+                    credentialVersion = repository.ownerCredentialVersion(),
+                    sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                )
+            }
+        }
+    }
+
+    fun updateServerUrl(value: String) {
+        _uiState.update { it.copy(serverUrl = value, errorBanner = null) }
+    }
+
+    fun updatePassphrase(value: String) {
+        _uiState.update { it.copy(passphraseInput = value, errorBanner = null) }
+    }
+
+    fun signIn() {
+        val current = _uiState.value
+        if (current.passphraseInput.length < 8) {
+            _uiState.update { it.copy(errorBanner = "Enter your Owner Admin Passphrase (at least 8 characters).") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerLogin(current.serverUrl, current.passphraseInput)) {
+                is VaultResult.Failure -> {
+                    _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            passphraseInput = "",
+                            isAuthenticated = true,
+                            credentialVersion = res.data,
+                            sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                            statusBanner = "Authenticated (Credential v${res.data}).",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun refreshDocuments() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val res = repository.ownerListDocuments(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            documents = res.data,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun uploadPdf(
+        pdfBytes: ByteArray,
+        fileName: String,
+        title: String,
+        recipientLabel: String,
+        ownerNote: String,
+    ) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (
+                val res = repository.ownerUploadPdf(
+                    serverUrl = serverUrl,
+                    pdfBytes = pdfBytes,
+                    fileName = fileName,
+                    title = title,
+                    recipientLabel = recipientLabel,
+                    ownerNote = ownerNote,
+                )
+            ) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun generateActivationCode(documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerGenerateActivationCode(serverUrl, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            latestGeneratedCode = res.data,
+                            statusBanner = "One-time code issued (${res.data.activationRef}). Shown once—share privately.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun dismissGeneratedCode() {
+        _uiState.update { it.copy(latestGeneratedCode = null) }
+    }
+
+    fun toggleDocumentEnabled(documentId: String, enabled: Boolean) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val res = repository.ownerToggleDocumentAccess(serverUrl, documentId, enabled)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = if (enabled) "Document access re-enabled." else "Document access disabled.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun revokeDevice(deviceId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val res = repository.ownerRevokeDevice(serverUrl, deviceId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Device ${res.data.activationRef} revoked permanently.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun rotateCredential(currentPassphrase: String, newPassphrase: String) {
+        if (newPassphrase.length < 14) {
+            _uiState.update { it.copy(errorBanner = "New passphrase must be at least 14 characters.") }
+            return
+        }
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerRotateCredential(serverUrl, currentPassphrase, newPassphrase)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            credentialVersion = res.data,
+                            sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                            statusBanner = "Admin credential rotated to v${res.data}. Prior sessions revoked.",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun revokeAllSessions() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            isAuthenticated = false,
+                            documents = emptyList(),
+                            latestGeneratedCode = null,
+                            statusBanner = "Revoked ${res.data} owner session(s).",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun signOut() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            repository.ownerLogout(serverUrl)
+            _uiState.update {
+                it.copy(
+                    isAuthenticated = false,
+                    documents = emptyList(),
+                    latestGeneratedCode = null,
+                    statusBanner = "Signed out of Owner Console.",
+                )
+            }
+        }
+    }
+
+    private fun handleOwnerFailure(failure: VaultResult.Failure) {
+        val sessionExpired = failure.code in setOf(
+            "OWNER_AUTH_REQUIRED",
+            "OWNER_SESSION_REVOKED",
+            "OWNER_SESSION_EXPIRED",
+            "OWNER_CREDENTIAL_REVOKED",
+        )
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
+                documents = if (sessionExpired) emptyList() else it.documents,
+                errorBanner = failure.message,
+            )
+        }
+    }
+}
