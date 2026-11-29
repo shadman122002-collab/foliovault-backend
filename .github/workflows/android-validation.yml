@@ -1,6 +1,6 @@
 name: Android validation
 
-on:
+"on":
   push:
     branches:
       - feature/multi-recipient-grants
