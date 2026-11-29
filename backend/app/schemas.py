@@ -207,3 +207,20 @@ class OwnerAccessHistoryResponse(BaseModel):
 class OwnerAccessHistoryClearResponse(BaseModel):
     status: str
     deleted_count: int
+
+
+class OwnerChatRequestCreate(BaseModel):
+    grant_id: str = Field(..., min_length=10, max_length=64)
+    initial_message: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatRequestDecision(BaseModel):
+    accept: bool
+
+
+class ChatRequestItem(BaseModel):
+    request_id: str
+    conversation_id: str
+    status: str
+    created_at: datetime
+    decided_at: datetime | None = None
