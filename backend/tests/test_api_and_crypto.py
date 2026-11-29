@@ -698,3 +698,108 @@ def test_token_exchange_rejects_invalid_stale_and_future_timestamps():
 
         assert success.status_code == 200
         assert success.json()["access_token"]
+
+
+def test_owner_storage_check_requires_auth_and_cleans_up(monkeypatch):
+    import importlib
+
+    main_mod = importlib.import_module("app.main")
+
+    class FakeStore:
+        def __init__(self):
+            self.objects = {}
+            self.deleted_keys = []
+
+        def put_encrypted_blob(self, key, data):
+            self.objects[key] = data
+
+        def get_encrypted_blob(self, key):
+            return self.objects[key]
+
+        def delete_encrypted_blob(self, key):
+            self.deleted_keys.append(key)
+            self.objects.pop(key, None)
+
+    store = FakeStore()
+    monkeypatch.setattr(main_mod, "get_blob_store", lambda settings: store)
+
+    with TestClient(app) as client:
+        denied = client.post("/api/v1/owner/storage-check")
+        assert denied.status_code == 401
+
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/storage-check",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.json()["round_trip"] == "passed"
+    assert response.json()["cleanup"] == "passed"
+    assert len(store.deleted_keys) == 1
+    assert store.deleted_keys[0].startswith("healthchecks/foliovault-")
+    assert store.objects == {}
+
+
+def test_owner_storage_check_readback_failure_attempts_cleanup(monkeypatch):
+    import importlib
+
+    main_mod = importlib.import_module("app.main")
+
+    class MismatchStore:
+        def __init__(self):
+            self.deleted_keys = []
+            self.key = None
+
+        def put_encrypted_blob(self, key, data):
+            self.key = key
+
+        def get_encrypted_blob(self, key):
+            return b"unexpected-data"
+
+        def delete_encrypted_blob(self, key):
+            self.deleted_keys.append(key)
+
+    store = MismatchStore()
+    monkeypatch.setattr(main_mod, "get_blob_store", lambda settings: store)
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/storage-check",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "STORAGE_CHECK_FAILED"
+    assert store.deleted_keys == [store.key]
+
+
+def test_owner_storage_check_never_succeeds_if_cleanup_fails(monkeypatch):
+    import importlib
+
+    main_mod = importlib.import_module("app.main")
+
+    class CleanupFailureStore:
+        def put_encrypted_blob(self, key, data):
+            self.data = data
+
+        def get_encrypted_blob(self, key):
+            return self.data
+
+        def delete_encrypted_blob(self, key):
+            raise RuntimeError("Simulated cleanup failure")
+
+    store = CleanupFailureStore()
+    monkeypatch.setattr(main_mod, "get_blob_store", lambda settings: store)
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/storage-check",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "STORAGE_CLEANUP_FAILED"

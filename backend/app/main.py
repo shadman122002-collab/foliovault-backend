@@ -145,6 +145,60 @@ async def safe_unhandled_exception_handler(_: Request, __: Exception):
     )
 
 
+@app.post("/api/v1/owner/storage-check")
+@limiter.limit("3/hour")
+def owner_storage_check(
+    request: Request,
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    settings: Settings = Depends(get_settings),
+):
+    """Verify object-storage upload, read-back, and cleanup for the owner."""
+    store = get_blob_store(settings)
+    blob_key = f"healthchecks/foliovault-{uuid.uuid4().hex}.bin"
+    payload = b"FolioVault private storage healthcheck v1"
+
+    try:
+        store.put_encrypted_blob(blob_key, payload)
+        if store.get_encrypted_blob(blob_key) != payload:
+            raise ValueError("Storage read-back did not match.")
+    except Exception:
+        try:
+            store.delete_encrypted_blob(blob_key)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "STORAGE_CLEANUP_FAILED",
+                    "message": "Storage verification failed and cleanup could not be confirmed.",
+                },
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_CHECK_FAILED",
+                "message": "Object storage upload or read-back verification failed.",
+            },
+        )
+
+    try:
+        store.delete_encrypted_blob(blob_key)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_CLEANUP_FAILED",
+                "message": "Storage verification passed, but test-object cleanup failed.",
+            },
+        )
+
+    return {
+        "status": "ok",
+        "storage_backend": settings.STORAGE_BACKEND,
+        "round_trip": "passed",
+        "cleanup": "passed",
+    }
+
+
 @app.get("/health", response_model=HealthResponse)
 @app.get("/api/v1/health", response_model=HealthResponse)
 def health(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
