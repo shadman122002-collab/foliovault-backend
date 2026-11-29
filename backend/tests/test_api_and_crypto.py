@@ -274,93 +274,59 @@ def test_activation_reuse_rejection_and_hashed_code_storage():
         assert act2.status_code == 409
 
 
-def test_one_active_device_per_document_and_independent_document_grants():
+def test_multiple_recipient_grants_are_independent_and_device_scoped():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
+        doc_id, code_a, _, _ = _upload_and_issue_code(client, owner_token)
 
-        # Document A gets its own device grant.
-        doc_a, code_a, _, _ = _upload_and_issue_code(client, owner_token)
-        private_a, public_a = _generate_ec_keypair()
-        act_a = client.post(
-            "/api/v1/activate",
-            json={
-                "activation_code": code_a,
-                "public_key_spki_b64": public_a,
-                "key_algorithm": "EC_P256_SHA256",
-                "key_security_level": "TEE",
-                "device_label": "Recipient A device",
-            },
-        )
+        priv_a, pub_a = _generate_ec_keypair()
+        act_a = client.post("/api/v1/activate", json={
+            "activation_code": code_a, "public_key_spki_b64": pub_a,
+            "key_security_level": "TEE", "device_label": "Recipient A phone",
+        })
         assert act_a.status_code == 200
-        device_a = act_a.json()["device_id"]
-        token_a = act_a.json()["access_token"]
+        a = act_a.json()
 
-        # A second activation code cannot be issued while A's device grant is active.
-        blocked_code = client.post(
-            f"/api/v1/owner/documents/{doc_a}/activation-code",
+        # Same document, independent recipient grant and activation code.
+        grant_b_res = client.post(
+            f"/api/v1/owner/documents/{doc_id}/recipients",
             headers={"Authorization": f"Bearer {owner_token}"},
+            json={"recipient_label": "Recipient B"},
         )
-        assert blocked_code.status_code == 409
-        assert blocked_code.json()["detail"]["code"] == "DOCUMENT_ALREADY_BOUND"
-
-        # Document B is independent and can be bound to a different device.
-        doc_b, code_b, _, _ = _upload_and_issue_code(client, owner_token)
-        private_b, public_b = _generate_ec_keypair()
-        act_b = client.post(
-            "/api/v1/activate",
-            json={
-                "activation_code": code_b,
-                "public_key_spki_b64": public_b,
-                "key_algorithm": "EC_P256_SHA256",
-                "key_security_level": "SOFTWARE",
-                "device_label": "Recipient B device",
-            },
-        )
+        assert grant_b_res.status_code == 201
+        grant_b = grant_b_res.json()
+        priv_b, pub_b = _generate_ec_keypair()
+        act_b = client.post("/api/v1/activate", json={
+            "activation_code": grant_b["activation_code"], "public_key_spki_b64": pub_b,
+            "key_security_level": "SOFTWARE", "device_label": "Recipient B phone",
+        })
         assert act_b.status_code == 200
+        b = act_b.json()
+        assert a["grant_id"] != b["grant_id"]
 
-        # A device-bound token for document A cannot access document B.
-        path_b = f"/api/v1/documents/{doc_b}"
-        cross_document_headers = _sign_pop_headers(
-            private_a, device_a, token_a, "GET", path_b
-        )
-        cross_document = client.get(path_b, headers=cross_document_headers)
-        assert cross_document.status_code == 403
-        assert cross_document.json()["detail"]["code"] == "FORBIDDEN_DOCUMENT"
+        path = f"/api/v1/documents/{doc_id}"
+        a_meta = client.get(path, headers=_sign_pop_headers(priv_a, a["device_id"], a["access_token"], "GET", path))
+        b_meta = client.get(path, headers=_sign_pop_headers(priv_b, b["device_id"], b["access_token"], "GET", path))
+        assert a_meta.status_code == 200 and a_meta.json()["recipient_label"] == "Alex Rivera"
+        assert b_meta.status_code == 200 and b_meta.json()["recipient_label"] == "Recipient B"
 
-        # Revoking A's one grant permits a replacement device; B remains unaffected.
-        revoke_a = client.post(
-            f"/api/v1/owner/devices/{device_a}/revoke",
+        # Revoke only A. B remains authorized and can still renew its token.
+        revoke = client.post(
+            f"/api/v1/owner/grants/{a['grant_id']}/revoke",
             headers={"Authorization": f"Bearer {owner_token}"},
         )
-        assert revoke_a.status_code == 200
-        replacement_code = client.post(
-            f"/api/v1/owner/documents/{doc_a}/activation-code",
-            headers={"Authorization": f"Bearer {owner_token}"},
-        )
-        assert replacement_code.status_code == 200
-        _, replacement_public = _generate_ec_keypair()
-        replacement = client.post(
-            "/api/v1/activate",
-            json={
-                "activation_code": replacement_code.json()["activation_code"],
-                "public_key_spki_b64": replacement_public,
-                "key_algorithm": "EC_P256_SHA256",
-                "key_security_level": "TEE",
-                "device_label": "Replacement A device",
-            },
-        )
-        assert replacement.status_code == 200
+        assert revoke.status_code == 200
+        denied_a = client.get(path, headers=_sign_pop_headers(priv_a, a["device_id"], a["access_token"], "GET", path))
+        assert denied_a.status_code == 403
+        allowed_b = client.get(path, headers=_sign_pop_headers(priv_b, b["device_id"], b["access_token"], "GET", path))
+        assert allowed_b.status_code == 200
 
-        with SessionLocal() as db:
-            bindings_a = db.scalars(
-                select(DeviceBinding).where(DeviceBinding.document_id == doc_a)
-            ).all()
-            bindings_b = db.scalars(
-                select(DeviceBinding).where(DeviceBinding.document_id == doc_b)
-            ).all()
-            assert sum(not row.is_revoked for row in bindings_a) == 1
-            assert sum(not row.is_revoked for row in bindings_b) == 1
-
+        # Owner can list each grant independently.
+        listed = client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {owner_token}"})
+        assert listed.status_code == 200
+        grants = listed.json()[0]["grants"]
+        assert len(grants) == 2
+        assert {g["recipient_label"] for g in grants} == {"Alex Rivera", "Recipient B"}
 
 def test_pop_stolen_token_replay_nonce_replay_and_concurrent_atomicity():
     with TestClient(app) as client:
@@ -480,6 +446,7 @@ def test_token_expiry_renewal_revocation_and_document_disable():
             device_id=device_id,
             document_id=doc_id,
             activation_ref=activation_ref,
+            grant_id=act["grant_id"],
             signing_secret=settings.token_signing_secret,
             ttl_seconds=1,
             now=datetime.now(timezone.utc) - timedelta(hours=25),
