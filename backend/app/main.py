@@ -732,7 +732,6 @@ def activate_device(
 
     return ActivateResponse(
         device_id=device.id,
-        grant_id=grant.id,
         activation_ref=device.activation_ref,
         key_fingerprint=device.key_fingerprint,
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
