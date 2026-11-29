@@ -48,6 +48,7 @@ data class DeviceSummaryDto(
     @Json(name = "revoked_at") val revokedAt: String? = null,
     @Json(name = "last_seen_at") val lastSeenAt: String? = null,
     @Json(name = "created_at") val createdAt: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -145,6 +146,7 @@ data class ActivateResponseDto(
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String = "",
     val document: DocumentMetaResponseDto,
 )
 
@@ -175,6 +177,8 @@ data class TokenExchangeResponseDto(
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
     @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String = "",
+    @Json(name = "renewal_code_issued") val renewalCodeIssued: Boolean = false,
     val document: DocumentMetaResponseDto,
 )
 

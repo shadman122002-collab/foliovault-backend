@@ -375,6 +375,7 @@ private fun AccessHistoryCard(
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     val readableType = when (event.eventType) {
                         "device_activated" -> "Device activated"
+                        "access_renewed" -> "24-hour access renewed • new code issued automatically"
                         "document_opened" -> "Document opened"
                         "device_revoked" -> "Device revoked"
                         "recipient_revoked" -> "Recipient access revoked"
@@ -875,6 +876,13 @@ private fun OwnerDocumentCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        dev.accessExpiresAt?.takeIf { it.isNotBlank() }?.let { expiry ->
+                            Text(
+                                text = "Access valid until ${expiry.replace('T', ' ').take(16)} UTC",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     if (dev.isRevoked) {
                         SecurityStatusPill(label = "Revoked", tone = PillTone.CRIMSON)

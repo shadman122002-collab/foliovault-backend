@@ -233,6 +233,9 @@ class VaultRepository(
                         parseIsoEpochSeconds(data.tokenExpiresAt),
                     )
                     val updated = binding.copy(
+                        // The server rotates the one-time activation reference at the
+                        // 24-hour boundary. Persist it with this exact device binding.
+                        activationRef = data.activationRef,
                         documentTitle = data.document.title,
                         recipientLabel = data.document.recipientLabel,
                         ownerNote = data.document.ownerNote,
