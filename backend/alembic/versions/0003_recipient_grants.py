@@ -32,15 +32,15 @@ def upgrade() -> None:
             batch.add_column(sa.Column("grant_id", sa.String(length=36), nullable=True))
 
     bind = op.get_bind()
-    docs = bind.execute(sa.text("SELECT id, recipient_label, created_at FROM documents")).fetchall()
+    docs = bind.execute(sa.text("SELECT id, recipient_label FROM documents")).fetchall()
     for doc in docs:
         grant_id = str(uuid.uuid4())
         bind.execute(
             sa.text(
-                "INSERT INTO recipient_grants (id, document_id, recipient_label, is_revoked, created_at) "
-                "VALUES (:id, :document_id, :label, :revoked, :created_at)"
+                "INSERT INTO recipient_grants (id, document_id, recipient_label, is_revoked) "
+                "VALUES (:id, :document_id, :label, :revoked)"
             ),
-            {"id": grant_id, "document_id": doc.id, "label": doc.recipient_label, "revoked": False, "created_at": doc.created_at},
+            {"id": grant_id, "document_id": doc.id, "label": doc.recipient_label, "revoked": False},
         )
         for table in ("activation_codes", "device_bindings", "auth_challenges"):
             bind.execute(
