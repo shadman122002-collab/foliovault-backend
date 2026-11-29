@@ -451,11 +451,21 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                     created_at=ensure_utc(d.created_at),
                 ) for d in devices],
             ))
+        all_codes = db.scalars(select(ActivationCode).where(ActivationCode.document_id == doc.id).order_by(ActivationCode.created_at.desc())).all()
+        latest_code = all_codes[0] if all_codes else None
+        all_devices = [device for grant_item in grant_items for device in grant_item.bound_devices]
         items.append(OwnerDocumentItem(
             document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label,
             owner_note=doc.owner_note, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count,
             is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at),
-            latest_activation=None, bound_devices=[], grants=grant_items,
+            latest_activation=ActivationStatusSummary(
+                activation_ref=latest_code.activation_ref,
+                is_consumed=latest_code.is_consumed,
+                is_invalidated=latest_code.is_invalidated,
+                consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
+                expires_at=ensure_utc(latest_code.expires_at),
+            ) if latest_code else None,
+            bound_devices=all_devices, grants=grant_items,
         ))
     return items
 
