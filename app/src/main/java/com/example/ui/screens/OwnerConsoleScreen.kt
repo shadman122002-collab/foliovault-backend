@@ -199,6 +199,11 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
+                    Text(
+                        text = "Server File Library • ${uiState.documents.size} PDF(s)",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     uiState.documents.forEach { doc ->
                         OwnerDocumentCard(
                             doc = doc,
@@ -435,8 +440,13 @@ private fun OwnerDocumentCard(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "For ${doc.recipientLabel} • ${doc.pageCount} page(s) • ${(doc.fileSizeBytes / 1024).coerceAtLeast(1)} KB",
+            text = "Recipient: ${doc.recipientLabel} • ${doc.pageCount} page(s)",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "Uploaded ${doc.createdAt.take(10)} • Size ${(doc.fileSizeBytes / 1024).coerceAtLeast(1)} KB",
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
