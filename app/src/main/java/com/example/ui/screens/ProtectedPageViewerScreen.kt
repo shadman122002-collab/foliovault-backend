@@ -330,7 +330,6 @@ fun ProtectedPageViewerScreen(
             }
         }
     }
-}
 
 @Composable
 private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
