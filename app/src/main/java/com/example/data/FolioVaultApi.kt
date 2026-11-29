@@ -76,6 +76,17 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
     ): Response<List<OwnerDocumentItemDto>>
 
+    @GET("api/v1/owner/storage")
+    suspend fun ownerStorageInventory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerStorageInventoryDto>
+
+    @DELETE("api/v1/owner/storage/objects")
+    suspend fun ownerDeleteOrphanStorageObject(
+        @Header("Authorization") authorization: String,
+        @Body body: DeleteStorageObjectRequestDto,
+    ): Response<OwnerActionResponseDto>
+
     @POST("api/v1/owner/documents/{documentId}/activation-code")
     suspend fun ownerGenerateActivationCode(
         @Header("Authorization") authorization: String,
