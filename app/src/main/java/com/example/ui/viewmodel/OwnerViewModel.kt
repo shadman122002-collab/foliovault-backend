@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerStorageInventoryDto
+import com.example.data.OwnerAccessHistoryDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ data class OwnerUiState(
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
     val storageInventory: OwnerStorageInventoryDto? = null,
+    val accessHistory: OwnerAccessHistoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
@@ -99,6 +101,7 @@ class OwnerViewModel(
                         )
                     }
                     refreshStorageInventory()
+                    refreshAccessHistory()
                 }
             }
         }
@@ -117,6 +120,37 @@ class OwnerViewModel(
                             storageInventory = res.data,
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun refreshAccessHistory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerAccessHistory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(accessHistory = res.data) }
+                }
+            }
+        }
+    }
+
+    fun clearAccessHistory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerClearAccessHistory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Cleared ${res.data.deletedCount} access history record(s). Active recipient access was not changed.",
+                        )
+                    }
+                    refreshAccessHistory()
                 }
             }
         }
@@ -332,6 +366,7 @@ class OwnerViewModel(
                             isAuthenticated = false,
                             documents = emptyList(),
                             storageInventory = null,
+                            accessHistory = null,
                             latestGeneratedCode = null,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
@@ -349,6 +384,8 @@ class OwnerViewModel(
                 it.copy(
                     isAuthenticated = false,
                     documents = emptyList(),
+                    storageInventory = null,
+                    accessHistory = null,
                     latestGeneratedCode = null,
                     statusBanner = "Signed out of Owner Console.",
                 )
