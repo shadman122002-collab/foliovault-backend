@@ -486,6 +486,26 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
+    suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerAccessHistory("Bearer $token", limit = 50) }
+        }
+
+    suspend fun ownerClearAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryClearDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerClearAccessHistory("Bearer $token") }
+        }
+
     suspend fun ownerStorageInventory(serverUrl: String): VaultResult<OwnerStorageInventoryDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
