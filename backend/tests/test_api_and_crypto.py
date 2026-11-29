@@ -302,7 +302,12 @@ def test_multiple_recipient_grants_are_independent_and_device_scoped():
         })
         assert act_b.status_code == 200
         b = act_b.json()
-        assert a["grant_id"] != b["grant_id"]
+        # Activation response intentionally preserves the Android API contract;
+        # verify grant isolation through the persisted device bindings.
+        with SessionLocal() as db:
+            grant_a_id = db.get(DeviceBinding, a["device_id"]).grant_id
+            grant_b_id = db.get(DeviceBinding, b["device_id"]).grant_id
+        assert grant_a_id != grant_b_id
 
         path = f"/api/v1/documents/{doc_id}"
         a_meta = client.get(path, headers=_sign_pop_headers(priv_a, a["device_id"], a["access_token"], "GET", path))
