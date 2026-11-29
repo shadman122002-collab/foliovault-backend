@@ -117,9 +117,10 @@ class SecureBindingStore(
     suspend fun saveBinding(binding: PersistedDeviceBinding) {
         context.folioVaultDataStore.edit { prefs ->
             val existing = readBindings(prefs)
-            // A replacement binding for the same document replaces its previous local grant.
+            // Each recipient grant has its own server device ID. Keep multiple grants for
+            // the same PDF on this device; replace only a duplicate binding ID.
             val updated = existing.filterNot {
-                it.serverUrl == binding.serverUrl && it.documentId == binding.documentId
+                it.serverUrl == binding.serverUrl && it.deviceId == binding.deviceId
             } + binding
             prefs[encryptedBindingsKey] = encryptBindings(updated)
             prefs.remove(legacyEncryptedBindingKey)
