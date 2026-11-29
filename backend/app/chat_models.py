@@ -76,7 +76,7 @@ class ChatMessage(Base):
     sender_role: Mapped[str] = mapped_column(String(16), nullable=False)  # owner | recipient
     sender_label: Mapped[str] = mapped_column(String(32), nullable=False)  # Owner | recipient label
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
-    moderation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    moderation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending_review")
     moderation_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
