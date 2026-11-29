@@ -39,7 +39,11 @@ from app.models import (
     OwnerSession,
     RecipientGrant,
 )
-from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
+from app.renderer import (
+    get_cached_watermarked_page_png,
+    inspect_pdf_page_count,
+    render_watermarked_page_png,
+)
 from app.schemas import (
     ActivateRequest,
     ActivateResponse,
@@ -984,6 +988,26 @@ async def get_watermarked_page_image(
             detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
         )
 
+    page_cache_key = f"{doc.id}:{auth.grant.id}"
+    cached_png = get_cached_watermarked_page_png(
+        cache_key=page_cache_key,
+        page_number=page_number,
+        recipient_label=auth.grant.recipient_label,
+        activation_ref=auth.device.activation_ref,
+        settings=settings,
+    )
+    if cached_png is not None:
+        return Response(
+            content=cached_png,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "X-Content-Type-Options": "nosniff",
+                "X-FolioVault-Page-Cache": "HIT",
+            },
+        )
+
     blob_store = get_blob_store(settings)
     try:
         ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
@@ -1012,6 +1036,7 @@ async def get_watermarked_page_image(
         recipient_label=auth.grant.recipient_label,
         activation_ref=auth.device.activation_ref,
         settings=settings,
+        cache_key=page_cache_key,
     )
 
     return Response(
@@ -1021,5 +1046,6 @@ async def get_watermarked_page_image(
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
+            "X-FolioVault-Page-Cache": "MISS",
         },
     )
