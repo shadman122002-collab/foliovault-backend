@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     R2_REGION: str = "auto"
 
     NEON_STORAGE_BUCKET: str = "uploads"
+    OBJECT_STORAGE_QUOTA_BYTES: Optional[int] = None  # Optional owner-console quota override
     AWS_ENDPOINT_URL_S3: Optional[str] = None
     AWS_ACCESS_KEY_ID: Optional[str] = None
     AWS_SECRET_ACCESS_KEY: Optional[str] = None
