@@ -31,3 +31,17 @@ def test_chat_request_response_includes_initial_message_preview():
     from app.schemas import ChatRequestItem
 
     assert "initial_message" in ChatRequestItem.model_fields
+
+
+def test_chat_conversation_tracks_owner_and_recipient_presence():
+    table = Base.metadata.tables["chat_conversations"]
+    assert "owner_last_active_at" in table.columns
+    assert "recipient_last_active_at" in table.columns
+
+
+def test_chat_presence_response_exposes_online_and_last_active_fields():
+    from app.schemas import ChatPresenceResponse
+
+    assert {"owner_online", "recipient_online", "owner_last_active_at", "recipient_last_active_at"} <= set(
+        ChatPresenceResponse.model_fields
+    )
