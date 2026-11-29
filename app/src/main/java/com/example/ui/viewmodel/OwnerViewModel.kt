@@ -183,6 +183,22 @@ class OwnerViewModel(
         }
     }
 
+    fun deleteDocument(documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDeleteDocument(serverUrl, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(isBusy = false, statusBanner = "PDF deleted from server and all recipient access revoked.")
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
     fun revokeRecipientGrant(grantId: String) {
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
