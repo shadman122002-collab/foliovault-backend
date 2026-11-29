@@ -58,12 +58,25 @@ class Document(Base):
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
-    activation_codes: Mapped[list["ActivationCode"]] = relationship(
-        back_populates="document", cascade="all, delete-orphan"
-    )
+    recipient_grants: Mapped[list["RecipientGrant"]] = relationship(back_populates="document", cascade="all, delete-orphan")
+    activation_codes: Mapped[list["ActivationCode"]] = relationship(back_populates="document", cascade="all, delete-orphan")
     device_bindings: Mapped[list["DeviceBinding"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+
+
+class RecipientGrant(Base):
+    __tablename__ = "recipient_grants"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_label: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    document: Mapped["Document"] = relationship(back_populates="recipient_grants")
+    activation_codes: Mapped[list["ActivationCode"]] = relationship(back_populates="grant")
+    device_bindings: Mapped[list["DeviceBinding"]] = relationship(back_populates="grant")
+    challenges: Mapped[list["AuthChallenge"]] = relationship(back_populates="grant")
 
 
 class ActivationCode(Base):
@@ -73,6 +86,7 @@ class ActivationCode(Base):
     document_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
     is_consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -82,6 +96,7 @@ class ActivationCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     document: Mapped["Document"] = relationship(back_populates="activation_codes")
+    grant: Mapped["RecipientGrant"] = relationship(back_populates="activation_codes")
     device_binding: Mapped["DeviceBinding | None"] = relationship(
         back_populates="activation_code", uselist=False
     )
@@ -93,8 +108,8 @@ class DeviceBinding(Base):
         # A document may have historical revoked bindings, but only one live device grant.
         # The database constraint closes races between simultaneous activation requests.
         Index(
-            "uq_device_bindings_one_active_per_document",
-            "document_id",
+            "uq_device_bindings_one_active_per_grant",
+            "grant_id",
             unique=True,
             postgresql_where=text("is_revoked = false"),
             sqlite_where=text("is_revoked = 0"),
@@ -105,6 +120,7 @@ class DeviceBinding(Base):
     document_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
     activation_code_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("activation_codes.id", ondelete="CASCADE"), nullable=False, unique=True
     )
@@ -120,6 +136,7 @@ class DeviceBinding(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     document: Mapped["Document"] = relationship(back_populates="device_bindings")
+    grant: Mapped["RecipientGrant"] = relationship(back_populates="device_bindings")
     activation_code: Mapped["ActivationCode"] = relationship(back_populates="device_binding")
     challenges: Mapped[list["AuthChallenge"]] = relationship(
         back_populates="device", cascade="all, delete-orphan"
@@ -137,12 +154,14 @@ class AuthChallenge(Base):
         String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True
     )
     document_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
     nonce_b64: Mapped[str] = mapped_column(String(96), nullable=False)
     is_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     device: Mapped["DeviceBinding"] = relationship(back_populates="challenges")
+    grant: Mapped["RecipientGrant"] = relationship(back_populates="challenges")
 
 
 class UsedRequestNonce(Base):
