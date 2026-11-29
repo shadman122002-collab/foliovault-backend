@@ -242,3 +242,4 @@ class ChatMessageItem(BaseModel):
     moderation_status: str
     created_at: datetime
     edited_at: datetime | None = None
+    read_at: datetime | None = None
