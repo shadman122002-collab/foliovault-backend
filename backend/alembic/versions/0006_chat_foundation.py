@@ -47,7 +47,7 @@ def upgrade() -> None:
         sa.Column("sender_role", sa.String(length=16), nullable=False),
         sa.Column("sender_label", sa.String(length=32), nullable=False),
         sa.Column("body", sa.Text(), nullable=True),
-        sa.Column("moderation_status", sa.String(length=24), nullable=False, server_default="pending"),
+        sa.Column("moderation_status", sa.String(length=24), nullable=False, server_default="pending_review"),
         sa.Column("moderation_reason", sa.String(length=120), nullable=True),
         sa.Column("is_deleted", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
