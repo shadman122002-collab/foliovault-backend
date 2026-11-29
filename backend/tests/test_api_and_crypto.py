@@ -1147,7 +1147,7 @@ def test_expired_access_renewal_requires_the_original_device_key():
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
             assert device is not None
-            assert device.access_expires_at < datetime.now(timezone.utc)
+            assert (device.access_expires_at.replace(tzinfo=timezone.utc) if device.access_expires_at.tzinfo is None else device.access_expires_at) < datetime.now(timezone.utc)
             assert device.activation_code_id == original_code_id
 
         # Only the original Android Keystore-backed key can complete renewal.
