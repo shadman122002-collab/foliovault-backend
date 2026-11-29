@@ -135,17 +135,23 @@ class FolioVaultRobolectricTest {
         )
         val second = first.copy(
             deviceId = "dev-grant-b",
-            documentId = "doc-b",
+            documentId = "doc-a",
             activationRef = "REF-B",
-            documentTitle = "Document B",
+            recipientLabel = "Second recipient",
+            documentTitle = "Document A shared",
         )
         store.clearBinding()
         store.saveBinding(first)
         store.saveBinding(second)
 
-        assertEquals(setOf("doc-a", "doc-b"), store.loadBindings().map { it.documentId }.toSet())
+        val savedGrants = store.loadBindings()
+        assertEquals(2, savedGrants.size)
+        assertEquals(setOf("dev-grant-a", "dev-grant-b"), savedGrants.map { it.deviceId }.toSet())
+        assertEquals(setOf("doc-a"), savedGrants.map { it.documentId }.toSet())
+        assertEquals(setOf("Recipient", "Second recipient"), savedGrants.map { it.recipientLabel }.toSet())
+
         store.removeBinding("dev-grant-a")
-        assertEquals(listOf("doc-b"), store.loadBindings().map { it.documentId })
+        assertEquals(listOf("dev-grant-b"), store.loadBindings().map { it.deviceId })
 
         val tokens = InMemoryTokenVault()
         tokens.setRecipientToken("dev-grant-a", "token-a", 100L)
