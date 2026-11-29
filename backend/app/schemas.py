@@ -159,3 +159,27 @@ class TokenExchangeResponse(BaseModel):
     token_expires_at: datetime
     activation_ref: str
     document: DocumentMetaResponse
+
+class OwnerStorageObject(BaseModel):
+    blob_key: str
+    size_bytes: int
+    last_modified: datetime | None = None
+    document_id: str | None = None
+    title: str
+    recipient_label: str | None = None
+    is_registered: bool
+
+
+class OwnerStorageInventoryResponse(BaseModel):
+    object_count: int
+    file_count: int
+    untracked_file_count: int
+    total_size_bytes: int
+    quota_bytes: int | None = None
+    quota_label: str | None = None
+    files: list[OwnerStorageObject]
+
+
+class DeleteStorageObjectRequest(BaseModel):
+    blob_key: str = Field(..., min_length=10, max_length=200)
+
