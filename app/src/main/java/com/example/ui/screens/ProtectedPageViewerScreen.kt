@@ -36,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +51,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -75,6 +79,7 @@ fun ProtectedPageViewerScreen(
 
     var scale by remember(viewer.currentPage) { mutableFloatStateOf(1f) }
     var offset by remember(viewer.currentPage) { mutableStateOf(Offset.Zero) }
+    var pageJumpInput by remember(viewer.currentPage) { mutableStateOf(viewer.currentPage.toString()) }
 
     if (viewer.isPrivacyVeilActive) {
         PrivacyVeilOverlay(modifier = modifier.testTag("viewer_privacy_veil"))
@@ -260,7 +265,7 @@ fun ProtectedPageViewerScreen(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                            text = "${viewer.currentPage} / ${viewer.totalPages}",
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.testTag("viewer_page_counter"),
                         )
@@ -291,6 +296,41 @@ fun ProtectedPageViewerScreen(
                     ) {
                         Text("Next")
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = pageJumpInput,
+                        onValueChange = { value ->
+                            if (value.length <= viewer.totalPages.toString().length && value.all(Char::isDigit)) {
+                                pageJumpInput = value
+                            }
+                        },
+                        label = { Text("Go to page") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .width(120.dp)
+                            .testTag("viewer_page_jump_input"),
+                    )
+                    TextButton(
+                        onClick = {
+                            val target = pageJumpInput.toIntOrNull()
+                            if (target != null && target in 1..viewer.totalPages && !viewer.isLoadingPage) {
+                                onNavigatePage(target)
+                            }
+                        },
+                        enabled = !viewer.isLoadingPage &&
+                            pageJumpInput.toIntOrNull() in 1..viewer.totalPages,
+                        modifier = Modifier.testTag("viewer_page_jump_button"),
+                    ) {
+                        Text("Go")
                     }
                 }
             }
