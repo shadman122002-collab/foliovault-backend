@@ -3,7 +3,6 @@ name: Backend validation
 "on":
   push:
     branches:
-      - fix/pdf-page-cache-and-jump
       - feature/multi-recipient-grants
       - main
     paths:

@@ -4,7 +4,6 @@ name: Android validation
   push:
     branches:
       - feature/multi-recipient-grants
-      - fix/pdf-page-cache-and-jump
       - main
     paths:
       - "app/**"
