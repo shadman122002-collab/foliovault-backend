@@ -183,3 +183,23 @@ class OwnerStorageInventoryResponse(BaseModel):
 class DeleteStorageObjectRequest(BaseModel):
     blob_key: str = Field(..., min_length=10, max_length=200)
 
+class OwnerAccessEventItem(BaseModel):
+    event_id: str
+    event_type: str
+    document_id: str | None
+    document_title: str
+    recipient_label: str | None
+    device_id: str | None
+    device_label: str | None
+    activation_ref: str | None
+    created_at: datetime
+
+
+class OwnerAccessHistoryResponse(BaseModel):
+    total_count: int
+    events: list[OwnerAccessEventItem]
+
+
+class OwnerAccessHistoryClearResponse(BaseModel):
+    status: str
+    deleted_count: int
