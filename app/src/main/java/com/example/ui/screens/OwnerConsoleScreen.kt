@@ -347,8 +347,6 @@ private fun OwnerDashboardHeader(
     onPickPdf: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    var showAddRecipientDialog by remember { mutableStateOf(false) }
-    var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -413,6 +411,8 @@ private fun OwnerDocumentCard(
     onToggleEnabled: () -> Unit,
     onRevokeDevice: (String) -> Unit,
 ) {
+    var showAddRecipientDialog by remember { mutableStateOf(false) }
+    var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -451,6 +451,89 @@ private fun OwnerDocumentCard(
         }
 
         Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = { showAddRecipientDialog = true },
+            enabled = !isBusy && doc.isEnabled,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+        ) { Text("Add Recipient & Generate Code") }
+
+        if (doc.grants.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = HairlineBorder)
+            Spacer(Modifier.height(8.dp))
+            Text("Recipient Access", style = MaterialTheme.typography.titleMedium)
+            doc.grants.forEach { grant ->
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(grant.recipientLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        SecurityStatusPill(
+                            label = if (grant.isRevoked) "Revoked" else "Active",
+                            tone = if (grant.isRevoked) PillTone.CRIMSON else PillTone.EMERALD,
+                        )
+                    }
+                    grant.latestActivation?.let { act ->
+                        Text(
+                            text = when {
+                                act.isConsumed -> "Code ${act.activationRef} activated"
+                                act.isInvalidated -> "Code ${act.activationRef} invalidated"
+                                else -> "Code ${act.activationRef} waiting for activation"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(
+                            onClick = { onReissueGrantCode(grant.grantId) },
+                            enabled = !isBusy && !grant.isRevoked && doc.isEnabled,
+                        ) { Text("New Code") }
+                        TextButton(
+                            onClick = { onRevokeRecipientGrant(grant.grantId) },
+                            enabled = !isBusy && !grant.isRevoked,
+                        ) { Text("Revoke Recipient", color = CrimsonAlert) }
+                    }
+                    grant.boundDevices.forEach { device ->
+                        Text(
+                            text = "Device: ${device.deviceLabel} • ${if (device.isRevoked) "revoked" else "bound"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showAddRecipientDialog) {
+            AlertDialog(
+                onDismissRequest = { showAddRecipientDialog = false },
+                title = { Text("Add Recipient") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Creates an independent grant and one-time activation code for this document.")
+                        OutlinedTextField(
+                            value = newRecipientLabel,
+                            onValueChange = { newRecipientLabel = it },
+                            label = { Text("Recipient name / label") },
+                            singleLine = true,
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onCreateRecipientGrant(newRecipientLabel.trim())
+                            newRecipientLabel = ""
+                            showAddRecipientDialog = false
+                        },
+                        enabled = !isBusy && newRecipientLabel.isNotBlank() && doc.isEnabled,
+                    ) { Text("Create & Show Code") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddRecipientDialog = false }) { Text("Cancel") }
+                },
+            )
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
                 onClick = onGenerateCode,
