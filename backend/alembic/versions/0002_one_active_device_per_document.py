@@ -1,6 +1,6 @@
 """Allow only one active device binding per document.
 
-Revision ID: 0002_one_active_device_per_document
+Revision ID: 0002_device_binding
 Revises: 0001_initial_schema
 Create Date: 2026-11-29
 """
@@ -10,7 +10,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0002_one_active_device_per_document"
+revision: str = "0002_device_binding"
 down_revision: Union[str, None] = "0001_initial_schema"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
