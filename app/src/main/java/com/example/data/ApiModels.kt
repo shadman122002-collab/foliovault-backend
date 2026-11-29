@@ -60,6 +60,21 @@ data class ActivationStatusSummaryDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class OwnerGrantItemDto(
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    @Json(name = "revoked_at") val revokedAt: String? = null,
+    @Json(name = "latest_activation") val latestActivation: ActivationStatusSummaryDto? = null,
+    @Json(name = "bound_devices") val boundDevices: List<DeviceSummaryDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class CreateRecipientGrantRequestDto(
+    @Json(name = "recipient_label") val recipientLabel: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class OwnerDocumentItemDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,
@@ -71,6 +86,7 @@ data class OwnerDocumentItemDto(
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "latest_activation") val latestActivation: ActivationStatusSummaryDto? = null,
     @Json(name = "bound_devices") val boundDevices: List<DeviceSummaryDto> = emptyList(),
+    val grants: List<OwnerGrantItemDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
@@ -87,6 +103,7 @@ data class OwnerDocumentUploadResponseDto(
 @JsonClass(generateAdapter = true)
 data class GenerateActivationCodeResponseDto(
     @Json(name = "document_id") val documentId: String,
+    @Json(name = "grant_id") val grantId: String,
     @Json(name = "activation_ref") val activationRef: String,
     @Json(name = "activation_code") val activationCode: String,
     @Json(name = "expires_at") val expiresAt: String,
