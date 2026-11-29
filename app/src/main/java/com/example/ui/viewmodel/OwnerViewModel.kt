@@ -155,6 +155,48 @@ class OwnerViewModel(
         }
     }
 
+    fun createRecipientGrant(documentId: String, recipientLabel: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerCreateRecipientGrant(serverUrl, documentId, recipientLabel)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, latestGeneratedCode = res.data, statusBanner = "Recipient grant created. Share the one-time code privately.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun reissueGrantCode(grantId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerReissueGrantActivationCode(serverUrl, grantId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, latestGeneratedCode = res.data, statusBanner = "New one-time code issued for this recipient.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun revokeRecipientGrant(grantId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerRevokeRecipientGrant(serverUrl, grantId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Recipient access revoked. Other recipients remain unaffected.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
     fun dismissGeneratedCode() {
         _uiState.update { it.copy(latestGeneratedCode = null) }
     }
