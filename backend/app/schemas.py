@@ -55,6 +55,19 @@ class ActivationStatusSummary(BaseModel):
     expires_at: datetime
 
 
+class OwnerGrantItem(BaseModel):
+    grant_id: str
+    recipient_label: str
+    is_revoked: bool
+    revoked_at: datetime | None
+    latest_activation: ActivationStatusSummary | None
+    bound_devices: list[DeviceSummary]
+
+
+class CreateRecipientGrantRequest(BaseModel):
+    recipient_label: str = Field(..., min_length=1, max_length=120)
+
+
 class OwnerDocumentItem(BaseModel):
     document_id: str
     title: str
@@ -66,6 +79,7 @@ class OwnerDocumentItem(BaseModel):
     created_at: datetime
     latest_activation: ActivationStatusSummary | None
     bound_devices: list[DeviceSummary]
+    grants: list[OwnerGrantItem] = Field(default_factory=list)
 
 
 class OwnerDocumentUploadResponse(BaseModel):
@@ -80,6 +94,7 @@ class OwnerDocumentUploadResponse(BaseModel):
 
 class GenerateActivationCodeResponse(BaseModel):
     document_id: str
+    grant_id: str
     activation_ref: str
     activation_code: str
     expires_at: datetime
