@@ -27,12 +27,14 @@ def upgrade() -> None:
         sa.text("UPDATE device_bindings SET access_expires_at = :expiry WHERE access_expires_at IS NULL"),
         {"expiry": transition_expiry},
     )
-    op.alter_column(
-        "device_bindings",
-        "access_expires_at",
-        existing_type=sa.DateTime(timezone=True),
-        nullable=False,
-    )
+    # SQLite cannot ALTER COLUMN SET NOT NULL directly. Batch mode uses a
+    # safe table-recreate operation on SQLite and a regular alter on PostgreSQL.
+    with op.batch_alter_table("device_bindings") as batch_op:
+        batch_op.alter_column(
+            "access_expires_at",
+            existing_type=sa.DateTime(timezone=True),
+            nullable=False,
+        )
 
 
 def downgrade() -> None:
