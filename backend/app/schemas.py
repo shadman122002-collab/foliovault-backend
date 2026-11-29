@@ -224,3 +224,21 @@ class ChatRequestItem(BaseModel):
     status: str
     created_at: datetime
     decided_at: datetime | None = None
+
+
+class ChatMessageCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatMessageDecision(BaseModel):
+    approve: bool
+
+
+class ChatMessageItem(BaseModel):
+    message_id: str
+    sender_role: str
+    sender_label: str
+    body: str | None
+    moderation_status: str
+    created_at: datetime
+    edited_at: datetime | None = None
