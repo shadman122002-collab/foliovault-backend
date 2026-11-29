@@ -1444,6 +1444,7 @@ def owner_create_chat_request(
         request_id=message_request.id,
         conversation_id=conversation.id,
         status=message_request.status,
+        initial_message=message_request.initial_message,
         created_at=message_request.created_at,
         decided_at=message_request.decided_at,
     )
@@ -1468,6 +1469,7 @@ def recipient_list_chat_requests(
             request_id=row.id,
             conversation_id=row.conversation_id,
             status=row.status,
+            initial_message=row.initial_message,
             created_at=row.created_at,
             decided_at=row.decided_at,
         )
@@ -1502,6 +1504,7 @@ def recipient_decide_chat_request(
         request_id=row.id,
         conversation_id=row.conversation_id,
         status=row.status,
+        initial_message=row.initial_message,
         created_at=row.created_at,
         decided_at=row.decided_at,
     )
