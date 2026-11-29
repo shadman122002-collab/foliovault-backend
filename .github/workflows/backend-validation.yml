@@ -35,6 +35,10 @@ jobs:
         run: |
           python -m pip install pip-audit
           python -m pip_audit -r requirements.txt
+      - name: Run Bandit static security checks
+        run: |
+          python -m pip install bandit
+          python -m bandit -r app -ll -iii
       - name: Run backend tests
         run: python -m pytest -q tests
       - name: Validate Alembic migrations on SQLite
