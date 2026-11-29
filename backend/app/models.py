@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import uuid
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
@@ -9,6 +9,10 @@ from app.database import Base
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def default_access_expiry() -> datetime:
+    return utcnow() + timedelta(hours=24)
 
 
 class OwnerCredential(Base):
@@ -134,6 +138,7 @@ class DeviceBinding(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=default_access_expiry)
 
     document: Mapped["Document"] = relationship(back_populates="device_bindings")
     grant: Mapped["RecipientGrant"] = relationship(back_populates="device_bindings")

@@ -45,6 +45,7 @@ class DeviceSummary(BaseModel):
     revoked_at: datetime | None
     last_seen_at: datetime | None
     created_at: datetime
+    access_expires_at: datetime
 
 
 class ActivationStatusSummary(BaseModel):
@@ -132,6 +133,7 @@ class ActivateResponse(BaseModel):
     key_security_level: KeySecurityLevel
     access_token: str
     token_expires_at: datetime
+    access_expires_at: datetime
     document: DocumentMetaResponse
 
 
@@ -158,6 +160,8 @@ class TokenExchangeResponse(BaseModel):
     access_token: str
     token_expires_at: datetime
     activation_ref: str
+    access_expires_at: datetime
+    renewal_code_issued: bool = False
     document: DocumentMetaResponse
 
 class OwnerStorageObject(BaseModel):

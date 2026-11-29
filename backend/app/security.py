@@ -262,6 +262,14 @@ def require_authorized_device_with_pop(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "This device authorization has been revoked by the owner."},
         )
+    if ensure_utc(device.access_expires_at) <= now:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "ACCESS_EXPIRED",
+                "message": "The 24-hour access period ended. Reopen the app to renew automatically on this approved device.",
+            },
+        )
 
     document = db.get(Document, claims["doc"])
     if document is None or document.id != device.document_id:

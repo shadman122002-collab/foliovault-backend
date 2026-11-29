@@ -669,6 +669,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                     revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
                     last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
                     created_at=ensure_utc(d.created_at),
+                    access_expires_at=ensure_utc(d.access_expires_at),
                 ) for d in devices],
             ))
         all_codes = db.scalars(select(ActivationCode).where(ActivationCode.document_id == doc.id).order_by(ActivationCode.created_at.desc())).all()
@@ -885,6 +886,7 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         revoked_at=ensure_utc(device.revoked_at) if device.revoked_at else None,
         last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
         created_at=ensure_utc(device.created_at),
+        access_expires_at=ensure_utc(device.access_expires_at),
     )
 
 
@@ -990,6 +992,7 @@ def activate_device(
             detail={"code": "CODE_ALREADY_USED", "message": "Activation code has already been used."},
         )
 
+    access_expires_at = now + timedelta(hours=24)
     device = DeviceBinding(
         document_id=doc.id,
         grant_id=grant.id,
@@ -1001,6 +1004,7 @@ def activate_device(
         key_security_level=body.key_security_level,
         device_label=body.device_label.strip(),
         last_seen_at=now,
+        access_expires_at=access_expires_at,
     )
     db.add(device)
     try:
@@ -1022,7 +1026,7 @@ def activate_device(
         activation_ref=device.activation_ref,
         grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        ttl_seconds=min(settings.TOKEN_TTL_SECONDS, max(1, int((access_expires_at - now).total_seconds()))),
         now=now,
     )
     db.commit()
@@ -1034,6 +1038,7 @@ def activate_device(
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
         access_token=token,
         token_expires_at=token_expires_at,
+        access_expires_at=access_expires_at,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
@@ -1108,7 +1113,7 @@ def exchange_signed_challenge_for_token(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    device = db.get(DeviceBinding, body.device_id)
+    device = db.scalar(select(DeviceBinding).where(DeviceBinding.id == body.device_id).with_for_update())
     if device is None or device.document_id != body.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -1201,14 +1206,39 @@ def exchange_signed_challenge_for_token(
             detail={"code": "INVALID_SIGNATURE", "message": "Device private key proof-of-possession failed."},
         )
 
+    renewal_code_issued = False
+    if ensure_utc(device.access_expires_at) <= now:
+        renewal_code = generate_activation_code()
+        renewal_ref = generate_activation_ref()
+        renewed_access_expires_at = now + timedelta(hours=24)
+        renewal_activation = ActivationCode(
+            document_id=doc.id,
+            grant_id=grant.id,
+            code_hash=hash_activation_code(renewal_code, settings.activation_pepper_bytes),
+            activation_ref=renewal_ref,
+            is_consumed=True,
+            is_invalidated=False,
+            consumed_at=now,
+            expires_at=renewed_access_expires_at,
+            created_at=now,
+        )
+        db.add(renewal_activation)
+        db.flush()
+        device.activation_code_id = renewal_activation.id
+        device.activation_ref = renewal_ref
+        device.access_expires_at = renewed_access_expires_at
+        _record_access_event(db, "access_renewed", doc, grant, device)
+        renewal_code_issued = True
+
     device.last_seen_at = now
+    remaining_access_seconds = max(1, int((ensure_utc(device.access_expires_at) - now).total_seconds()))
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
         grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        ttl_seconds=min(settings.TOKEN_TTL_SECONDS, remaining_access_seconds),
         now=now,
     )
     db.commit()
@@ -1217,6 +1247,8 @@ def exchange_signed_challenge_for_token(
         access_token=token,
         token_expires_at=token_expires_at,
         activation_ref=device.activation_ref,
+        access_expires_at=ensure_utc(device.access_expires_at),
+        renewal_code_issued=renewal_code_issued,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,

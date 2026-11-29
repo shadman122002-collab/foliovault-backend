@@ -962,3 +962,128 @@ def test_owner_can_clear_audit_history_without_revoking_access(monkeypatch):
             grant = db.get(RecipientGrant, device.grant_id)
             assert grant is not None and grant.is_revoked is False
 
+
+
+def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner_event():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "TEE",
+                "device_label": "24-hour renewal test device",
+            },
+        )
+        assert activation.status_code == 200
+        first = activation.json()
+        device_id = first["device_id"]
+        initial_ref = first["activation_ref"]
+        initial_expiry = datetime.fromisoformat(first["access_expires_at"].replace("Z", "+00:00"))
+        assert initial_expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
+
+        document_path = f"/api/v1/documents/{doc_id}"
+        before_boundary = client.get(
+            document_path,
+            headers=_sign_pop_headers(private_key, device_id, first["access_token"], "GET", document_path),
+        )
+        assert before_boundary.status_code == 200
+
+        # Refreshing the short-lived token inside the grant window must not
+        # extend the 24-hour grant or emit a renewal event.
+        challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert challenge.status_code == 200
+        ch = challenge.json()
+        timestamp_iso = datetime.now(timezone.utc).isoformat()
+        payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, timestamp_iso)
+        signature = base64.b64encode(private_key.sign(payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        ordinary_refresh = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": ch["nonce_id"],
+                "timestamp_iso": timestamp_iso,
+                "signature_b64": signature,
+            },
+        )
+        assert ordinary_refresh.status_code == 200
+        ordinary = ordinary_refresh.json()
+        assert ordinary["renewal_code_issued"] is False
+        assert ordinary["activation_ref"] == initial_ref
+        assert datetime.fromisoformat(ordinary["access_expires_at"].replace("Z", "+00:00")) == initial_expiry
+
+        history_before = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert history_before.status_code == 200
+        assert "access_renewed" not in {e["event_type"] for e in history_before.json()["events"]}
+
+        # Simulate crossing the 24-hour boundary while leaving the JWT itself
+        # valid, so the protected endpoint tests the persistent grant expiry.
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            device.access_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        expired_access = client.get(
+            document_path,
+            headers=_sign_pop_headers(private_key, device_id, ordinary["access_token"], "GET", document_path),
+        )
+        assert expired_access.status_code == 403
+        assert expired_access.json()["detail"]["code"] == "ACCESS_EXPIRED"
+
+        # The same device key signs a challenge after expiry. The server
+        # automatically issues and consumes a fresh one-time code for this device.
+        renewed_challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert renewed_challenge.status_code == 200
+        ch2 = renewed_challenge.json()
+        timestamp2 = datetime.now(timezone.utc).isoformat()
+        payload2 = build_challenge_signing_payload(ch2["nonce_b64"], device_id, doc_id, timestamp2)
+        signature2 = base64.b64encode(private_key.sign(payload2, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        renewed_response = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": ch2["nonce_id"],
+                "timestamp_iso": timestamp2,
+                "signature_b64": signature2,
+            },
+        )
+        assert renewed_response.status_code == 200
+        renewed = renewed_response.json()
+        assert renewed["renewal_code_issued"] is True
+        assert renewed["activation_ref"] != initial_ref
+        renewed_expiry = datetime.fromisoformat(renewed["access_expires_at"].replace("Z", "+00:00"))
+        assert renewed_expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
+
+        after_renewal = client.get(
+            document_path,
+            headers=_sign_pop_headers(private_key, device_id, renewed["access_token"], "GET", document_path),
+        )
+        assert after_renewal.status_code == 200
+
+        history_after = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert history_after.status_code == 200
+        renewed_events = [e for e in history_after.json()["events"] if e["event_type"] == "access_renewed"]
+        assert len(renewed_events) == 1
+        assert renewed_events[0]["activation_ref"] == renewed["activation_ref"]
+
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            current_code = db.get(ActivationCode, device.activation_code_id)
+            assert current_code is not None
+            assert current_code.is_consumed is True
+            assert current_code.activation_ref == renewed["activation_ref"]
