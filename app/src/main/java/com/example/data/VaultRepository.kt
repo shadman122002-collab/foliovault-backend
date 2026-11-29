@@ -154,11 +154,8 @@ class VaultRepository(
             is VaultResult.Success -> {
                 val body = response.data
                 body.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                // If this is a replacement grant for a document already listed locally,
-                // discard the old device token before replacing the encrypted record.
-                bindingStore.loadBindings()
-                    .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
-                    .forEach { tokenVault.clearRecipientToken(it.deviceId) }
+                // Token entries are keyed by server device/grant ID. Do not clear other
+                // recipients' tokens merely because they share the same PDF document.
                 val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
                 tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
 
