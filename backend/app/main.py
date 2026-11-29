@@ -714,8 +714,8 @@ def activate_device(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
-                "code": "DOCUMENT_ALREADY_BOUND",
-                "message": "This document was activated on another device first. Ask the owner to revoke it before rebinding.",
+                "code": "GRANT_ALREADY_BOUND",
+                "message": "This recipient grant was activated on another device first. Ask the owner to revoke it before rebinding.",
             },
         ) from exc
 
