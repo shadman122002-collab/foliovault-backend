@@ -575,11 +575,6 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         now = datetime.now(timezone.utc)
         device.is_revoked = True
         device.revoked_at = now
-        grant = db.get(RecipientGrant, device.grant_id)
-        if grant is not None:
-            grant.is_revoked = True
-            grant.revoked_at = now
-            db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
         db.commit()
         db.refresh(device)
 
@@ -910,6 +905,7 @@ def exchange_signed_challenge_for_token(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
+        grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
         ttl_seconds=settings.TOKEN_TTL_SECONDS,
         now=now,
