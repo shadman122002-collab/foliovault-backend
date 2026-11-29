@@ -222,6 +222,7 @@ class ChatRequestItem(BaseModel):
     request_id: str
     conversation_id: str
     status: str
+    initial_message: str
     created_at: datetime
     decided_at: datetime | None = None
 
