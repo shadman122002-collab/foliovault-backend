@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerStorageInventoryDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val storageInventory: OwnerStorageInventoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
@@ -96,6 +98,43 @@ class OwnerViewModel(
                             documents = res.data,
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun refreshStorageInventory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            when (val res = repository.ownerStorageInventory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            storageInventory = res.data,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun deleteOrphanStorageObject(blobKey: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDeleteOrphanStorageObject(serverUrl, blobKey)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Untracked storage object deleted.",
+                        )
+                    }
+                    refreshDocuments()
                 }
             }
         }
