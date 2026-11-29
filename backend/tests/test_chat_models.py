@@ -1,0 +1,24 @@
+from app.database import Base
+from app import chat_models  # noqa: F401
+
+
+def test_chat_tables_are_registered_with_shared_metadata():
+    assert "chat_conversations" in Base.metadata.tables
+    assert "chat_message_requests" in Base.metadata.tables
+    assert "chat_messages" in Base.metadata.tables
+
+
+def test_chat_conversation_is_unique_per_recipient_grant():
+    table = Base.metadata.tables["chat_conversations"]
+    constraints = {
+        constraint.name
+        for constraint in table.constraints
+        if constraint.__class__.__name__ == "UniqueConstraint"
+    }
+    assert "uq_chat_conversations_grant" in constraints
+
+
+def test_chat_message_has_owner_identity_and_moderation_fields():
+    table = Base.metadata.tables["chat_messages"]
+    assert {"sender_role", "sender_label", "moderation_status", "moderation_reason"} <= set(table.columns.keys())
+    assert "audio_object_key" in table.columns
