@@ -31,6 +31,7 @@ from app.crypto import (
 )
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
+    AccessEvent,
     ActivationCode,
     AuthChallenge,
     DeviceBinding,
@@ -64,6 +65,9 @@ from app.schemas import (
     OwnerStorageInventoryResponse,
     OwnerStorageObject,
     DeleteStorageObjectRequest,
+    OwnerAccessEventItem,
+    OwnerAccessHistoryResponse,
+    OwnerAccessHistoryClearResponse,
     OwnerGrantItem,
     CreateRecipientGrantRequest,
     OwnerLoginRequest,
@@ -81,6 +85,31 @@ from app.security import (
     require_owner_session,
 )
 from app.storage import get_blob_store
+
+
+
+
+
+def _record_access_event(
+    db: Session,
+    event_type: str,
+    document: Document,
+    grant: RecipientGrant | None = None,
+    device: DeviceBinding | None = None,
+) -> None:
+    """Store a low-sensitivity audit snapshot without changing authorization state."""
+    db.add(
+        AccessEvent(
+            document_id=document.id,
+            document_title=document.title,
+            recipient_label=grant.recipient_label if grant else document.recipient_label,
+            event_type=event_type,
+            device_id=device.id if device else None,
+            device_label=device.device_label if device else None,
+            activation_ref=device.activation_ref if device else None,
+            created_at=datetime.now(timezone.utc),
+        )
+    )
 
 
 settings_init = get_settings()
@@ -214,6 +243,62 @@ def owner_storage_check(
 
 
 
+
+
+
+
+
+@app.get(
+    "/api/v1/owner/access-history",
+    response_model=OwnerAccessHistoryResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/minute")
+def owner_access_history(
+    request: Request,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+):
+    bounded_limit = max(1, min(limit, 100))
+    events = db.scalars(
+        select(AccessEvent).order_by(AccessEvent.created_at.desc()).limit(bounded_limit)
+    ).all()
+    return OwnerAccessHistoryResponse(
+        total_count=len(events),
+        events=[
+            OwnerAccessEventItem(
+                event_id=event.id,
+                event_type=event.event_type,
+                document_id=event.document_id,
+                document_title=event.document_title,
+                recipient_label=event.recipient_label,
+                device_id=event.device_id,
+                device_label=event.device_label,
+                activation_ref=event.activation_ref,
+                created_at=ensure_utc(event.created_at),
+            )
+            for event in events
+        ],
+    )
+
+
+@app.delete(
+    "/api/v1/owner/access-history",
+    response_model=OwnerAccessHistoryClearResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("5/hour")
+def owner_clear_access_history(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Clear audit snapshots only; active grants, devices and codes are untouched."""
+    result = db.query(AccessEvent).delete(synchronize_session=False)
+    db.commit()
+    return OwnerAccessHistoryClearResponse(
+        status="access_history_cleared",
+        deleted_count=result or 0,
+    )
 
 
 @app.get(
@@ -681,7 +766,14 @@ def update_document_access(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
+    was_enabled = doc.is_enabled
     doc.is_enabled = body.is_enabled
+    if was_enabled != body.is_enabled:
+        _record_access_event(
+            db,
+            "document_enabled" if body.is_enabled else "document_disabled",
+            doc,
+        )
     db.commit()
     if not body.is_enabled:
         purge_document_page_cache(doc.id)
@@ -718,6 +810,7 @@ def owner_delete_document(
 
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
+    _record_access_event(db, "document_deleted", doc)
     doc.is_enabled = False
     db.execute(
         update(RecipientGrant)
@@ -770,6 +863,10 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         )
     if not device.is_revoked:
         now = datetime.now(timezone.utc)
+        document = db.get(Document, device.document_id)
+        grant = db.get(RecipientGrant, device.grant_id)
+        if document is not None:
+            _record_access_event(db, "device_revoked", document, grant, device)
         device.is_revoked = True
         device.revoked_at = now
         db.commit()
@@ -796,6 +893,9 @@ def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depend
     if grant is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     now = datetime.now(timezone.utc)
+    document = db.get(Document, grant.document_id)
+    if document is not None and not grant.is_revoked:
+        _record_access_event(db, "recipient_revoked", document, grant)
     grant.is_revoked = True
     grant.revoked_at = grant.revoked_at or now
     db.execute(update(DeviceBinding).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).values(is_revoked=True, revoked_at=now))
@@ -913,6 +1013,7 @@ def activate_device(
             },
         ) from exc
 
+    _record_access_event(db, "device_activated", doc, grant, device)
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
@@ -1135,6 +1236,7 @@ def get_document_meta(
     request: Request,
     document_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
 ):
     if auth.document.id != document_id:
         raise HTTPException(
@@ -1143,6 +1245,8 @@ def get_document_meta(
         )
     doc = auth.document
     now = datetime.now(timezone.utc)
+    _record_access_event(db, "document_opened", doc, auth.grant, auth.device)
+    db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
         title=doc.title,
