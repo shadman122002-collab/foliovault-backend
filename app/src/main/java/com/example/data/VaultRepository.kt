@@ -486,6 +486,33 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
+    suspend fun ownerStorageInventory(serverUrl: String): VaultResult<OwnerStorageInventoryDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerStorageInventory("Bearer $token") }
+        }
+
+    suspend fun ownerDeleteOrphanStorageObject(
+        serverUrl: String,
+        blobKey: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerDeleteOrphanStorageObject(
+                authorization = "Bearer $token",
+                body = DeleteStorageObjectRequestDto(blobKey),
+            )
+        }
+    }
+
     suspend fun ownerDeleteDocument(
         serverUrl: String,
         documentId: String,
