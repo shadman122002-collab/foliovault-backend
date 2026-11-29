@@ -37,7 +37,7 @@ The `access_events` table stores event snapshots such as device activation, docu
 
 ## Important release checks
 
-1. Apply migrations through `0004_access_events` to the target database before deploying the new API.
+1. Apply migrations through `0005_device_access_expiry` to the target database before deploying the new API.
 2. Verify `GET /api/v1/owner/storage` using an authenticated Owner session.
 3. Verify an orphan object's removal and confirm that the API rejects raw deletion of a registered document key.
 4. Verify clearing access history leaves the active grant/device rows intact.
