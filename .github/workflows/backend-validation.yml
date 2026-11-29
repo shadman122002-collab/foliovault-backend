@@ -14,6 +14,10 @@ name: Backend validation
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
 
+concurrency:
+  group: backend-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
