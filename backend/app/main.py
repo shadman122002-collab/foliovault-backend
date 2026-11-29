@@ -80,6 +80,9 @@ from app.schemas import (
     OwnerChatRequestCreate,
     ChatRequestDecision,
     ChatRequestItem,
+    ChatMessageCreate,
+    ChatMessageDecision,
+    ChatMessageItem,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -1502,3 +1505,173 @@ def recipient_decide_chat_request(
         created_at=row.created_at,
         decided_at=row.decided_at,
     )
+
+
+def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
+    return ChatMessageItem(
+        message_id=row.id,
+        sender_role=row.sender_role,
+        sender_label=row.sender_label,
+        body=None if row.is_deleted else row.body,
+        moderation_status=row.moderation_status,
+        created_at=row.created_at,
+        edited_at=row.edited_at,
+    )
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def recipient_send_chat_message(
+    request: Request,
+    conversation_id: str,
+    body: ChatMessageCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Recipient text messages are queued for participant review; no audio/blob storage."""
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the message request first."})
+    text_body = body.body.strip()
+    if not text_body:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    row = ChatMessage(
+        conversation_id=conversation.id,
+        sender_role="recipient",
+        sender_label=auth.grant.recipient_label,
+        body=text_body,
+        moderation_status="pending_review",
+    )
+    db.add(row)
+    conversation.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def owner_send_chat_message(
+    request: Request,
+    conversation_id: str,
+    body: ChatMessageCreate,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the message request first."})
+    text_body = body.body.strip()
+    if not text_body:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    row = ChatMessage(
+        conversation_id=conversation.id,
+        sender_role="owner",
+        sender_label="Vault Guardian",
+        body=text_body,
+        moderation_status="pending_review",
+    )
+    db.add(row)
+    conversation.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.get("/api/v1/chat/conversations/{conversation_id}/messages", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def recipient_list_chat_messages(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
+        .order_by(ChatMessage.created_at.asc())
+        .limit(200)
+    ).all()
+    return [_chat_message_item(row) for row in rows]
+
+
+@app.get("/api/v1/owner/chat/grants/{grant_id}/messages", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def owner_list_chat_messages(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
+        .order_by(ChatMessage.created_at.asc())
+        .limit(200)
+    ).all()
+    return [_chat_message_item(row) for row in rows]
+
+
+@app.post("/api/v1/chat/messages/{message_id}/review", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def recipient_review_owner_message(
+    request: Request,
+    message_id: str,
+    body: ChatMessageDecision,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    row = db.get(ChatMessage, message_id)
+    conversation = db.get(ChatConversation, row.conversation_id) if row else None
+    if row is None or conversation is None or conversation.grant_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
+    if row.sender_role != "owner" or row.moderation_status != "pending_review":
+        raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting recipient review."})
+    row.moderation_status = "approved" if body.approve else "rejected"
+    row.moderation_reason = "recipient_review"
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.post("/api/v1/owner/chat/messages/{message_id}/review", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def owner_review_recipient_message(
+    request: Request,
+    message_id: str,
+    body: ChatMessageDecision,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    row = db.get(ChatMessage, message_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
+    if row.sender_role != "recipient" or row.moderation_status != "pending_review":
+        raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting Owner review."})
+    row.moderation_status = "approved" if body.approve else "rejected"
+    row.moderation_reason = "owner_review"
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
