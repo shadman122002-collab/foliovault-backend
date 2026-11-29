@@ -1570,6 +1570,10 @@ def owner_send_chat_message(
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
     accepted = db.scalar(
         select(ChatMessageRequest.id).where(
             ChatMessageRequest.conversation_id == conversation.id,
