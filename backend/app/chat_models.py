@@ -28,6 +28,8 @@ class ChatConversation(Base):
         String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False
     )
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    owner_last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    recipient_last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
 
