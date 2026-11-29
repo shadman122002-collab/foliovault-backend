@@ -127,7 +127,6 @@ class DocumentMetaResponse(BaseModel):
 
 class ActivateResponse(BaseModel):
     device_id: str
-    grant_id: str
     activation_ref: str
     key_fingerprint: str
     key_security_level: KeySecurityLevel
