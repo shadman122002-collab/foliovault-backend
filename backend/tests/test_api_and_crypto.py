@@ -27,7 +27,7 @@ from app.crypto import (  # noqa: E402
     issue_access_token,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.main import app  # noqa: E402
+from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, DeviceBinding, OwnerCredential  # noqa: E402
 
 
@@ -120,11 +120,14 @@ def clean_env_and_db(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORAGE_DIR", str(tmp_path / "blobs"))
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "false")
     get_settings.cache_clear()
+    original_limiter_enabled = limiter.enabled
+    limiter.enabled = False
 
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+    limiter.enabled = original_limiter_enabled
 
 
 def _owner_login(client: TestClient, passphrase: str = "Correct-Horse-Battery-Staple-2026!") -> str:
@@ -595,3 +598,94 @@ def test_neon_object_storage_adapter_path_style_and_private_roundtrip(monkeypatc
     assert captured["put_kwargs"]["Bucket"] == "uploads"
     assert store.get_encrypted_blob("documents/test.enc") == b"ciphertext-bytes"
 
+
+
+def test_token_exchange_rejects_invalid_stale_and_future_timestamps():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+
+        private_key, spki = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": spki,
+                "key_security_level": "TEE",
+                "device_label": "Timestamp Test Device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        ).json()
+
+        settings = get_settings()
+        outside_window = settings.REQUEST_POP_WINDOW_SECONDS + 30
+        now = datetime.now(timezone.utc)
+
+        timestamps = [
+            ("not-a-timestamp", "REQUEST_VALIDATION_ERROR"),
+            (now.replace(tzinfo=None).isoformat(), "INVALID_TIMESTAMP"),
+            ((now - timedelta(seconds=outside_window)).isoformat(),
+             "TIMESTAMP_OUT_OF_WINDOW"),
+            ((now + timedelta(seconds=outside_window)).isoformat(),
+             "TIMESTAMP_OUT_OF_WINDOW"),
+        ]
+
+        for timestamp_iso, expected_code in timestamps:
+            payload = build_challenge_signing_payload(
+                challenge["nonce_b64"],
+                device_id,
+                doc_id,
+                timestamp_iso,
+            )
+            signature = base64.b64encode(
+                private_key.sign(payload, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+
+            response = client.post(
+                "/api/v1/auth/token",
+                json={
+                    "device_id": device_id,
+                    "document_id": doc_id,
+                    "nonce_id": challenge["nonce_id"],
+                    "timestamp_iso": timestamp_iso,
+                    "signature_b64": signature,
+                },
+            )
+
+            if expected_code == "REQUEST_VALIDATION_ERROR":
+                assert response.status_code == 422
+            else:
+                assert response.status_code in (400, 401)
+                assert response.json()["detail"]["code"] == expected_code
+
+        # Invalid timestamps must not consume the challenge.
+        valid_timestamp = datetime.now(timezone.utc).isoformat()
+        valid_payload = build_challenge_signing_payload(
+            challenge["nonce_b64"],
+            device_id,
+            doc_id,
+            valid_timestamp,
+        )
+        valid_signature = base64.b64encode(
+            private_key.sign(valid_payload, ec.ECDSA(hashes.SHA256()))
+        ).decode("ascii")
+
+        success = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": challenge["nonce_id"],
+                "timestamp_iso": valid_timestamp,
+                "signature_b64": valid_signature,
+            },
+        )
+
+        assert success.status_code == 200
+        assert success.json()["access_token"]

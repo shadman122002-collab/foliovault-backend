@@ -764,6 +764,33 @@ def exchange_signed_challenge_for_token(
         )
 
     now = datetime.now(timezone.utc)
+
+    # Reject malformed, timezone-naive, stale, or future challenge timestamps.
+    try:
+        signed_timestamp = datetime.fromisoformat(
+            body.timestamp_iso.replace("Z", "+00:00")
+        )
+        if signed_timestamp.tzinfo is None or signed_timestamp.utcoffset() is None:
+            raise ValueError("Timezone is required.")
+        signed_timestamp = signed_timestamp.astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_TIMESTAMP",
+                "message": "A valid timezone-aware ISO-8601 timestamp is required.",
+            },
+        )
+
+    if abs((now - signed_timestamp).total_seconds()) > settings.REQUEST_POP_WINDOW_SECONDS:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "code": "TIMESTAMP_OUT_OF_WINDOW",
+                "message": "Signed timestamp is outside the allowed time window.",
+            },
+        )
+
     if challenge.is_used:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
