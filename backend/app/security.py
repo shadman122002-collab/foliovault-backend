@@ -26,6 +26,7 @@ from app.models import (
     Document,
     OwnerCredential,
     OwnerSession,
+    RecipientGrant,
     UsedRequestNonce,
 )
 
@@ -37,6 +38,7 @@ _NONCE_RE = re.compile(r"^[A-Za-z0-9_\-]{16,128}$")
 class AuthorizedDeviceContext:
     device: DeviceBinding
     document: Document
+    grant: RecipientGrant
     token_claims: dict
     raw_token: str
 
@@ -273,6 +275,20 @@ def require_authorized_device_with_pop(
             detail={"code": "DOCUMENT_DISABLED", "message": "Access to this document has been disabled by the owner."},
         )
 
+    grant_id = claims.get("grant")
+    grant = db.get(RecipientGrant, grant_id) if isinstance(grant_id, str) else None
+    if (
+        grant is None
+        or grant.is_revoked
+        or grant.document_id != document.id
+        or device.grant_id != grant.id
+        or claims.get("ref") != device.activation_ref
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "GRANT_REVOKED_OR_MISMATCHED", "message": "Recipient authorization is no longer valid."},
+        )
+
     canonical_payload = build_canonical_request_payload(
         method=request.method,
         path=request.url.path,
@@ -310,6 +326,7 @@ def require_authorized_device_with_pop(
     return AuthorizedDeviceContext(
         device=device,
         document=document,
+        grant=grant,
         token_claims=claims,
         raw_token=raw_token,
     )
