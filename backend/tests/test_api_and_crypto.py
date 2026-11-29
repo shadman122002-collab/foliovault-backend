@@ -580,6 +580,10 @@ def test_neon_object_storage_adapter_path_style_and_private_roundtrip(monkeypatc
         def get_object(self, **kwargs):
             return {"Body": _BytesIO(stored_objects[(kwargs["Bucket"], kwargs["Key"])])}
 
+        def delete_object(self, **kwargs):
+            captured["delete_kwargs"] = kwargs
+            stored_objects.pop((kwargs["Bucket"], kwargs["Key"]), None)
+
     def fake_boto_client(service, **kwargs):
         captured["service"] = service
         captured["client_kwargs"] = kwargs
@@ -597,6 +601,11 @@ def test_neon_object_storage_adapter_path_style_and_private_roundtrip(monkeypatc
     assert "ACL" not in captured["put_kwargs"]
     assert captured["put_kwargs"]["Bucket"] == "uploads"
     assert store.get_encrypted_blob("documents/test.enc") == b"ciphertext-bytes"
+
+    store.delete_encrypted_blob("documents/test.enc")
+    assert captured["delete_kwargs"]["Bucket"] == "uploads"
+    assert captured["delete_kwargs"]["Key"] == "documents/test.enc"
+    assert ("uploads", "documents/test.enc") not in stored_objects
 
 
 

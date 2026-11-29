@@ -21,6 +21,10 @@ class EncryptedBlobStore(ABC):
     def get_encrypted_blob(self, blob_key: str) -> bytes:
         raise NotImplementedError
 
+    @abstractmethod
+    def delete_encrypted_blob(self, blob_key: str) -> None:
+        raise NotImplementedError
+
 
 class LocalEncryptedBlobStore(EncryptedBlobStore):
     def __init__(self, base_dir: str) -> None:
@@ -45,6 +49,10 @@ class LocalEncryptedBlobStore(EncryptedBlobStore):
         if not target.is_file():
             raise FileNotFoundError("Encrypted document blob not found.")
         return target.read_bytes()
+
+    def delete_encrypted_blob(self, blob_key: str) -> None:
+        target = self._resolve_safe_path(blob_key)
+        target.unlink(missing_ok=True)
 
 
 class CloudflareR2BlobStore(EncryptedBlobStore):
@@ -78,6 +86,9 @@ class CloudflareR2BlobStore(EncryptedBlobStore):
     def get_encrypted_blob(self, blob_key: str) -> bytes:
         obj = self.client.get_object(Bucket=self.bucket, Key=blob_key)
         return obj["Body"].read()
+
+    def delete_encrypted_blob(self, blob_key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=blob_key)
 
 
 class NeonObjectBlobStore(EncryptedBlobStore):
@@ -119,6 +130,9 @@ class NeonObjectBlobStore(EncryptedBlobStore):
     def get_encrypted_blob(self, blob_key: str) -> bytes:
         obj = self.client.get_object(Bucket=self.bucket, Key=blob_key)
         return obj["Body"].read()
+
+    def delete_encrypted_blob(self, blob_key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=blob_key)
 
 
 def get_blob_store(settings: Settings) -> EncryptedBlobStore:
