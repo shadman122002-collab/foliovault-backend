@@ -425,7 +425,7 @@ private fun StorageInventoryCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Physical Object Storage", style = MaterialTheme.typography.titleMedium)
+            Text("Bucket Objects • Current Branch", style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = onRefresh, enabled = !isBusy) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
