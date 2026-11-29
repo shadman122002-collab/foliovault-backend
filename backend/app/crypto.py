@@ -200,6 +200,7 @@ def issue_access_token(
     device_id: str,
     document_id: str,
     activation_ref: str,
+    grant_id: str,
     signing_secret: str,
     ttl_seconds: int = 86_400,
     now: datetime | None = None,
@@ -210,6 +211,7 @@ def issue_access_token(
         "sub": device_id,
         "doc": document_id,
         "ref": activation_ref,
+        "grant": grant_id,
         "iat": int(issued_at.timestamp()),
         "exp": int(expires_at.timestamp()),
         "jti": str(uuid.uuid4()),
@@ -223,5 +225,5 @@ def verify_access_token(token: str, signing_secret: str) -> dict:
         token,
         signing_secret,
         algorithms=["HS256"],
-        options={"require": ["sub", "doc", "ref", "iat", "exp", "jti"]},
+        options={"require": ["sub", "doc", "ref", "grant", "iat", "exp", "jti"]},
     )
