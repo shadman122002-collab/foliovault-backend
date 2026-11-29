@@ -535,6 +535,52 @@ class VaultRepository(
         safeApiCall { buildApi(normalizedUrl).ownerGenerateActivationCode("Bearer $token", documentId) }
     }
 
+    suspend fun ownerCreateRecipientGrant(
+        serverUrl: String,
+        documentId: String,
+        recipientLabel: String,
+    ): VaultResult<GenerateActivationCodeResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        if (recipientLabel.trim().isBlank()) {
+            return@withContext VaultResult.Failure("INVALID_RECIPIENT", "Enter a recipient name or label.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerCreateRecipientGrant(
+                authorization = "Bearer $token",
+                documentId = documentId,
+                body = CreateRecipientGrantRequestDto(recipientLabel.trim()),
+            )
+        }
+    }
+
+    suspend fun ownerReissueGrantActivationCode(
+        serverUrl: String,
+        grantId: String,
+    ): VaultResult<GenerateActivationCodeResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerReissueGrantActivationCode("Bearer $token", grantId) }
+    }
+
+    suspend fun ownerRevokeRecipientGrant(
+        serverUrl: String,
+        grantId: String,
+    ): VaultResult<OwnerGrantItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerRevokeRecipientGrant("Bearer $token", grantId) }
+    }
+
     suspend fun ownerToggleDocumentAccess(
         serverUrl: String,
         documentId: String,
