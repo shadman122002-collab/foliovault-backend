@@ -287,7 +287,7 @@ class VaultRepository(
 
             when (metaRes) {
                 is VaultResult.Failure -> {
-                    if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED") {
+                    if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED" || metaRes.code == "ACCESS_EXPIRED") {
                         syncServerTime(api)
                         val renewed = renewAccessToken(binding)
                         if (renewed is VaultResult.Success) {
@@ -356,7 +356,7 @@ class VaultRepository(
                 if (!resp.isSuccessful) {
                     val err = parseErrorBody(resp.body?.string(), resp.code)
                     if (!retriedAfterRefresh &&
-                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
+                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED" || err.code == "ACCESS_EXPIRED")
                     ) {
                         syncServerTime(buildApi(binding.serverUrl))
                         val renew = renewAccessToken(binding)
