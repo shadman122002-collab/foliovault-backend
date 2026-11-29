@@ -98,6 +98,7 @@ class OwnerViewModel(
                             documents = res.data,
                         )
                     }
+                    refreshStorageInventory()
                 }
             }
         }
@@ -330,6 +331,7 @@ class OwnerViewModel(
                             isBusy = false,
                             isAuthenticated = false,
                             documents = emptyList(),
+                            storageInventory = null,
                             latestGeneratedCode = null,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
