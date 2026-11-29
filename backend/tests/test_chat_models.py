@@ -21,4 +21,6 @@ def test_chat_conversation_is_unique_per_recipient_grant():
 def test_chat_message_has_owner_identity_and_moderation_fields():
     table = Base.metadata.tables["chat_messages"]
     assert {"sender_role", "sender_label", "moderation_status", "moderation_reason"} <= set(table.columns.keys())
-    assert "audio_object_key" in table.columns
+    assert "body" in table.columns
+    assert "audio_object_key" not in table.columns
+    assert "audio_duration_seconds" not in table.columns
