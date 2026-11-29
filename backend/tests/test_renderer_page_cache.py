@@ -44,3 +44,35 @@ def test_watermarked_page_cache_is_grant_scoped_and_purgeable():
     assert get_cached_watermarked_page_png(
         grant_b_key, 1, "Recipient B", "REF-B", settings
     ) is None
+
+
+def test_decrypted_pdf_cache_is_document_scoped_and_purged_with_document():
+    from app.renderer import (
+        _cache_decrypted_pdf,
+        get_cached_decrypted_pdf,
+        purge_cached_decrypted_pdf,
+    )
+
+    doc_a = f"pdf-cache-{uuid4().hex}"
+    doc_b = f"pdf-cache-{uuid4().hex}"
+    _cache_decrypted_pdf(doc_a, b"decrypted-pdf-a")
+    _cache_decrypted_pdf(doc_b, b"decrypted-pdf-b")
+
+    assert get_cached_decrypted_pdf(doc_a) == b"decrypted-pdf-a"
+    assert get_cached_decrypted_pdf(doc_b) == b"decrypted-pdf-b"
+
+    purge_cached_decrypted_pdf(doc_a)
+    assert get_cached_decrypted_pdf(doc_a) is None
+    assert get_cached_decrypted_pdf(doc_b) == b"decrypted-pdf-b"
+
+    purge_document_page_cache(doc_b)
+    assert get_cached_decrypted_pdf(doc_b) is None
+
+
+def test_decrypted_pdf_cache_rejects_payload_over_memory_budget(monkeypatch):
+    import app.renderer as renderer
+
+    document_id = f"pdf-cache-large-{uuid4().hex}"
+    monkeypatch.setattr(renderer, "_PDF_CACHE_MAX_BYTES", 8)
+    renderer._cache_decrypted_pdf(document_id, b"0123456789")
+    assert renderer.get_cached_decrypted_pdf(document_id) is None
