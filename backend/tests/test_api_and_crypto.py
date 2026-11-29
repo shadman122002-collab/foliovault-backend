@@ -317,7 +317,7 @@ def test_multiple_recipient_grants_are_independent_and_device_scoped():
 
         # Revoke only A. B remains authorized and can still renew its token.
         revoke = client.post(
-            f"/api/v1/owner/grants/{a['grant_id']}/revoke",
+            f"/api/v1/owner/grants/{grant_a_id}/revoke",
             headers={"Authorization": f"Bearer {owner_token}"},
         )
         assert revoke.status_code == 200
