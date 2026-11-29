@@ -440,13 +440,15 @@ def test_token_expiry_renewal_revocation_and_document_disable():
             },
         ).json()
         device_id = act["device_id"]
+        with SessionLocal() as db:
+            grant_id = db.get(DeviceBinding, device_id).grant_id
 
         settings = get_settings()
         expired_token, _ = issue_access_token(
             device_id=device_id,
             document_id=doc_id,
             activation_ref=activation_ref,
-            grant_id=act["grant_id"],
+            grant_id=grant_id,
             signing_secret=settings.token_signing_secret,
             ttl_seconds=1,
             now=datetime.now(timezone.utc) - timedelta(hours=25),
