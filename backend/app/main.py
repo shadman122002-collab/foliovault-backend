@@ -348,7 +348,9 @@ def owner_storage_inventory(
         )
 
     quota_bytes = settings.OBJECT_STORAGE_QUOTA_BYTES
-    quota_label = "Owner-configured quota" if quota_bytes else None
+    if quota_bytes is not None and quota_bytes <= 0:
+        quota_bytes = None
+    quota_label = "Owner-configured quota" if quota_bytes is not None else None
     if quota_bytes is None and settings.STORAGE_BACKEND.lower() in {"neon", "neon_object_storage", "object-storage"}:
         quota_bytes = 5_000_000_000
         quota_label = "Neon Free-plan reference (5 GB); actual plan may differ"
