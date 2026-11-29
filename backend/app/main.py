@@ -572,8 +572,14 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
         )
     if not device.is_revoked:
+        now = datetime.now(timezone.utc)
         device.is_revoked = True
-        device.revoked_at = datetime.now(timezone.utc)
+        device.revoked_at = now
+        grant = db.get(RecipientGrant, device.grant_id)
+        if grant is not None:
+            grant.is_revoked = True
+            grant.revoked_at = now
+            db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
         db.commit()
         db.refresh(device)
 
@@ -589,6 +595,21 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
         created_at=ensure_utc(device.created_at),
     )
+
+
+@app.post("/api/v1/owner/grants/{grant_id}/revoke", response_model=OwnerGrantItem, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depends(get_db)):
+    grant = db.get(RecipientGrant, grant_id)
+    if grant is None:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+    now = datetime.now(timezone.utc)
+    grant.is_revoked = True
+    grant.revoked_at = grant.revoked_at or now
+    db.execute(update(DeviceBinding).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).values(is_revoked=True, revoked_at=now))
+    db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
+    db.commit()
+    return OwnerGrantItem(grant_id=grant.id, recipient_label=grant.recipient_label, is_revoked=True, revoked_at=ensure_utc(grant.revoked_at), latest_activation=None, bound_devices=[])
 
 
 @app.post("/api/v1/activate", response_model=ActivateResponse)
@@ -639,9 +660,13 @@ def activate_device(
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is currently disabled by the owner."},
         )
 
+    grant = db.get(RecipientGrant, activation.grant_id)
+    if grant is None or grant.is_revoked or grant.document_id != doc.id:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked or invalid."})
+
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
-            DeviceBinding.document_id == doc.id,
+            DeviceBinding.grant_id == grant.id,
             DeviceBinding.is_revoked.is_(False),
         ).limit(1)
     )
@@ -649,8 +674,8 @@ def activate_device(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
-                "code": "DOCUMENT_ALREADY_BOUND",
-                "message": "This document is already assigned to another active device.",
+                "code": "GRANT_ALREADY_BOUND",
+                "message": "This recipient grant is already assigned to another active device.",
             },
         )
 
@@ -672,6 +697,7 @@ def activate_device(
 
     device = DeviceBinding(
         document_id=doc.id,
+        grant_id=grant.id,
         activation_code_id=activation.id,
         activation_ref=activation.activation_ref,
         public_key_spki_b64=body.public_key_spki_b64,
@@ -698,6 +724,7 @@ def activate_device(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
+        grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
         ttl_seconds=settings.TOKEN_TTL_SECONDS,
         now=now,
@@ -714,7 +741,7 @@ def activate_device(
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
-            recipient_label=doc.recipient_label,
+            recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
             file_size_bytes=doc.file_size_bytes,
             page_count=doc.page_count,
@@ -755,9 +782,14 @@ def create_auth_challenge(
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS)
     nonce_b64 = secrets.token_urlsafe(32)
+    grant = db.get(RecipientGrant, device.grant_id)
+    if grant is None or grant.is_revoked or grant.document_id != doc.id:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked."})
+
     challenge = AuthChallenge(
         device_id=device.id,
         document_id=doc.id,
+        grant_id=grant.id,
         nonce_b64=nonce_b64,
         expires_at=expires_at,
     )
@@ -798,8 +830,12 @@ def exchange_signed_challenge_for_token(
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
         )
 
+    grant = db.get(RecipientGrant, device.grant_id)
+    if grant is None or grant.is_revoked or grant.document_id != doc.id:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked."})
+
     challenge = db.get(AuthChallenge, body.nonce_id)
-    if challenge is None or challenge.device_id != device.id or challenge.document_id != doc.id:
+    if challenge is None or challenge.device_id != device.id or challenge.document_id != doc.id or challenge.grant_id != grant.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "INVALID_CHALLENGE", "message": "Authentication challenge not found."},
@@ -887,7 +923,7 @@ def exchange_signed_challenge_for_token(
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
-            recipient_label=doc.recipient_label,
+            recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
             file_size_bytes=doc.file_size_bytes,
             page_count=doc.page_count,
@@ -916,7 +952,7 @@ def get_document_meta(
     return DocumentMetaResponse(
         document_id=doc.id,
         title=doc.title,
-        recipient_label=doc.recipient_label,
+        recipient_label=auth.grant.recipient_label,
         owner_note=doc.owner_note,
         file_size_bytes=doc.file_size_bytes,
         page_count=doc.page_count,
@@ -973,7 +1009,7 @@ async def get_watermarked_page_image(
     png_bytes = await render_watermarked_page_png(
         pdf_bytes=plaintext_pdf,
         page_number=page_number,
-        recipient_label=doc.recipient_label,
+        recipient_label=auth.grant.recipient_label,
         activation_ref=auth.device.activation_ref,
         settings=settings,
     )
