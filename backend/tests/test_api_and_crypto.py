@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, DeviceBinding, OwnerCredential  # noqa: E402
+from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -905,4 +905,60 @@ def test_owner_storage_inventory_lists_physical_files_and_deletes_only_orphans(m
         empty_inventory = client.get("/api/v1/owner/storage", headers=headers)
         assert empty_inventory.status_code == 200
         assert empty_inventory.json()["file_count"] == 0
+
+def test_owner_can_clear_audit_history_without_revoking_access(monkeypatch):
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token)
+        private_key, public_key = _generate_ec_keypair()
+
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "History test device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        metadata_path = f"/api/v1/documents/{doc_id}"
+        opened = client.get(
+            metadata_path,
+            headers=_sign_pop_headers(
+                private_key,
+                device_id,
+                activation.json()["access_token"],
+                "GET",
+                metadata_path,
+            ),
+        )
+        assert opened.status_code == 200
+
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        history = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert history.status_code == 200
+        assert history.json()["total_count"] >= 2
+        event_types = {item["event_type"] for item in history.json()["events"]}
+        assert "device_activated" in event_types
+        assert "document_opened" in event_types
+
+        cleared = client.delete("/api/v1/owner/access-history", headers=owner_headers)
+        assert cleared.status_code == 200
+        assert cleared.json()["status"] == "access_history_cleared"
+        assert cleared.json()["deleted_count"] >= 2
+
+        empty_history = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert empty_history.status_code == 200
+        assert empty_history.json()["total_count"] == 0
+
+        # Clearing audit events must not alter the active grant or bound device.
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None and device.is_revoked is False
+            grant = db.get(RecipientGrant, device.grant_id)
+            assert grant is not None and grant.is_revoked is False
 
