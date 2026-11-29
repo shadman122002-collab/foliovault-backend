@@ -327,7 +327,7 @@ fun ProtectedPageViewerScreen(
                             }
                         },
                         enabled = !viewer.isLoadingPage &&
-                            pageJumpInput.toIntOrNull() in 1..viewer.totalPages,
+                            (pageJumpInput.toIntOrNull()?.let { it in 1..viewer.totalPages } == true),
                         modifier = Modifier.testTag("viewer_page_jump_button"),
                     ) {
                         Text("Go")
