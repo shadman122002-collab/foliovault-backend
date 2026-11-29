@@ -228,7 +228,6 @@ fun OwnerConsoleScreen(
                     onRefresh = onRefreshStorage,
                     onDeleteOrphan = { pendingOrphanDeleteKey = it },
                 )
-                }
             }
         }
     }
