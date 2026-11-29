@@ -1516,6 +1516,7 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
         moderation_status=row.moderation_status,
         created_at=row.created_at,
         edited_at=row.edited_at,
+        read_at=row.read_at,
     )
 
 
@@ -1611,6 +1612,14 @@ def recipient_list_chat_messages(
         .order_by(ChatMessage.created_at.asc())
         .limit(200)
     ).all()
+    now = datetime.now(timezone.utc)
+    changed = False
+    for row in rows:
+        if row.sender_role == "owner" and row.read_at is None:
+            row.read_at = now
+            changed = True
+    if changed:
+        db.commit()
     return [_chat_message_item(row) for row in rows]
 
 
@@ -1631,6 +1640,14 @@ def owner_list_chat_messages(
         .order_by(ChatMessage.created_at.asc())
         .limit(200)
     ).all()
+    now = datetime.now(timezone.utc)
+    changed = False
+    for row in rows:
+        if row.sender_role == "recipient" and row.read_at is None:
+            row.read_at = now
+            changed = True
+    if changed:
+        db.commit()
     return [_chat_message_item(row) for row in rows]
 
 
