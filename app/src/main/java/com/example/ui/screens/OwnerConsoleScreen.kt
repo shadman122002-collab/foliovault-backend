@@ -74,6 +74,9 @@ fun OwnerConsoleScreen(
     onRefresh: () -> Unit,
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
     onGenerateCode: (String) -> Unit,
+    onCreateRecipientGrant: (String, String) -> Unit,
+    onReissueGrantCode: (String) -> Unit,
+    onRevokeRecipientGrant: (String) -> Unit,
     onDismissGeneratedCode: () -> Unit,
     onToggleDocumentAccess: (String, Boolean) -> Unit,
     onRevokeDevice: (String) -> Unit,
@@ -200,6 +203,9 @@ fun OwnerConsoleScreen(
                             doc = doc,
                             isBusy = uiState.isBusy,
                             onGenerateCode = { onGenerateCode(doc.documentId) },
+                            onCreateRecipientGrant = { label -> onCreateRecipientGrant(doc.documentId, label) },
+                            onReissueGrantCode = onReissueGrantCode,
+                            onRevokeRecipientGrant = onRevokeRecipientGrant,
                             onToggleEnabled = { onToggleDocumentAccess(doc.documentId, !doc.isEnabled) },
                             onRevokeDevice = onRevokeDevice,
                         )
@@ -341,6 +347,8 @@ private fun OwnerDashboardHeader(
     onPickPdf: () -> Unit,
     onSignOut: () -> Unit,
 ) {
+    var showAddRecipientDialog by remember { mutableStateOf(false) }
+    var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -399,6 +407,9 @@ private fun OwnerDocumentCard(
     doc: OwnerDocumentItemDto,
     isBusy: Boolean,
     onGenerateCode: () -> Unit,
+    onCreateRecipientGrant: (String) -> Unit,
+    onReissueGrantCode: (String) -> Unit,
+    onRevokeRecipientGrant: (String) -> Unit,
     onToggleEnabled: () -> Unit,
     onRevokeDevice: (String) -> Unit,
 ) {
