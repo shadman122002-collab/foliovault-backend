@@ -72,6 +72,8 @@ fun OwnerConsoleScreen(
     onPassphraseChange: (String) -> Unit,
     onSignIn: () -> Unit,
     onRefresh: () -> Unit,
+    onRefreshStorage: () -> Unit,
+    onDeleteOrphanStorageObject: (String) -> Unit,
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
@@ -93,6 +95,7 @@ fun OwnerConsoleScreen(
     var pendingPdfName by remember { mutableStateOf("document.pdf") }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
+    var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -218,6 +221,14 @@ fun OwnerConsoleScreen(
                         )
                     }
                 }
+
+                StorageInventoryCard(
+                    inventory = uiState.storageInventory,
+                    isBusy = uiState.isBusy,
+                    onRefresh = onRefreshStorage,
+                    onDeleteOrphan = { pendingOrphanDeleteKey = it },
+                )
+                }
             }
         }
     }
@@ -248,6 +259,28 @@ fun OwnerConsoleScreen(
         )
     }
 
+    pendingOrphanDeleteKey?.let { blobKey ->
+        AlertDialog(
+            onDismissRequest = { pendingOrphanDeleteKey = null },
+            title = { Text("Delete untracked storage file?") },
+            text = {
+                Text("This removes only the orphaned object at $blobKey. Registered PDFs and recipient access are not changed.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingOrphanDeleteKey = null
+                        onDeleteOrphanStorageObject(blobKey)
+                    },
+                    enabled = !uiState.isBusy,
+                ) { Text("Delete permanently", color = CrimsonAlert) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOrphanDeleteKey = null }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (showSecurityDialog) {
         OwnerSecurityDialog(
             credentialVersion = uiState.credentialVersion,
@@ -262,6 +295,102 @@ fun OwnerConsoleScreen(
             },
         )
     }
+}
+
+@Composable
+private fun StorageInventoryCard(
+    inventory: com.example.data.OwnerStorageInventoryDto?,
+    isBusy: Boolean,
+    onRefresh: () -> Unit,
+    onDeleteOrphan: (String) -> Unit,
+) {
+    EditorialCard {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Physical Object Storage", style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onRefresh, enabled = !isBusy) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Refresh")
+            }
+        }
+
+        if (inventory == null) {
+            Text(
+                "Storage inventory has not been loaded.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val quotaText = inventory.quotaBytes?.let { " / ${formatStorageBytes(it)}" } ?: ""
+            Text(
+                "${formatStorageBytes(inventory.totalSizeBytes)}$quotaText used",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            inventory.quotaLabel?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                "${inventory.fileCount} document object(s) • ${inventory.objectCount} total bucket object(s) • ${inventory.untrackedFileCount} untracked",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (inventory.files.isEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("No document objects are currently stored.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Spacer(Modifier.height(8.dp))
+                inventory.files.forEach { file ->
+                    HorizontalDivider(color = HairlineBorder)
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        Text(
+                            file.title,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            "${formatStorageBytes(file.sizeBytes)} • ${file.blobKey}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            if (file.isRegistered) {
+                                "Registered PDF • use its document card to delete safely"
+                            } else {
+                                "Untracked encrypted object • safe to remove separately"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (file.isRegistered) MaterialTheme.colorScheme.onSurfaceVariant else CrimsonAlert,
+                        )
+                        if (!file.isRegistered) {
+                            TextButton(
+                                onClick = { onDeleteOrphan(file.blobKey) },
+                                enabled = !isBusy,
+                                modifier = Modifier.testTag("delete_orphan_storage_object"),
+                            ) {
+                                Text("Delete untracked file", color = CrimsonAlert)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatStorageBytes(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes B"
+    val units = listOf("KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var unitIndex = -1
+    while (value >= 1024.0 && unitIndex < units.lastIndex) {
+        value /= 1024.0
+        unitIndex += 1
+    }
+    return String.format(java.util.Locale.US, "%.2f %s", value, units[unitIndex])
 }
 
 @Composable
