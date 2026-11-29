@@ -45,6 +45,7 @@ class DeviceSummary(BaseModel):
     revoked_at: datetime | None
     last_seen_at: datetime | None
     created_at: datetime
+    access_expires_at: datetime
 
 
 class ActivationStatusSummary(BaseModel):
@@ -132,6 +133,7 @@ class ActivateResponse(BaseModel):
     key_security_level: KeySecurityLevel
     access_token: str
     token_expires_at: datetime
+    access_expires_at: datetime
     document: DocumentMetaResponse
 
 
@@ -158,4 +160,50 @@ class TokenExchangeResponse(BaseModel):
     access_token: str
     token_expires_at: datetime
     activation_ref: str
+    access_expires_at: datetime
+    renewal_code_issued: bool = False
     document: DocumentMetaResponse
+
+class OwnerStorageObject(BaseModel):
+    blob_key: str
+    size_bytes: int
+    last_modified: datetime | None = None
+    document_id: str | None = None
+    title: str
+    recipient_label: str | None = None
+    is_registered: bool
+
+
+class OwnerStorageInventoryResponse(BaseModel):
+    object_count: int
+    file_count: int
+    untracked_file_count: int
+    total_size_bytes: int
+    quota_bytes: int | None = None
+    quota_label: str | None = None
+    files: list[OwnerStorageObject]
+
+
+class DeleteStorageObjectRequest(BaseModel):
+    blob_key: str = Field(..., min_length=10, max_length=200)
+
+class OwnerAccessEventItem(BaseModel):
+    event_id: str
+    event_type: str
+    document_id: str | None
+    document_title: str
+    recipient_label: str | None
+    device_id: str | None
+    device_label: str | None
+    activation_ref: str | None
+    created_at: datetime
+
+
+class OwnerAccessHistoryResponse(BaseModel):
+    total_count: int
+    events: list[OwnerAccessEventItem]
+
+
+class OwnerAccessHistoryClearResponse(BaseModel):
+    status: str
+    deleted_count: int

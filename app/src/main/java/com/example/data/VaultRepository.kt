@@ -233,6 +233,9 @@ class VaultRepository(
                         parseIsoEpochSeconds(data.tokenExpiresAt),
                     )
                     val updated = binding.copy(
+                        // The server rotates the one-time activation reference at the
+                        // 24-hour boundary. Persist it with this exact device binding.
+                        activationRef = data.activationRef,
                         documentTitle = data.document.title,
                         recipientLabel = data.document.recipientLabel,
                         ownerNote = data.document.ownerNote,
@@ -284,7 +287,7 @@ class VaultRepository(
 
             when (metaRes) {
                 is VaultResult.Failure -> {
-                    if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED") {
+                    if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED" || metaRes.code == "ACCESS_EXPIRED") {
                         syncServerTime(api)
                         val renewed = renewAccessToken(binding)
                         if (renewed is VaultResult.Success) {
@@ -353,7 +356,7 @@ class VaultRepository(
                 if (!resp.isSuccessful) {
                     val err = parseErrorBody(resp.body?.string(), resp.code)
                     if (!retriedAfterRefresh &&
-                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
+                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED" || err.code == "ACCESS_EXPIRED")
                     ) {
                         syncServerTime(buildApi(binding.serverUrl))
                         val renew = renewAccessToken(binding)
@@ -485,6 +488,65 @@ class VaultRepository(
             }
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
+
+    suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerAccessHistory("Bearer $token", limit = 50) }
+        }
+
+    suspend fun ownerClearAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryClearDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerClearAccessHistory("Bearer $token") }
+        }
+
+    suspend fun ownerStorageInventory(serverUrl: String): VaultResult<OwnerStorageInventoryDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerStorageInventory("Bearer $token") }
+        }
+
+    suspend fun ownerDeleteOrphanStorageObject(
+        serverUrl: String,
+        blobKey: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerDeleteOrphanStorageObject(
+                authorization = "Bearer $token",
+                body = DeleteStorageObjectRequestDto(blobKey),
+            )
+        }
+    }
+
+    suspend fun ownerDeleteDocument(
+        serverUrl: String,
+        documentId: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerDeleteDocument("Bearer $token", documentId) }
+    }
 
     suspend fun ownerUploadPdf(
         serverUrl: String,

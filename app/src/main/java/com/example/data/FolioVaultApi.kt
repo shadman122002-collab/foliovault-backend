@@ -1,6 +1,7 @@
 package com.example.data
 
 import okhttp3.MultipartBody
+import retrofit2.http.DELETE
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -11,6 +12,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface FolioVaultApi {
 
@@ -64,10 +66,38 @@ interface FolioVaultApi {
         @Part("owner_note") ownerNote: RequestBody,
     ): Response<OwnerDocumentUploadResponseDto>
 
+    @DELETE("api/v1/owner/documents/{documentId}")
+    suspend fun ownerDeleteDocument(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/owner/documents")
     suspend fun ownerListDocuments(
         @Header("Authorization") authorization: String,
     ): Response<List<OwnerDocumentItemDto>>
+
+    @GET("api/v1/owner/storage")
+    suspend fun ownerStorageInventory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerStorageInventoryDto>
+
+    @GET("api/v1/owner/access-history")
+    suspend fun ownerAccessHistory(
+        @Header("Authorization") authorization: String,
+        @Query("limit") limit: Int = 50,
+    ): Response<OwnerAccessHistoryDto>
+
+    @DELETE("api/v1/owner/access-history")
+    suspend fun ownerClearAccessHistory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerAccessHistoryClearDto>
+
+    @DELETE("api/v1/owner/storage/objects")
+    suspend fun ownerDeleteOrphanStorageObject(
+        @Header("Authorization") authorization: String,
+        @Body body: DeleteStorageObjectRequestDto,
+    ): Response<OwnerActionResponseDto>
 
     @POST("api/v1/owner/documents/{documentId}/activation-code")
     suspend fun ownerGenerateActivationCode(

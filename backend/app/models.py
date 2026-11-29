@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import uuid
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
@@ -9,6 +9,10 @@ from app.database import Base
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def default_access_expiry() -> datetime:
+    return utcnow() + timedelta(hours=24)
 
 
 class OwnerCredential(Base):
@@ -134,6 +138,7 @@ class DeviceBinding(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=default_access_expiry)
 
     document: Mapped["Document"] = relationship(back_populates="device_bindings")
     grant: Mapped["RecipientGrant"] = relationship(back_populates="device_bindings")
@@ -180,3 +185,23 @@ class UsedRequestNonce(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     device: Mapped["DeviceBinding"] = relationship(back_populates="used_nonces")
+
+
+
+class AccessEvent(Base):
+    """Minimal access audit events; snapshots remain after a document is deleted."""
+
+    __tablename__ = "access_events"
+    __table_args__ = (
+        Index("ix_access_events_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    document_title: Mapped[str] = mapped_column(String(180), nullable=False)
+    recipient_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    device_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    activation_ref: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

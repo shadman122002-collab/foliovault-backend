@@ -48,6 +48,7 @@ data class DeviceSummaryDto(
     @Json(name = "revoked_at") val revokedAt: String? = null,
     @Json(name = "last_seen_at") val lastSeenAt: String? = null,
     @Json(name = "created_at") val createdAt: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -145,6 +146,7 @@ data class ActivateResponseDto(
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String = "",
     val document: DocumentMetaResponseDto,
 )
 
@@ -175,6 +177,8 @@ data class TokenExchangeResponseDto(
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
     @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String = "",
+    @Json(name = "renewal_code_issued") val renewalCodeIssued: Boolean = false,
     val document: DocumentMetaResponseDto,
 )
 
@@ -187,4 +191,56 @@ data class ApiErrorWrapperDto(
 data class ApiErrorDetailDto(
     val code: String = "UNKNOWN_ERROR",
     val message: String = "Request failed.",
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerStorageFileDto(
+    @Json(name = "blob_key") val blobKey: String,
+    @Json(name = "size_bytes") val sizeBytes: Long,
+    @Json(name = "last_modified") val lastModified: String? = null,
+    @Json(name = "document_id") val documentId: String? = null,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String? = null,
+    @Json(name = "is_registered") val isRegistered: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerStorageInventoryDto(
+    @Json(name = "object_count") val objectCount: Int,
+    @Json(name = "file_count") val fileCount: Int,
+    @Json(name = "untracked_file_count") val untrackedFileCount: Int,
+    @Json(name = "total_size_bytes") val totalSizeBytes: Long,
+    @Json(name = "quota_bytes") val quotaBytes: Long? = null,
+    @Json(name = "quota_label") val quotaLabel: String? = null,
+    val files: List<OwnerStorageFileDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class DeleteStorageObjectRequestDto(
+    @Json(name = "blob_key") val blobKey: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerAccessEventDto(
+    @Json(name = "event_id") val eventId: String,
+    @Json(name = "event_type") val eventType: String,
+    @Json(name = "document_id") val documentId: String?,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "recipient_label") val recipientLabel: String?,
+    @Json(name = "device_id") val deviceId: String?,
+    @Json(name = "device_label") val deviceLabel: String?,
+    @Json(name = "activation_ref") val activationRef: String?,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerAccessHistoryDto(
+    @Json(name = "total_count") val totalCount: Int,
+    val events: List<OwnerAccessEventDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerAccessHistoryClearDto(
+    val status: String,
+    @Json(name = "deleted_count") val deletedCount: Int,
 )

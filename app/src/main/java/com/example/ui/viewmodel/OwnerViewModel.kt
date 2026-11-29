@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerStorageInventoryDto
+import com.example.data.OwnerAccessHistoryDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,8 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val storageInventory: OwnerStorageInventoryDto? = null,
+    val accessHistory: OwnerAccessHistoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
@@ -96,6 +100,76 @@ class OwnerViewModel(
                             documents = res.data,
                         )
                     }
+                    refreshStorageInventory()
+                    refreshAccessHistory()
+                }
+            }
+        }
+    }
+
+    fun refreshStorageInventory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            when (val res = repository.ownerStorageInventory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            storageInventory = res.data,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun refreshAccessHistory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerAccessHistory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(accessHistory = res.data) }
+                }
+            }
+        }
+    }
+
+    fun clearAccessHistory() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerClearAccessHistory(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Cleared ${res.data.deletedCount} access history record(s). Active recipient access was not changed.",
+                        )
+                    }
+                    refreshAccessHistory()
+                }
+            }
+        }
+    }
+
+    fun deleteOrphanStorageObject(blobKey: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDeleteOrphanStorageObject(serverUrl, blobKey)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Untracked storage object deleted.",
+                        )
+                    }
+                    refreshDocuments()
                 }
             }
         }
@@ -177,6 +251,22 @@ class OwnerViewModel(
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, latestGeneratedCode = res.data, statusBanner = "New one-time code issued for this recipient.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun deleteDocument(documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDeleteDocument(serverUrl, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(isBusy = false, statusBanner = "PDF deleted from server and all recipient access revoked.")
+                    }
                     refreshDocuments()
                 }
             }
@@ -275,6 +365,8 @@ class OwnerViewModel(
                             isBusy = false,
                             isAuthenticated = false,
                             documents = emptyList(),
+                            storageInventory = null,
+                            accessHistory = null,
                             latestGeneratedCode = null,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
@@ -292,6 +384,8 @@ class OwnerViewModel(
                 it.copy(
                     isAuthenticated = false,
                     documents = emptyList(),
+                    storageInventory = null,
+                    accessHistory = null,
                     latestGeneratedCode = null,
                     statusBanner = "Signed out of Owner Console.",
                 )

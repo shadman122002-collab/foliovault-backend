@@ -1,0 +1,54 @@
+name: Backend validation
+
+"on":
+  push:
+    branches:
+      - feature/multi-recipient-grants
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-validation.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-validation.yml"
+
+concurrency:
+  group: backend-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Audit Python dependencies
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit -r requirements.txt
+      - name: Run Bandit static security checks
+        run: |
+          python -m pip install bandit
+          python -m bandit -r app -ll -iii
+      - name: Run backend tests
+        run: python -m pytest -q tests
+      - name: Validate Alembic migrations on SQLite
+        env:
+          DATABASE_URL: sqlite:///./migration-validation.db
+        run: |
+          rm -f migration-validation.db
+          python -m alembic upgrade head
+          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0005_device_access_expiry', row; db.close()"
+          rm -f migration-validation.db

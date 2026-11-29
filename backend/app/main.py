@@ -31,6 +31,7 @@ from app.crypto import (
 )
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
+    AccessEvent,
     ActivationCode,
     AuthChallenge,
     DeviceBinding,
@@ -39,7 +40,15 @@ from app.models import (
     OwnerSession,
     RecipientGrant,
 )
-from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
+from app.renderer import (
+    _cache_decrypted_pdf,
+    get_cached_decrypted_pdf,
+    get_cached_watermarked_page_png,
+    inspect_pdf_page_count,
+    purge_document_page_cache,
+    purge_watermarked_page_cache,
+    render_watermarked_page_png,
+)
 from app.schemas import (
     ActivateRequest,
     ActivateResponse,
@@ -53,6 +62,12 @@ from app.schemas import (
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
+    OwnerStorageInventoryResponse,
+    OwnerStorageObject,
+    DeleteStorageObjectRequest,
+    OwnerAccessEventItem,
+    OwnerAccessHistoryResponse,
+    OwnerAccessHistoryClearResponse,
     OwnerGrantItem,
     CreateRecipientGrantRequest,
     OwnerLoginRequest,
@@ -70,6 +85,31 @@ from app.security import (
     require_owner_session,
 )
 from app.storage import get_blob_store
+
+
+
+
+
+def _record_access_event(
+    db: Session,
+    event_type: str,
+    document: Document,
+    grant: RecipientGrant | None = None,
+    device: DeviceBinding | None = None,
+) -> None:
+    """Store a low-sensitivity audit snapshot without changing authorization state."""
+    db.add(
+        AccessEvent(
+            document_id=document.id,
+            document_title=document.title,
+            recipient_label=grant.recipient_label if grant else document.recipient_label,
+            event_type=event_type,
+            device_id=device.id if device else None,
+            device_label=device.device_label if device else None,
+            activation_ref=device.activation_ref if device else None,
+            created_at=datetime.now(timezone.utc),
+        )
+    )
 
 
 settings_init = get_settings()
@@ -128,7 +168,7 @@ if cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=[
             "Authorization",
             "Content-Type",
@@ -200,6 +240,186 @@ def owner_storage_check(
         "round_trip": "passed",
         "cleanup": "passed",
     }
+
+
+
+
+
+
+
+
+@app.get(
+    "/api/v1/owner/access-history",
+    response_model=OwnerAccessHistoryResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/minute")
+def owner_access_history(
+    request: Request,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+):
+    bounded_limit = max(1, min(limit, 100))
+    events = db.scalars(
+        select(AccessEvent).order_by(AccessEvent.created_at.desc()).limit(bounded_limit)
+    ).all()
+    return OwnerAccessHistoryResponse(
+        total_count=len(events),
+        events=[
+            OwnerAccessEventItem(
+                event_id=event.id,
+                event_type=event.event_type,
+                document_id=event.document_id,
+                document_title=event.document_title,
+                recipient_label=event.recipient_label,
+                device_id=event.device_id,
+                device_label=event.device_label,
+                activation_ref=event.activation_ref,
+                created_at=ensure_utc(event.created_at),
+            )
+            for event in events
+        ],
+    )
+
+
+@app.delete(
+    "/api/v1/owner/access-history",
+    response_model=OwnerAccessHistoryClearResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("5/hour")
+def owner_clear_access_history(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Clear audit snapshots only; active grants, devices and codes are untouched."""
+    result = db.query(AccessEvent).delete(synchronize_session=False)
+    db.commit()
+    return OwnerAccessHistoryClearResponse(
+        status="access_history_cleared",
+        deleted_count=result or 0,
+    )
+
+
+@app.get(
+    "/api/v1/owner/storage",
+    response_model=OwnerStorageInventoryResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("10/minute")
+def owner_storage_inventory(
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """List actual object-store files and byte usage without downloading their bodies."""
+    try:
+        stored_objects = get_blob_store(settings).list_objects()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_INVENTORY_FAILED",
+                "message": "The storage provider could not list bucket objects.",
+            },
+        ) from exc
+
+    documents = db.scalars(select(Document)).all()
+    documents_by_key = {doc.blob_key: doc for doc in documents}
+    document_objects = [obj for obj in stored_objects if obj.key.startswith("documents/")]
+    files: list[OwnerStorageObject] = []
+    untracked_count = 0
+
+    for obj in sorted(document_objects, key=lambda item: (item.last_modified or datetime.min.replace(tzinfo=timezone.utc)), reverse=True):
+        doc = documents_by_key.get(obj.key)
+        is_registered = doc is not None
+        if not is_registered:
+            untracked_count += 1
+        files.append(
+            OwnerStorageObject(
+                blob_key=obj.key,
+                size_bytes=obj.size_bytes,
+                last_modified=obj.last_modified,
+                document_id=doc.id if doc else None,
+                title=doc.title if doc else obj.key.rsplit("/", 1)[-1],
+                recipient_label=doc.recipient_label if doc else None,
+                is_registered=is_registered,
+            )
+        )
+
+    quota_bytes = settings.OBJECT_STORAGE_QUOTA_BYTES
+    if quota_bytes is not None and quota_bytes <= 0:
+        quota_bytes = None
+    quota_label = "Owner-configured quota" if quota_bytes is not None else None
+    if quota_bytes is None and settings.STORAGE_BACKEND.lower() in {"neon", "neon_object_storage", "object-storage"}:
+        quota_bytes = 5_000_000_000
+        quota_label = "Neon Free-plan reference (5 GB); actual plan may differ"
+
+    return OwnerStorageInventoryResponse(
+        object_count=len(stored_objects),
+        file_count=len(document_objects),
+        untracked_file_count=untracked_count,
+        total_size_bytes=sum(obj.size_bytes for obj in stored_objects),
+        quota_bytes=quota_bytes,
+        quota_label=quota_label,
+        files=files,
+    )
+
+
+@app.delete(
+    "/api/v1/owner/storage/objects",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_delete_orphan_storage_object(
+    request: Request,
+    body: DeleteStorageObjectRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Delete an orphaned document object only; registered files use document deletion."""
+    key = body.blob_key
+    if (
+        not key.startswith("documents/")
+        or key.startswith("/")
+        or "\\" in key
+        or any(segment in {"", ".", ".."} for segment in key.split("/"))
+        or len(key) > 200
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_STORAGE_KEY", "message": "Only valid documents/ object keys can be removed."},
+        )
+
+    registered = db.scalar(select(Document.id).where(Document.blob_key == key))
+    if registered is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_DELETE_REQUIRED",
+                "message": "This file belongs to a registered document. Delete it through the document action so every recipient grant is revoked.",
+            },
+        )
+
+    try:
+        objects = get_blob_store(settings).list_objects(prefix=key)
+        exact_match = next((obj for obj in objects if obj.key == key), None)
+        if exact_match is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "STORAGE_OBJECT_NOT_FOUND", "message": "Storage object was not found."},
+            )
+        get_blob_store(settings).delete_encrypted_blob(key)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "STORAGE_OBJECT_DELETE_FAILED", "message": "Storage object could not be deleted."},
+        ) from exc
+
+    return OwnerActionResponse(status="orphan_object_deleted")
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -449,6 +669,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                     revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
                     last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
                     created_at=ensure_utc(d.created_at),
+                    access_expires_at=ensure_utc(d.access_expires_at),
                 ) for d in devices],
             ))
         all_codes = db.scalars(select(ActivationCode).where(ActivationCode.document_id == doc.id).order_by(ActivationCode.created_at.desc())).all()
@@ -548,8 +769,17 @@ def update_document_access(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
+    was_enabled = doc.is_enabled
     doc.is_enabled = body.is_enabled
+    if was_enabled != body.is_enabled:
+        _record_access_event(
+            db,
+            "document_enabled" if body.is_enabled else "document_disabled",
+            doc,
+        )
     db.commit()
+    if not body.is_enabled:
+        purge_document_page_cache(doc.id)
     db.refresh(doc)
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
@@ -560,6 +790,65 @@ def update_document_access(
         is_enabled=doc.is_enabled,
         created_at=ensure_utc(doc.created_at),
     )
+
+
+@app.delete(
+    "/api/v1/owner/documents/{document_id}",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_delete_document(
+    request: Request,
+    document_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+
+    # Disable access and revoke every grant/device before deleting the object.
+    now = datetime.now(timezone.utc)
+    _record_access_event(db, "document_deleted", doc)
+    doc.is_enabled = False
+    db.execute(
+        update(RecipientGrant)
+        .where(RecipientGrant.document_id == doc.id)
+        .values(is_revoked=True, revoked_at=now)
+    )
+    db.execute(
+        update(DeviceBinding)
+        .where(DeviceBinding.document_id == doc.id)
+        .values(is_revoked=True, revoked_at=now)
+    )
+    db.execute(
+        update(ActivationCode)
+        .where(ActivationCode.document_id == doc.id)
+        .values(is_invalidated=True)
+    )
+    db.commit()
+    purge_document_page_cache(doc.id)
+
+    try:
+        get_blob_store(settings).delete_encrypted_blob(doc.blob_key)
+    except Exception as exc:
+        # The document remains disabled in the database so a failed storage
+        # deletion can never leave a still-accessible document.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "BLOB_DELETE_FAILED",
+                "message": "Document access was revoked, but encrypted file cleanup failed. Retry deletion.",
+            },
+        ) from exc
+
+    db.delete(doc)
+    db.commit()
+    return OwnerActionResponse(status="document_deleted")
 
 
 @app.post(
@@ -577,6 +866,10 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         )
     if not device.is_revoked:
         now = datetime.now(timezone.utc)
+        document = db.get(Document, device.document_id)
+        grant = db.get(RecipientGrant, device.grant_id)
+        if document is not None:
+            _record_access_event(db, "device_revoked", document, grant, device)
         device.is_revoked = True
         device.revoked_at = now
         db.commit()
@@ -593,6 +886,7 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         revoked_at=ensure_utc(device.revoked_at) if device.revoked_at else None,
         last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
         created_at=ensure_utc(device.created_at),
+        access_expires_at=ensure_utc(device.access_expires_at),
     )
 
 
@@ -603,11 +897,15 @@ def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depend
     if grant is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     now = datetime.now(timezone.utc)
+    document = db.get(Document, grant.document_id)
+    if document is not None and not grant.is_revoked:
+        _record_access_event(db, "recipient_revoked", document, grant)
     grant.is_revoked = True
     grant.revoked_at = grant.revoked_at or now
     db.execute(update(DeviceBinding).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).values(is_revoked=True, revoked_at=now))
     db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
     db.commit()
+    purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
     return OwnerGrantItem(grant_id=grant.id, recipient_label=grant.recipient_label, is_revoked=True, revoked_at=ensure_utc(grant.revoked_at), latest_activation=None, bound_devices=[])
 
 
@@ -694,6 +992,7 @@ def activate_device(
             detail={"code": "CODE_ALREADY_USED", "message": "Activation code has already been used."},
         )
 
+    access_expires_at = now + timedelta(hours=24)
     device = DeviceBinding(
         document_id=doc.id,
         grant_id=grant.id,
@@ -705,6 +1004,7 @@ def activate_device(
         key_security_level=body.key_security_level,
         device_label=body.device_label.strip(),
         last_seen_at=now,
+        access_expires_at=access_expires_at,
     )
     db.add(device)
     try:
@@ -719,13 +1019,14 @@ def activate_device(
             },
         ) from exc
 
+    _record_access_event(db, "device_activated", doc, grant, device)
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
         grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        ttl_seconds=min(settings.TOKEN_TTL_SECONDS, max(1, int((access_expires_at - now).total_seconds()))),
         now=now,
     )
     db.commit()
@@ -737,6 +1038,7 @@ def activate_device(
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
         access_token=token,
         token_expires_at=token_expires_at,
+        access_expires_at=access_expires_at,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
@@ -811,7 +1113,7 @@ def exchange_signed_challenge_for_token(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    device = db.get(DeviceBinding, body.device_id)
+    device = db.scalar(select(DeviceBinding).where(DeviceBinding.id == body.device_id).with_for_update())
     if device is None or device.document_id != body.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -904,14 +1206,39 @@ def exchange_signed_challenge_for_token(
             detail={"code": "INVALID_SIGNATURE", "message": "Device private key proof-of-possession failed."},
         )
 
+    renewal_code_issued = False
+    if ensure_utc(device.access_expires_at) <= now:
+        renewal_code = generate_activation_code()
+        renewal_ref = generate_activation_ref()
+        renewed_access_expires_at = now + timedelta(hours=24)
+        renewal_activation = ActivationCode(
+            document_id=doc.id,
+            grant_id=grant.id,
+            code_hash=hash_activation_code(renewal_code, settings.activation_pepper_bytes),
+            activation_ref=renewal_ref,
+            is_consumed=True,
+            is_invalidated=False,
+            consumed_at=now,
+            expires_at=renewed_access_expires_at,
+            created_at=now,
+        )
+        db.add(renewal_activation)
+        db.flush()
+        device.activation_code_id = renewal_activation.id
+        device.activation_ref = renewal_ref
+        device.access_expires_at = renewed_access_expires_at
+        _record_access_event(db, "access_renewed", doc, grant, device)
+        renewal_code_issued = True
+
     device.last_seen_at = now
+    remaining_access_seconds = max(1, int((ensure_utc(device.access_expires_at) - now).total_seconds()))
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
         grant_id=grant.id,
         signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        ttl_seconds=min(settings.TOKEN_TTL_SECONDS, remaining_access_seconds),
         now=now,
     )
     db.commit()
@@ -920,6 +1247,8 @@ def exchange_signed_challenge_for_token(
         access_token=token,
         token_expires_at=token_expires_at,
         activation_ref=device.activation_ref,
+        access_expires_at=ensure_utc(device.access_expires_at),
+        renewal_code_issued=renewal_code_issued,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
@@ -941,6 +1270,7 @@ def get_document_meta(
     request: Request,
     document_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
 ):
     if auth.document.id != document_id:
         raise HTTPException(
@@ -949,6 +1279,8 @@ def get_document_meta(
         )
     doc = auth.document
     now = datetime.now(timezone.utc)
+    _record_access_event(db, "document_opened", doc, auth.grant, auth.device)
+    db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
         title=doc.title,
@@ -984,27 +1316,52 @@ async def get_watermarked_page_image(
             detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
         )
 
-    blob_store = get_blob_store(settings)
-    try:
-        ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
-        plaintext_pdf = decrypt_pdf_envelope(
-            ciphertext=ciphertext,
-            wrapped_dek_b64=doc.wrapped_dek_b64,
-            dek_nonce_b64=doc.dek_nonce_b64,
-            pdf_nonce_b64=doc.pdf_nonce_b64,
-            master_key=settings.master_key_bytes,
-            document_id=doc.id,
+    page_cache_key = f"{doc.id}:{auth.grant.id}"
+    cached_png = get_cached_watermarked_page_png(
+        cache_key=page_cache_key,
+        page_number=page_number,
+        recipient_label=auth.grant.recipient_label,
+        activation_ref=auth.device.activation_ref,
+        settings=settings,
+    )
+    if cached_png is not None:
+        return Response(
+            content=cached_png,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "X-Content-Type-Options": "nosniff",
+                "X-FolioVault-Page-Cache": "HIT",
+                "X-FolioVault-PDF-Cache": "HIT",
+            },
         )
-    except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
-        ) from exc
+
+    plaintext_pdf = get_cached_decrypted_pdf(doc.id)
+    pdf_cache_status = "HIT" if plaintext_pdf is not None else "MISS"
+    if plaintext_pdf is None:
+        blob_store = get_blob_store(settings)
+        try:
+            ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
+            plaintext_pdf = decrypt_pdf_envelope(
+                ciphertext=ciphertext,
+                wrapped_dek_b64=doc.wrapped_dek_b64,
+                dek_nonce_b64=doc.dek_nonce_b64,
+                pdf_nonce_b64=doc.pdf_nonce_b64,
+                master_key=settings.master_key_bytes,
+                document_id=doc.id,
+            )
+            _cache_decrypted_pdf(doc.id, plaintext_pdf)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
+            ) from exc
 
     png_bytes = await render_watermarked_page_png(
         pdf_bytes=plaintext_pdf,
@@ -1012,6 +1369,7 @@ async def get_watermarked_page_image(
         recipient_label=auth.grant.recipient_label,
         activation_ref=auth.device.activation_ref,
         settings=settings,
+        cache_key=page_cache_key,
     )
 
     return Response(
@@ -1021,5 +1379,7 @@ async def get_watermarked_page_image(
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
+            "X-FolioVault-Page-Cache": "MISS",
+            "X-FolioVault-PDF-Cache": pdf_cache_status,
         },
     )
