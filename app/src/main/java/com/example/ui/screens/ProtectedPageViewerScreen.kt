@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -54,6 +55,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.R
 import com.example.ui.theme.AlabasterCanvas
 import com.example.ui.theme.HairlineBorder
@@ -74,6 +77,7 @@ fun ProtectedPageViewerScreen(
     BackHandler { onClose() }
 
     var scale by remember(viewer.currentPage) { mutableFloatStateOf(1f) }
+    var pageInput by remember(viewer.currentPage) { mutableStateOf(viewer.currentPage.toString()) }
     var offset by remember(viewer.currentPage) { mutableStateOf(Offset.Zero) }
 
     if (viewer.isPrivacyVeilActive) {
@@ -294,6 +298,35 @@ fun ProtectedPageViewerScreen(
                     }
                 }
             }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = pageInput,
+                        onValueChange = { pageInput = it.filter(Char::isDigit).take(4) },
+                        label = { Text("Page number") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .width(136.dp)
+                            .testTag("viewer_page_jump_input"),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { pageInput.toIntOrNull()?.let(onNavigatePage) },
+                        enabled = !viewer.isLoadingPage &&
+                            (pageInput.toIntOrNull() in 1..viewer.totalPages),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("viewer_page_jump_button"),
+                    ) {
+                        Text("Go")
+                    }
+                }
         }
     }
 }
