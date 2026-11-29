@@ -777,3 +777,132 @@ def test_owner_storage_check_never_succeeds_if_cleanup_fails(monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "STORAGE_CLEANUP_FAILED"
+
+def test_same_bound_device_can_renew_tokens_repeatedly_without_activation_code():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token)
+        private_key, public_key = _generate_ec_keypair()
+
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Approved device",
+            },
+        )
+        assert activated.status_code == 200
+        device_id = activated.json()["device_id"]
+
+        # A consumed one-time activation code remains unusable.
+        duplicate_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Approved device",
+            },
+        )
+        assert duplicate_activation.status_code == 409
+
+        # The same persisted device key can renew multiple independent 24-hour tokens.
+        renewed_tokens = []
+        for _ in range(2):
+            challenge_response = client.post(
+                "/api/v1/auth/challenge",
+                json={"device_id": device_id, "document_id": doc_id},
+            )
+            assert challenge_response.status_code == 200
+            challenge = challenge_response.json()
+            timestamp_iso = datetime.now(timezone.utc).isoformat()
+            signed_payload = build_challenge_signing_payload(
+                challenge["nonce_b64"],
+                device_id,
+                doc_id,
+                timestamp_iso,
+            )
+            signature_b64 = base64.b64encode(
+                private_key.sign(signed_payload, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+
+            exchange = client.post(
+                "/api/v1/auth/token",
+                json={
+                    "device_id": device_id,
+                    "document_id": doc_id,
+                    "nonce_id": challenge["nonce_id"],
+                    "timestamp_iso": timestamp_iso,
+                    "signature_b64": signature_b64,
+                },
+            )
+            assert exchange.status_code == 200
+            renewed_tokens.append(exchange.json()["access_token"])
+
+        assert renewed_tokens[0] != renewed_tokens[1]
+
+
+def test_owner_storage_inventory_lists_physical_files_and_deletes_only_orphans(monkeypatch):
+    import importlib
+
+    main_mod = importlib.import_module("app.main")
+    monkeypatch.setenv("STORAGE_BACKEND", "local")
+    get_settings.cache_clear()
+
+    with TestClient(app) as client:
+        denied = client.get("/api/v1/owner/storage")
+        assert denied.status_code == 401
+
+        owner_token = _owner_login(client)
+        doc_id, _, _, _ = _upload_and_issue_code(client, owner_token)
+        store = main_mod.get_blob_store(get_settings())
+        registered_key = f"documents/{doc_id}.enc"
+        orphan_key = f"documents/orphan-{uuid.uuid4().hex}.enc"
+        store.put_encrypted_blob(orphan_key, b"orphan-ciphertext")
+
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        inventory = client.get("/api/v1/owner/storage", headers=headers)
+        assert inventory.status_code == 200
+        payload = inventory.json()
+        assert payload["file_count"] == 2
+        assert payload["untracked_file_count"] == 1
+        assert payload["total_size_bytes"] == sum(item.size_bytes for item in store.list_objects())
+        objects_by_key = {item["blob_key"]: item for item in payload["files"]}
+        assert objects_by_key[registered_key]["is_registered"] is True
+        assert objects_by_key[registered_key]["title"] == "Q4 Confidential Brief"
+        assert objects_by_key[orphan_key]["is_registered"] is False
+
+        protected_delete = client.request(
+            "DELETE",
+            "/api/v1/owner/storage/objects",
+            headers=headers,
+            json={"blob_key": registered_key},
+        )
+        assert protected_delete.status_code == 409
+
+        removed = client.request(
+            "DELETE",
+            "/api/v1/owner/storage/objects",
+            headers=headers,
+            json={"blob_key": orphan_key},
+        )
+        assert removed.status_code == 200
+        assert removed.json()["status"] == "orphan_object_deleted"
+        assert all(item.key != orphan_key for item in store.list_objects())
+
+        # Registered PDF removal follows the grant-revoking document deletion path.
+        document_delete = client.delete(
+            f"/api/v1/owner/documents/{doc_id}",
+            headers=headers,
+        )
+        assert document_delete.status_code == 200
+        assert all(item.key != registered_key for item in store.list_objects())
+
+        empty_inventory = client.get("/api/v1/owner/storage", headers=headers)
+        assert empty_inventory.status_code == 200
+        assert empty_inventory.json()["file_count"] == 0
+
