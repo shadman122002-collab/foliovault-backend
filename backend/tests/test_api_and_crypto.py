@@ -1087,3 +1087,96 @@ def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner
             assert current_code is not None
             assert current_code.is_consumed is True
             assert current_code.activation_ref == renewed["activation_ref"]
+
+
+def test_expired_access_renewal_requires_the_original_device_key():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        trusted_private, trusted_public = _generate_ec_keypair()
+
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": trusted_public,
+                "key_security_level": "TEE",
+                "device_label": "Trusted device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            device.access_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+            original_code_id = device.activation_code_id
+
+        # Knowing a device ID and requesting a challenge is not enough:
+        # another device key must not be able to renew the approved binding.
+        challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert challenge.status_code == 200
+        ch = challenge.json()
+        attacker_private, _ = _generate_ec_keypair()
+        timestamp = datetime.now(timezone.utc).isoformat()
+        payload = build_challenge_signing_payload(
+            ch["nonce_b64"], device_id, doc_id, timestamp
+        )
+        forged_signature = base64.b64encode(
+            attacker_private.sign(payload, ec.ECDSA(hashes.SHA256()))
+        ).decode("ascii")
+        denied = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": ch["nonce_id"],
+                "timestamp_iso": timestamp,
+                "signature_b64": forged_signature,
+            },
+        )
+        assert denied.status_code == 401
+        assert denied.json()["detail"]["code"] == "INVALID_SIGNATURE"
+
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            assert device.access_expires_at < datetime.now(timezone.utc)
+            assert device.activation_code_id == original_code_id
+
+        # Only the original Android Keystore-backed key can complete renewal.
+        trusted_challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert trusted_challenge.status_code == 200
+        trusted_ch = trusted_challenge.json()
+        trusted_timestamp = datetime.now(timezone.utc).isoformat()
+        trusted_payload = build_challenge_signing_payload(
+            trusted_ch["nonce_b64"], device_id, doc_id, trusted_timestamp
+        )
+        trusted_signature = base64.b64encode(
+            trusted_private.sign(trusted_payload, ec.ECDSA(hashes.SHA256()))
+        ).decode("ascii")
+        allowed = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": trusted_ch["nonce_id"],
+                "timestamp_iso": trusted_timestamp,
+                "signature_b64": trusted_signature,
+            },
+        )
+        assert allowed.status_code == 200
+        assert allowed.json()["renewal_code_issued"] is True
+
+        history = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert history.status_code == 200
+        assert len([e for e in history.json()["events"] if e["event_type"] == "access_renewed"]) == 1
