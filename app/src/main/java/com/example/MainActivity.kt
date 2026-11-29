@@ -306,6 +306,7 @@ fun FolioVaultAppShell(
                             onRevokeRecipientGrant = ownerViewModel::revokeRecipientGrant,
                             onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
                             onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
+                            onDeleteDocument = ownerViewModel::deleteDocument,
                             onRevokeDevice = ownerViewModel::revokeDevice,
                             onRotateCredential = ownerViewModel::rotateCredential,
                             onRevokeAllSessions = ownerViewModel::revokeAllSessions,
