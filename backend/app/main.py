@@ -42,6 +42,8 @@ from app.models import (
 from app.renderer import (
     get_cached_watermarked_page_png,
     inspect_pdf_page_count,
+    purge_document_page_cache,
+    purge_watermarked_page_cache,
     render_watermarked_page_png,
 )
 from app.schemas import (
@@ -554,6 +556,8 @@ def update_document_access(
         )
     doc.is_enabled = body.is_enabled
     db.commit()
+    if not body.is_enabled:
+        purge_document_page_cache(doc.id)
     db.refresh(doc)
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
@@ -612,6 +616,7 @@ def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depend
     db.execute(update(DeviceBinding).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).values(is_revoked=True, revoked_at=now))
     db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
     db.commit()
+    purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
     return OwnerGrantItem(grant_id=grant.id, recipient_label=grant.recipient_label, is_revoked=True, revoked_at=ensure_utc(grant.revoked_at), latest_activation=None, bound_devices=[])
 
 
