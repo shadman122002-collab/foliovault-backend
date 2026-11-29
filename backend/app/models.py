@@ -180,3 +180,23 @@ class UsedRequestNonce(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     device: Mapped["DeviceBinding"] = relationship(back_populates="used_nonces")
+
+
+
+class AccessEvent(Base):
+    """Minimal access audit events; snapshots remain after a document is deleted."""
+
+    __tablename__ = "access_events"
+    __table_args__ = (
+        Index("ix_access_events_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    document_title: Mapped[str] = mapped_column(String(180), nullable=False)
+    recipient_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    device_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    activation_ref: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
