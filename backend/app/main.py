@@ -570,6 +570,64 @@ def update_document_access(
     )
 
 
+@app.delete(
+    "/api/v1/owner/documents/{document_id}",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_delete_document(
+    request: Request,
+    document_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+
+    # Disable access and revoke every grant/device before deleting the object.
+    now = datetime.now(timezone.utc)
+    doc.is_enabled = False
+    db.execute(
+        update(RecipientGrant)
+        .where(RecipientGrant.document_id == doc.id)
+        .values(is_revoked=True, revoked_at=now)
+    )
+    db.execute(
+        update(DeviceBinding)
+        .where(DeviceBinding.document_id == doc.id)
+        .values(is_revoked=True, revoked_at=now)
+    )
+    db.execute(
+        update(ActivationCode)
+        .where(ActivationCode.document_id == doc.id)
+        .values(is_invalidated=True)
+    )
+    db.commit()
+    purge_document_page_cache(doc.id)
+
+    try:
+        get_blob_store(settings).delete_encrypted_blob(doc.blob_key)
+    except Exception as exc:
+        # The document remains disabled in the database so a failed storage
+        # deletion can never leave a still-accessible document.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "BLOB_DELETE_FAILED",
+                "message": "Document access was revoked, but encrypted file cleanup failed. Retry deletion.",
+            },
+        ) from exc
+
+    db.delete(doc)
+    db.commit()
+    return OwnerActionResponse(status="document_deleted")
+
+
 @app.post(
     "/api/v1/owner/devices/{device_id}/revoke",
     response_model=DeviceSummary,
