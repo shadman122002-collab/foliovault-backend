@@ -74,6 +74,8 @@ fun OwnerConsoleScreen(
     onRefresh: () -> Unit,
     onRefreshStorage: () -> Unit,
     onDeleteOrphanStorageObject: (String) -> Unit,
+    onRefreshHistory: () -> Unit,
+    onClearHistory: () -> Unit,
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
@@ -96,6 +98,7 @@ fun OwnerConsoleScreen(
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
+    var showClearHistoryConfirmation by remember { mutableStateOf(false) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -228,6 +231,13 @@ fun OwnerConsoleScreen(
                     onRefresh = onRefreshStorage,
                     onDeleteOrphan = { pendingOrphanDeleteKey = it },
                 )
+
+                AccessHistoryCard(
+                    history = uiState.accessHistory,
+                    isBusy = uiState.isBusy,
+                    onRefresh = onRefreshHistory,
+                    onClearRequest = { showClearHistoryConfirmation = true },
+                )
             }
         }
     }
@@ -280,6 +290,28 @@ fun OwnerConsoleScreen(
         )
     }
 
+    if (showClearHistoryConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryConfirmation = false },
+            title = { Text("Clear access history?") },
+            text = {
+                Text("This deletes the recorded activity events only. Active PDFs, recipient grants, activation status and bound devices remain unchanged.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearHistoryConfirmation = false
+                        onClearHistory()
+                    },
+                    enabled = !uiState.isBusy,
+                ) { Text("Clear history", color = CrimsonAlert) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryConfirmation = false }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (showSecurityDialog) {
         OwnerSecurityDialog(
             credentialVersion = uiState.credentialVersion,
@@ -292,6 +324,90 @@ fun OwnerConsoleScreen(
                 showSecurityDialog = false
                 onRevokeAllSessions()
             },
+        )
+    }
+}
+
+@Composable
+private fun AccessHistoryCard(
+    history: com.example.data.OwnerAccessHistoryDto?,
+    isBusy: Boolean,
+    onRefresh: () -> Unit,
+    onClearRequest: () -> Unit,
+) {
+    EditorialCard {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Access History", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Recent document activity",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onRefresh, enabled = !isBusy) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Refresh")
+            }
+        }
+        if (history == null) {
+            Text("History has not been loaded.", style = MaterialTheme.typography.bodyMedium)
+        } else if (history.events.isEmpty()) {
+            Text(
+                "No access events recorded.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(
+                "${history.totalCount} recent event(s)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            history.events.forEach { event ->
+                HorizontalDivider(color = HairlineBorder)
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    val readableType = when (event.eventType) {
+                        "device_activated" -> "Device activated"
+                        "document_opened" -> "Document opened"
+                        "device_revoked" -> "Device revoked"
+                        "recipient_revoked" -> "Recipient access revoked"
+                        "document_disabled" -> "Document access disabled"
+                        "document_enabled" -> "Document access enabled"
+                        "document_deleted" -> "Document deleted"
+                        else -> event.eventType.replace('_', ' ').replaceFirstChar { it.uppercase() }
+                    }
+                    Text(readableType, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        event.documentTitle + (event.recipientLabel?.let { " • $it" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        listOfNotNull(event.deviceLabel, event.activationRef, event.createdAt).joinToString(" • "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = onClearRequest,
+            enabled = !isBusy && (history?.totalCount ?: 0) > 0,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Clear Access History", color = CrimsonAlert)
+        }
+        Text(
+            "Clearing this list does not revoke or remove any recipient access.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
