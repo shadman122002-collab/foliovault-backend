@@ -90,6 +90,15 @@ def purge_watermarked_page_cache(cache_key: str) -> None:
                 _, payload = _PAGE_CACHE.pop(key)
                 _PAGE_CACHE_BYTES -= len(payload)
 
+def purge_document_page_cache(document_id: str) -> None:
+    global _PAGE_CACHE_BYTES
+    prefix = f"{document_id}:"
+    with _PAGE_CACHE_LOCK:
+        for key in list(_PAGE_CACHE.keys()):
+            if key[0].startswith(prefix):
+                _, payload = _PAGE_CACHE.pop(key)
+                _PAGE_CACHE_BYTES -= len(payload)
+
 _BACKEND_ROOT = str(Path(__file__).resolve().parent.parent)
 
 
