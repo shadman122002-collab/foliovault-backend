@@ -188,3 +188,30 @@ data class ApiErrorDetailDto(
     val code: String = "UNKNOWN_ERROR",
     val message: String = "Request failed.",
 )
+
+@JsonClass(generateAdapter = true)
+data class OwnerStorageFileDto(
+    @Json(name = "blob_key") val blobKey: String,
+    @Json(name = "size_bytes") val sizeBytes: Long,
+    @Json(name = "last_modified") val lastModified: String? = null,
+    @Json(name = "document_id") val documentId: String? = null,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String? = null,
+    @Json(name = "is_registered") val isRegistered: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerStorageInventoryDto(
+    @Json(name = "object_count") val objectCount: Int,
+    @Json(name = "file_count") val fileCount: Int,
+    @Json(name = "untracked_file_count") val untrackedFileCount: Int,
+    @Json(name = "total_size_bytes") val totalSizeBytes: Long,
+    @Json(name = "quota_bytes") val quotaBytes: Long? = null,
+    @Json(name = "quota_label") val quotaLabel: String? = null,
+    val files: List<OwnerStorageFileDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class DeleteStorageObjectRequestDto(
+    @Json(name = "blob_key") val blobKey: String,
+)
