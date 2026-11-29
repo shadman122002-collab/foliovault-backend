@@ -45,3 +45,37 @@ def test_chat_presence_response_exposes_online_and_last_active_fields():
     assert {"owner_online", "recipient_online", "owner_last_active_at", "recipient_last_active_at"} <= set(
         ChatPresenceResponse.model_fields
     )
+
+
+def test_chat_presence_uses_a_120_second_online_window():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from app.main import _chat_presence_response
+
+    now = datetime.now(timezone.utc)
+    conversation = SimpleNamespace(
+        owner_last_active_at=now - timedelta(seconds=30),
+        recipient_last_active_at=now - timedelta(seconds=180),
+    )
+
+    result = _chat_presence_response(conversation, now)
+
+    assert result.owner_online is True
+    assert result.recipient_online is False
+    assert result.online_window_seconds == 120
+    assert result.owner_last_active_at == conversation.owner_last_active_at
+    assert result.recipient_last_active_at == conversation.recipient_last_active_at
+
+
+def test_chat_presence_without_activity_is_offline():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.main import _chat_presence_response
+
+    result = _chat_presence_response(
+        SimpleNamespace(owner_last_active_at=None, recipient_last_active_at=None),
+        datetime.now(timezone.utc),
+    )
+
+    assert result.owner_online is False
+    assert result.recipient_online is False
