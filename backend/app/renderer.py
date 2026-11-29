@@ -18,6 +18,55 @@ _PAGE_CACHE_TTL_SECONDS = 15 * 60
 _PAGE_CACHE: OrderedDict[tuple[str, int, str, str, int, int], tuple[float, bytes]] = OrderedDict()
 _PAGE_CACHE_BYTES = 0
 _PAGE_CACHE_LOCK = threading.RLock()
+_PDF_CACHE_MAX_BYTES = 32 * 1024 * 1024
+_PDF_CACHE_TTL_SECONDS = 10 * 60
+_PDF_CACHE: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+_PDF_CACHE_BYTES = 0
+
+
+def get_cached_decrypted_pdf(document_id: str) -> bytes | None:
+    """Return a short-lived server-memory copy of a decrypted PDF, if present."""
+    global _PDF_CACHE_BYTES
+    now = time.monotonic()
+    with _PAGE_CACHE_LOCK:
+        for stale_id, (expires_at, payload) in list(_PDF_CACHE.items()):
+            if expires_at <= now:
+                _PDF_CACHE.pop(stale_id, None)
+                _PDF_CACHE_BYTES -= len(payload)
+        entry = _PDF_CACHE.get(document_id)
+        if entry is None:
+            return None
+        expires_at, payload = entry
+        if expires_at <= now:
+            _PDF_CACHE.pop(document_id, None)
+            _PDF_CACHE_BYTES -= len(payload)
+            return None
+        _PDF_CACHE.move_to_end(document_id)
+        return payload
+
+
+def _cache_decrypted_pdf(document_id: str, pdf_bytes: bytes) -> None:
+    """Cache only PDFs that fit the strict aggregate memory budget."""
+    global _PDF_CACHE_BYTES
+    if not pdf_bytes or len(pdf_bytes) > _PDF_CACHE_MAX_BYTES:
+        return
+    with _PAGE_CACHE_LOCK:
+        previous = _PDF_CACHE.pop(document_id, None)
+        if previous is not None:
+            _PDF_CACHE_BYTES -= len(previous[1])
+        _PDF_CACHE[document_id] = (time.monotonic() + _PDF_CACHE_TTL_SECONDS, pdf_bytes)
+        _PDF_CACHE_BYTES += len(pdf_bytes)
+        while _PDF_CACHE_BYTES > _PDF_CACHE_MAX_BYTES and _PDF_CACHE:
+            _, (_, oldest_payload) = _PDF_CACHE.popitem(last=False)
+            _PDF_CACHE_BYTES -= len(oldest_payload)
+
+
+def purge_cached_decrypted_pdf(document_id: str) -> None:
+    global _PDF_CACHE_BYTES
+    with _PAGE_CACHE_LOCK:
+        entry = _PDF_CACHE.pop(document_id, None)
+        if entry is not None:
+            _PDF_CACHE_BYTES -= len(entry[1])
 
 
 def _page_cache_key(
@@ -92,6 +141,7 @@ def purge_watermarked_page_cache(cache_key: str) -> None:
 
 def purge_document_page_cache(document_id: str) -> None:
     global _PAGE_CACHE_BYTES
+    purge_cached_decrypted_pdf(document_id)
     prefix = f"{document_id}:"
     with _PAGE_CACHE_LOCK:
         for key in list(_PAGE_CACHE.keys()):
