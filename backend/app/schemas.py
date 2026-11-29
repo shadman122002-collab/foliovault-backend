@@ -244,3 +244,11 @@ class ChatMessageItem(BaseModel):
     created_at: datetime
     edited_at: datetime | None = None
     read_at: datetime | None = None
+
+
+class ChatPresenceResponse(BaseModel):
+    owner_online: bool
+    recipient_online: bool
+    owner_last_active_at: datetime | None = None
+    recipient_last_active_at: datetime | None = None
+    online_window_seconds: int = 120
