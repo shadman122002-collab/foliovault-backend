@@ -83,6 +83,7 @@ from app.schemas import (
     ChatMessageCreate,
     ChatMessageDecision,
     ChatMessageItem,
+    ChatPresenceResponse,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -1521,6 +1522,57 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
         edited_at=row.edited_at,
         read_at=row.read_at,
     )
+
+
+def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
+    owner_seen = ensure_utc(conversation.owner_last_active_at) if conversation.owner_last_active_at else None
+    recipient_seen = ensure_utc(conversation.recipient_last_active_at) if conversation.recipient_last_active_at else None
+    cutoff = now - timedelta(seconds=120)
+    return ChatPresenceResponse(
+        owner_online=owner_seen is not None and owner_seen >= cutoff,
+        recipient_online=recipient_seen is not None and recipient_seen >= cutoff,
+        owner_last_active_at=owner_seen,
+        recipient_last_active_at=recipient_seen,
+        online_window_seconds=120,
+    )
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
+@limiter.limit("60/minute")
+def owner_chat_presence(
+    request: Request,
+    conversation_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
+    now = datetime.now(timezone.utc)
+    conversation.owner_last_active_at = now
+    db.commit()
+    return _chat_presence_response(conversation, now)
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
+@limiter.limit("60/minute")
+def recipient_chat_presence(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    conversation.recipient_last_active_at = now
+    db.commit()
+    return _chat_presence_response(conversation, now)
 
 
 @app.post("/api/v1/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem)
