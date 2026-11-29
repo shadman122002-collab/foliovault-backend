@@ -1,6 +1,7 @@
 package com.example.data
 
 import okhttp3.MultipartBody
+import retrofit2.http.DELETE
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -63,6 +64,12 @@ interface FolioVaultApi {
         @Part("recipient_label") recipientLabel: RequestBody,
         @Part("owner_note") ownerNote: RequestBody,
     ): Response<OwnerDocumentUploadResponseDto>
+
+    @DELETE("api/v1/owner/documents/{documentId}")
+    suspend fun ownerDeleteDocument(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
 
     @GET("api/v1/owner/documents")
     suspend fun ownerListDocuments(
