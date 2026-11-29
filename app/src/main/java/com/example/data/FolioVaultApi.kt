@@ -75,6 +75,25 @@ interface FolioVaultApi {
         @Path("documentId") documentId: String,
     ): Response<GenerateActivationCodeResponseDto>
 
+    @POST("api/v1/owner/documents/{documentId}/recipients")
+    suspend fun ownerCreateRecipientGrant(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+        @Body body: CreateRecipientGrantRequestDto,
+    ): Response<GenerateActivationCodeResponseDto>
+
+    @POST("api/v1/owner/grants/{grantId}/activation-code")
+    suspend fun ownerReissueGrantActivationCode(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<GenerateActivationCodeResponseDto>
+
+    @POST("api/v1/owner/grants/{grantId}/revoke")
+    suspend fun ownerRevokeRecipientGrant(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<OwnerGrantItemDto>
+
     @PATCH("api/v1/owner/documents/{documentId}")
     suspend fun ownerUpdateDocumentAccess(
         @Header("Authorization") authorization: String,
