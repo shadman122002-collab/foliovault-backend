@@ -37,6 +37,7 @@ from app.models import (
     Document,
     OwnerCredential,
     OwnerSession,
+    RecipientGrant,
 )
 from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
@@ -52,6 +53,8 @@ from app.schemas import (
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
+    OwnerGrantItem,
+    CreateRecipientGrantRequest,
     OwnerLoginRequest,
     OwnerRotateRequest,
     OwnerSessionResponse,
@@ -396,6 +399,8 @@ async def upload_document(
         is_enabled=True,
     )
     db.add(doc)
+    db.flush()
+    db.add(RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label))
     db.commit()
     db.refresh(doc)
 
@@ -420,54 +425,38 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     docs = db.scalars(select(Document).order_by(Document.created_at.desc())).all()
     items: list[OwnerDocumentItem] = []
     for doc in docs:
-        latest_code = db.scalar(
-            select(ActivationCode)
-            .where(ActivationCode.document_id == doc.id)
-            .order_by(ActivationCode.created_at.desc())
-        )
-        devices = db.scalars(
-            select(DeviceBinding)
-            .where(DeviceBinding.document_id == doc.id)
-            .order_by(DeviceBinding.created_at.desc())
-        ).all()
-        items.append(
-            OwnerDocumentItem(
-                document_id=doc.id,
-                title=doc.title,
-                recipient_label=doc.recipient_label,
-                owner_note=doc.owner_note,
-                file_size_bytes=doc.file_size_bytes,
-                page_count=doc.page_count,
-                is_enabled=doc.is_enabled,
-                created_at=ensure_utc(doc.created_at),
-                latest_activation=(
-                    ActivationStatusSummary(
-                        activation_ref=latest_code.activation_ref,
-                        is_consumed=latest_code.is_consumed,
-                        is_invalidated=latest_code.is_invalidated,
-                        consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
-                        expires_at=ensure_utc(latest_code.expires_at),
-                    )
-                    if latest_code
-                    else None
-                ),
-                bound_devices=[
-                    DeviceSummary(
-                        device_id=d.id,
-                        activation_ref=d.activation_ref,
-                        key_fingerprint=d.key_fingerprint,
-                        key_algorithm=d.key_algorithm,
-                        key_security_level=d.key_security_level,  # type: ignore[arg-type]
-                        device_label=d.device_label,
-                        is_revoked=d.is_revoked,
-                        revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
-                        last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
-                        created_at=ensure_utc(d.created_at),
-                    )
-                    for d in devices
-                ],
-            )
-        )
+        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)).all()
+        grant_items = []
+        for grant in grants:
+            latest_code = db.scalar(select(ActivationCode).where(ActivationCode.grant_id == grant.id).order_by(ActivationCode.created_at.desc()))
+            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())).all()
+            grant_items.append(OwnerGrantItem(
+                grant_id=grant.id,
+                recipient_label=grant.recipient_label,
+                is_revoked=grant.is_revoked,
+                revoked_at=ensure_utc(grant.revoked_at) if grant.revoked_at else None,
+                latest_activation=ActivationStatusSummary(
+                    activation_ref=latest_code.activation_ref,
+                    is_consumed=latest_code.is_consumed,
+                    is_invalidated=latest_code.is_invalidated,
+                    consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
+                    expires_at=ensure_utc(latest_code.expires_at),
+                ) if latest_code else None,
+                bound_devices=[DeviceSummary(
+                    device_id=d.id, activation_ref=d.activation_ref, key_fingerprint=d.key_fingerprint,
+                    key_algorithm=d.key_algorithm, key_security_level=d.key_security_level,
+                    device_label=d.device_label, is_revoked=d.is_revoked,
+                    revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
+                    last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
+                    created_at=ensure_utc(d.created_at),
+                ) for d in devices],
+            ))
+        items.append(OwnerDocumentItem(
+            document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label,
+            owner_note=doc.owner_note, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count,
+            is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at),
+            latest_activation=None, bound_devices=[], grants=grant_items,
+        ))
     return items
 
 
@@ -477,65 +466,64 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     dependencies=[Depends(require_owner_session)],
 )
 @limiter.limit("30/hour")
-def generate_document_activation_code(
-    request: Request,
-    document_id: str,
-    db: Session = Depends(get_db),
-    settings: Settings = Depends(get_settings),
-):
-    doc = db.get(Document, document_id)
-    if doc is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
-        )
-    if not doc.is_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."},
-        )
-
-    active_device_id = db.scalar(
-        select(DeviceBinding.id).where(
-            DeviceBinding.document_id == document_id,
-            DeviceBinding.is_revoked.is_(False),
-        ).limit(1)
-    )
-    if active_device_id is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "code": "DOCUMENT_ALREADY_BOUND",
-                "message": "This document already has an active device. Revoke that device before issuing a replacement activation code.",
-            },
-        )
-
-    db.execute(
-        update(ActivationCode)
-        .where(ActivationCode.document_id == document_id, ActivationCode.is_consumed.is_(False))
-        .values(is_invalidated=True)
-    )
-
-    plaintext_code = generate_activation_code()
-    code_hash = hash_activation_code(plaintext_code, settings.activation_pepper_bytes)
-    activation_ref = generate_activation_ref()
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
-
-    entry = ActivationCode(
-        document_id=document_id,
-        code_hash=code_hash,
-        activation_ref=activation_ref,
-        expires_at=expires_at,
-    )
+def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
+    if grant.document_id != doc.id or grant.is_revoked:
+        raise HTTPException(status_code=409, detail={"code": "GRANT_REVOKED", "message": "Recipient grant is revoked."})
+    active = db.scalar(select(DeviceBinding.id).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).limit(1))
+    if active:
+        raise HTTPException(status_code=409, detail={"code": "GRANT_ALREADY_BOUND", "message": "This recipient already has an approved device. Revoke this grant before reissuing."})
+    db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
+    code = generate_activation_code()
+    ref = generate_activation_ref()
+    expiry = datetime.now(timezone.utc) + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
+    entry = ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(code, settings.activation_pepper_bytes), activation_ref=ref, expires_at=expiry)
     db.add(entry)
     db.commit()
+    return GenerateActivationCodeResponse(document_id=doc.id, grant_id=grant.id, activation_ref=ref, activation_code=code, expires_at=expiry)
 
-    return GenerateActivationCodeResponse(
-        document_id=document_id,
-        activation_ref=activation_ref,
-        activation_code=plaintext_code,
-        expires_at=expires_at,
-    )
+
+@app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def generate_document_activation_code(request: Request, document_id: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if not doc.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."})
+    grant = db.scalar(select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at).limit(1))
+    if grant is None:
+        grant = RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label)
+        db.add(grant)
+        db.flush()
+    return _create_activation_code(db, doc, grant, settings)
+
+
+@app.post("/api/v1/owner/documents/{document_id}/recipients", response_model=GenerateActivationCodeResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def create_recipient_grant(request: Request, document_id: str, body: CreateRecipientGrantRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if not doc.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."})
+    grant = RecipientGrant(document_id=doc.id, recipient_label=body.recipient_label.strip())
+    db.add(grant)
+    db.flush()
+    return _create_activation_code(db, doc, grant, settings)
+
+
+@app.post("/api/v1/owner/grants/{grant_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def reissue_grant_activation_code(request: Request, grant_id: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    grant = db.get(RecipientGrant, grant_id)
+    if grant is None:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+    doc = db.get(Document, grant.document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if not doc.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Document is disabled."})
+    return _create_activation_code(db, doc, grant, settings)
 
 
 @app.patch(
