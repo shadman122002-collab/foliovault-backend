@@ -1,5 +1,8 @@
 import asyncio
 import json
+import threading
+import time
+from collections import OrderedDict
 import os
 from pathlib import Path
 import sys
@@ -10,6 +13,83 @@ from app.config import Settings
 
 
 _WORKER_SEMAPHORES: dict[int, asyncio.Semaphore] = {}
+_PAGE_CACHE_MAX_BYTES = 64 * 1024 * 1024
+_PAGE_CACHE_TTL_SECONDS = 15 * 60
+_PAGE_CACHE: OrderedDict[tuple[str, int, str, str, int, int], tuple[float, bytes]] = OrderedDict()
+_PAGE_CACHE_BYTES = 0
+_PAGE_CACHE_LOCK = threading.RLock()
+
+
+def _page_cache_key(
+    cache_key: str,
+    page_number: int,
+    recipient_label: str,
+    activation_ref: str,
+    settings: Settings,
+) -> tuple[str, int, str, str, int, int]:
+    return (
+        cache_key,
+        page_number,
+        recipient_label,
+        activation_ref,
+        settings.RENDER_DPI,
+        settings.RENDER_MAX_DIMENSION_PX,
+    )
+
+
+def get_cached_watermarked_page_png(
+    cache_key: str,
+    page_number: int,
+    recipient_label: str,
+    activation_ref: str,
+    settings: Settings,
+) -> bytes | None:
+    global _PAGE_CACHE_BYTES
+    key = _page_cache_key(cache_key, page_number, recipient_label, activation_ref, settings)
+    now = time.monotonic()
+    with _PAGE_CACHE_LOCK:
+        for stale_key, (expires_at, payload) in list(_PAGE_CACHE.items()):
+            if expires_at <= now:
+                _PAGE_CACHE.pop(stale_key, None)
+                _PAGE_CACHE_BYTES -= len(payload)
+        entry = _PAGE_CACHE.get(key)
+        if entry is None:
+            return None
+        expires_at, payload = entry
+        if expires_at <= now:
+            _PAGE_CACHE.pop(key, None)
+            _PAGE_CACHE_BYTES -= len(payload)
+            return None
+        _PAGE_CACHE.move_to_end(key)
+        return payload
+
+
+def _cache_watermarked_page_png(
+    key: tuple[str, int, str, str, int, int],
+    payload: bytes,
+) -> None:
+    global _PAGE_CACHE_BYTES
+    if not payload or len(payload) > _PAGE_CACHE_MAX_BYTES:
+        return
+    with _PAGE_CACHE_LOCK:
+        previous = _PAGE_CACHE.pop(key, None)
+        if previous is not None:
+            _PAGE_CACHE_BYTES -= len(previous[1])
+        _PAGE_CACHE[key] = (time.monotonic() + _PAGE_CACHE_TTL_SECONDS, payload)
+        _PAGE_CACHE_BYTES += len(payload)
+        while _PAGE_CACHE_BYTES > _PAGE_CACHE_MAX_BYTES and _PAGE_CACHE:
+            _, (_, oldest_payload) = _PAGE_CACHE.popitem(last=False)
+            _PAGE_CACHE_BYTES -= len(oldest_payload)
+
+
+def purge_watermarked_page_cache(cache_key: str) -> None:
+    global _PAGE_CACHE_BYTES
+    with _PAGE_CACHE_LOCK:
+        for key in list(_PAGE_CACHE.keys()):
+            if key[0] == cache_key:
+                _, payload = _PAGE_CACHE.pop(key)
+                _PAGE_CACHE_BYTES -= len(payload)
+
 _BACKEND_ROOT = str(Path(__file__).resolve().parent.parent)
 
 
@@ -120,7 +200,15 @@ async def render_watermarked_page_png(
     recipient_label: str,
     activation_ref: str,
     settings: Settings,
+    cache_key: str | None = None,
 ) -> bytes:
+    if cache_key:
+        cached = get_cached_watermarked_page_png(
+            cache_key, page_number, recipient_label, activation_ref, settings
+        )
+        if cached is not None:
+            return cached
+
     header = {
         "action": "render",
         "page_number": page_number,
@@ -132,4 +220,10 @@ async def render_watermarked_page_png(
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }
-    return await _run_worker(header, pdf_bytes, settings)
+    png_bytes = await _run_worker(header, pdf_bytes, settings)
+    if cache_key:
+        _cache_watermarked_page_png(
+            _page_cache_key(cache_key, page_number, recipient_label, activation_ref, settings),
+            png_bytes,
+        )
+    return png_bytes
