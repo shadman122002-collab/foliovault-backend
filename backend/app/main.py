@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import select, text, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -1524,6 +1524,21 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
     )
 
 
+def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetime) -> None:
+    if role == "owner":
+        conversation.owner_last_active_at = now
+    elif role == "recipient":
+        conversation.recipient_last_active_at = now
+    else:
+        raise ValueError("Unsupported chat participant role.")
+
+
+def _chat_message_visible_in_timeline(row: ChatMessage, participant_role: str) -> bool:
+    return row.moderation_status == "approved" or (
+        row.sender_role == participant_role and row.moderation_status == "pending_review"
+    )
+
+
 def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
     owner_seen = ensure_utc(conversation.owner_last_active_at) if conversation.owner_last_active_at else None
     recipient_seen = ensure_utc(conversation.recipient_last_active_at) if conversation.recipient_last_active_at else None
@@ -1552,8 +1567,14 @@ def owner_chat_presence(
     document = db.get(Document, grant.document_id) if grant else None
     if grant is None or grant.is_revoked or document is None or not document.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
     now = datetime.now(timezone.utc)
-    conversation.owner_last_active_at = now
+    _touch_chat_presence(conversation, "owner", now)
     db.commit()
     return _chat_presence_response(conversation, now)
 
@@ -1569,8 +1590,14 @@ def recipient_chat_presence(
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
     now = datetime.now(timezone.utc)
-    conversation.recipient_last_active_at = now
+    _touch_chat_presence(conversation, "recipient", now)
     db.commit()
     return _chat_presence_response(conversation, now)
 
@@ -1606,8 +1633,10 @@ def recipient_send_chat_message(
         body=text_body,
         moderation_status="pending_review",
     )
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
     db.add(row)
-    conversation.updated_at = datetime.now(timezone.utc)
+    conversation.updated_at = now
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
@@ -1647,8 +1676,10 @@ def owner_send_chat_message(
         body=text_body,
         moderation_status="pending_review",
     )
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
     db.add(row)
-    conversation.updated_at = datetime.now(timezone.utc)
+    conversation.updated_at = now
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
@@ -1663,7 +1694,7 @@ def recipient_list_chat_messages(
     db: Session = Depends(get_db),
 ):
     conversation = db.get(ChatConversation, conversation_id)
-    if conversation is None or conversation.grant_id != auth.grant.id:
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
     rows = db.scalars(
         select(ChatMessage)
