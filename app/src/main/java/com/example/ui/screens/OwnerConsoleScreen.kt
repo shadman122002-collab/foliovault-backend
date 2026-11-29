@@ -79,6 +79,7 @@ fun OwnerConsoleScreen(
     onRevokeRecipientGrant: (String) -> Unit,
     onDismissGeneratedCode: () -> Unit,
     onToggleDocumentAccess: (String, Boolean) -> Unit,
+    onDeleteDocument: (String) -> Unit,
     onRevokeDevice: (String) -> Unit,
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
@@ -207,6 +208,7 @@ fun OwnerConsoleScreen(
                             onReissueGrantCode = onReissueGrantCode,
                             onRevokeRecipientGrant = onRevokeRecipientGrant,
                             onToggleEnabled = { onToggleDocumentAccess(doc.documentId, !doc.isEnabled) },
+                            onDeleteDocument = { onDeleteDocument(doc.documentId) },
                             onRevokeDevice = onRevokeDevice,
                         )
                     }
@@ -409,9 +411,11 @@ private fun OwnerDocumentCard(
     onReissueGrantCode: (String) -> Unit,
     onRevokeRecipientGrant: (String) -> Unit,
     onToggleEnabled: () -> Unit,
+    onDeleteDocument: () -> Unit,
     onRevokeDevice: (String) -> Unit,
 ) {
     var showAddRecipientDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
@@ -457,6 +461,18 @@ private fun OwnerDocumentCard(
             modifier = Modifier.fillMaxWidth().height(46.dp),
         ) { Text("Add Recipient & Generate Code") }
 
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { showDeleteConfirmation = true },
+            enabled = !isBusy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .testTag("owner_delete_document_button"),
+        ) {
+            Text("Delete PDF from Server", color = CrimsonAlert)
+        }
+
         if (doc.grants.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             HorizontalDivider(color = HairlineBorder)
@@ -501,6 +517,28 @@ private fun OwnerDocumentCard(
                     }
                 }
             }
+        }
+
+        if (showDeleteConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirmation = false },
+                title = { Text("Delete this PDF from the server?") },
+                text = {
+                    Text("This permanently removes the encrypted PDF and revokes access for every recipient. This cannot be undone.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            onDeleteDocument()
+                        },
+                        enabled = !isBusy,
+                    ) { Text("Delete permanently", color = CrimsonAlert) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+                },
+            )
         }
 
         if (showAddRecipientDialog) {
