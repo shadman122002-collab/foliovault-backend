@@ -24,3 +24,4 @@ def test_chat_message_has_owner_identity_and_moderation_fields():
     assert "body" in table.columns
     assert "audio_object_key" not in table.columns
     assert "audio_duration_seconds" not in table.columns
+    assert "read_at" in table.columns
