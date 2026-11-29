@@ -6,7 +6,7 @@ Authorization is enforced by API dependencies; these rows do not grant document 
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -73,11 +73,7 @@ class ChatMessage(Base):
     )
     sender_role: Mapped[str] = mapped_column(String(16), nullable=False)  # owner | recipient
     sender_label: Mapped[str] = mapped_column(String(32), nullable=False)  # Owner | recipient label
-    message_type: Mapped[str] = mapped_column(String(16), nullable=False, default="text")  # text | audio
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
-    audio_object_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    audio_duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
     moderation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
     moderation_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
