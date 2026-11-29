@@ -460,12 +460,6 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     return items
 
 
-@app.post(
-    "/api/v1/owner/documents/{document_id}/activation-code",
-    response_model=GenerateActivationCodeResponse,
-    dependencies=[Depends(require_owner_session)],
-)
-@limiter.limit("30/hour")
 def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
     if grant.document_id != doc.id or grant.is_revoked:
         raise HTTPException(status_code=409, detail={"code": "GRANT_REVOKED", "message": "Recipient grant is revoked."})
