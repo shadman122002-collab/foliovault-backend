@@ -90,11 +90,11 @@ fun OwnerConsoleScreen(
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onSignOut: () -> Unit,
-    chatUiState: ChatUiState,
-    onRefreshChat: (String) -> Unit,
-    onStartChat: (String, String) -> Unit,
-    onSendChatMessage: (String, String, String) -> Unit,
-    onReviewChatMessage: (String, String, Boolean) -> Unit,
+    chatUiState: ChatUiState = ChatUiState(),
+    onRefreshChat: (String) -> Unit = {},
+    onStartChat: (String, String) -> Unit = { _, _ -> },
+    onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
+    onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
