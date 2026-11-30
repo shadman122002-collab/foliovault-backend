@@ -45,6 +45,7 @@ fun ChatThreadCard(
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
     onSendMessage: ((String) -> Unit)? = null,
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
+    onResetLanguageBan: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
@@ -87,8 +88,30 @@ fun ChatThreadCard(
             Spacer(Modifier.height(8.dp))
         }
         thread.error?.takeUnless { isLanguageWarning }?.let {
-            BannerNotice(message = it, isError = true)
+            BannerNotice(message = it.removePrefix("CHAT_PERMANENTLY_BANNED:").trim(), isError = true)
             Spacer(Modifier.height(8.dp))
+        }
+        if (isOwner && isPermanentChatBan && onResetLanguageBan != null) {
+            OutlinedButton(
+                onClick = { showResetConfirmation = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Review and restore chat access") }
+        }
+        if (showResetConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showResetConfirmation = false },
+                title = { Text("Reset chat language ban?") },
+                text = { Text("This clears language-filter strikes and restores chat for this recipient grant. Review the case first. PDF access is not changed.") },
+                confirmButton = {
+                    Button(onClick = {
+                        showResetConfirmation = false
+                        onResetLanguageBan?.invoke()
+                    }) { Text("Reset chat ban") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showResetConfirmation = false }) { Text("Cancel") }
+                },
+            )
         }
         if (isLanguageWarning && !warningDismissed) {
             AlertDialog(
