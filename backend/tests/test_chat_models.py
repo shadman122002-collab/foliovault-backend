@@ -6,6 +6,7 @@ def test_chat_tables_are_registered_with_shared_metadata():
     assert "chat_conversations" in Base.metadata.tables
     assert "chat_message_requests" in Base.metadata.tables
     assert "chat_messages" in Base.metadata.tables
+    assert "device_policy_states" in Base.metadata.tables
 
 
 def test_chat_conversation_is_unique_per_recipient_grant():
@@ -141,3 +142,12 @@ def test_chat_moderation_state_has_device_key_fingerprint_for_global_ban():
     assert "device_key_fingerprint" in table.columns
     assert table.c.device_key_fingerprint.type.length == 32
     assert table.c.device_key_fingerprint.nullable is True
+
+
+
+def test_device_policy_state_is_global_per_key_fingerprint():
+    table = Base.metadata.tables["device_policy_states"]
+    assert {"key_fingerprint", "violation_count", "permanently_banned"} <= set(table.columns.keys())
+    constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
+    assert "uq_device_policy_key_fingerprint" in constraints
+    assert table.c.key_fingerprint.type.length == 32
