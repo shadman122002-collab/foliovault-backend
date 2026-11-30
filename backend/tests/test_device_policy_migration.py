@@ -76,7 +76,7 @@ def test_migration_backfills_legacy_fingerprints_and_combines_cross_grant_strike
                 {
                     "id": "grant-state-1",
                     "device_key_fingerprint": old_fingerprint,
-                    "violation_count": 2,
+                    "violation_count": 1,
                     "permanently_banned": False,
                     "last_violation_at": last_seen,
                 },
@@ -103,5 +103,5 @@ def test_migration_backfills_legacy_fingerprints_and_combines_cross_grant_strike
     assert migrated_binding == full_fingerprint
     assert migrated_chat == [full_fingerprint, full_fingerprint]
     assert migrated_policy["key_fingerprint"] == full_fingerprint
-    assert migrated_policy["violation_count"] == 3
+    assert migrated_policy["violation_count"] == 2
     assert migrated_policy["permanently_banned"] is True
