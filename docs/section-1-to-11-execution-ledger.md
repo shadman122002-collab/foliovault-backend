@@ -1,0 +1,146 @@
+# FolioVault — Sections 1–11 Execution Ledger
+
+Updated: 2026-11-30  
+Branch: `fix/core-ux-owner-session-20261130`  
+Latest documentation/workflow head at ledger creation: `810f403beee8d6c5ce9a8a0908ff19da3c9adf7f`  
+Last code-validation head: `ec3894e5d2436b17d035b51577cc67805fc0054d`
+
+This ledger records work that can be verified without physical-device acceptance or production release. A code implementation is not treated as proof of real-device correctness. Blocked work is skipped temporarily and retained in the unresolved list.
+
+## Section 1 — Owner identity and profile
+
+**Status: In Progress**
+
+- [x] Canonical display name: FolioVault Owner.
+- [x] Role: FOUNDER & SOLE OWNER.
+- [x] Static management avatar with decorative verified mark; no profile-image upload flow.
+- [x] Shared identity card used across Owner and Recipient surfaces.
+- [x] New Owner chat messages use the canonical sender label; historical Owner messages are normalized by the API response serializer.
+- [x] Chat API documentation updated to the canonical identity.
+- [ ] Physical-screen consistency and accessibility acceptance.
+
+Evidence: Android identity regression is not among the four failures in Android run `46382641266`; backend CI passed on code head `ec3894e5d2436b17d035b51577cc67805fc0054d`.
+
+## Section 2 — Chat system
+
+**Status: In Progress**
+
+- [x] Separate Owner and Recipient chat views, per-grant conversations, request/accept/reject, text messaging, moderation queues, timestamps and Seen receipts.
+- [x] Server-backed presence timestamps; Android refreshes chat data/presence every 45 seconds while the Activity is STARTED. Server online window is 120 seconds.
+- [x] English/Bangla/Banglish rule-based moderation and cross-grant registered-key strike policy have backend regression coverage.
+- [x] AI writing assistance remains disabled.
+- [ ] Push notifications are not configured: Android manifest has no notification permission and the Android build reports missing `google-services.json`; no FCM integration is present.
+- [ ] Block/report workflow was not found in the current API/UI implementation.
+- [ ] Audio/voice messages are intentionally excluded from this free-tier scope; API is text-only and no audio storage route exists.
+- [ ] Review reconnect and end-to-end chat flows on a physical device.
+
+Evidence: backend CI run `46382641171` passed all backend checks; chat API and UI source reviewed. No physical chat test has been run.
+
+## Section 3 — Protected PDF viewer
+
+**Status: In Progress**
+
+- [x] Continuous vertical `LazyColumn` page viewer; no Prev/Next or page-jump controls in the current viewer screen.
+- [x] Lazy per-page fetching, per-page loading/error/retry UI, zoom gestures and bounded client memory cache.
+- [x] Server-side decrypt/render and watermarked page-image responses; original PDF and document encryption key remain server-side.
+- [ ] Android regression test currently fails: `protected PDF viewer presents pages in one continuous vertical list without navigation controls`, `IllegalStateException` at `FolioVaultRobolectricTest.kt:378` in run `46382641266`.
+- [ ] Physical fast-scroll, long-document, low-memory and cold/warm rendering checks.
+
+## Section 4 — Android layout and system insets
+
+**Status: In Progress**
+
+- [x] Main app scaffold uses `WindowInsets.safeDrawing`; custom top bar applies `statusBarsPadding()`.
+- [x] Owner credential-rotation dialog now has bounded height and vertical scrolling on compact screens.
+- [ ] Physical keyboard/input, bottom navigation and small-screen layout acceptance remains pending.
+- [ ] The Owner revoke-all confirmation test and credential-rotation confirmation test failed in Android run `46382641266`; details are in the unresolved list.
+
+## Section 5 — Owner authentication and session
+
+**Status: In Progress**
+
+- [x] Owner session persisted as AES-GCM ciphertext using the Android Keystore-backed cipher.
+- [x] Restore checks session expiry; logout, revoke-all and expiry clear persisted session state.
+- [x] Default new Owner session lifetime is 24 hours; Recipient token lifecycle remains separate.
+- [x] Backend regression test for the 24-hour default passed in backend CI.
+- [ ] Physical process-death/restart, navigation and 24-hour expiry acceptance.
+
+## Section 6 — Activation and device binding
+
+**Status: In Progress**
+
+- [x] Grant/document/device-scoped authorization, EC P-256 proof-of-possession, timestamped signed requests and nonce replay checks exist in code.
+- [x] One active device binding per grant and support for multiple independent grants on one approved device.
+- [x] Access renewal uses the existing device key; revoked/disabled grants are rejected.
+- [x] Server does not treat client-reported TEE/StrongBox labels as attestation evidence; current server security level is UNKNOWN until trusted attestation is implemented.
+- [ ] Same-device multi-grant, reinstall, key-loss, backup/restore, different-device and expiry acceptance.
+- [ ] Android Key Attestation is not implemented.
+
+## Section 7 — Warning, global ban and security policy
+
+**Status: In Progress**
+
+- [x] First Recipient violation warning and second-strike global FolioVault access restriction by registered public-key fingerprint.
+- [x] Global ban checks cover protected access, activation, challenge and token renewal; Owner reset path and audit event exist.
+- [x] Backend regression tests for cross-grant strike aggregation and Owner reset passed.
+- [ ] This is not an immutable physical-handset ban or Android OS lockdown. New/replaced keys can evade fingerprint-only enforcement until trusted attestation or managed-device enrollment is implemented.
+- [ ] Physical end-to-end ban/review/reset test.
+
+## Section 8 — Owner dashboard and controls
+
+**Status: In Progress**
+
+- [x] Document upload/list/delete, recipient grant assignment, activation-code generation/reissue, device/grant revoke, document enable/disable, credential rotation and revoke-all session controls exist.
+- [x] Storage inventory, orphan-object endpoint and access-history view/clear path exist.
+- [x] Destructive Owner actions have confirmation dialogs in the current UI.
+- [ ] Four UI assertions are currently failing in the Android suite; Owner revoke-all and credential-rotation confirmation tests are among them.
+- [ ] Physical Owner dashboard, upload/remove, storage refresh, confirmation and audit-history checks.
+
+## Section 9 — Backend, Neon and Render
+
+**Status: Blocked for live staging API; Neon staging data/schema verified**
+
+- [x] Neon project `foliovault`, staging branch `br-wandering-bar-bdcqxgki`, database `neondb` is PostgreSQL; Alembic revision is `0013_device_policy_state`.
+- [x] Private Neon Object Storage bucket `uploads` exists; endpoint is in `us-east-2`.
+- [x] Staging data counts read without modification: 3 documents, 7 recipient grants, 3 device bindings.
+- [x] Storage objects were inventoried read-only; no objects were deleted.
+- [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory and a Dockerfile/context mismatch.
+- [ ] Staging API health and actual Render-to-Neon connection cannot be verified until that service configuration is corrected.
+- [ ] Render secret presence cannot be inspected through the available read-only service response; no secret values were printed or changed.
+- [ ] Production Render service and production Neon branch were not changed.
+
+## Section 10 — PDF protection and backend security
+
+**Status: In Progress**
+
+- [x] Server-side PDF decryption/rendering, per-recipient watermarking, bounded subprocess/cache resources and authorization before page-cache access.
+- [x] Android `FLAG_SECURE` enforcement is present in the app shell.
+- [x] Backend CI passed dependency audit, Bandit, pytest and PostgreSQL 18 + SQLite migration validation.
+- [ ] Hostile-PDF, low-memory, real storage roundtrip through the deployed API, rate-limit behavior under load and service stability need staging runtime verification.
+- [ ] Independent security review remains pending.
+
+## Section 11 — Pre-APK build and verification
+
+**Status: Blocked pending latest CI/artifact evidence**
+
+- [x] Backend validation run `46382641171` succeeded: dependency audit found no known vulnerabilities, Bandit completed, 57 pytest tests passed (3 warnings), and PostgreSQL 18 + SQLite Alembic validation passed.
+- [x] Android Kotlin main/test compilation and `assembleDebug` completed in run `46382641266`.
+- [ ] Android run `46382641266` failed 4 of 30 unit tests; 26 passed. Failures: Owner revoke-all confirmation (`FolioVaultRobolectricTest.kt:544`), Owner credential rotation confirmation (`:630`), continuous PDF viewer test (`:378`), private chat Seen-state test (`:735`).
+- [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
+- [x] Android workflow changed to run unit tests and APK assembly in separate steps, then upload the APK whenever the APK file exists—even if tests fail.
+- [ ] The workflow change has not yet received a new CI run; the latest CI evidence is still for the earlier code/workflow head.
+
+## Unresolved issues to revisit after independent work is complete
+
+1. Android test failures listed under Sections 3, 4, 8 and 11.
+2. Obtain a fresh CI run after the Android workflow split and verify the uploaded APK artifact checksum/size.
+3. Correct the Render staging service Dockerfile/root-directory configuration; then verify environment variable presence without exposing values, health and Neon PostgreSQL connection.
+4. Push notifications, block/report workflow and audio messaging are not implemented; audio remains intentionally excluded from this release scope.
+5. Physical-device checks: chat, session restore, viewer scrolling/zoom, multiple grants, key binding, token renewal, moderation and low-memory behavior.
+6. Android Key Attestation and immutable physical-device identity are not implemented; do not claim hardware-level or OS-level bans.
+7. Production migration, production deployment, production backup/restore, PR merge and destructive data operations remain outside this work and require separate release approval.
+
+## Release safety
+
+- No production deploy, production migration, production backup/restore, PR merge, production environment update, or staging data/object deletion was performed.
+- Section 12 physical-device acceptance remains separate and must not be started until the non-device pre-APK work is ready.
