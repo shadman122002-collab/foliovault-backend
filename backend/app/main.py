@@ -638,14 +638,25 @@ async def upload_document(
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
     if folder is not None:
-        duplicate_document_id = db.scalar(
-            select(Document.id).where(
+        duplicate_document = db.scalar(
+            select(Document).where(
                 Document.folder_id == folder.id,
                 Document.plaintext_sha256 == envelope.plaintext_sha256,
             )
         )
-        if duplicate_document_id is not None:
-            raise HTTPException(status_code=409, detail={"code": "DUPLICATE_FOLDER_PDF", "message": "This PDF is already present in the Folder; duplicate upload was blocked."})
+        if duplicate_document is not None:
+            # Idempotent success: a previous request may have committed before its response was lost.
+            return OwnerDocumentUploadResponse(
+                document_id=duplicate_document.id,
+                folder_id=duplicate_document.folder_id,
+                folder_name=folder.name,
+                title=duplicate_document.title,
+                recipient_label=duplicate_document.recipient_label,
+                file_size_bytes=duplicate_document.file_size_bytes,
+                page_count=duplicate_document.page_count,
+                is_enabled=duplicate_document.is_enabled,
+                created_at=ensure_utc(duplicate_document.created_at),
+            )
 
     blob_store = get_blob_store(settings)
     blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
