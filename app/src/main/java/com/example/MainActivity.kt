@@ -501,6 +501,7 @@ fun FolioVaultAppShell(
                             onUploadPdf = ownerViewModel::uploadPdf,
                             onUploadFolder = ownerViewModel::uploadFolder,
                             onAssignFolder = ownerViewModel::assignFolder,
+                            onRevokeFolderAccess = ownerViewModel::revokeFolderAccess,
                             onDecideRenewal = ownerViewModel::decideRenewal,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                             onOpenNotification = { notificationId, type, _ ->
