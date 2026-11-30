@@ -2090,11 +2090,22 @@ def owner_reset_chat_language_ban(
     grant_states = db.scalars(
         select(ChatModerationState).where(ChatModerationState.grant_id == grant.id)
     ).all()
-    fingerprints = {
-        state.device_key_fingerprint
-        for state in grant_states
-        if state.device_key_fingerprint is not None
-    }
+    fingerprints: set[str] = set()
+    for state in grant_states:
+        legacy_fingerprint = state.device_key_fingerprint
+        if legacy_fingerprint is None:
+            continue
+        fingerprints.add(legacy_fingerprint)
+        if len(legacy_fingerprint) < 64:
+            # Pre-0013 deployments stored only the first 16 hex characters.
+            # Expand that prefix to every matching full key so a legacy ban
+            # cannot survive an Owner-approved reset after migration.
+            matching_keys = db.scalars(
+                select(DeviceBinding.key_fingerprint).where(
+                    DeviceBinding.key_fingerprint.like(f"{legacy_fingerprint}%")
+                )
+            ).all()
+            fingerprints.update(matching_keys)
     now = datetime.now(timezone.utc)
     if fingerprints:
         states = db.scalars(
