@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.os.Build
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +48,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +70,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.function.Consumer
 import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
@@ -100,6 +106,8 @@ enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
+    private val captureWarning = MutableStateFlow<String?>(null)
+    private var screenRecordingCallback: Consumer<Int>? = null
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
@@ -166,15 +174,13 @@ class MainActivity : ComponentActivity() {
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
                 val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
+                val captureWarningMessage by captureWarning.collectAsStateWithLifecycle()
 
                 // Apply FLAG_SECURE synchronously after composition, before the next frame is drawn.
                 // A coroutine-backed LaunchedEffect could leave a frame-sized window before the flag is set.
                 SideEffect {
-                    if (recipientState.shouldEnforceFlagSecure) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
+                    // Secure the entire app surface: PDFs, chats, Owner/Admin and AI chat.
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
 
                 // Veil and release RAM bitmaps immediately on backgrounding or focus loss
@@ -213,9 +219,43 @@ class MainActivity : ComponentActivity() {
                         themePreferences.edit().putString("theme_mode", selectedMode).apply()
                     },
                     isInternetAvailable = isInternetAvailable,
+                    captureWarningMessage = captureWarningMessage,
+                    onDismissCaptureWarning = { captureWarning.value = null },
                 )
             }
         }
+
+        if (Build.VERSION.SDK_INT >= 35) {
+            val callback = Consumer<Int> { state ->
+                if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                    runOnUiThread { showCapturePolicyWarning() }
+                }
+            }
+            screenRecordingCallback = callback
+            runCatching { windowManager.addScreenRecordingCallback(mainExecutor, callback) }
+                .onFailure { screenRecordingCallback = null }
+        }
+    }
+
+    private fun showCapturePolicyWarning() {
+        val preferences = getSharedPreferences("foliovault_capture_policy", MODE_PRIVATE)
+        val count = preferences.getInt("detected_recording_sessions", 0) + 1
+        preferences.edit().putInt("detected_recording_sessions", count).apply()
+        captureWarning.value = when (count) {
+            1 -> "Screen recording was detected. FolioVault protects the app surface. A second confirmed attempt is subject to a temporary ban."
+            2 -> "A second screen-recording session was detected. Server-side temporary-ban enforcement is not yet connected in this UI branch; this event is recorded locally only."
+            else -> "Repeated screen recording was detected. Permanent registered-device-key enforcement requires the server policy and cannot be secured by a local counter."
+        }
+    }
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= 35) {
+            screenRecordingCallback?.let { callback ->
+                runCatching { windowManager.removeScreenRecordingCallback(callback) }
+            }
+        }
+        screenRecordingCallback = null
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -240,6 +280,8 @@ fun FolioVaultAppShell(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     isInternetAvailable: Boolean = true,
+    captureWarningMessage: String? = null,
+    onDismissCaptureWarning: () -> Unit = {},
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
@@ -422,6 +464,16 @@ fun FolioVaultAppShell(
                 }
             },
         ) { innerPadding ->
+            captureWarningMessage?.let { warning ->
+                AlertDialog(
+                    onDismissRequest = onDismissCaptureWarning,
+                    title = { Text("Screen capture detected") },
+                    text = { Text(warning) },
+                    confirmButton = {
+                        TextButton(onClick = onDismissCaptureWarning) { Text("Understood") }
+                    },
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
