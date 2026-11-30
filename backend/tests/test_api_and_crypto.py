@@ -29,6 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
+from app.chat_models import ChatMessage  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
