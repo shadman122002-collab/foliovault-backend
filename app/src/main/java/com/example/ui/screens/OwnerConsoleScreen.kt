@@ -95,6 +95,7 @@ fun OwnerConsoleScreen(
     onStartChat: (String, String) -> Unit = { _, _ -> },
     onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    onResetChatLanguageBan: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -257,6 +258,7 @@ fun OwnerConsoleScreen(
                             onReviewMessage = { messageId, approve ->
                                 onReviewChatMessage(grant.grantId, messageId, approve)
                             },
+                            onResetLanguageBan = { onResetChatLanguageBan(grant.grantId) },
                         )
                     }
                 }
