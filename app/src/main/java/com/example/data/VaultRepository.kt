@@ -563,6 +563,14 @@ class VaultRepository(
         safeApiCall { buildApi(normalized).ownerNotifications("Bearer $token") }
     }
 
+
+
+    suspend fun ownerMarkNotificationRead(serverUrl: String, notificationId: String, isRead: Boolean = true): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerMarkNotificationRead("Bearer $token", notificationId, NotificationReadRequestDto(isRead)) }
+    }
+
     suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
