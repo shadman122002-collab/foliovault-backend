@@ -30,10 +30,11 @@ data class ChatThreadUiState(
     val status: String? = null,
 ) {
     val conversationId: String?
-        get() = requests.firstOrNull()?.conversationId
+        get() = requests.firstOrNull { it.status == "accepted" }?.conversationId
+            ?: latestRequest?.conversationId
 
     val latestRequest: ChatRequestDto?
-        get() = requests.firstOrNull()
+        get() = requests.maxByOrNull { it.createdAt }
 
     val hasAcceptedRequest: Boolean
         get() = requests.any { it.status == "accepted" }
