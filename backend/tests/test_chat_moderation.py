@@ -2,7 +2,7 @@ from app.chat_moderation import has_prohibited_language, normalize_chat_text
 
 
 def test_filter_blocks_explicit_and_vulgar_language():
-    assert has_prohibited_language("This contains f**k language") is True
+    assert has_prohibited_language("This contains f.u.c.k language") is True
     assert has_prohibited_language("Please send nudes") is True
     assert has_prohibited_language("Banglish vulgar term: bokachoda") is True
 
