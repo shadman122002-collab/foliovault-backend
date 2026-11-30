@@ -278,6 +278,7 @@ class RecipientViewModel(
             it.copy(
                 viewer = it.viewer.copy(
                     loadingPages = it.viewer.loadingPages + pageNumber,
+                    isLoadingPage = true,
                     pageErrors = it.viewer.pageErrors - pageNumber,
                 ),
             )
