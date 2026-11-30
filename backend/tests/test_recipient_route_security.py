@@ -36,7 +36,10 @@ def test_all_owner_api_routes_require_an_owner_session():
     ]
     assert owner_routes, "Expected Owner API routes to be registered"
 
+    public_owner_routes = {"/api/v1/owner/auth/login"}
     for route in owner_routes:
+        if route.path in public_owner_routes:
+            continue
         dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
         assert require_owner_session in dependency_calls, (
             f"{sorted(route.methods or [])} {route.path} must require an Owner session"
@@ -44,9 +47,11 @@ def test_all_owner_api_routes_require_an_owner_session():
 
 
 def test_activation_challenge_and_token_exchange_keep_global_ban_checks():
+    import inspect
     from app.main import activate_device, create_auth_challenge, exchange_signed_challenge_for_token
 
     for endpoint in (activate_device, create_auth_challenge, exchange_signed_challenge_for_token):
-        assert "ensure_device_not_banned" in endpoint.__code__.co_names, (
+        unwrapped_endpoint = inspect.unwrap(endpoint)
+        assert "ensure_device_not_banned" in unwrapped_endpoint.__code__.co_names, (
             f"{endpoint.__name__} must check the global registered-key ban"
         )
