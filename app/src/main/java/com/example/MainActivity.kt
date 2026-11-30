@@ -373,7 +373,7 @@ fun FolioVaultAppShell(
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         NavigationRailItem(
                             selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
+                            onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
                             icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
                             label = { Text(stringResource(R.string.mode_recipient)) },
                             modifier = Modifier.testTag("rail_recipient_tab"),
