@@ -239,6 +239,15 @@ interface FolioVaultApi {
         @Path("conversationId") conversationId: String,
     ): Response<ChatPresenceDto>
 
+    @GET("api/v1/recipient/folders")
+    suspend fun recipientListAssignedFolders(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<List<RecipientFolderDto>>
+
     @POST("api/v1/chat/requests")
     suspend fun recipientCreateChatRequest(
         @Header("Authorization") authorization: String,
