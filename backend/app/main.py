@@ -40,6 +40,9 @@ from app.models import (
     AuthChallenge,
     DeviceBinding,
     Document,
+    Folder,
+    RenewalRequest,
+    AppNotification,
     OwnerCredential,
     OwnerSession,
     RecipientGrant,
@@ -66,6 +69,19 @@ from app.schemas import (
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
+    FolderCreateRequest,
+    FolderRenameRequest,
+    OwnerFolderItem,
+    FolderDocumentItem,
+    FolderAssignRequest,
+    FolderAssignmentCode,
+    FolderAssignmentResponse,
+    RenewalRequestResponse,
+    OwnerRenewalRequestItem,
+    RenewalDecisionRequest,
+    NotificationItem,
+    NotificationListResponse,
+    NotificationReadRequest,
     OwnerStorageInventoryResponse,
     OwnerStorageObject,
     DeleteStorageObjectRequest,
@@ -587,6 +603,7 @@ async def upload_document(
     title: str = Form(..., min_length=1, max_length=180),
     recipient_label: str = Form(..., min_length=1, max_length=120),
     owner_note: str = Form(default="", max_length=500),
+    folder_id: str | None = Form(default=None, max_length=36),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -609,6 +626,10 @@ async def upload_document(
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
 
+    folder = db.get(Folder, folder_id) if folder_id else None
+    if folder_id and folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
@@ -618,6 +639,7 @@ async def upload_document(
 
     doc = Document(
         id=document_id,
+        folder_id=folder.id if folder else None,
         title=title.strip(),
         recipient_label=recipient_label.strip(),
         owner_note=owner_note.strip(),
@@ -638,6 +660,8 @@ async def upload_document(
 
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
+        folder_id=doc.folder_id,
+        folder_name=folder.name if folder else None,
         title=doc.title,
         recipient_label=doc.recipient_label,
         file_size_bytes=doc.file_size_bytes,
@@ -688,7 +712,9 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
         latest_code = all_codes[0] if all_codes else None
         all_devices = [device for grant_item in grant_items for device in grant_item.bound_devices]
         items.append(OwnerDocumentItem(
-            document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label,
+            document_id=doc.id, folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
+            title=doc.title, recipient_label=doc.recipient_label,
             owner_note=doc.owner_note, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count,
             is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at),
             latest_activation=ActivationStatusSummary(
@@ -701,6 +727,70 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
             bound_devices=all_devices, grants=grant_items,
         ))
     return items
+
+
+@app.post("/api/v1/owner/folders", response_model=OwnerFolderItem, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
+    folder = Folder(name=body.name.strip())
+    db.add(folder)
+    db.commit()
+    db.refresh(folder)
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+
+
+@app.get("/api/v1/owner/folders", response_model=list[OwnerFolderItem], dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_list_folders(request: Request, db: Session = Depends(get_db)):
+    folders = db.scalars(select(Folder).order_by(Folder.created_at.desc())).all()
+    result = []
+    for folder in folders:
+        docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+        items = []
+        for doc in docs:
+            grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
+            assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
+            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned))
+        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
+    return result
+
+
+@app.patch("/api/v1/owner/folders/{folder_id}", response_model=OwnerFolderItem, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequest, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    folder.name = body.name.strip()
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return owner_list_folders(request, db)[0] if False else OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+
+
+@app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_add_document_to_folder(request: Request, folder_id: str, document_id: str, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None or doc is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    doc.folder_id = folder.id
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+
+
+@app.delete("/api/v1/owner/folders/{folder_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("20/hour")
+def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    # Deleting a folder only removes organization; PDF records, grants and encrypted objects remain.
+    db.execute(update(Document).where(Document.folder_id == folder.id).values(folder_id=None))
+    db.delete(folder)
+    db.commit()
+    return OwnerActionResponse(status="folder_deleted; documents_preserved")
 
 
 def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
@@ -717,6 +807,27 @@ def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, s
     db.add(entry)
     db.commit()
     return GenerateActivationCodeResponse(document_id=doc.id, grant_id=grant.id, activation_ref=ref, activation_code=code, expires_at=expiry)
+
+
+@app.post("/api/v1/owner/folders/{folder_id}/assign", response_model=FolderAssignmentResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("20/hour")
+def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+    if not docs:
+        raise HTTPException(status_code=409, detail={"code": "EMPTY_FOLDER", "message": "Add at least one PDF before assigning this Folder."})
+    codes = []
+    for doc in docs:
+        if not doc.is_enabled:
+            raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
+        grant = RecipientGrant(document_id=doc.id, recipient_label=body.recipient_label.strip())
+        db.add(grant)
+        db.flush()
+        generated = _create_activation_code(db, doc, grant, settings)
+        codes.append(FolderAssignmentCode(document_id=doc.id, document_title=doc.title, grant_id=generated.grant_id, activation_code=generated.activation_code, activation_ref=generated.activation_ref, expires_at=generated.expires_at))
+    return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=body.recipient_label.strip(), files=codes)
 
 
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
