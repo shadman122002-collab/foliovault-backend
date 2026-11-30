@@ -23,7 +23,7 @@ def test_filter_is_case_insensitive_and_unicode_normalized():
     assert has_prohibited_language("PORN") is True
 
 
-def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_global_ban():
+def test_recipient_second_strike_bans_across_grants_and_owner_reset_clears_global_ban():
     from datetime import datetime, timezone
     from fastapi import HTTPException
     from sqlalchemy import create_engine, select
@@ -39,7 +39,7 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
     DevicePolicyState.__table__.create(engine)
 
     with Session(engine) as db:
-        for grant_number in range(1, 4):
+        for grant_number in range(1, 3):
             try:
                 _enforce_chat_language(
                     db,
@@ -49,10 +49,10 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
                     fingerprint,
                 )
             except HTTPException as exc:
-                if grant_number < 3:
+                if grant_number == 1:
                     assert exc.status_code == 422
                     assert exc.detail["code"] == "CHAT_LANGUAGE_WARNING"
-                    assert f"CHAT_LANGUAGE_WARNING:{grant_number}:" in exc.detail["message"]
+                    assert "CHAT_LANGUAGE_WARNING:1:" in exc.detail["message"]
                 else:
                     assert exc.status_code == 403
                     assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
@@ -63,9 +63,9 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
             select(DevicePolicyState).where(DevicePolicyState.key_fingerprint == fingerprint)
         )
         assert policy is not None
-        assert policy.violation_count == 3
+        assert policy.violation_count == 2
         assert policy.permanently_banned is True
-        assert len(db.scalars(select(ChatModerationState)).all()) == 3
+        assert len(db.scalars(select(ChatModerationState)).all()) == 2
 
         try:
             ensure_device_not_banned(db, fingerprint)
@@ -73,7 +73,7 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
             assert exc.status_code == 403
             assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
         else:
-            raise AssertionError("A third strike on separate grants must ban the key globally")
+            raise AssertionError("A second strike on a separate grant must ban the key globally")
 
         _reset_device_policy_states(db, {fingerprint}, datetime.now(timezone.utc))
         db.commit()
