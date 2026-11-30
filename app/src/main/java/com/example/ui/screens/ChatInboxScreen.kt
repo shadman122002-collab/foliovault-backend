@@ -284,6 +284,7 @@ private fun ConversationListRow(
 }
 
 private fun conversationPreview(thread: ChatThreadUiState, isRecipient: Boolean = false): String {
+    thread.error?.let { return it }
     thread.messages.lastOrNull()?.let { return it.body.orEmpty().ifBlank { "Message" } }
     if (isRecipient && thread.latestRequest == null && !thread.hasAcceptedRequest) {
         return "Request a message from FolioVault Owner"
@@ -302,6 +303,7 @@ private fun conversationPreview(thread: ChatThreadUiState, isRecipient: Boolean 
 private fun conversationStatus(thread: ChatThreadUiState): String {
     return when {
         thread.isBusy -> "Loading…"
+        thread.error != null -> "Error"
         thread.hasAcceptedRequest -> "Open"
         thread.latestRequest?.status == "pending" -> "Pending"
         thread.latestRequest?.status == "rejected" -> "Declined"
