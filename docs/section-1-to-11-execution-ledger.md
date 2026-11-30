@@ -1,5 +1,26 @@
 # FolioVault — Sections 1–11 Execution Ledger
 
+## Execution update — 2026-12-01 (code added; verification pending)
+
+Current PR #4 head: `1fac744b55ae7e580b5299708e96b1c35869f6ed`. PR remains Draft/open/unmerged.
+
+Implemented in the current continuation:
+- Android Owner folder organizer now calls the existing folder API for create, rename, delete, move/remove PDF and assign a folder to a recipient. Folder deletion explicitly preserves documents and grants; assignment displays each PDF's separate one-time activation code.
+- Recipient vault now fetches assigned folders using device proof-of-possession and groups assigned PDFs under folder cards; unfiled PDFs remain available in the existing document list.
+- Owner-approved 24-hour renewal replaces the former automatic expiry extension. A device-key-signed renewal attempt creates one pending request and an Owner in-app notification; Owner approve/reject is available in the Owner panel. Approval extends only the requested grant/device by 24 hours; the original device key must complete a fresh signed token exchange. Rejection is surfaced to the Recipient and repeated requests are not silently re-created after a rejection.
+- Owner and Recipient in-app notification endpoints and UI are wired, including read receipts. FCM push delivery remains unconfigured because the Firebase project/configuration is not available.
+- Chat report, Recipient block, Owner close/reopen routes and UI controls were added using the existing closed-conversation state. Reports create Owner notifications.
+- Owner upload now reports byte-level request-body progress and supports sequential multi-PDF selection with per-file and overall byte progress. The server rejects sequential duplicate PDF uploads by plaintext SHA-256 before writing another object.
+- Added backend tests for Owner-approved renewal, original-key enforcement, chat report/block/reopen/notification flow, and duplicate upload rejection.
+
+Verification limitations:
+- These newly authored commits have no CI status/checks returned by the available GitHub status/run queries; no test result is claimed for the current head.
+- Local repository access was attempted once and failed with `Could not resolve host: github.com`; no retry was made.
+- The known SQLite migration 0014 foreign-key alteration failure and Render staging Dockerfile/root-path configuration error were not retried.
+- Duplicate prevention is application-level for sequential uploads; no unique database constraint/idempotency key was added, so concurrent duplicate requests are not proven race-safe.
+- Batch upload stops on the first failed file and does not automatically retry. Earlier successful files remain uploaded.
+- No physical-device acceptance, APK artifact verification, production migration/deploy, PR merge, or destructive data operation was performed.
+
 Updated: 2026-12-01  
 Branch: `fix/core-ux-owner-session-20261130`  
 Latest branch head at this ledger update: `20017146f217790a73c592cb6baabd54cfd5fee1`  
