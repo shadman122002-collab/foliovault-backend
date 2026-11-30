@@ -4,6 +4,7 @@ name: Backend validation
   push:
     branches:
       - feature/multi-recipient-grants
+      - feature/chat-ai-foundation
       - main
     paths:
       - "backend/**"
