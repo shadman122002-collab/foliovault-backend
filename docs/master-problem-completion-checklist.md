@@ -55,7 +55,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Token renewal flow is automatic through device-key challenge; tokens remain memory-only by design.
 - [x] Viewer bitmap cache is grant/device/watermark scoped.
 - [~] Reopen flow and token prompt bug need physical reproduction; never ask user to re-enter a consumed activation code for an already-bound device.
-- [ ] Prefetch adjacent pages and tune cache/rendering after measurements.
+- [x] Prefetch the next page in the Android viewer into the bounded, grant-scoped memory cache.
+- [~] Benchmark cold/warm page latency and tune cache/rendering using physical-device measurements.
 - [ ] Add clear, non-activation-loop error/recovery for missing or invalidated Keystore key.
 
 ### Appearance
@@ -92,7 +93,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ## Current working notes
 - Owner storage inventory, file add/remove, storage-byte display and access-history clear already exist in the codebase; validate on live server rather than reimplementing blindly.
-- Server and Android page caches already exist. The new Android cache-key correction prevents reuse of a page image across different grant/device/activation-reference contexts.
+- Server and Android page caches already exist. The Android cache-key correction prevents reuse of a page image across different grant/device/activation-reference contexts; next-page prefetch is implemented, but performance still needs physical-device benchmarking
 - The latest policy-ban implementation is key-fingerprint-bound. It must not be described as guaranteed physical-device/OS-wide blocking until attestation or managed-device enrollment is implemented.
 - Android Enterprise Device Owner/DPC is a separate opt-in managed-device deployment; an ordinary app cannot lock or control the whole Android OS.
 - This PR remains Draft, unmerged and undeployed.
