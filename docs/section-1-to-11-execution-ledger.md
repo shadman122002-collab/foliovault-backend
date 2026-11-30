@@ -2,7 +2,7 @@
 
 Updated: 2026-12-01  
 Branch: `fix/core-ux-owner-session-20261130`  
-Latest branch head at this ledger update: `a6af0e4ab10c24969993ad88fdaf24a08f40a20c`  
+Latest branch head at this ledger update: `20017146f217790a73c592cb6baabd54cfd5fee1`  
 Last code-validation head: `ec3894e5d2436b17d035b51577cc67805fc0054d`
 
 This ledger records work that can be verified without physical-device acceptance or production release. A code implementation is not treated as proof of real-device correctness. Blocked work is skipped temporarily and retained in the unresolved list.
@@ -10,11 +10,11 @@ This ledger records work that can be verified without physical-device acceptance
 
 ## Latest execution update — 2026-12-01
 
-- Code head with the chat-direction correction: `e1a70f4c012f7d2170b5993cb03321ef2ef962f6`.
+- Backend code head with the chat-direction correction: `e1a70f4c012f7d2170b5993cb03321ef2ef962f6`; Android UI/test head: `853e839f724bc704b671e7170969899bcdf57e79`.
 - Implemented Recipient initiation at `POST /api/v1/chat/requests`, Owner decision at `POST /api/v1/owner/chat/requests/{request_id}/decision`, and explicit rejection of the former Owner-initiation/Recipient-decision flow.
 - Android Owner and Recipient chat cards, repository calls and ViewModel actions were updated to match the new request direction.
 - Added a backend API regression test for recipient request creation, rejection of self-approval/Owner initiation, Owner acceptance, and opening-message visibility.
-- Backend validation run `46482154611` completed with a failed overall result: dependency audit, Bandit, all 66 pytest tests (including the new chat-flow integration test), and PostgreSQL 18 migration validation passed; SQLite migration validation failed at migration 0014 with `NotImplementedError: No support for ALTER of constraints in SQLite dialect` at `op.create_foreign_key`. This was a previously encountered blocker and was skipped without retry. Android validation run `46481984490` remained in progress at last check; its job-log download returned 404, so no test conclusion or artifact is claimed. The Android workflow definition automatically proceeds to `assembleDebug` after unit tests; no direct local APK build was initiated, and no APK artifact was verified.
+- Backend validation run `46482154611` completed with a failed overall result: dependency audit, Bandit, all 66 pytest tests (including the new chat-flow integration test), and PostgreSQL 18 migration validation passed; SQLite migration validation failed at migration 0014 with `NotImplementedError: No support for ALTER of constraints in SQLite dialect` at `op.create_foreign_key`. This was a previously encountered blocker and was skipped without retry. Android validation run `46482853237` on head `853e839f724bc704b671e7170969899bcdf57e79` remained in progress at last check; no test conclusion or artifact is claimed. The workflow automatically proceeds to `assembleDebug` after unit tests. No direct local APK build was initiated; I could not cancel the already-triggered workflow from the available GitHub controls, so it may attempt assembly if tests pass.
 - Known blockers from prior checks remain: SQLite Alembic migration validation fails at migration 0014 because SQLite cannot apply the foreign-key alteration directly; Render staging service configuration points to a missing Dockerfile/root path; FCM configuration and physical-device acceptance are not available. Production migration/deployment, PR merge and destructive operations remain prohibited without approval.
 
 ## Section 1 — Owner identity and profile
@@ -118,12 +118,12 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 **Status: Blocked for live staging API; Neon staging data/schema verified**
 
 - [x] Neon project `foliovault`, staging branch `br-wandering-bar-bdcqxgki` (`folio-release-staging-2026-11-30`), database `neondb` is PostgreSQL; read-only query now reports Alembic revision `0019_chat_message_delivery`. This branch has advanced beyond the PR branch's migration set; do not apply or reconcile migrations automatically.
-- [x] Neon Object Storage is enabled on staging and production branches; `uploads` is explicitly `private` on both, in `us-east-2`, with path-style S3 endpoint. No bucket permissions or objects were changed.
+- [x] Neon Object Storage is enabled on staging and production branches; `uploads` is explicitly `private` on both, in `us-east-2`, with path-style S3 endpoint. Latest read-only bucket listing confirms `uploads` is private on both. No bucket permissions or objects were changed.
 - [x] Staging data counts read without modification: 3 documents (2 enabled), 7 recipient grants (2 active), 3 device bindings.
 - [x] All 3 staging device fingerprints are 64-character hexadecimal SHA-256 values; no malformed fingerprints were found.
 - [x] Staging `device_policy_states` currently contains 0 rows (no recorded global strikes/bans in this cloned snapshot).
 - [x] Production branch was read-only checked: revision remains `0005_device_access_expiry`; 0 documents, 0 grants and 0 device bindings were present at this inspection.
-- [x] Storage objects were inventoried read-only: 12 total (3 match the 3 registered document blob keys; 8 unregistered `documents/*.enc` objects and 1 storage-test text object are untracked/orphan candidates). No object was deleted; each candidate needs Owner review before cleanup.
+- [x] Storage objects were inventoried read-only again: 12 total (3 match the 3 registered document blob keys; 8 unregistered `documents/*.enc` objects and 1 storage-test text object are untracked/orphan candidates). No object was deleted; each candidate needs Owner review before cleanup.
 - [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory, Docker context `backend`, and Dockerfile path `Dockerfile`; the service-level setting mismatch cannot be changed with the available Render controls. The repository Blueprint defines `rootDir: backend` and `dockerfilePath: ./Dockerfile`, but no Blueprint sync was applied. The separate `foliovault-staging-test-api` service is live but deploys the old base branch `feature/chat-ai-foundation` at commit `e0e248ebfb9ab55ae804827c64f0068996815377`, not PR #4. Therefore, current PR code is not staging-verified.
 - [ ] Staging API health and actual Render-to-Neon connection cannot be verified until that service configuration is corrected.
 - [ ] Render secret presence cannot be inspected through the available read-only service response; no secret values were printed or changed.
