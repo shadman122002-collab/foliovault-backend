@@ -27,7 +27,7 @@ from app.crypto import (  # noqa: E402
     issue_access_token,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.main import app, limiter  # noqa: E402
+from app.main import app, limiter, _lock_owner_document_for_mutation  # noqa: E402
 from app.models import ActivationCode, AppNotification, DeviceBinding, Document, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
 from app.chat_models import ChatMessage, ChatReport  # noqa: E402
 
@@ -1962,3 +1962,27 @@ def test_disabled_folder_pdf_cannot_be_assigned_or_issue_activation_codes():
         )
         assert assignment_after_enable.status_code == 200
         assert len(assignment_after_enable.json()["files"]) == 1
+
+def test_owner_document_lock_refreshes_previously_loaded_identity_map_state():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+
+        with SessionLocal() as stale_session, SessionLocal() as writer_session:
+            cached_document = stale_session.get(Document, document_id)
+            assert cached_document is not None
+            assert cached_document.is_enabled is True
+
+            writer_document = writer_session.get(Document, document_id)
+            assert writer_document is not None
+            writer_document.is_enabled = False
+            writer_session.commit()
+
+            # The first Session still has the old ORM instance in its identity
+            # map. The mutation lock must refresh the row after FOR UPDATE.
+            assert cached_document.is_enabled is True
+            locked_document = _lock_owner_document_for_mutation(
+                stale_session,
+                document_id,
+            )
+            assert locked_document.is_enabled is False
