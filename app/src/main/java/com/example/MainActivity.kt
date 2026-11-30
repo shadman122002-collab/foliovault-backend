@@ -484,6 +484,14 @@ fun FolioVaultAppShell(
                             onRotateCredential = ownerViewModel::rotateCredential,
                             onRevokeAllSessions = ownerViewModel::revokeAllSessions,
                             onSignOut = ownerViewModel::signOut,
+                            onRefreshFolders = ownerViewModel::refreshFolders,
+                            onCreateFolder = ownerViewModel::createFolder,
+                            onRenameFolder = ownerViewModel::renameFolder,
+                            onDeleteFolder = ownerViewModel::deleteFolder,
+                            onMoveDocumentToFolder = ownerViewModel::moveDocumentToFolder,
+                            onRemoveDocumentFromFolder = ownerViewModel::removeDocumentFromFolder,
+                            onAssignFolderToRecipient = ownerViewModel::assignFolderToRecipient,
+                            onDismissFolderAssignment = ownerViewModel::dismissFolderAssignment,
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
