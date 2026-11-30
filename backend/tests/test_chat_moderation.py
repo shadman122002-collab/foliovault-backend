@@ -9,7 +9,9 @@ def test_filter_blocks_explicit_and_vulgar_language():
 
 def test_filter_normalizes_common_obfuscation():
     assert has_prohibited_language("sh1t") is True
-    assert has_prohibited_language("f.u.c.k") is True\n    assert has_prohibited_language("f u c k") is True\n    assert has_prohibited_language("চোদা") is True
+    assert has_prohibited_language("f.u.c.k") is True
+    assert has_prohibited_language("f u c k") is True
+    assert has_prohibited_language("চোদা") is True
 
 
 def test_filter_does_not_match_substrings_in_normal_words():
