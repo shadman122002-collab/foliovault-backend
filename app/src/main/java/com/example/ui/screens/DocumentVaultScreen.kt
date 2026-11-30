@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -30,7 +31,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -61,6 +67,8 @@ fun DocumentVaultScreen(
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier.fillMaxSize(),
@@ -117,7 +125,7 @@ fun DocumentVaultScreen(
                             statusBanner = if (index == 0) uiState.statusBanner else null,
                             onOpenDocument = { onOpenDocument(binding) },
                             onRenewToken = { onRenewToken(binding) },
-                            onUnlinkDevice = { onUnlinkDevice(binding) },
+                            onUnlinkDevice = { pendingUnlinkBinding = binding },
                         )
                     }
                     Spacer(Modifier.height(4.dp))
@@ -165,7 +173,7 @@ fun DocumentVaultScreen(
                         reason = screen.reason,
                         binding = screen.binding,
                         isRevoked = true,
-                        onUnlinkDevice = { onUnlinkDevice(screen.binding) },
+                        onUnlinkDevice = { pendingUnlinkBinding = screen.binding },
                         modifier = Modifier.testTag("revoked_state_card"),
                     )
                 }
@@ -191,6 +199,27 @@ fun DocumentVaultScreen(
             }
             HonestSecurityDisclosureCard()
         }
+    }
+
+    pendingUnlinkBinding?.let { binding ->
+        AlertDialog(
+            onDismissRequest = { pendingUnlinkBinding = null },
+            title = { Text("Remove this document from this app?") },
+            text = {
+                Text("This removes only the local grant details and in-memory session. It does not revoke the server-side grant or stop the Owner from authorizing this registered key. Ask the Owner to revoke the grant if access should end; restoring a removed binding may require a fresh one-time activation code.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingUnlinkBinding = null
+                        onUnlinkDevice(binding)
+                    },
+                ) { Text("Remove locally", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUnlinkBinding = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 
