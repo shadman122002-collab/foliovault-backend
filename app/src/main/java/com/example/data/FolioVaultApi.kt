@@ -212,6 +212,12 @@ interface FolioVaultApi {
         @Path("grantId") grantId: String,
     ): Response<List<ChatMessageDto>>
 
+    @POST("api/v1/owner/chat/grants/{grantId}/seen")
+    suspend fun ownerMarkChatSeen(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<ChatSeenResponseDto>
+
     @GET("api/v1/owner/chat/grants/{grantId}/review-queue")
     suspend fun ownerListChatReviewQueue(
         @Header("Authorization") authorization: String,
@@ -306,6 +312,16 @@ interface FolioVaultApi {
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
     ): Response<List<ChatMessageDto>>
+
+    @POST("api/v1/chat/conversations/{conversationId}/seen")
+    suspend fun recipientMarkChatSeen(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<ChatSeenResponseDto>
 
     @GET("api/v1/chat/conversations/{conversationId}/review-queue")
     suspend fun recipientListChatReviewQueue(
