@@ -98,6 +98,10 @@ fun OwnerConsoleScreen(
     onRemoveDocumentFromFolder: (String, String) -> Unit = { _, _ -> },
     onAssignFolderToRecipient: (String, String) -> Unit = { _, _ -> },
     onDismissFolderAssignment: () -> Unit = {},
+    onRefreshRenewalRequests: () -> Unit = {},
+    onDecideRenewalRequest: (String, Boolean) -> Unit = { _, _ -> },
+    onRefreshNotifications: () -> Unit = {},
+    onMarkNotificationRead: (String) -> Unit = {},
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChat: (String) -> Unit = {},
     onStartChat: (String, String) -> Unit = { _, _ -> },
@@ -229,6 +233,63 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Access Renewal Requests (${uiState.renewalRequests.size})", style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = onRefreshRenewalRequests, enabled = !uiState.isBusy) { Text("Refresh") }
+                    }
+                    if (uiState.renewalRequests.isEmpty()) {
+                        Text("No pending renewal requests.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    uiState.renewalRequests.forEach { renewal ->
+                        EditorialCard {
+                            Text(renewal.documentTitle, style = MaterialTheme.typography.titleMedium)
+                            Text("Recipient: ${renewal.recipientLabel}", style = MaterialTheme.typography.bodyMedium)
+                            Text("Device: ${renewal.deviceLabel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Requested: ${renewal.requestedAt}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Approval extends this specific grant by 24 hours. It does not approve any other PDF or device.", style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { onDecideRenewalRequest(renewal.requestId, true) },
+                                    enabled = !uiState.isBusy,
+                                ) { Text("Approve") }
+                                OutlinedButton(
+                                    onClick = { onDecideRenewalRequest(renewal.requestId, false) },
+                                    enabled = !uiState.isBusy,
+                                ) { Text("Reject") }
+                            }
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Notifications (${uiState.notifications.count { !it.isRead }})", style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = onRefreshNotifications, enabled = !uiState.isBusy) { Text("Refresh") }
+                    }
+                    uiState.notifications.forEach { notification ->
+                        EditorialCard {
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(notification.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                if (!notification.isRead) {
+                                    SecurityStatusPill(label = "NEW", tone = PillTone.COBALT)
+                                }
+                            }
+                            Text(notification.body, style = MaterialTheme.typography.bodySmall)
+                            Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!notification.isRead) {
+                                TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark Read") }
+                            }
+                        }
+                    }
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
