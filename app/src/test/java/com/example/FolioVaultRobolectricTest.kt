@@ -780,6 +780,50 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `recipient Chats inbox shows message request action`() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "recipient-device-request-ui",
+            documentId = "recipient-document-request-ui",
+            activationRef = "REQUEST-UI-REF",
+            recipientLabel = "Recipient",
+            documentTitle = "Shared Notes.pdf",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "REQUEST-UI-FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = listOf(binding),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(
+                        recipientThreads = mapOf(binding.deviceId to ChatThreadUiState()),
+                    ),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Request message").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_request_message").performClick()
+        composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+    }
+
+    @Test
     fun `Owner Chat tab requires an authenticated Owner session`() {
         composeRule.setContent {
             FolioVaultTheme {
