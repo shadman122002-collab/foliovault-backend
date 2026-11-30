@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ChatMessageDto
 import com.example.data.ChatPresenceDto
 import com.example.data.ChatRequestDto
+import com.example.data.ChatReportDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.PersistedDeviceBinding
@@ -27,6 +28,7 @@ data class ChatThreadUiState(
     val presence: ChatPresenceDto? = null,
     val isBusy: Boolean = false,
     val error: String? = null,
+    val statusMessage: String? = null,
 ) {
     val conversationId: String?
         get() = requests.firstOrNull()?.conversationId
@@ -41,6 +43,8 @@ data class ChatThreadUiState(
 data class ChatUiState(
     val recipientThreads: Map<String, ChatThreadUiState> = emptyMap(),
     val ownerThreads: Map<String, ChatThreadUiState> = emptyMap(),
+    val ownerReports: List<ChatReportDto> = emptyList(),
+    val reportError: String? = null,
 )
 
 class ChatViewModel(
@@ -116,7 +120,6 @@ class ChatViewModel(
     }
 
     fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>, markSeen: Boolean = false) {
-        if (targets.isEmpty()) return
         viewModelScope.launch {
             for (target in targets) {
                 val previous = _uiState.value.ownerThreads[target.grantId] ?: ChatThreadUiState()
@@ -177,6 +180,12 @@ class ChatViewModel(
                     }
                 }
             }
+            when (val reportResult = repository.ownerListChatReports(serverUrl)) {
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(ownerReports = reportResult.data, reportError = null)
+                }
+                is VaultResult.Failure -> _uiState.update { it.copy(reportError = reportResult.message) }
+            }
         }
     }
 
@@ -200,6 +209,70 @@ class ChatViewModel(
                         .copy(isBusy = false, error = formatChatError(result)),
                 )
                 is VaultResult.Success -> refreshRecipientChats(listOf(binding))
+            }
+        }
+    }
+
+    fun refreshOwnerChatReports(serverUrl: String) {
+        viewModelScope.launch {
+            when (val result = repository.ownerListChatReports(serverUrl)) {
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(ownerReports = result.data, reportError = null)
+                }
+                is VaultResult.Failure -> _uiState.update { it.copy(reportError = result.message) }
+            }
+        }
+    }
+
+    fun submitRecipientChatReport(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+        reason: String,
+        details: String,
+    ) {
+        viewModelScope.launch {
+            val previous = _uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+            setRecipientThread(binding.deviceId, previous.copy(isBusy = true, error = null, statusMessage = null))
+            when (val result = repository.recipientCreateChatReport(binding, conversationId, reason, details)) {
+                is VaultResult.Failure -> setRecipientThread(
+                    binding.deviceId,
+                    (_uiState.value.recipientThreads[binding.deviceId] ?: previous)
+                        .copy(isBusy = false, error = formatChatError(result)),
+                )
+                is VaultResult.Success -> {
+                    setRecipientThread(
+                        binding.deviceId,
+                        (_uiState.value.recipientThreads[binding.deviceId] ?: previous)
+                            .copy(isBusy = false, statusMessage = "Report submitted to FolioVault Owner for review."),
+                    )
+                }
+            }
+        }
+    }
+
+    fun decideOwnerChatReport(
+        serverUrl: String,
+        reportId: String,
+        blockChat: Boolean,
+    ) {
+        viewModelScope.launch {
+            val action = if (blockChat) "block_chat" else "dismiss"
+            when (val result = repository.ownerDecideChatReport(serverUrl, reportId, action)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(reportError = result.message) }
+                is VaultResult.Success -> {
+                    refreshOwnerChatReports(serverUrl)
+                    if (blockChat) {
+                        _uiState.update { state ->
+                            state.copy(
+                                ownerThreads = state.ownerThreads.mapValues { (_, thread) ->
+                                    if (thread.conversationId == result.data.conversationId) {
+                                        thread.copy(statusMessage = "This chat was closed by Owner review. PDF access remains unchanged.")
+                                    } else thread
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
