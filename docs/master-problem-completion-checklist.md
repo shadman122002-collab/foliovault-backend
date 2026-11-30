@@ -1,5 +1,46 @@
 # FolioVault Master Problem & Completion Checklist
 
+## Owner priority override — UI-first continuation (2026-12-01)
+
+This section is the current execution order and supersedes the old ordering below until the Owner changes it. Do not start unrelated backend/staging work before the UI phases are completed.
+
+### Phase A — Functional UI corrections
+- [x] Receiver Chats inbox exposes a grant-scoped **Request message** action and **Request again** after a declined request; it opens the Recipient's thread and does not auto-submit.
+- [x] Remove duplicate private-chat cards/callbacks from Owner/Admin; manage Owner conversations in the dedicated Chats inbox.
+- [x] Chat request list selects the latest request by server timestamp.
+- [x] Chat inbox previews keep network errors visible rather than hiding them behind a request prompt.
+- [x] Validated internet connectivity monitor and global offline banner; reusable banner UI test added.
+- [x] App-wide `FLAG_SECURE` blocks screenshot/screen recording capture of all app surfaces.
+- [x] Android 15+ screen-recording visibility callback shows warning dialog.
+- [ ] Server-authoritative first-warning / second temporary ban / post-expiry permanent registered-key ban, shared across PDF access, normal chat and AI chat.
+- [ ] Capture-policy device acceptance. Android screenshot callback is not invoked while `FLAG_SECURE` is active; blocked screenshot attempts cannot produce a warning. External cameras cannot be detected.
+
+### Phase B — Premium brand and full UI
+- [x] Original shield/open-folio vector mark, gradient brand mark, midnight-navy splash and adaptive launcher background.
+- [x] Selected Messenger thread uses full-height layout with flexible history and composer placed after history; Scaffold applies IME padding.
+- [ ] Complete premium design system and redesign across Owner/Recipient dashboards, library, profile, folders, storage, security, Messenger and protected viewer.
+- [ ] Finish keyboard-safe composer, transitions, loading/empty/success/error/revoked/ban states, responsive and accessibility review.
+
+### Phase C — UI verification
+- [ ] Compile Android app and run all unit/Robolectric tests.
+- [ ] Verify 360dp, 600dp, landscape, large text, dark mode, screen reader and keyboard.
+- [ ] Verify offline/reconnect, request failure and upload failure behavior.
+- [ ] Verify app-wide capture protection and Android 15+ recording warning on physical devices.
+- [ ] Do not claim UI complete until evidence is recorded. APK build is a later gate after all pre-APK tasks.
+
+### Phase D — Backend/server work
+- [ ] Implement and verify server-side capture strike state, temporary expiry and permanent registered-key ban.
+- [ ] Enforce the same server ban across protected PDFs, normal chat and AI chat; Owner review/reset authenticated and audited.
+- [ ] Complete remaining server/API/staging work required by these UI features.
+- [ ] Do not deploy/migrate/merge or perform destructive storage operations without explicit approval.
+
+### Phase E — Return to existing Sections 1–11
+After Phases A–D, resume the previous Sections 1–11 checklist and execution ledger. Preserve all earlier skipped/error tasks and exact blockers; do not silently drop them. APK build remains after the pre-APK master checklist is complete.
+
+### Latest validation note
+The recent Android validation workflow jobs fail within 2–3 seconds before a runner starts (`runner_id=0`, no job steps); job log retrieval returns `BlobNotFound`. No compiler or test output is available, so current code is unverified. PR #7 is Draft and unmerged; production is untouched.
+
+
 ## Additional code checkpoint — 2026-12-01
 
 The implementation checkpoint `5a9a5a43594a262f08e31f0d40999f8e7c8dae4a` adds Recipient/Owner chat block-report-close-reopen actions, grant-scoped in-app notifications/read receipts, sequential multi-PDF upload with byte-level per-file and overall progress, and server-side sequential duplicate-PDF rejection. Tests were authored/updated for these flows, but no current-head CI status or workflow run was returned; passing tests are not claimed. FCM push, concurrent duplicate race-safety, manual retry UX, staging API verification, physical-device acceptance and APK artifact verification remain pending. The SQLite migration 0014 and Render staging configuration errors were skipped without retry.
