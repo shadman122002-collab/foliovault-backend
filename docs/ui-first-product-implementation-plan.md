@@ -11,7 +11,8 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Keep Owner and Recipient inbox data separate and each conversation scoped to its own document grant.
 - [ ] Compile and run Android UI/unit tests for the new inbox screen and new request-action regression test.
 - [x] Add a bounded, independently scrollable message-history area and expose timestamp/Seen/moderation status as separate accessible text.
-- [ ] Finish the remaining messenger polish: compact participant header, independently positioned keyboard-safe composer, and full responsive/accessibility review.
+- [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
+- [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
 - [ ] Add useful inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
 - [x] Add an Android 15+ screen-recording visibility callback and warning dialog; it is informational only until server-backed strike/ban enforcement is implemented.
@@ -55,12 +56,14 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 
 ## Priority 5 — Visual polish and acceptance
 
+- [x] Replace the FolioVault mark with an original shield/open-folio vector and apply midnight-navy splash/adaptive launcher treatment plus a gradient brand-mark container.
 - [ ] Apply one consistent visual system across splash, activation, Recipient home, protected viewer, chats, Owner dashboard, profile, folders, storage and security settings.
 - [ ] Add polished loading, empty, success, warning, error, revoked, disabled, renewal-pending and device-ban states.
 - [ ] Use restrained motion and respect reduced-animation settings; no fake progress or long splash delay.
 - [ ] Ensure chat composer remains visible above the keyboard and the message list scrolls independently.
 - [ ] Complete light/dark mode, 360dp, 600dp, landscape, large-font and accessibility checks.
 - [ ] Run Android unit tests and debug APK build; record exact CI run, test totals/failures and artifact checksum. Do not call the work complete until evidence exists.
+- [ ] Confirm the current CI runner failure; recent Android validation jobs finish in ~2–3 seconds with runner_id 0, no steps, and log retrieval BlobNotFound, indicating no code-level compiler output is available.
 
 ## Deferred until UI priorities are complete
 
