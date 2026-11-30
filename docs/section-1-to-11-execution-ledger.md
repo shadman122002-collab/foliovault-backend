@@ -102,7 +102,10 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 
 - [x] Neon project `foliovault`, staging branch `br-wandering-bar-bdcqxgki`, database `neondb` is PostgreSQL; Alembic revision is `0013_device_policy_state`.
 - [x] Private Neon Object Storage bucket `uploads` exists; endpoint is in `us-east-2`.
-- [x] Staging data counts read without modification: 3 documents, 7 recipient grants, 3 device bindings.
+- [x] Staging data counts read without modification: 3 documents (2 enabled), 7 recipient grants (2 active), 3 device bindings.
+- [x] All 3 staging device fingerprints are 64-character hexadecimal SHA-256 values; no malformed fingerprints were found.
+- [x] Staging `device_policy_states` currently contains 0 rows (no recorded global strikes/bans in this cloned snapshot).
+- [x] Production branch was read-only checked: revision remains `0005_device_access_expiry`; 0 documents, 0 grants and 0 device bindings were present at this inspection.
 - [x] Storage objects were inventoried read-only; no objects were deleted.
 - [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory and a Dockerfile/context mismatch.
 - [ ] Staging API health and actual Render-to-Neon connection cannot be verified until that service configuration is corrected.
