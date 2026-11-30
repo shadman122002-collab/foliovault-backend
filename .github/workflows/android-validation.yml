@@ -54,12 +54,20 @@ jobs:
           gradle-version: "9.3.1"
           cache-provider: basic
 
+      - name: Verify staging API health
+        if: github.head_ref == 'feature/chat-ai-foundation' || github.ref_name == 'feature/chat-ai-foundation'
+        env:
+          STAGING_API_BASE_URL: https://foliovault-staging-test-api.onrender.com
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 \\
+            "$STAGING_API_BASE_URL/api/v1/health"
+
       - name: Create temporary debug signing keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Validate Android unit tests and debug APK
         env:
-          FOLIOVAULT_DEFAULT_SERVER_URL: ${{ github.ref_name == 'feature/chat-ai-foundation' && 'https://foliovault-staging-test-api.onrender.com' || 'https://your-foliovault-api.onrender.com' }}
+          FOLIOVAULT_DEFAULT_SERVER_URL: ${{ (github.head_ref == 'feature/chat-ai-foundation' || github.ref_name == 'feature/chat-ai-foundation') && 'https://foliovault-staging-test-api.onrender.com' || 'https://your-foliovault-api.onrender.com' }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
 
       - name: Upload debug APK for device testing
