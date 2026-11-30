@@ -978,7 +978,7 @@ def test_owner_can_clear_audit_history_without_revoking_access(monkeypatch):
 
 
 
-def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner_event():
+def test_24_hour_access_expires_at_boundary_and_requires_owner_approval():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
@@ -1054,8 +1054,8 @@ def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner
         assert expired_access.status_code == 403
         assert expired_access.json()["detail"]["code"] == "ACCESS_EXPIRED"
 
-        # The same device key signs a challenge after expiry. The server
-        # automatically issues and consumes a fresh one-time code for this device.
+        # The device proof creates a pending request; no credential is issued
+        # until the Owner explicitly approves it.
         renewed_challenge = client.post(
             "/api/v1/auth/challenge",
             json={"device_id": device_id, "document_id": doc_id},
@@ -1065,7 +1065,7 @@ def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner
         timestamp2 = datetime.now(timezone.utc).isoformat()
         payload2 = build_challenge_signing_payload(ch2["nonce_b64"], device_id, doc_id, timestamp2)
         signature2 = base64.b64encode(private_key.sign(payload2, ec.ECDSA(hashes.SHA256()))).decode("ascii")
-        renewed_response = client.post(
+        renewal_request = client.post(
             "/api/v1/auth/token",
             json={
                 "device_id": device_id,
@@ -1075,10 +1075,48 @@ def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner
                 "signature_b64": signature2,
             },
         )
+        assert renewal_request.status_code == 403
+        assert renewal_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
+
+        pending = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
+        assert pending.status_code == 200
+        assert len(pending.json()) == 1
+        request_id = pending.json()[0]["request_id"]
+        owner_notifications = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert owner_notifications.status_code == 200
+        assert any(item["notification_type"] == "RENEWAL_REQUEST" for item in owner_notifications.json())
+
+        approved = client.post(
+            f"/api/v1/owner/renewal-requests/{request_id}/decision",
+            headers=owner_headers,
+            json={"approve": True},
+        )
+        assert approved.status_code == 200
+        assert approved.json()["status"] == "APPROVED"
+
+        approved_challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert approved_challenge.status_code == 200
+        ch3 = approved_challenge.json()
+        timestamp3 = datetime.now(timezone.utc).isoformat()
+        payload3 = build_challenge_signing_payload(ch3["nonce_b64"], device_id, doc_id, timestamp3)
+        signature3 = base64.b64encode(private_key.sign(payload3, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        renewed_response = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": ch3["nonce_id"],
+                "timestamp_iso": timestamp3,
+                "signature_b64": signature3,
+            },
+        )
         assert renewed_response.status_code == 200
         renewed = renewed_response.json()
-        assert renewed["renewal_code_issued"] is True
-        assert renewed["activation_ref"] != initial_ref
+        assert renewed["renewal_code_issued"] is False
+        assert renewed["activation_ref"] == initial_ref
         renewed_expiry = datetime.fromisoformat(renewed["access_expires_at"].replace("Z", "+00:00"))
         assert renewed_expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
 
@@ -1090,17 +1128,8 @@ def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner
 
         history_after = client.get("/api/v1/owner/access-history", headers=owner_headers)
         assert history_after.status_code == 200
-        renewed_events = [e for e in history_after.json()["events"] if e["event_type"] == "access_renewed"]
+        renewed_events = [e for e in history_after.json()["events"] if e["event_type"] == "renewal_approved"]
         assert len(renewed_events) == 1
-        assert renewed_events[0]["activation_ref"] == renewed["activation_ref"]
-
-        with SessionLocal() as db:
-            device = db.get(DeviceBinding, device_id)
-            assert device is not None
-            current_code = db.get(ActivationCode, device.activation_code_id)
-            assert current_code is not None
-            assert current_code.is_consumed is True
-            assert current_code.activation_ref == renewed["activation_ref"]
 
 
 def test_expired_access_renewal_requires_the_original_device_key():
