@@ -41,6 +41,8 @@ from app.models import (
     DeviceBinding,
     Document,
     Folder,
+    RenewalRequest,
+    AppNotification,
     OwnerCredential,
     OwnerSession,
     RecipientGrant,
@@ -80,6 +82,9 @@ from app.schemas import (
     FolderRenameRequest,
     FolderDocumentMoveRequest,
     FolderAssignRecipientRequest,
+    RenewalRequestItem,
+    RenewalDecisionRequest,
+    AppNotificationItem,
     OwnerRotateRequest,
     OwnerSessionResponse,
     TokenExchangeRequest,
@@ -506,6 +511,190 @@ def recipient_list_assigned_folders(
             "access_expires_at": ensure_utc(device.access_expires_at),
         })
     return list(grouped.values())
+
+
+@app.get(
+    "/api/v1/owner/renewal-requests",
+    response_model=list[RenewalRequestItem],
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_list_renewal_requests(request: Request, db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(RenewalRequest, RecipientGrant, Document, DeviceBinding)
+        .join(RecipientGrant, RecipientGrant.id == RenewalRequest.grant_id)
+        .join(Document, Document.id == RecipientGrant.document_id)
+        .join(DeviceBinding, DeviceBinding.id == RenewalRequest.device_id)
+        .where(RenewalRequest.status == "PENDING")
+        .order_by(RenewalRequest.requested_at.asc())
+    ).all()
+    return [
+        RenewalRequestItem(
+            request_id=item.id,
+            grant_id=grant.id,
+            document_id=doc.id,
+            document_title=doc.title,
+            recipient_label=grant.recipient_label,
+            device_id=device.id,
+            device_label=device.device_label,
+            status=item.status,
+            requested_at=ensure_utc(item.requested_at),
+        )
+        for item, grant, doc, device in rows
+    ]
+
+
+@app.post(
+    "/api/v1/owner/renewal-requests/{request_id}/decision",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("30/hour")
+def owner_decide_renewal_request(
+    request: Request,
+    request_id: str,
+    body: RenewalDecisionRequest,
+    db: Session = Depends(get_db),
+):
+    item = db.get(RenewalRequest, request_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request not found."})
+    if item.status != "PENDING":
+        raise HTTPException(status_code=409, detail={"code": "RENEWAL_ALREADY_DECIDED", "message": "This renewal request has already been decided."})
+    grant = db.get(RecipientGrant, item.grant_id)
+    device = db.get(DeviceBinding, item.device_id)
+    doc = db.get(Document, grant.document_id) if grant is not None else None
+    if grant is None or device is None or doc is None or grant.is_revoked or device.is_revoked or not doc.is_enabled:
+        item.status = "REJECTED"
+        item.decided_by = "OWNER"
+        item.decided_at = datetime.now(timezone.utc)
+        db.add(AppNotification(
+            recipient_role="RECIPIENT",
+            recipient_id=item.grant_id,
+            notification_type="RENEWAL_REJECTED",
+            title="Access renewal declined",
+            body="The Owner declined this renewal. Contact the Owner for further access.",
+            related_id=item.id,
+        ))
+        db.commit()
+        return {"status": "REJECTED"}
+
+    now = datetime.now(timezone.utc)
+    item.status = "APPROVED" if body.approve else "REJECTED"
+    item.decided_by = "OWNER"
+    item.decided_at = now
+    if body.approve:
+        device.access_expires_at = now + timedelta(hours=24)
+        _record_access_event(db, "renewal_approved", doc, grant, device)
+        title = "Access renewal approved"
+        message = "The Owner approved your renewal. Reopen the document to securely renew its access token."
+        notification_type = "RENEWAL_APPROVED"
+    else:
+        title = "Access renewal declined"
+        message = "The Owner declined this renewal. Contact the Owner for further access."
+        notification_type = "RENEWAL_REJECTED"
+    db.add(AppNotification(
+        recipient_role="RECIPIENT",
+        recipient_id=grant.id,
+        notification_type=notification_type,
+        title=title,
+        body=message,
+        related_id=item.id,
+    ))
+    db.commit()
+    return {"status": item.status, "access_expires_at": ensure_utc(device.access_expires_at)}
+
+
+@app.get(
+    "/api/v1/owner/notifications",
+    response_model=list[AppNotificationItem],
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_list_notifications(request: Request, limit: int = 30, db: Session = Depends(get_db)):
+    bounded = max(1, min(limit, 100))
+    items = db.scalars(
+        select(AppNotification)
+        .where(AppNotification.recipient_role == "OWNER")
+        .order_by(AppNotification.created_at.desc())
+        .limit(bounded)
+    ).all()
+    return [
+        AppNotificationItem(
+            notification_id=item.id,
+            notification_type=item.notification_type,
+            title=item.title,
+            body=item.body,
+            related_id=item.related_id,
+            is_read=item.is_read,
+            created_at=ensure_utc(item.created_at),
+        )
+        for item in items
+    ]
+
+
+@app.post(
+    "/api/v1/owner/notifications/{notification_id}/read",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_mark_notification_read(request: Request, notification_id: str, db: Session = Depends(get_db)):
+    item = db.get(AppNotification, notification_id)
+    if item is None or item.recipient_role != "OWNER":
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Notification not found."})
+    item.is_read = True
+    db.commit()
+    return {"status": "read"}
+
+
+@app.get(
+    "/api/v1/recipient/notifications",
+    response_model=list[AppNotificationItem],
+)
+@limiter.limit("60/minute")
+def recipient_list_notifications(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    limit: int = 30,
+    db: Session = Depends(get_db),
+):
+    bounded = max(1, min(limit, 100))
+    items = db.scalars(
+        select(AppNotification)
+        .where(
+            AppNotification.recipient_role == "RECIPIENT",
+            AppNotification.recipient_id == auth.grant.id,
+        )
+        .order_by(AppNotification.created_at.desc())
+        .limit(bounded)
+    ).all()
+    return [
+        AppNotificationItem(
+            notification_id=item.id,
+            notification_type=item.notification_type,
+            title=item.title,
+            body=item.body,
+            related_id=item.related_id,
+            is_read=item.is_read,
+            created_at=ensure_utc(item.created_at),
+        )
+        for item in items
+    ]
+
+
+@app.post("/api/v1/recipient/notifications/{notification_id}/read")
+@limiter.limit("60/minute")
+def recipient_mark_notification_read(
+    request: Request,
+    notification_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    item = db.get(AppNotification, notification_id)
+    if item is None or item.recipient_role != "RECIPIENT" or item.recipient_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Notification not found."})
+    item.is_read = True
+    db.commit()
+    return {"status": "read"}
 
 
 @app.get(
