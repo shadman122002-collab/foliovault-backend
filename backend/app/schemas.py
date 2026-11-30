@@ -123,6 +123,7 @@ class RenewalDecisionRequest(BaseModel):
 
 class AppNotificationItem(BaseModel):
     notification_id: str
+    recipient_id: str | None = None
     notification_type: str
     title: str
     body: str
