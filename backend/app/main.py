@@ -1459,7 +1459,11 @@ def exchange_signed_challenge_for_token(
         if pending is None:
             pending = RenewalRequest(grant_id=grant.id, device_id=device.id, status="PENDING", requested_at=now)
             db.add(pending)
-            db.flush()
+            try:
+                db.flush()
+            except IntegrityError:
+                db.rollback()
+                raise HTTPException(status_code=403, detail={"code": "RENEWAL_PENDING", "message": "Your renewal request is already waiting for Owner approval."})
             db.add(AppNotification(
                 recipient_role="owner",
                 recipient_id=None,
