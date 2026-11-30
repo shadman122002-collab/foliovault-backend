@@ -64,6 +64,7 @@ fun DocumentVaultScreen(
     onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
+    onMarkNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
@@ -181,6 +182,31 @@ fun DocumentVaultScreen(
                                                 enabled = !uiState.isBusy,
                                             ) { Text("Open") }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (uiState.notifications.isNotEmpty()) {
+                        Text("Notifications", style = MaterialTheme.typography.titleLarge)
+                        uiState.notifications.forEach { notification ->
+                            EditorialCard {
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(notification.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                    if (!notification.isRead) {
+                                        SecurityStatusPill(label = "NEW", tone = PillTone.COBALT)
+                                    }
+                                }
+                                Text(notification.body, style = MaterialTheme.typography.bodySmall)
+                                Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val notificationBinding = screen.grants.bindings.firstOrNull { it.grantId == notification.recipientId }
+                                if (!notification.isRead && notificationBinding != null) {
+                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }) {
+                                        Text("Mark Read")
                                     }
                                 }
                             }
