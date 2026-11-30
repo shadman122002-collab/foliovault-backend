@@ -438,12 +438,22 @@ fun FolioVaultAppShell(
                                         onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
                                         onOpenRecipientNotification = { binding, notificationId, type, _ ->
                                             recipientViewModel.markRecipientNotificationRead(binding, notificationId)
-                                            if (type.startsWith("CHAT_REQUEST")) {
-                                                lastRoleTab = AppRoleTab.RECIPIENT
-                                                activeTab = AppRoleTab.CHAT
-                                                val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
-                                                    ?.grants?.bindings.orEmpty()
-                                                chatViewModel.refreshRecipientChats(bindings)
+                                            when {
+                                                type.startsWith("CHAT_REQUEST") -> {
+                                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                                    activeTab = AppRoleTab.CHAT
+                                                    val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                                                        ?.grants?.bindings.orEmpty()
+                                                    chatViewModel.refreshRecipientChats(bindings)
+                                                }
+                                                type == "RENEWAL_APPROVED" -> {
+                                                    recipientViewModel.renewTokenManually(binding)
+                                                }
+                                                type == "RENEWAL_REJECTED" -> {
+                                                    recipientViewModel.refreshRecipientNotifications(
+                                                        listOf(binding),
+                                                    )
+                                                }
                                             }
                                         },
                                         chatUiState = chatState,
