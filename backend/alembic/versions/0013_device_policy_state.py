@@ -132,5 +132,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    bind = op.get_bind()
+    active_policy_rows = bind.execute(
+        sa.text("SELECT COUNT(*) FROM device_policy_states")
+    ).scalar_one()
+    if active_policy_rows:
+        raise RuntimeError(
+            "Refusing to downgrade 0013 while Recipient strike/ban state exists. "
+            "Use a forward migration so device policy history is not silently discarded."
+        )
     op.drop_index("ix_device_policy_ban", table_name="device_policy_states")
     op.drop_table("device_policy_states")
