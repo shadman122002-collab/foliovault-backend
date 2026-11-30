@@ -44,11 +44,6 @@ fun ChatThreadCard(
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
     onSendMessage: ((String) -> Unit)? = null,
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
-    aiSuggestions: List<String> = emptyList(),
-    isAiBusy: Boolean = false,
-    aiError: String? = null,
-    onAiAssist: ((String, String, String?) -> Unit)? = null,
-    onClearAi: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var openingDraft by remember(title) { mutableStateOf("") }
