@@ -567,7 +567,11 @@ fun FolioVaultAppShell(
                                 chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                             },
                             onRefreshOwnerChat = { grantId ->
-                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                                chatViewModel.refreshOwnerChats(
+                                    ownerState.serverUrl,
+                                    listOf(OwnerChatTarget(grantId, "", "")),
+                                    markSeen = true,
+                                )
                             },
                             onDecideOwnerChatRequest = { grantId, requestId, accept ->
                                 chatViewModel.decideOwnerChatRequest(ownerState.serverUrl, grantId, requestId, accept)
