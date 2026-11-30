@@ -827,29 +827,6 @@ class VaultRepository(
     }
 
 
-    suspend fun recipientChatAiAssist(
-        binding: PersistedDeviceBinding,
-        conversationId: String,
-        operation: String,
-        text: String = "",
-        targetLanguage: String? = null,
-    ): VaultResult<ChatAiAssistResponseDto> = recipientChatCall(
-        binding = binding,
-        method = "POST",
-        path = "/api/v1/chat/conversations/$conversationId/ai-assist",
-    ) { api, h ->
-        api.recipientChatAiAssist(
-            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
-            conversationId,
-            ChatAiAssistRequestDto(
-                operation = operation,
-                text = text,
-                targetLanguage = targetLanguage,
-                consentToGoogleProcessing = true,
-            ),
-        )
-    }
-
     suspend fun ownerCreateChatRequest(
         serverUrl: String,
         grantId: String,
@@ -938,32 +915,6 @@ class VaultRepository(
         }
     }
 
-
-    suspend fun ownerChatAiAssist(
-        serverUrl: String,
-        conversationId: String,
-        operation: String,
-        text: String = "",
-        targetLanguage: String? = null,
-    ): VaultResult<ChatAiAssistResponseDto> = withContext(Dispatchers.IO) {
-        val token = tokenVault.ownerSessionToken
-            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
-        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
-            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
-        }
-        safeApiCall {
-            buildApi(normalizedUrl).ownerChatAiAssist(
-                "Bearer $token",
-                conversationId,
-                ChatAiAssistRequestDto(
-                    operation = operation,
-                    text = text,
-                    targetLanguage = targetLanguage,
-                    consentToGoogleProcessing = true,
-                ),
-            )
-        }
-    }
 
     suspend fun ownerChatPresence(
         serverUrl: String,
