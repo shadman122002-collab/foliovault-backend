@@ -192,3 +192,22 @@ def test_chat_request_flow_is_recipient_initiated_and_owner_decided():
     routes = {(route.path, tuple(sorted(route.methods or []))) for route in app.routes}
     assert ("/api/v1/chat/requests", ("POST",)) in routes
     assert ("/api/v1/owner/chat/requests/{request_id}/decision", ("POST",)) in routes
+
+def test_renewal_and_in_app_notification_tables_are_registered():
+    assert "renewal_requests" in Base.metadata.tables
+    assert "app_notifications" in Base.metadata.tables
+    notification = Base.metadata.tables["app_notifications"]
+    assert {"recipient_role", "recipient_id", "notification_type", "is_read"} <= set(notification.columns.keys())
+
+
+def test_chat_report_block_and_reopen_routes_are_registered():
+    from app.main import app
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in app.routes}
+    assert ("/api/v1/chat/conversations/{conversation_id}/report", ("POST",)) in routes
+    assert ("/api/v1/chat/conversations/{conversation_id}/block", ("POST",)) in routes
+    assert ("/api/v1/owner/chat/conversations/{conversation_id}/block", ("POST",)) in routes
+    assert ("/api/v1/owner/chat/conversations/{conversation_id}/unblock", ("POST",)) in routes
+    assert ("/api/v1/owner/renewal-requests", ("GET",)) in routes
+    assert ("/api/v1/owner/renewal-requests/{request_id}/decision", ("POST",)) in routes
+
