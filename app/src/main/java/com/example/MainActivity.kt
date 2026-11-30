@@ -438,8 +438,8 @@ fun FolioVaultAppShell(
                                         onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
                                         chatUiState = chatState,
                                         onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
-                                        onDecideChatRequest = { binding, requestId, accept ->
-                                            chatViewModel.decideRecipientRequest(binding, requestId, accept)
+                                        onStartChatRequest = { binding, message ->
+                                            chatViewModel.startRecipientChatRequest(binding, message)
                                         },
                                         onSendChatMessage = { binding, conversationId, message ->
                                             chatViewModel.sendRecipientMessage(binding, conversationId, message)
@@ -458,8 +458,8 @@ fun FolioVaultAppShell(
                             onRefreshChat = { grantId ->
                                 chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
                             },
-                            onStartChat = { grantId, message ->
-                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
+                            onDecideChatRequest = { grantId, requestId, accept ->
+                                chatViewModel.decideOwnerChatRequest(ownerState.serverUrl, grantId, requestId, accept)
                             },
                             onSendChatMessage = { grantId, conversationId, message ->
                                 chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
@@ -510,8 +510,8 @@ fun FolioVaultAppShell(
                             ownerTargets = ownerTargets,
                             chatUiState = chatState,
                             onRefreshRecipientChat = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
-                            onDecideRecipientRequest = { binding, requestId, accept ->
-                                chatViewModel.decideRecipientRequest(binding, requestId, accept)
+                            onStartRecipientChatRequest = { binding, message ->
+                                chatViewModel.startRecipientChatRequest(binding, message)
                             },
                             onSendRecipientMessage = { binding, conversationId, message ->
                                 chatViewModel.sendRecipientMessage(binding, conversationId, message)
@@ -522,8 +522,8 @@ fun FolioVaultAppShell(
                             onRefreshOwnerChat = { grantId ->
                                 chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
                             },
-                            onStartOwnerChat = { grantId, message ->
-                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
+                            onDecideOwnerChatRequest = { grantId, requestId, accept ->
+                                chatViewModel.decideOwnerChatRequest(ownerState.serverUrl, grantId, requestId, accept)
                             },
                             onSendOwnerMessage = { grantId, conversationId, message ->
                                 chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
