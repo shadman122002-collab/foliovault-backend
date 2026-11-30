@@ -10,6 +10,10 @@ name: Backend validation
       - work/nonerror-batch-20261130
     paths:
       - "backend/**"
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
       - ".github/workflows/backend-validation.yml"
   workflow_dispatch:
   pull_request:
