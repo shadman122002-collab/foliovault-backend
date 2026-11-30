@@ -187,11 +187,10 @@ interface FolioVaultApi {
         @Path("deviceId") deviceId: String,
     ): Response<DeviceSummaryDto>
     // Text-only Owner–Recipient chat endpoints.
-    @POST("api/v1/owner/chat/requests/{requestId}/decision")
-    suspend fun ownerDecideChatRequest(
+    @POST("api/v1/owner/chat/requests")
+    suspend fun ownerCreateChatRequest(
         @Header("Authorization") authorization: String,
-        @Path("requestId") requestId: String,
-        @Body body: ChatRequestDecisionDto,
+        @Body body: OwnerChatRequestCreateDto,
     ): Response<ChatRequestDto>
 
     @GET("api/v1/owner/chat/grants/{grantId}/requests")
@@ -247,14 +246,15 @@ interface FolioVaultApi {
         @Header("X-Request-Signature") signature: String,
     ): Response<List<ChatRequestDto>>
 
-    @POST("api/v1/chat/requests")
-    suspend fun recipientCreateChatRequest(
+    @POST("api/v1/chat/requests/{requestId}/decision")
+    suspend fun recipientDecideChatRequest(
         @Header("Authorization") authorization: String,
         @Header("X-Device-Id") deviceId: String,
         @Header("X-Request-Timestamp") timestamp: String,
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
-        @Body body: RecipientChatRequestCreateDto,
+        @Path("requestId") requestId: String,
+        @Body body: ChatRequestDecisionDto,
     ): Response<ChatRequestDto>
 
     @POST("api/v1/chat/conversations/{conversationId}/messages")
