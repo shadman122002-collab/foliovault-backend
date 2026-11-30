@@ -1,11 +1,21 @@
 # FolioVault — Sections 1–11 Execution Ledger
 
-Updated: 2026-11-30  
+Updated: 2026-12-01  
 Branch: `fix/core-ux-owner-session-20261130`  
-Latest branch head at this ledger update: `d10b94b0cbefb6db1d326425b3595707c87cc847`  
+Latest branch head at this ledger update: `e04b61e32531f03ac918d44e49935c26af80f645`  
 Last code-validation head: `ec3894e5d2436b17d035b51577cc67805fc0054d`
 
 This ledger records work that can be verified without physical-device acceptance or production release. A code implementation is not treated as proof of real-device correctness. Blocked work is skipped temporarily and retained in the unresolved list.
+
+
+## Latest execution update — 2026-12-01
+
+- Code head with the chat-direction correction: `e1a70f4c012f7d2170b5993cb03321ef2ef962f6`.
+- Implemented Recipient initiation at `POST /api/v1/chat/requests`, Owner decision at `POST /api/v1/owner/chat/requests/{request_id}/decision`, and explicit rejection of the former Owner-initiation/Recipient-decision flow.
+- Android Owner and Recipient chat cards, repository calls and ViewModel actions were updated to match the new request direction.
+- Added a backend API regression test for recipient request creation, rejection of self-approval/Owner initiation, Owner acceptance, and opening-message visibility.
+- Backend validation run `46482154611` is pending at last check. Android validation run `46481984490` is pending at last check; the workflow's current definition includes a debug APK assembly step after unit tests, and no direct local APK build was run in this execution.
+- Known blockers from prior checks remain: SQLite Alembic migration validation fails at migration 0014 because SQLite cannot apply the foreign-key alteration directly; Render staging service configuration points to a missing Dockerfile/root path; FCM configuration and physical-device acceptance are not available. Production migration/deployment, PR merge and destructive operations remain prohibited without approval.
 
 ## Section 1 — Owner identity and profile
 
@@ -27,7 +37,7 @@ Evidence: Android identity regression is not among the four failures in Android 
 **Status: In Progress**
 
 - [x] Separate Owner and Recipient chat views, per-grant conversations, text messaging, moderation queues, timestamps and Seen receipts.
-- [ ] Request direction does not match the requested workflow: current backend lets Owner create a request and Recipient accept/reject it. Required workflow is Recipient creates a request and Owner accepts/rejects. This needs a coordinated API, ViewModel, UI and regression-test change; skipped as a separate high-impact workflow correction rather than making a partial API/UI change.
+- [~] PR #4 now implements Recipient-created requests and Owner-only accept/reject across the backend API, Android Retrofit/repository/ViewModel/Compose UI, and an API integration regression test. Owner initiation and Recipient self-decision routes fail closed with explicit error codes. The current head's backend/Android CI results are pending; physical-device verification remains open.
 - [x] Server-backed presence timestamps; Android refreshes chat data/presence every 45 seconds while the Activity is STARTED. Server online window is 120 seconds.
 - [x] English/Bangla/Banglish local rule-based language filter and cross-grant registered-key strike policy have backend regression coverage.
 - [ ] The filter is a reviewed token/phrase list, not a threat, coercion, or suspicious-link classifier; comprehensive threat/link moderation is not implemented.
