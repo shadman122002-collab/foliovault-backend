@@ -99,3 +99,41 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 - [x] Destructive Owner actions (PDF deletion, grant/device revocation, document enable/disable, orphan deletion, history clearing, activation-code replacement, credential rotation and session revocation) require explicit confirmation; chat-ban reset also requires Owner confirmation. Recipient local unlink is also confirmed in Bound, Revoked and Disabled states, with a clear warning that local removal does not revoke server-side access.
 - [ ] Existing security controls and API contracts are unchanged.
 - [ ] Android unit tests and debug APK build pass before physical-device review.
+
+
+## UI-first Owner update — 2026-12-01
+
+The Owner has explicitly reprioritized product work: finish and polish the user-facing Android experience before resuming unrelated server/staging tasks.
+
+### Messenger-style conversation UX
+
+- The Chats tab must open an inbox list first, not render every full chat thread one after another.
+- Each inbox row shows the participant/avatar, the document/grant context, a truthful last-message/request preview, and a backed status (pending/open/declined/loading). Do not fabricate unread counts or message delivery states.
+- Tapping a row opens one dedicated conversation view with a clear back-to-inbox action, participant header, online/last-active only when server-reported, scrollable message history, incoming/outgoing bubbles, timestamps/Seen, moderation review, request states and a keyboard-safe composer.
+- Owner and Recipient inboxes remain separate. Each thread is scoped to its grant/device authorization. Preserve all current request direction and authorization rules; do not introduce an Owner-started request if the server contract requires Recipient initiation.
+
+### Owner profile
+
+- Build a discoverable profile panel/page using the canonical identity **FolioVault Owner** and role **FOUNDER & SOLE OWNER**.
+- Keep the static Vault Guardian avatar and verified indicator; do not add profile-image upload or image storage.
+- Display only real account/session/security state. Explain that device binding is tied to the registered cryptographic key, not an immutable hardware ID.
+
+### AI chat assistant and auto-reply
+
+- The product requirement is an optional AI assistant inside chat that understands Bengali, English and Banglish (including mixed-language text), answers general questions and FolioVault FAQs, and can perform a small allowlisted set of simple non-destructive tasks.
+- Optional Owner-controlled auto-reply may send a clearly labeled AI-generated response only when the Owner explicitly enables it. It is off by default and must have a visible pause/disable control.
+- AI must not silently create grants, share codes, approve requests, revoke devices, delete files, reset bans or perform other security-sensitive actions. Such actions require a separate explicit Owner confirmation.
+- AI must not receive PDF contents, activation/share codes, tokens, credentials, private keys, device fingerprints or unrelated recipient data. Only the minimum message context required for a permitted response may be processed.
+- AI-generated text must pass through the same server moderation before delivery. AI may not rewrite abusive content to evade moderation.
+- Do not wire a provider until its current age eligibility, terms, privacy, retention, data region, budget and safety review permits this app's intended audience. The existing project review rules out Google Gemini API for the current under-18-accessible product; do not use false age information or borrowed accounts to bypass provider terms. A permitted on-device model or another eligible provider must be selected and tested before claiming AI functionality.
+
+### Upload and storage UI
+
+- PDF upload must show truthful per-file and total batch percentage, file name, progress bar, success/failure and the failed item. Folder operations show progress only when an actual operation is running.
+- The Owner's document library shows registered PDF records, not raw encrypted storage object names. Raw encrypted/orphan/test objects belong only in a separate inventory view, with no automatic deletion.
+
+### Current code status
+
+- The Chats screen has been changed on the UI-first branch to show an inbox list and open one selected thread at a time. Android compilation, UI tests and physical-device acceptance are still pending.
+- Owner identity already exists as a shared static identity card; a complete discoverable profile panel/page remains to be built and tested.
+- Upload percentage code exists from the earlier branch; accuracy and physical-device behavior remain unverified.
