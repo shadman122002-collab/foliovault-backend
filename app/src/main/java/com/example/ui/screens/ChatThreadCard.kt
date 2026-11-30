@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.data.ChatMessageDto
 import com.example.ui.viewmodel.ChatThreadUiState
 
@@ -281,25 +284,66 @@ private fun MessageLine(
     message: ChatMessageDto,
     myRole: String,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+    val isMine = message.senderRole == myRole
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
     ) {
-        Text(message.senderLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text(message.body ?: "Message unavailable", style = MaterialTheme.typography.bodyMedium)
-        val status = when {
-            message.senderRole == myRole && message.readAt != null -> "Seen"
-            message.moderationStatus == "pending_review" -> "Pending review"
-            message.moderationStatus == "rejected" -> "Rejected"
-            else -> null
+        Surface(
+            modifier = Modifier.widthIn(max = 320.dp),
+            shape = RoundedCornerShape(
+                topStart = 18.dp,
+                topEnd = 18.dp,
+                bottomEnd = if (isMine) 5.dp else 18.dp,
+                bottomStart = if (isMine) 18.dp else 5.dp,
+            ),
+            color = if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            tonalElevation = 1.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (!isMine) {
+                    Text(
+                        message.senderLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    message.body ?: "Message unavailable",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    val status = when {
+                        isMine && message.readAt != null -> "Seen"
+                        message.moderationStatus == "pending_review" -> "Pending review"
+                        message.moderationStatus == "rejected" -> "Rejected"
+                        else -> null
+                    }
+                    Text(
+                        listOfNotNull(formatChatTimestamp(message.createdAt), status).joinToString("  •  "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (status == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
-        status?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (it == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    }
+}
+
+private fun formatChatTimestamp(raw: String): String {
+    return try {
+        java.time.Instant.parse(raw)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    } catch (_: Exception) {
+        raw.substringAfter("T", raw).take(5).ifBlank { raw.take(16) }
     }
 }
 
