@@ -1194,17 +1194,7 @@ def owner_delete_document(
 
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
-    if doc.folder_id:
-        parent_folder = db.get(Folder, doc.folder_id)
-        if parent_folder is not None and parent_folder.expected_document_count is not None:
-            remaining_count = (db.scalar(
-                select(func.count(Document.id)).where(
-                    Document.folder_id == parent_folder.id,
-                    Document.id != doc.id,
-                )
-            ) or 0)
-            parent_folder.expected_document_count = remaining_count if remaining_count > 0 else None
-            parent_folder.updated_at = now
+    parent_folder_id = doc.folder_id
     _record_access_event(db, "document_deleted", doc)
     doc.is_enabled = False
     db.execute(
@@ -1238,6 +1228,17 @@ def owner_delete_document(
             },
         ) from exc
 
+    if parent_folder_id:
+        parent_folder = db.get(Folder, parent_folder_id)
+        if parent_folder is not None and parent_folder.expected_document_count is not None:
+            remaining_count = db.scalar(
+                select(func.count(Document.id)).where(
+                    Document.folder_id == parent_folder.id,
+                    Document.id != doc.id,
+                )
+            ) or 0
+            parent_folder.expected_document_count = remaining_count if remaining_count > 0 else None
+            parent_folder.updated_at = now
     db.delete(doc)
     db.commit()
     return OwnerActionResponse(status="document_deleted")
