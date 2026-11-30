@@ -1899,3 +1899,66 @@ def test_deleting_pdf_from_incomplete_folder_decrements_expected_target_not_to_a
         )
         assert incomplete.status_code == 409
         assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+
+def test_disabled_folder_pdf_cannot_be_assigned_or_issue_activation_codes():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Disabled protection", "expected_document_count": 1},
+        )
+        assert folder.status_code == 201
+        folder_id = folder.json()["folder_id"]
+
+        uploaded = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("disabled.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Disabled PDF",
+                "recipient_label": "Unassigned",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert uploaded.status_code == 201
+        document_id = uploaded.json()["document_id"]
+
+        disabled = client.patch(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=headers,
+            json={"is_enabled": False},
+        )
+        assert disabled.status_code == 200
+        assert disabled.json()["is_enabled"] is False
+
+        assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient"},
+        )
+        assert assignment.status_code == 409
+        assert assignment.json()["detail"]["code"] == "FOLDER_CONTAINS_DISABLED_PDF"
+
+        activation_code = client.post(
+            f"/api/v1/owner/documents/{document_id}/activation-code",
+            headers=headers,
+        )
+        assert activation_code.status_code == 403
+        assert activation_code.json()["detail"]["code"] == "DOCUMENT_DISABLED"
+
+        enabled = client.patch(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=headers,
+            json={"is_enabled": True},
+        )
+        assert enabled.status_code == 200
+        assignment_after_enable = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient"},
+        )
+        assert assignment_after_enable.status_code == 200
+        assert len(assignment_after_enable.json()["files"]) == 1
