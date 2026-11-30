@@ -114,7 +114,9 @@ def _connection_settings(database_url: str) -> dict[str, str]:
 
 
 def _pg_env(settings: dict[str, str]) -> dict[str, str]:
-    env = os.environ.copy()
+    """Pass only the minimum process environment required by PostgreSQL client tools."""
+    inherited_keys = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "TEMP", "TMP", "SystemRoot")
+    env = {key: os.environ[key] for key in inherited_keys if key in os.environ}
     env.update({
         "PGHOST": settings["host"],
         "PGPORT": settings["port"],
@@ -231,8 +233,9 @@ def restore_backup(backup_path: Path) -> str:
         raise FileNotFoundError(f"Backup file not found: {backup_path}")
 
     settings = _connection_settings(database_url)
-    confirm = input(f"Type RESTORE {settings['dbname']} to confirm the target database: ")
-    if confirm != f"RESTORE {settings['dbname']}":
+    target_confirmation = f"RESTORE {settings['dbname']}@{settings['host']}"
+    confirm = input(f"Type {target_confirmation} to confirm the target database: ")
+    if confirm != target_confirmation:
         raise RuntimeError("Restore cancelled because the target confirmation did not match.")
 
     with psycopg.connect(
@@ -254,8 +257,13 @@ def restore_backup(backup_path: Path) -> str:
                 "WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') "
                 "AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')"
             )
-            table_count = int(cursor.fetchone()[0])
-    if table_count:
+            cursor.execute(
+                "SELECT COUNT(*) FROM pg_catalog.pg_namespace "
+                "WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast', 'public')"
+            )
+            relation_count = int(cursor.fetchone()[0])
+            schema_count = int(cursor.fetchone()[0])
+    if relation_count or schema_count:
         raise RuntimeError(
             "Restore refused: target database is not empty. Create a fresh empty database and retry."
         )
