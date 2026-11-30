@@ -18,7 +18,13 @@ This document describes the Owner–Recipient text-chat contract for Android int
 
    `{ "grant_id": "...", "initial_message": "..." }`
 
-2. Recipient lists requests:
+2. Owner can restore request state for one grant:
+
+   `GET /api/v1/owner/chat/grants/{grant_id}/requests`
+
+   This returns the latest request records, including accepted/rejected state, so the Owner UI can restore the conversation after reopening the app.
+
+3. Recipient lists requests:
 
    `GET /api/v1/chat/requests`
 
