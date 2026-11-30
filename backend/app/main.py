@@ -732,11 +732,11 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
 @app.post("/api/v1/owner/folders", response_model=OwnerFolderItem, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
-    folder = Folder(name=body.name.strip())
+    folder = Folder(name=body.name.strip(), expected_pdf_count=body.expected_pdf_count)
     db.add(folder)
     db.commit()
     db.refresh(folder)
-    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, expected_pdf_count=folder.expected_pdf_count, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
 
 
 @app.get("/api/v1/owner/folders", response_model=list[OwnerFolderItem], dependencies=[Depends(require_owner_session)])
@@ -752,7 +752,7 @@ def owner_list_folders(request: Request, db: Session = Depends(get_db)):
             assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
             devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
             items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned, assigned_devices=sorted({d.device_label for d in devices})))
-        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
+        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, expected_pdf_count=folder.expected_pdf_count, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
     return result
 
 
@@ -771,7 +771,7 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
         grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
         devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
         items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=sorted({g.recipient_label for g in grants if not g.is_revoked}), assigned_devices=sorted({d.device_label for d in devices})))
-    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, expected_pdf_count=folder.expected_pdf_count, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
 
 
 @app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
@@ -781,6 +781,9 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
     doc = db.get(Document, document_id)
     if folder is None or doc is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    current_document_ids = db.scalars(select(Document.id).where(Document.folder_id == folder.id)).all()
+    if doc.folder_id != folder.id and folder.expected_pdf_count is not None and len(current_document_ids) >= folder.expected_pdf_count:
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_FULL", "message": "This Folder already contains its expected number of PDFs."})
     doc.folder_id = folder.id
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -825,6 +828,8 @@ def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequ
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
     if not docs:
         raise HTTPException(status_code=409, detail={"code": "EMPTY_FOLDER", "message": "Add at least one PDF before assigning this Folder."})
+    if folder.expected_pdf_count is not None and len(docs) != folder.expected_pdf_count:
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_UPLOAD_INCOMPLETE", "message": "Upload every expected PDF before assigning this Folder."})
     if any(not doc.is_enabled for doc in docs):
         raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
     recipient_label = body.recipient_label.strip()
