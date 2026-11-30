@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import com.example.data.ChatMessageDto
 import com.example.ui.viewmodel.ChatThreadUiState
 
@@ -321,8 +324,16 @@ fun ChatThreadCard(
                 Text("No approved messages yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Spacer(Modifier.height(8.dp))
-                thread.messages.forEach { message ->
-                    MessageLine(message = message, myRole = myRole)
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 360.dp)
+                        .testTag("chat_message_history"),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(thread.messages, key = { it.messageId }) { message ->
+                        MessageLine(message = message, myRole = myRole)
+                    }
                 }
             }
 
