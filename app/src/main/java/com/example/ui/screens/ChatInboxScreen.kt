@@ -38,9 +38,9 @@ fun ChatInboxScreen(
     onResetOwnerLanguageBan: (String) -> Unit,
     ownerReports: List<ChatReportDto> = emptyList(),
     ownerReportError: String? = null,
-    onRefreshOwnerReports: () -> Unit = {},
-    onDecideOwnerReport: (String, Boolean) -> Unit = { _, _ -> },
-    onReportRecipientChat: (PersistedDeviceBinding, String, String, String) -> Unit = { _, _, _, _ -> },
+    onRefreshOwnerReports: (() -> Unit)? = null,
+    onDecideOwnerReport: ((String, Boolean) -> Unit)? = null,
+    onReportRecipientChat: ((PersistedDeviceBinding, String, String, String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var pendingBlockReportId by remember { mutableStateOf<String?>(null) }
@@ -82,7 +82,7 @@ fun ChatInboxScreen(
             )
         }
 
-        if (isOwner && isOwnerAuthenticated) {
+        if (isOwner && isOwnerAuthenticated && onRefreshOwnerReports != null && onDecideOwnerReport != null) {
             ownerReportError?.let { BannerNotice(message = it, isError = true) }
             EditorialCard {
                 Row(
@@ -91,7 +91,7 @@ fun ChatInboxScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text("Chat reports • ${ownerReports.count { it.status == "OPEN" }} open", style = MaterialTheme.typography.titleMedium)
-                    androidx.compose.material3.TextButton(onClick = onRefreshOwnerReports) { Text("Refresh") }
+                    androidx.compose.material3.TextButton(onClick = { onRefreshOwnerReports.invoke() }) { Text("Refresh") }
                 }
                 if (ownerReports.isEmpty()) {
                     Text("No chat reports are waiting for review.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -108,7 +108,7 @@ fun ChatInboxScreen(
                             if (report.status == "OPEN") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     androidx.compose.material3.OutlinedButton(
-                                        onClick = { onDecideOwnerReport(report.reportId, false) },
+                                        onClick = { onDecideOwnerReport?.invoke(report.reportId, false) },
                                         modifier = Modifier.weight(1f),
                                     ) { Text("Dismiss") }
                                     androidx.compose.material3.Button(
@@ -186,9 +186,11 @@ fun ChatInboxScreen(
                         onReviewMessage = { messageId, approve ->
                             onReviewRecipientMessage(binding, messageId, approve)
                         },
-                        onReportChat = { reason, details ->
-                            thread.conversationId?.let { conversationId ->
-                                onReportRecipientChat(binding, conversationId, reason, details)
+                        onReportChat = onReportRecipientChat?.let { submitReport ->
+                            { reason, details ->
+                                thread.conversationId?.let { conversationId ->
+                                    submitReport(binding, conversationId, reason, details)
+                                }
                             }
                         },
                     )
@@ -210,7 +212,7 @@ fun ChatInboxScreen(
                 androidx.compose.material3.TextButton(
                     onClick = {
                         pendingBlockReportId = null
-                        onDecideOwnerReport(reportId, true)
+                        onDecideOwnerReport?.invoke(reportId, true)
                     },
                 ) { Text("Block chat", color = MaterialTheme.colorScheme.error) }
             },
