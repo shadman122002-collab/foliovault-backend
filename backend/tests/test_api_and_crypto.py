@@ -160,6 +160,33 @@ def _upload_and_issue_code(client: TestClient, owner_token: str, pages: int = 2)
     return doc_id, code_res.json()["activation_code"], code_res.json()["activation_ref"], pdf_bytes
 
 
+def test_exact_pdf_duplicate_upload_is_rejected_without_creating_another_document():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        pdf_bytes = _make_sample_pdf(1)
+        first = client.post(
+            "/api/v1/owner/documents",
+            headers=owner_headers,
+            files={"file": ("same.pdf", pdf_bytes, "application/pdf")},
+            data={"title": "First copy", "recipient_label": "Recipient", "owner_note": ""},
+        )
+        assert first.status_code == 201, first.text
+
+        duplicate = client.post(
+            "/api/v1/owner/documents",
+            headers=owner_headers,
+            files={"file": ("same-again.pdf", pdf_bytes, "application/pdf")},
+            data={"title": "Second copy", "recipient_label": "Recipient", "owner_note": ""},
+        )
+        assert duplicate.status_code == 409
+        assert duplicate.json()["detail"]["code"] == "DUPLICATE_PDF"
+
+        listed = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert listed.status_code == 200
+        assert len(listed.json()) == 1
+
+
 def test_aes_gcm_envelope_encryption_and_tamper_rejection():
     master_key = os.urandom(32)
     doc_id = str(uuid.uuid4())
