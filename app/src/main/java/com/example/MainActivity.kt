@@ -356,6 +356,9 @@ fun FolioVaultAppShell(
                             onReviewChatMessage = { grantId, messageId, approve ->
                                 chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
                             },
+                            onResetChatLanguageBan = { grantId ->
+                                chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
+                            },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
