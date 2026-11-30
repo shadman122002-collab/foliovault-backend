@@ -58,6 +58,8 @@ jobs:
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Validate Android unit tests and debug APK
+        env:
+          FOLIOVAULT_DEFAULT_SERVER_URL: ${{ github.ref_name == 'feature/chat-ai-foundation' && 'https://foliovault-staging-test-api.onrender.com' || 'https://your-foliovault-api.onrender.com' }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
 
       - name: Upload debug APK for device testing
