@@ -95,8 +95,6 @@ fun OwnerConsoleScreen(
     onStartChat: (String, String) -> Unit = { _, _ -> },
     onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
-    onChatAiAssist: (String, String, String, String, String?) -> Unit = { _, _, _, _, _ -> },
-    onClearChatAi: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -259,15 +257,6 @@ fun OwnerConsoleScreen(
                             onReviewMessage = { messageId, approve ->
                                 onReviewChatMessage(grant.grantId, messageId, approve)
                             },
-                            aiSuggestions = thread.aiSuggestions,
-                            isAiBusy = thread.isAiBusy,
-                            aiError = thread.aiError,
-                            onAiAssist = { operation, text, targetLanguage ->
-                                thread.conversationId?.let { conversationId ->
-                                    onChatAiAssist(grant.grantId, conversationId, operation, text, targetLanguage)
-                                }
-                            },
-                            onClearAi = { onClearChatAi(grant.grantId) },
                         )
                     }
                 }
