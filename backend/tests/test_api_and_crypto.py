@@ -1334,3 +1334,56 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         assert messages.json()[0]["sender_role"] == "recipient"
         assert messages.json()[0]["body"] == "Hello, I would like to chat."
         assert messages.json()[0]["moderation_status"] == "approved"
+
+        report_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/report"
+        report_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", report_path
+        )
+        reported = client.post(report_path, headers=report_headers, json={"reason": "Please review this conversation."})
+        assert reported.status_code == 200
+        owner_notifications = client.get(
+            "/api/v1/owner/notifications",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert owner_notifications.status_code == 200
+        assert any(item["notification_type"] == "CHAT_REPORT" for item in owner_notifications.json())
+
+        block_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/block"
+        block_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", block_path
+        )
+        blocked = client.post(block_path, headers=block_headers)
+        assert blocked.status_code == 200
+        owner_block_path = f"/api/v1/owner/chat/conversations/{request_item['conversation_id']}/block"
+        owner_blocked = client.post(
+            owner_block_path,
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert owner_blocked.status_code == 200
+
+        owner_unblock_path = f"/api/v1/owner/chat/conversations/{request_item['conversation_id']}/unblock"
+        reopened = client.post(
+            owner_unblock_path,
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert reopened.status_code == 200
+
+        recipient_notifications_path = "/api/v1/recipient/notifications"
+        recipient_notifications_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "GET", recipient_notifications_path
+        )
+        recipient_notifications = client.get(
+            recipient_notifications_path,
+            headers=recipient_notifications_headers,
+        )
+        assert recipient_notifications.status_code == 200
+        reopened_notification = next(
+            item for item in recipient_notifications.json()
+            if item["notification_type"] == "CHAT_REOPENED"
+        )
+        read_path = f"/api/v1/recipient/notifications/{reopened_notification['notification_id']}/read"
+        read_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", read_path
+        )
+        read = client.post(read_path, headers=read_headers)
+        assert read.status_code == 200
