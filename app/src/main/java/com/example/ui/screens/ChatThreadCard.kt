@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.ChatMessageDto
 import com.example.ui.viewmodel.ChatThreadUiState
-import com.example.ui.theme.CrimsonAlert
 
 @Composable
 fun ChatThreadCard(
@@ -294,7 +293,7 @@ private fun MessageLine(
             Text(
                 text = it,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (it == "Rejected") CrimsonAlert else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (it == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
