@@ -83,6 +83,7 @@ fun OwnerConsoleScreen(
     onUploadFolder: (String, List<FolderUploadFile>) -> Unit,
     onAssignFolder: (String, String) -> Unit,
     onDecideRenewal: (String, Boolean) -> Unit,
+    onMarkNotificationRead: (String) -> Unit,
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
     onReissueGrantCode: (String) -> Unit,
@@ -186,6 +187,7 @@ fun OwnerConsoleScreen(
                                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                     Text(notification.title, style = MaterialTheme.typography.bodyMedium)
                                     Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (!notification.isRead) TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark read") }
                                 }
                             }
                         }
