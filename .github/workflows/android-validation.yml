@@ -27,55 +27,71 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  android:
+  android-tests:
+    name: Android unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           cmdline-tools-version: "15859902"
           accept-android-sdk-licenses: true
           packages: "platforms;android-36 platform-tools"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.3.1"
           cache-provider: basic
+      - name: Validate Android unit tests
+        run: timeout 15m gradle --no-daemon testDebugUnitTest
 
+  android-apk:
+    name: Assemble and verify debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: "15859902"
+          accept-android-sdk-licenses: true
+          packages: "platforms;android-36 platform-tools"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.3.1"
+          cache-provider: basic
       - name: Create temporary debug signing keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-
-      - name: Validate Android unit tests
-        run: gradle --no-daemon testDebugUnitTest
-
       - name: Assemble debug APK
-        if: always()
         run: gradle --no-daemon assembleDebug
-
       - name: Verify debug APK artifact
-        if: always() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           APK_SHA256="$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)"
           APK_BYTES="$(stat -c '%s' app/build/outputs/apk/debug/app-debug.apk)"
           echo "Debug APK size: ${APK_BYTES} bytes" >> "$GITHUB_STEP_SUMMARY"
           echo "Debug APK SHA-256: ${APK_SHA256}" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload debug APK for device testing
-        if: always() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         uses: actions/upload-artifact@v7
         with:
           name: foliovault-debug-apk
