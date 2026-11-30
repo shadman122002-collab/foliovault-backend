@@ -77,6 +77,51 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
     ): Response<List<OwnerDocumentItemDto>>
 
+    @GET("api/v1/owner/folders")
+    suspend fun ownerListFolders(
+        @Header("Authorization") authorization: String,
+    ): Response<List<OwnerFolderDto>>
+
+    @POST("api/v1/owner/folders")
+    suspend fun ownerCreateFolder(
+        @Header("Authorization") authorization: String,
+        @Body body: FolderCreateRequestDto,
+    ): Response<OwnerFolderDto>
+
+    @PATCH("api/v1/owner/folders/{folderId}")
+    suspend fun ownerRenameFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Body body: FolderCreateRequestDto,
+    ): Response<OwnerFolderDto>
+
+    @DELETE("api/v1/owner/folders/{folderId}")
+    suspend fun ownerDeleteFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+    ): Response<FolderActionResponseDto>
+
+    @PATCH("api/v1/owner/folders/{folderId}/documents/{documentId}")
+    suspend fun ownerMoveDocumentToFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @DELETE("api/v1/owner/folders/{folderId}/documents/{documentId}")
+    suspend fun ownerRemoveDocumentFromFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/owner/folders/{folderId}/assign-recipient")
+    suspend fun ownerAssignFolderToRecipient(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Body body: FolderAssignRecipientRequestDto,
+    ): Response<FolderAssignResponseDto>
+
     @GET("api/v1/owner/storage")
     suspend fun ownerStorageInventory(
         @Header("Authorization") authorization: String,
