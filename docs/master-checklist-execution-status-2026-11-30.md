@@ -48,7 +48,7 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 - [ERROR] Overall Folder percentage is not weighted by actual total bytes; the ViewModel update script failed before a commit.
 - [ERROR] Failed-PDF retry is not complete. The current upload path clears the failed file's bytes; the attempted ViewModel update failed before a commit.
 - [ERROR] Server-side guard preventing assignment until every expected PDF succeeds is not connected. The schema update failed with GitHub 409 Conflict; the expected-count migration file exists but is not wired into the model/API.
-- [~] Upload button is disabled while Owner UI reports busy, but a complete server/client idempotency guard for duplicate uploads is not verified.
+- [ ] A request-level idempotency key is not implemented for upload/Folder assignment. Source review confirms each repeated Folder-assignment request creates fresh grants; define retry/duplicate-submit semantics before enabling automatic resubmission.
 
 ### 2.3 Folder Assignment & Device Binding
 
