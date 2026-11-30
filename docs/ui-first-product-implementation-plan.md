@@ -100,3 +100,8 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - [x] Message history auto-scrolls to the newest server-returned item.
 - [x] Added state test for newest request by timestamp and accepted conversation ID.
 - [ ] Compile, run Robolectric and verify reduced-motion, keyboard and screen-reader behavior. Latest GitHub Actions failure is before runner allocation and has no compiler output.
+
+## Owner overview clarity update — 2026-12-01
+
+- Changed the overview metric from a bucket-derived “PDF FILES” count to **REGISTERED PDFS**, sourced from `uiState.documents.size` and labeled as Owner library records. This avoids presenting bucket objects as registered library documents.
+- Android compile/Robolectric and physical-device checks remain pending; the UI change is code-level only.
