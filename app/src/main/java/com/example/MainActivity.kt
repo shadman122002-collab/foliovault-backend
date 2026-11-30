@@ -485,8 +485,7 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
-                                        chatUiState = chatState,
-                                        onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                                                    onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onDecideChatRequest = { binding, requestId, accept ->
                                             chatViewModel.decideRecipientRequest(binding, requestId, accept)
                                         },
@@ -509,21 +508,6 @@ fun FolioVaultAppShell(
                         OwnerConsoleScreen(
                             uiState = ownerState,
                             chatUiState = chatState,
-                            onRefreshChat = { grantId ->
-                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
-                            },
-                            onStartChat = { grantId, message ->
-                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
-                            },
-                            onSendChatMessage = { grantId, conversationId, message ->
-                                chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
-                            },
-                            onReviewChatMessage = { grantId, messageId, approve ->
-                                chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
-                            },
-                            onResetChatLanguageBan = { grantId ->
-                                chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
-                            },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
@@ -556,9 +540,6 @@ fun FolioVaultAppShell(
                             onDecideRenewalRequest = ownerViewModel::decideRenewalRequest,
                             onRefreshNotifications = ownerViewModel::refreshOwnerNotifications,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
-                            onSetOwnerChatBlocked = { grantId, conversationId, blocked ->
-                                chatViewModel.setOwnerChatBlocked(ownerState.serverUrl, grantId, conversationId, blocked)
-                            },
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
