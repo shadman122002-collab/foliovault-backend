@@ -350,6 +350,27 @@ class OwnerViewModel(
         }
     }
 
+    fun revokeFolderAccess(folderId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, latestFolderAssignment = null) }
+            when (val result = repository.ownerRevokeFolderAccess(serverUrl, folderId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Folder access revoked: ${result.data.revokedGrants} grant(s), ${result.data.revokedDevices} device(s). PDFs remain stored.",
+                        )
+                    }
+                    refreshFolders()
+                    refreshDocuments()
+                    refreshOwnerNotifications()
+                }
+            }
+        }
+    }
+
     fun decideRenewal(requestId: String, approve: Boolean) {
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
