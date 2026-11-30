@@ -108,7 +108,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 **Status: Blocked for live staging API; Neon staging data/schema verified**
 
 - [x] Neon project `foliovault`, staging branch `br-wandering-bar-bdcqxgki`, database `neondb` is PostgreSQL; Alembic revision is `0013_device_policy_state`.
-- [x] Private Neon Object Storage bucket `uploads` exists; endpoint is in `us-east-2`.
+- [x] Neon Object Storage is enabled on staging and production branches; `uploads` is explicitly `private` on both, in `us-east-2`, with path-style S3 endpoint. No bucket permissions or objects were changed.
 - [x] Staging data counts read without modification: 3 documents (2 enabled), 7 recipient grants (2 active), 3 device bindings.
 - [x] All 3 staging device fingerprints are 64-character hexadecimal SHA-256 values; no malformed fingerprints were found.
 - [x] Staging `device_policy_states` currently contains 0 rows (no recorded global strikes/bans in this cloned snapshot).
