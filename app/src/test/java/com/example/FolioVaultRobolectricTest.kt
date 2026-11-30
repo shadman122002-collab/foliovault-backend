@@ -687,6 +687,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Verified Owner").assertIsDisplayed()
         composeRule.onNodeWithText("Offline").assertIsDisplayed()
