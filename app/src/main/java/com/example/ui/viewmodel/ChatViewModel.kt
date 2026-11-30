@@ -54,6 +54,16 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
+    fun clearOwnerPrivateState() {
+        _uiState.update {
+            it.copy(
+                ownerThreads = emptyMap(),
+                ownerReports = emptyList(),
+                reportError = null,
+            )
+        }
+    }
+
     fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markSeen: Boolean = false) {
         if (bindings.isEmpty()) return
         viewModelScope.launch {
