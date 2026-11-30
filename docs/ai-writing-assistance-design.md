@@ -21,6 +21,10 @@ Status: **not enabled**. No chat drafts or message content are currently sent to
 
 ## Privacy and age-eligibility gates
 
+- **Google Gemini API / Google AI Studio is not an eligible integration for this app's current intended audience.** The current Gemini API Additional Terms (effective March 23, 2026) require API users/developers to be 18+ and prohibit using the Services in API clients directed to or likely to be accessed by under-18 users. Do not route FolioVault chat drafts or messages to Gemini API/AI Studio. Reassess only if the product audience and developer eligibility genuinely change and current terms permit the use case. Source: https://ai.google.dev/gemini-api/terms
+- A provider-neutral interface alone is not a functioning AI feature. Until a compliant on-device model or another explicitly eligible provider is selected and tested, the controls must stay hidden/disabled and no chat content may leave the device/server for AI processing.
+
+
 - Do not send the full conversation by default. Submit only the selected draft and the minimum user-selected context needed for the requested transformation.
 - Never send PDFs, activation codes, public/private keys, access tokens, owner passphrases, recipient labels or device fingerprints to a writing provider.
 - Do not retain prompts or transformed drafts as a FolioVault server history. Keep draft state in memory unless the user explicitly saves it.
