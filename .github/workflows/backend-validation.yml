@@ -65,6 +65,23 @@ jobs:
         env:
           FOLIOVAULT_BACKUP_TEST_DATABASE_URL: postgresql://foliovault:ci-only-password@localhost:5432/foliovault_test?sslmode=disable
         run: python -m pytest -q tests
+      - name: Validate Alembic migrations on PostgreSQL 18
+        env:
+          PGPASSWORD: ci-only-password
+          DATABASE_URL: postgresql://foliovault:ci-only-password@localhost:5432/foliovault_migration_test?sslmode=disable
+        run: |
+          createdb --host localhost --username foliovault foliovault_migration_test
+          cleanup() {
+            dropdb --if-exists --host localhost --username foliovault foliovault_migration_test
+          }
+          trap cleanup EXIT
+          python -m alembic upgrade head
+          actual_revision="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM alembic_version")"
+          test "$actual_revision" = "0013_device_policy_state"
+          fingerprint_length="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT character_maximum_length FROM information_schema.columns WHERE table_name = 'device_bindings' AND column_name = 'key_fingerprint'")"
+          test "$fingerprint_length" = "64"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.device_policy_states')" | grep -Fx "device_policy_states"
+
       - name: Validate Alembic migrations on SQLite
         env:
           DATABASE_URL: sqlite:///./migration-validation.db
