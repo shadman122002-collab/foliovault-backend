@@ -2430,7 +2430,7 @@ def owner_list_chat_requests(
         opening_messages = db.scalars(
             select(ChatMessage).where(
                 ChatMessage.message_request_id.in_(request_ids),
-                ChatMessage.read_at.is_(None),
+                ChatMessage.delivered_at.is_(None),
                 ChatMessage.is_deleted.is_(False),
             )
         ).all()
