@@ -365,58 +365,60 @@ class OwnerViewModel(
         }
     }
 
-    fun uploadPdf(
+    suspend fun uploadPdf(
         pdfBytes: ByteArray,
         fileName: String,
         title: String,
         recipientLabel: String,
         ownerNote: String,
-    ) {
+        onBatchProgress: (Long, Long) -> Unit = { _, _ -> },
+    ): Boolean {
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isBusy = true,
-                    uploadProgressPercent = 0,
-                    uploadProgressText = "Uploading $fileName",
-                    errorBanner = null,
-                    statusBanner = null,
-                )
-            }
-            when (
-                val res = repository.ownerUploadPdf(
-                    serverUrl = serverUrl,
-                    pdfBytes = pdfBytes,
-                    fileName = fileName,
-                    title = title,
-                    recipientLabel = recipientLabel,
-                    ownerNote = ownerNote,
-                    onProgress = { sent, total ->
-                        val percent = if (total > 0L) ((sent * 100L) / total).toInt().coerceIn(0, 100) else 100
-                        _uiState.update {
-                            it.copy(
-                                uploadProgressPercent = percent,
-                                uploadProgressText = "Uploading $fileName • $sent / $total bytes",
-                            )
-                        }
-                    },
-                )
-            ) {
-                is VaultResult.Failure -> {
-                    _uiState.update { it.copy(uploadProgressPercent = null, uploadProgressText = null) }
-                    handleOwnerFailure(res)
-                }
-                is VaultResult.Success -> {
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                uploadProgressPercent = 0,
+                uploadProgressText = "Uploading $fileName",
+                errorBanner = null,
+                statusBanner = null,
+            )
+        }
+        return when (
+            val res = repository.ownerUploadPdf(
+                serverUrl = serverUrl,
+                pdfBytes = pdfBytes,
+                fileName = fileName,
+                title = title,
+                recipientLabel = recipientLabel,
+                ownerNote = ownerNote,
+                onProgress = { sent, total ->
+                    val percent = if (total > 0L) ((sent * 100L) / total).toInt().coerceIn(0, 100) else 100
                     _uiState.update {
                         it.copy(
-                            isBusy = false,
-                            uploadProgressPercent = null,
-                            uploadProgressText = null,
-                            statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                            uploadProgressPercent = percent,
+                            uploadProgressText = "Uploading $fileName • $sent / $total bytes",
                         )
                     }
-                    refreshDocuments()
+                    onBatchProgress(sent, total)
+                },
+            )
+        ) {
+            is VaultResult.Failure -> {
+                _uiState.update { it.copy(uploadProgressPercent = null, uploadProgressText = null) }
+                handleOwnerFailure(res)
+                false
+            }
+            is VaultResult.Success -> {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        uploadProgressPercent = null,
+                        uploadProgressText = null,
+                        statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                    )
                 }
+                refreshDocuments()
+                true
             }
         }
     }
