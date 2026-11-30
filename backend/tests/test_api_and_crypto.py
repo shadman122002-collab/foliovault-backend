@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
+from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -978,219 +978,122 @@ def test_owner_can_clear_audit_history_without_revoking_access(monkeypatch):
 
 
 
-def test_24_hour_access_expires_only_at_boundary_then_auto_renews_and_logs_owner_event():
+def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        created = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Semester Notes"})
+        assert created.status_code == 201
+        folder_id = created.json()["folder_id"]
+        for n in range(2):
+            response = client.post("/api/v1/owner/documents", headers=headers,
+                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(1), "application/pdf")},
+                data={"title": f"Notes {n}", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id})
+            assert response.status_code == 201
+            assert response.json()["folder_id"] == folder_id
+        folders = client.get("/api/v1/owner/folders", headers=headers)
+        assert folders.status_code == 200
+        item = next(x for x in folders.json() if x["folder_id"] == folder_id)
+        assert item["name"] == "Semester Notes" and len(item["documents"]) == 2
+        assigned = client.post(f"/api/v1/owner/folders/{folder_id}/assign", headers=headers, json={"recipient_label": "Sam"})
+        assert assigned.status_code == 200
+        assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
+        assert all(x["activation_code"] for x in assigned.json()["files"])
+        first_code, second_code = assigned.json()["files"]
+        same_private, same_public = _generate_ec_keypair()
+        first_activation = client.post("/api/v1/activate", json={"activation_code": first_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
+        assert first_activation.status_code == 200
+        other_private, other_public = _generate_ec_keypair()
+        mismatch = client.post("/api/v1/activate", json={"activation_code": second_code["activation_code"], "public_key_spki_b64": other_public, "device_label": "Other phone"})
+        assert mismatch.status_code == 409 and mismatch.json()["detail"]["code"] == "FOLDER_DEVICE_MISMATCH"
+        same_device = client.post("/api/v1/activate", json={"activation_code": second_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
+        assert same_device.status_code == 200
+
+
+def test_24_hour_access_expires_only_at_boundary_then_requires_owner_approval():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
-        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        doc_id, activation_code, initial_ref, _ = _upload_and_issue_code(client, owner_token, pages=1)
         private_key, public_key = _generate_ec_keypair()
-
-        activation = client.post(
-            "/api/v1/activate",
-            json={
-                "activation_code": activation_code,
-                "public_key_spki_b64": public_key,
-                "key_security_level": "TEE",
-                "device_label": "24-hour renewal test device",
-            },
-        )
+        activation = client.post("/api/v1/activate", json={"activation_code": activation_code, "public_key_spki_b64": public_key, "device_label": "renewal test"})
         assert activation.status_code == 200
-        first = activation.json()
-        device_id = first["device_id"]
-        initial_ref = first["activation_ref"]
-        initial_expiry = datetime.fromisoformat(first["access_expires_at"].replace("Z", "+00:00"))
-        assert initial_expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
-
-        document_path = f"/api/v1/documents/{doc_id}"
-        before_boundary = client.get(
-            document_path,
-            headers=_sign_pop_headers(private_key, device_id, first["access_token"], "GET", document_path),
-        )
-        assert before_boundary.status_code == 200
-
-        # Refreshing the short-lived token inside the grant window must not
-        # extend the 24-hour grant or emit a renewal event.
-        challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert challenge.status_code == 200
-        ch = challenge.json()
-        timestamp_iso = datetime.now(timezone.utc).isoformat()
-        payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, timestamp_iso)
-        signature = base64.b64encode(private_key.sign(payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
-        ordinary_refresh = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": ch["nonce_id"],
-                "timestamp_iso": timestamp_iso,
-                "signature_b64": signature,
-            },
-        )
-        assert ordinary_refresh.status_code == 200
-        ordinary = ordinary_refresh.json()
-        assert ordinary["renewal_code_issued"] is False
-        assert ordinary["activation_ref"] == initial_ref
-        assert datetime.fromisoformat(ordinary["access_expires_at"].replace("Z", "+00:00")) == initial_expiry
-
-        history_before = client.get("/api/v1/owner/access-history", headers=owner_headers)
-        assert history_before.status_code == 200
-        assert "access_renewed" not in {e["event_type"] for e in history_before.json()["events"]}
-
-        # Simulate crossing the 24-hour boundary while leaving the JWT itself
-        # valid, so the protected endpoint tests the persistent grant expiry.
+        device_id = activation.json()["device_id"]
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
-            assert device is not None
             device.access_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
             db.commit()
-
-        expired_access = client.get(
-            document_path,
-            headers=_sign_pop_headers(private_key, device_id, ordinary["access_token"], "GET", document_path),
-        )
-        assert expired_access.status_code == 403
-        assert expired_access.json()["detail"]["code"] == "ACCESS_EXPIRED"
-
-        # The same device key signs a challenge after expiry. The server
-        # automatically issues and consumes a fresh one-time code for this device.
-        renewed_challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert renewed_challenge.status_code == 200
-        ch2 = renewed_challenge.json()
+        ch = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
+        timestamp = datetime.now(timezone.utc).isoformat()
+        payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, timestamp)
+        signature = base64.b64encode(private_key.sign(payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        denied = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch["nonce_id"], "timestamp_iso": timestamp, "signature_b64": signature})
+        assert denied.status_code == 403 and denied.json()["detail"]["code"] == "RENEWAL_PENDING"
+        requests = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
+        assert requests.status_code == 200 and len(requests.json()) == 1
+        request_id = requests.json()[0]["request_id"]
+        decision = client.post(f"/api/v1/owner/renewal-requests/{request_id}/decision", headers=owner_headers, json={"approve": True})
+        assert decision.status_code == 200 and decision.json()["status"] == "approved"
+        ch2 = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
         timestamp2 = datetime.now(timezone.utc).isoformat()
         payload2 = build_challenge_signing_payload(ch2["nonce_b64"], device_id, doc_id, timestamp2)
         signature2 = base64.b64encode(private_key.sign(payload2, ec.ECDSA(hashes.SHA256()))).decode("ascii")
-        renewed_response = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": ch2["nonce_id"],
-                "timestamp_iso": timestamp2,
-                "signature_b64": signature2,
-            },
-        )
-        assert renewed_response.status_code == 200
-        renewed = renewed_response.json()
-        assert renewed["renewal_code_issued"] is True
-        assert renewed["activation_ref"] != initial_ref
-        renewed_expiry = datetime.fromisoformat(renewed["access_expires_at"].replace("Z", "+00:00"))
-        assert renewed_expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
-
-        after_renewal = client.get(
-            document_path,
-            headers=_sign_pop_headers(private_key, device_id, renewed["access_token"], "GET", document_path),
-        )
-        assert after_renewal.status_code == 200
-
-        history_after = client.get("/api/v1/owner/access-history", headers=owner_headers)
-        assert history_after.status_code == 200
-        renewed_events = [e for e in history_after.json()["events"] if e["event_type"] == "access_renewed"]
-        assert len(renewed_events) == 1
-        assert renewed_events[0]["activation_ref"] == renewed["activation_ref"]
-
-        with SessionLocal() as db:
-            device = db.get(DeviceBinding, device_id)
-            assert device is not None
-            current_code = db.get(ActivationCode, device.activation_code_id)
-            assert current_code is not None
-            assert current_code.is_consumed is True
-            assert current_code.activation_ref == renewed["activation_ref"]
+        renewed = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch2["nonce_id"], "timestamp_iso": timestamp2, "signature_b64": signature2})
+        assert renewed.status_code == 200 and renewed.json()["activation_ref"] != initial_ref
+        expiry = datetime.fromisoformat(renewed.json()["access_expires_at"].replace("Z", "+00:00"))
+        assert expiry > datetime.now(timezone.utc) + timedelta(hours=23, minutes=59)
 
 
-def test_expired_access_renewal_requires_the_original_device_key():
+
+def test_expired_access_renewal_requires_original_device_key_and_owner_approval():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
         doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
         trusted_private, trusted_public = _generate_ec_keypair()
-
-        activation = client.post(
-            "/api/v1/activate",
-            json={
-                "activation_code": activation_code,
-                "public_key_spki_b64": trusted_public,
-                "key_security_level": "TEE",
-                "device_label": "Trusted device",
-            },
-        )
+        activation = client.post("/api/v1/activate", json={"activation_code": activation_code, "public_key_spki_b64": trusted_public, "device_label": "Trusted device"})
         assert activation.status_code == 200
         device_id = activation.json()["device_id"]
-
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
-            assert device is not None
             device.access_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
-            db.commit()
             original_code_id = device.activation_code_id
-
-        # Knowing a device ID and requesting a challenge is not enough:
-        # another device key must not be able to renew the approved binding.
-        challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert challenge.status_code == 200
-        ch = challenge.json()
+            db.commit()
+        ch = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
         attacker_private, _ = _generate_ec_keypair()
         timestamp = datetime.now(timezone.utc).isoformat()
-        payload = build_challenge_signing_payload(
-            ch["nonce_b64"], device_id, doc_id, timestamp
-        )
-        forged_signature = base64.b64encode(
-            attacker_private.sign(payload, ec.ECDSA(hashes.SHA256()))
-        ).decode("ascii")
-        denied = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": ch["nonce_id"],
-                "timestamp_iso": timestamp,
-                "signature_b64": forged_signature,
-            },
-        )
-        assert denied.status_code == 401
-        assert denied.json()["detail"]["code"] == "INVALID_SIGNATURE"
-
+        payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, timestamp)
+        forged = base64.b64encode(attacker_private.sign(payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        denied = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch["nonce_id"], "timestamp_iso": timestamp, "signature_b64": forged})
+        assert denied.status_code == 401 and denied.json()["detail"]["code"] == "INVALID_SIGNATURE"
+        ch2 = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
+        timestamp2 = datetime.now(timezone.utc).isoformat()
+        payload2 = build_challenge_signing_payload(ch2["nonce_b64"], device_id, doc_id, timestamp2)
+        sig2 = base64.b64encode(trusted_private.sign(payload2, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        pending = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch2["nonce_id"], "timestamp_iso": timestamp2, "signature_b64": sig2})
+        assert pending.status_code == 403 and pending.json()["detail"]["code"] == "RENEWAL_PENDING"
+        owner_notifications = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert owner_notifications.status_code == 200
+        assert any(item["notification_type"] == "RENEWAL_APPROVAL_REQUIRED" for item in owner_notifications.json()["notifications"])
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
-            assert device is not None
-            assert (device.access_expires_at.replace(tzinfo=timezone.utc) if device.access_expires_at.tzinfo is None else device.access_expires_at) < datetime.now(timezone.utc)
             assert device.activation_code_id == original_code_id
+        owner = client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json()[0]
+        rejected = client.post(f"/api/v1/owner/renewal-requests/{owner['request_id']}/decision", headers=owner_headers, json={"approve": False})
+        assert rejected.status_code == 200 and rejected.json()["status"] == "rejected"
+        with SessionLocal() as db:
+            assert db.scalar(select(RenewalRequest).where(RenewalRequest.id == owner["request_id"])).status == "REJECTED"
+            rejection_notice = db.scalar(select(AppNotification).where(AppNotification.recipient_role == "recipient", AppNotification.recipient_id == device_id, AppNotification.notification_type == "RENEWAL_REJECTED"))
+            assert rejection_notice is not None
+        assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []
 
-        # Only the original Android Keystore-backed key can complete renewal.
-        trusted_challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert trusted_challenge.status_code == 200
-        trusted_ch = trusted_challenge.json()
-        trusted_timestamp = datetime.now(timezone.utc).isoformat()
-        trusted_payload = build_challenge_signing_payload(
-            trusted_ch["nonce_b64"], device_id, doc_id, trusted_timestamp
-        )
-        trusted_signature = base64.b64encode(
-            trusted_private.sign(trusted_payload, ec.ECDSA(hashes.SHA256()))
-        ).decode("ascii")
-        allowed = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": trusted_ch["nonce_id"],
-                "timestamp_iso": trusted_timestamp,
-                "signature_b64": trusted_signature,
-            },
-        )
-        assert allowed.status_code == 200
-        assert allowed.json()["renewal_code_issued"] is True
-
-        history = client.get("/api/v1/owner/access-history", headers=owner_headers)
-        assert history.status_code == 200
-        assert len([e for e in history.json()["events"] if e["event_type"] == "access_renewed"]) == 1
+        # A rejected request must be reported to the still-expired original device,
+        # not silently converted into another pending request.
+        ch3 = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
+        timestamp3 = datetime.now(timezone.utc).isoformat()
+        payload3 = build_challenge_signing_payload(ch3["nonce_b64"], device_id, doc_id, timestamp3)
+        sig3 = base64.b64encode(trusted_private.sign(payload3, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        rejected_retry = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch3["nonce_id"], "timestamp_iso": timestamp3, "signature_b64": sig3})
+        assert rejected_retry.status_code == 403
+        assert rejected_retry.json()["detail"]["code"] == "RENEWAL_REJECTED"
+        assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []

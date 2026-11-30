@@ -64,7 +64,30 @@ interface FolioVaultApi {
         @Part("title") title: RequestBody,
         @Part("recipient_label") recipientLabel: RequestBody,
         @Part("owner_note") ownerNote: RequestBody,
+        @Part("folder_id") folderId: RequestBody? = null,
     ): Response<OwnerDocumentUploadResponseDto>
+
+
+    @POST("api/v1/owner/folders")
+    suspend fun ownerCreateFolder(@Header("Authorization") authorization: String, @Body body: FolderCreateRequestDto): Response<OwnerFolderItemDto>
+
+    @GET("api/v1/owner/folders")
+    suspend fun ownerListFolders(@Header("Authorization") authorization: String): Response<List<OwnerFolderItemDto>>
+
+    @POST("api/v1/owner/folders/{folderId}/assign")
+    suspend fun ownerAssignFolder(@Header("Authorization") authorization: String, @Path("folderId") folderId: String, @Body body: FolderAssignRequestDto): Response<FolderAssignmentResponseDto>
+
+    @GET("api/v1/owner/renewal-requests")
+    suspend fun ownerListRenewalRequests(@Header("Authorization") authorization: String): Response<List<OwnerRenewalRequestItemDto>>
+
+    @POST("api/v1/owner/renewal-requests/{requestId}/decision")
+    suspend fun ownerDecideRenewal(@Header("Authorization") authorization: String, @Path("requestId") requestId: String, @Body body: RenewalDecisionRequestDto): Response<OwnerActionResponseDto>
+
+    @GET("api/v1/owner/notifications")
+    suspend fun ownerNotifications(@Header("Authorization") authorization: String): Response<NotificationListDto>
+
+    @PATCH("api/v1/owner/notifications/{notificationId}")
+    suspend fun ownerMarkNotificationRead(@Header("Authorization") authorization: String, @Path("notificationId") notificationId: String, @Body body: NotificationReadRequestDto): Response<OwnerActionResponseDto>
 
     @DELETE("api/v1/owner/documents/{documentId}")
     suspend fun ownerDeleteDocument(
@@ -258,4 +281,25 @@ interface FolioVaultApi {
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
     ): Response<ChatPresenceDto>
+
+    @GET("api/v1/recipient/notifications")
+    suspend fun recipientNotifications(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<NotificationListDto>
+
+    @PATCH("api/v1/recipient/notifications/{notificationId}")
+    suspend fun recipientMarkNotificationRead(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("notificationId") notificationId: String,
+        @Body body: NotificationReadRequestDto,
+    ): Response<OwnerActionResponseDto>
+
 }

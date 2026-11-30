@@ -3,6 +3,10 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
+import com.example.data.OwnerFolderItemDto
+import com.example.data.OwnerRenewalRequestItemDto
+import com.example.data.FolderAssignmentResponseDto
+import com.example.data.NotificationListDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.OwnerAccessHistoryDto
@@ -14,6 +18,28 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class FolderUploadFile(val fileName: String, val title: String, val bytes: ByteArray)
+
+data class FolderFileProgress(
+    val fileName: String,
+    val percent: Int = 0,
+    val status: String = "Queued",
+    val failureMessage: String? = null,
+)
+
+data class FolderUploadProgress(
+    val folderName: String,
+    val currentFile: String,
+    val currentIndex: Int,
+    val totalFiles: Int,
+    val filePercent: Int,
+    val overallPercent: Int,
+    val completedFiles: Int,
+    val failedFiles: List<String> = emptyList(),
+    val isComplete: Boolean = false,
+    val fileStates: List<FolderFileProgress> = emptyList(),
+)
+
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
@@ -22,6 +48,11 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val folders: List<OwnerFolderItemDto> = emptyList(),
+    val renewalRequests: List<OwnerRenewalRequestItemDto> = emptyList(),
+    val notifications: NotificationListDto? = null,
+    val folderUploadProgress: FolderUploadProgress? = null,
+    val latestFolderAssignment: FolderAssignmentResponseDto? = null,
     val storageInventory: OwnerStorageInventoryDto? = null,
     val accessHistory: OwnerAccessHistoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
@@ -104,6 +135,9 @@ class OwnerViewModel(
                     }
                     refreshStorageInventory()
                     refreshAccessHistory()
+                    refreshFolders()
+                    refreshRenewalRequests()
+                    refreshOwnerNotifications()
                 }
             }
         }
@@ -206,6 +240,125 @@ class OwnerViewModel(
                         )
                     }
                     refreshDocuments()
+                }
+            }
+        }
+    }
+
+
+    fun refreshFolders() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerListFolders(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> _uiState.update { it.copy(folders = res.data) }
+            }
+        }
+    }
+
+    fun refreshRenewalRequests() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerListRenewalRequests(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> _uiState.update { it.copy(renewalRequests = res.data) }
+            }
+        }
+    }
+
+
+
+    fun refreshOwnerNotifications() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerNotifications(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> _uiState.update { it.copy(notifications = res.data) }
+            }
+        }
+    }
+
+
+
+    fun markOwnerNotificationRead(notificationId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerMarkNotificationRead(serverUrl, notificationId)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> refreshOwnerNotifications()
+            }
+        }
+    }
+
+    fun uploadFolder(folderName: String, files: List<FolderUploadFile>) {
+        if (files.isEmpty()) return
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null, folderUploadProgress = FolderUploadProgress(folderName, "Creating folder", 0, files.size, 0, 0, 0)) }
+            when (val created = repository.ownerCreateFolder(serverUrl, folderName)) {
+                is VaultResult.Failure -> {
+                    files.forEach { it.bytes.fill(0) }
+                    _uiState.update { it.copy(isBusy = false, errorBanner = created.message, folderUploadProgress = null) }
+                    return@launch
+                }
+                is VaultResult.Success -> {
+                    val folderId = created.data.folderId
+                    val failures = mutableListOf<String>()
+                    val fileStates = files.map { FolderFileProgress(it.fileName) }.toMutableList()
+                    var completed = 0
+                    files.forEachIndexed { index, file ->
+                        fileStates[index] = fileStates[index].copy(status = "Uploading")
+                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, 0, ((index.toFloat() / files.size) * 100).toInt(), completed, failures.toList(), fileStates = fileStates.toList())) }
+                        when (val uploaded = repository.ownerUploadPdf(serverUrl, file.bytes, file.fileName, file.title, folderName, "", folderId) { sent, total ->
+                            val percent = if (total > 0) ((sent * 100) / total).toInt().coerceIn(0, 100) else 0
+                            val overall = (((index + percent / 100f) / files.size) * 100).toInt().coerceIn(0, 100)
+                            fileStates[index] = fileStates[index].copy(percent = percent, status = "Uploading")
+                            _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
+                        }) {
+                            is VaultResult.Success -> {
+                                completed++
+                                fileStates[index] = fileStates[index].copy(percent = 100, status = "Completed")
+                            }
+                            is VaultResult.Failure -> {
+                                failures.add("${file.fileName}: ${uploaded.message}")
+                                fileStates[index] = fileStates[index].copy(status = "Failed", failureMessage = uploaded.message)
+                            }
+                        }
+                        if (file.bytes.isNotEmpty()) file.bytes.fill(0)
+                        val overall = (((index + 1f) / files.size) * 100).toInt()
+                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, fileStates[index].percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
+                    }
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder '${folderName}': ${completed}/${files.size} PDF(s) uploaded.", errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"), folderUploadProgress = FolderUploadProgress(folderName, "Finished", files.size, files.size, 100, 100, completed, failures.toList(), true, fileStates.toList())) }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun assignFolder(folderId: String, recipientLabel: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, latestFolderAssignment = null) }
+            when (val res = repository.ownerAssignFolder(serverUrl, folderId, recipientLabel)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, latestFolderAssignment = res.data, statusBanner = "Folder assigned. Separate activation code generated for each PDF.") }
+                    refreshFolders()
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun decideRenewal(requestId: String, approve: Boolean) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val res = repository.ownerDecideRenewal(serverUrl, requestId, approve)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = if (approve) "Renewal approved; device-bound access renewed." else "Renewal rejected; no new credential issued.") }
+                    refreshRenewalRequests()
                 }
             }
         }

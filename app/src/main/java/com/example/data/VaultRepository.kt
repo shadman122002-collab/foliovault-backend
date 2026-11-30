@@ -21,6 +21,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -179,6 +181,8 @@ class VaultRepository(
                     serverUrl = normalizedUrl,
                     deviceId = body.deviceId,
                     documentId = body.document.documentId,
+                    folderId = body.document.folderId,
+                    folderName = body.document.folderName,
                     activationRef = body.activationRef,
                     recipientLabel = body.document.recipientLabel,
                     documentTitle = body.document.title,
@@ -256,6 +260,8 @@ class VaultRepository(
                         recipientLabel = data.document.recipientLabel,
                         ownerNote = data.document.ownerNote,
                         pageCount = data.document.pageCount,
+                        folderId = data.document.folderId,
+                        folderName = data.document.folderName,
                     )
                     bindingStore.saveBinding(updated)
                     VaultResult.Success(updated)
@@ -519,6 +525,52 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
+
+
+    suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerCreateFolder("Bearer $token", FolderCreateRequestDto(name.trim())) }
+    }
+
+    suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderItemDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerListFolders("Bearer $token") }
+    }
+
+    suspend fun ownerAssignFolder(serverUrl: String, folderId: String, recipientLabel: String): VaultResult<FolderAssignmentResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerAssignFolder("Bearer $token", folderId, FolderAssignRequestDto(recipientLabel.trim())) }
+    }
+
+    suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<OwnerRenewalRequestItemDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerListRenewalRequests("Bearer $token") }
+    }
+
+    suspend fun ownerDecideRenewal(serverUrl: String, requestId: String, approve: Boolean): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerDecideRenewal("Bearer $token", requestId, RenewalDecisionRequestDto(approve)) }
+    }
+
+    suspend fun ownerNotifications(serverUrl: String): VaultResult<NotificationListDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerNotifications("Bearer $token") }
+    }
+
+
+
+    suspend fun ownerMarkNotificationRead(serverUrl: String, notificationId: String, isRead: Boolean = true): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerMarkNotificationRead("Bearer $token", notificationId, NotificationReadRequestDto(isRead)) }
+    }
+
     suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
@@ -585,6 +637,8 @@ class VaultRepository(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        folderId: String? = null,
+        onProgress: ((Long, Long) -> Unit)? = null,
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
@@ -594,7 +648,7 @@ class VaultRepository(
         val filePart = MultipartBody.Part.createFormData(
             name = "file",
             filename = fileName.ifBlank { "document.pdf" },
-            body = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+            body = ProgressRequestBody(pdfBytes, onProgress),
         )
         val textType = "text/plain".toMediaType()
         try {
@@ -605,6 +659,7 @@ class VaultRepository(
                     title = title.trim().toRequestBody(textType),
                     recipientLabel = recipientLabel.trim().toRequestBody(textType),
                     ownerNote = ownerNote.trim().toRequestBody(textType),
+                    folderId = folderId?.toRequestBody(textType),
                 )
             }
         } finally {
@@ -766,6 +821,31 @@ class VaultRepository(
             }
         }
         VaultResult.Failure("TOKEN_REFRESH_FAILED", "Unable to refresh the device authorization token.")
+    }
+
+
+    suspend fun recipientListNotifications(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<NotificationListDto> = recipientChatCall(
+        binding = binding,
+        method = "GET",
+        path = "/api/v1/recipient/notifications",
+    ) { api, h ->
+        api.recipientNotifications(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature)
+    }
+
+    suspend fun recipientMarkNotificationRead(
+        binding: PersistedDeviceBinding,
+        notificationId: String,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "PATCH",
+        path = "/api/v1/recipient/notifications/$notificationId",
+    ) { api, h ->
+        api.recipientMarkNotificationRead(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            notificationId, NotificationReadRequestDto(true),
+        )
     }
 
     suspend fun recipientListChatRequests(
@@ -1048,5 +1128,26 @@ class VaultRepository(
 
     companion object {
         const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
+    }
+}
+
+
+private class ProgressRequestBody(
+    private val bytes: ByteArray,
+    private val progress: ((Long, Long) -> Unit)?,
+) : RequestBody() {
+    override fun contentType() = "application/pdf".toMediaType()
+    override fun contentLength(): Long = bytes.size.toLong()
+    override fun writeTo(sink: BufferedSink) {
+        val total = bytes.size.toLong()
+        var offset = 0
+        val chunk = 32 * 1024
+        progress?.invoke(0L, total)
+        while (offset < bytes.size) {
+            val count = minOf(chunk, bytes.size - offset)
+            sink.write(bytes, offset, count)
+            offset += count
+            progress?.invoke(offset.toLong(), total)
+        }
     }
 }

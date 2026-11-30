@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +64,7 @@ import com.example.ui.theme.MonoCode
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.FolderUploadFile
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
@@ -78,6 +80,10 @@ fun OwnerConsoleScreen(
     onRefreshHistory: () -> Unit,
     onClearHistory: () -> Unit,
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
+    onUploadFolder: (String, List<FolderUploadFile>) -> Unit,
+    onAssignFolder: (String, String) -> Unit,
+    onDecideRenewal: (String, Boolean) -> Unit,
+    onMarkNotificationRead: (String) -> Unit,
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
     onReissueGrantCode: (String) -> Unit,
@@ -102,10 +108,22 @@ fun OwnerConsoleScreen(
 
     var pendingPdfUri by remember { mutableStateOf<Uri?>(null) }
     var pendingPdfName by remember { mutableStateOf("document.pdf") }
+    var pendingFolderUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var showFolderNameDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var assignFolderId by remember { mutableStateOf<String?>(null) }
+    var assignRecipientName by remember { mutableStateOf("") }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
     var showClearHistoryConfirmation by remember { mutableStateOf(false) }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            if (uris.size > 5) localPickerError = "Select up to 5 PDFs per Folder upload batch."
+            else { pendingFolderUris = uris; newFolderName = ""; showFolderNameDialog = true; localPickerError = null }
+        }
+    }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -150,11 +168,72 @@ fun OwnerConsoleScreen(
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
+                    onPickFolder = { folderPickerLauncher.launch(arrayOf("application/pdf")) },
                     onSignOut = onSignOut,
                 )
                 OwnerOverviewCard(uiState = uiState)
 
+                if (uiState.folders.isNotEmpty()) {
+                    Text("Folders • ${uiState.folders.size}", style = MaterialTheme.typography.titleLarge)
+                    uiState.folders.forEach { folder ->
+                        OwnerFolderCard(folder = folder, isBusy = uiState.isBusy, onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" })
+                    }
+                }
+                uiState.notifications?.let { notificationState ->
+                    if (notificationState.notifications.isNotEmpty()) {
+                        EditorialCard {
+                            Text("Notifications • ${notificationState.unreadCount} unread", style = MaterialTheme.typography.titleMedium)
+                            notificationState.notifications.forEach { notification ->
+                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                    Text(notification.title, style = MaterialTheme.typography.bodyMedium)
+                                    Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (!notification.isRead) TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark read") }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (uiState.renewalRequests.isNotEmpty()) {
+                    Text("Renewal approvals • ${uiState.renewalRequests.size}", style = MaterialTheme.typography.titleLarge)
+                    uiState.renewalRequests.forEach { item ->
+                        EditorialCard {
+                            Text(item.recipientLabel, style = MaterialTheme.typography.titleMedium)
+                            Text("${item.folderName ?: item.documentTitle} • ${item.deviceLabel}", style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onDecideRenewal(item.requestId, true) }, enabled = !uiState.isBusy) { Text("Approve") }
+                                TextButton(onClick = { onDecideRenewal(item.requestId, false) }, enabled = !uiState.isBusy) { Text("Reject", color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
+                }
+                uiState.latestFolderAssignment?.let { assignment ->
+                    EditorialCard {
+                        Text("Folder assigned: ${assignment.folderName}", style = MaterialTheme.typography.titleMedium)
+                        Text("Recipient: ${assignment.recipientLabel}", style = MaterialTheme.typography.bodySmall)
+                        assignment.files.forEach { file -> Text("${file.documentTitle}: ${file.activationCode} • ${file.activationRef}", style = MaterialTheme.typography.labelSmall) }
+                    }
+                }
+
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
+                uiState.folderUploadProgress?.let { progress ->
+                    EditorialCard {
+                        Text(if (progress.isComplete) "Folder upload complete" else "Uploading Folder: ${progress.folderName}", style = MaterialTheme.typography.titleMedium)
+                        Text("${progress.currentIndex}/${progress.totalFiles} • ${progress.currentFile}", style = MaterialTheme.typography.bodySmall)
+                        LinearProgressIndicator(progress.overallPercent / 100f, modifier = Modifier.fillMaxWidth())
+                        Text("Folder progress ${progress.overallPercent}% • Current PDF ${progress.filePercent}%", style = MaterialTheme.typography.labelSmall)
+                        progress.fileStates.forEach { file ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                    Text(file.fileName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Text(file.status + if (file.status == "Uploading") " • ${file.percent}%" else "", style = MaterialTheme.typography.labelSmall, color = if (file.status == "Failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (file.status == "Uploading") LinearProgressIndicator(file.percent / 100f, modifier = Modifier.fillMaxWidth())
+                                file.failureMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                        if (progress.failedFiles.isNotEmpty()) Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
 
@@ -278,6 +357,48 @@ fun OwnerConsoleScreen(
                 )
             }
         }
+    }
+
+    if (showFolderNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showFolderNameDialog = false; pendingFolderUris = emptyList() },
+            title = { Text("Create Folder & Upload PDFs") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${pendingFolderUris.size} PDF(s) selected. Each file is encrypted and uploaded separately; progress is shown per file.")
+                    OutlinedTextField(value = newFolderName, onValueChange = { newFolderName = it }, label = { Text("Folder name") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showFolderNameDialog = false
+                    try {
+                        val files = mutableListOf<FolderUploadFile>()
+                        var totalBytes = 0L
+                        pendingFolderUris.forEach { uri ->
+                            val name = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                                if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME).coerceAtLeast(0)) else "document.pdf"
+                            } ?: "document.pdf"
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            if (bytes == null || bytes.isEmpty() || bytes.size > MAX_UPLOAD_BYTES) throw IllegalArgumentException("Each PDF must be non-empty and no larger than 20 MB: $name")
+                            totalBytes += bytes.size
+                            if (totalBytes > 100L * 1024 * 1024) throw IllegalArgumentException("Selected Folder batch exceeds 100 MB total.")
+                            files.add(FolderUploadFile(name, name.removeSuffix(".pdf"), bytes))
+                        }
+                        onUploadFolder(newFolderName.trim(), files)
+                    } catch (ex: Exception) {
+                        localPickerError = ex.message ?: "Could not prepare selected PDFs."
+                    } finally { pendingFolderUris = emptyList() }
+                }, enabled = newFolderName.isNotBlank() && pendingFolderUris.isNotEmpty() && !uiState.isBusy) { Text("Upload Folder") }
+            },
+            dismissButton = { TextButton(onClick = { showFolderNameDialog = false; pendingFolderUris = emptyList() }) { Text("Cancel") } },
+        )
+    }
+
+    assignFolderId?.let { folderId ->
+        AlertDialog(onDismissRequest = { assignFolderId = null }, title = { Text("Assign Folder") }, text = {
+            OutlinedTextField(value = assignRecipientName, onValueChange = { assignRecipientName = it }, label = { Text("Recipient name") }, singleLine = true)
+        }, confirmButton = { Button(onClick = { assignFolderId = null; onAssignFolder(folderId, assignRecipientName.trim()) }, enabled = assignRecipientName.isNotBlank() && !uiState.isBusy) { Text("Assign & Generate Codes") } }, dismissButton = { TextButton(onClick = { assignFolderId = null }) { Text("Cancel") } })
     }
 
     pendingPdfUri?.let { uri ->
@@ -645,6 +766,7 @@ private fun OwnerDashboardHeader(
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
+    onPickFolder: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     EditorialCard {
@@ -698,6 +820,12 @@ private fun OwnerDashboardHeader(
             Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.owner_upload_cta))
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onPickFolder, enabled = !uiState.isBusy, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Create Folder & Upload Multiple PDFs")
         }
     }
 }
@@ -1168,6 +1296,24 @@ private fun OwnerDocumentCard(
     }
 }
 
+
+
+@Composable
+private fun OwnerFolderCard(folder: com.example.data.OwnerFolderItemDto, isBusy: Boolean, onAssign: () -> Unit) {
+    EditorialCard {
+        Text(folder.name, style = MaterialTheme.typography.titleMedium)
+        Text("${folder.documents.size} PDF(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        folder.documents.forEach { doc ->
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(doc.title, style = MaterialTheme.typography.bodyMedium)
+                if (doc.assignedRecipients.isNotEmpty()) Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                if (doc.assignedDevices.isNotEmpty()) Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        OutlinedButton(onClick = onAssign, enabled = !isBusy && folder.documents.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Assign Folder to Recipient") }
+    }
+}
+
 @Composable
 private fun UploadPdfMetadataDialog(
     fileName: String,
@@ -1247,6 +1393,7 @@ private fun OwnerSecurityDialog(
                     value = currentPass,
                     onValueChange = { currentPass = it },
                     label = { Text("Current Passphrase") },
+                    modifier = Modifier.testTag("owner_current_passphrase_input"),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                 )
@@ -1254,12 +1401,13 @@ private fun OwnerSecurityDialog(
                     value = newPass,
                     onValueChange = { newPass = it },
                     label = { Text("New Passphrase (14+ chars)") },
+                    modifier = Modifier.testTag("owner_new_passphrase_input"),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                 )
                 OutlinedButton(
                     onClick = { showRevokeAllConfirmation = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("owner_revoke_all_sessions_button"),
                 ) {
                     Text("Revoke All Active Sessions", color = MaterialTheme.colorScheme.error)
                 }
@@ -1270,7 +1418,7 @@ private fun OwnerSecurityDialog(
                 onClick = { showRotateConfirmation = true },
                 enabled = currentPass.isNotBlank() && newPass.length >= 14,
             ) {
-                Text("Rotate Secret")
+                Text("Rotate Secret", modifier = Modifier.testTag("owner_rotate_secret_button"))
             }
         },
         dismissButton = {
@@ -1291,6 +1439,7 @@ private fun OwnerSecurityDialog(
                         showRotateConfirmation = false
                         onRotate(currentPass, newPass)
                     },
+                    modifier = Modifier.testTag("owner_confirm_rotate_button"),
                 ) { Text("Rotate credential", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -1312,6 +1461,7 @@ private fun OwnerSecurityDialog(
                         showRevokeAllConfirmation = false
                         onRevokeAll()
                     },
+                    modifier = Modifier.testTag("owner_confirm_revoke_sessions_button"),
                 ) { Text("Revoke all sessions", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {

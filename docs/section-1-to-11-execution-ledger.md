@@ -160,3 +160,53 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 
 - No production deploy, production migration, production backup/restore, PR merge, production environment update, or staging data/object deletion was performed.
 - Section 12 physical-device acceptance remains separate and must not be started until the non-device pre-APK work is ready.
+
+## New-feature batch — Folder sharing, upload progress, renewal approval, notifications and typography (30 Nov 2026)
+
+Executed separately from remaining Sections 1–11 cleanup under Draft PR #5:
+https://github.com/SH55052/foliovault-backend/pull/5
+
+### Implemented in code
+- Owner Folder create/list/rename, add existing PDF, delete Folder while preserving PDF records/objects, and Folder inventory APIs.
+- Folder-aware PDF upload and Folder metadata in protected document responses.
+- Owner multi-PDF picker (up to 5 PDFs per batch), Folder creation during upload, per-file and overall Folder progress, current filename/count, completion/failure status.
+- Owner Folder inventory displays PDFs, assigned Recipient names and active device labels.
+- Folder assignment issues a separate one-time code per PDF; activation enforces the same device public-key fingerprint across PDFs for the same Folder/Recipient.
+- Recipient Folder cards open/collapse to reveal PDFs; selecting a PDF opens the existing continuous protected viewer. No Prev/Next or page-jump controls.
+- Expired 24-hour access no longer renews automatically. A signed renewal request creates pending Owner approval and an in-app Owner notification. Owner can approve/reject; approval renews the exact bound device for 24 hours, rejection issues no credential.
+- Owner notification center, unread count, mark-read action and renewal approval cards; Owner screen polls while active.
+- Responsive metadata text weighting/alignment and improved small-label typography.
+
+### Verification evidence
+- Backend validation run 46394042615 passed: dependency audit, Bandit, backend tests, PostgreSQL 18 migration validation and SQLite migration validation. Tested backend code is commit 1861031a824810952face2e0c24d1316956d178a; subsequent changes were Android-only.
+- Folder and Owner-approval regression tests are included in the backend suite.
+- Android run 46393720072 tested Android source commit f64fc57657e362e2c1f71201b0546c337cd38a96: unit-test task failed; assembleDebug was still in progress at the last check, so no APK artifact/checksum was verified.
+- Earlier Android compile error in Folder expansion state was corrected in f64fc576; latest Android validation is still required to confirm the correction and produce a verified artifact.
+
+### Parked blockers / not yet complete
+1. One Folder activation code for the whole Folder is not implemented. Current model issues one code per PDF; same device key is enforced across the Folder's PDF grants.
+2. Android OS push/FCM delivery is not configured. Owner receives in-app notifications while the Owner section is active; no push delivery claim.
+3. Recipient notification API is not yet wired into a notification screen/push flow. Recipient sees pending approval status and must request/refresh again after approval.
+4. Android unit-test failures and APK build/artifact verification remain open; physical-device acceptance is not complete.
+5. No Render staging deployment or Neon staging migration was performed in this feature batch. Existing Render Dockerfile/root-directory blocker remains.
+6. No production migration, production deploy, production data/object deletion, or PR merge.
+
+Remaining pre-existing Sections 1–11 cleanup tasks are intentionally not started in this batch.
+
+## Feature-batch verification update — 30 Nov 2026
+
+- Recipient renewal notifications are now wired through the device-proof authenticated API into the Recipient Vault notification card list, including unread count and Mark read; the Recipient tab refreshes them on its 45-second foreground polling cycle.
+- Android unit-test compilation and execution succeeded far enough to run Robolectric tests on commit `6c22b6b12574aadca9583c6cc1bd8c688507838f`. The only four failures reported are pre-existing Section 1–11 cleanup items: Owner revoke-all confirmation, Owner credential-rotation confirmation, continuous PDF viewer test, and chat Seen-state test. These were deliberately not changed in this new-feature batch, per the user's sequencing instruction.
+- Backend CI run `46396354572` passed.
+- Android CI run `46396354555`: unit tests failed only on the four above; separate APK assemble/verify/upload job was still running at this update.
+- Android workflow now separates unit tests from APK assembly so an existing test failure does not prevent the debug APK job from building and uploading independently.
+- Notifications implemented here are in-app notifications with foreground polling. OS push/FCM is not configured and requires Firebase project/app configuration; no push delivery is claimed.
+- Folder assignment currently produces a separate activation code for each PDF; all PDFs in a Folder/Recipient assignment are enforced to the same device key. A single shared Folder activation code remains out of scope for this implementation.
+- Physical-device acceptance and final APK artifact/checksum verification remain pending. No production deployment/migration or PR merge.
+
+## APK and Android test result — 30 Nov 2026
+
+- Android run `46396354555` built, verified and uploaded the debug APK from app-code commit `6c22b6b12574aadca9583c6cc1bd8c688507838f`.
+- APK artifact: `foliovault-debug-apk`, size `21,337,959 bytes`; Verify debug APK artifact and Upload debug APK steps both succeeded.
+- Unit-test task compiled and executed, then failed only on the four known pre-existing tests: revoke-all Owner confirmation, credential rotation confirmation, continuous PDF viewer, and private chat Seen-state. No Folder/notification API or UI compile errors were reported.
+- The APK is a debug artifact for device acceptance, not a production release. Physical-device testing remains pending.

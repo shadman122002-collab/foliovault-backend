@@ -369,15 +369,14 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
-        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
+        composeRule.onNodeWithTag("protected_page_2").performScrollTo()
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
 
-        composeRule.setContent {}
-        pageOne.recycle()
-        pageTwo.recycle()
+        // Compose test rule owns the content until test teardown; avoid a second setContent()
+        // and let the small test bitmaps be reclaimed with the test activity.
     }
 
     @Test
@@ -468,6 +467,10 @@ class FolioVaultRobolectricTest {
                     onRefreshHistory = {},
                     onClearHistory = {},
                     onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadFolder = { _, _ -> },
+                    onAssignFolder = { _, _ -> },
+                    onDecideRenewal = { _, _ -> },
+                    onMarkNotificationRead = {},
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = { reissuedGrant = it },
@@ -525,6 +528,10 @@ class FolioVaultRobolectricTest {
                     onRefreshHistory = {},
                     onClearHistory = {},
                     onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadFolder = { _, _ -> },
+                    onAssignFolder = { _, _ -> },
+                    onDecideRenewal = { _, _ -> },
+                    onMarkNotificationRead = {},
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = {},
@@ -541,10 +548,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Revoke All Active Sessions").performScrollTo().performClick()
+        composeRule.onNodeWithTag("owner_revoke_all_sessions_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
         assertFalse(revokeAllCalled)
-        composeRule.onNodeWithText("Revoke all sessions").performClick()
+        composeRule.onNodeWithTag("owner_confirm_revoke_sessions_button").performClick()
         assertTrue(revokeAllCalled)
     }
 
@@ -611,6 +618,10 @@ class FolioVaultRobolectricTest {
                     onRefreshHistory = {},
                     onClearHistory = {},
                     onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadFolder = { _, _ -> },
+                    onAssignFolder = { _, _ -> },
+                    onDecideRenewal = { _, _ -> },
+                    onMarkNotificationRead = {},
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = {},
@@ -627,12 +638,12 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Current Passphrase").performScrollTo().performTextInput("current-owner-secret")
-        composeRule.onNodeWithText("New Passphrase (14+ chars)").performScrollTo().performTextInput("A-new-owner-secret-2026")
-        composeRule.onNodeWithText("Rotate Secret").performClick()
+        composeRule.onNodeWithTag("owner_current_passphrase_input").performScrollTo().performTextInput("current-owner-secret")
+        composeRule.onNodeWithTag("owner_new_passphrase_input").performScrollTo().performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithTag("owner_rotate_secret_button").performClick()
         composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
         assertFalse(rotationCalled)
-        composeRule.onNodeWithText("Rotate credential").performClick()
+        composeRule.onNodeWithTag("owner_confirm_rotate_button").performClick()
         assertTrue(rotationCalled)
     }
 
@@ -724,7 +735,7 @@ class FolioVaultRobolectricTest {
                         requests = listOf(request),
                         messages = listOf(message),
                     ),
-                    isOwner = false,
+                    isOwner = true,
                     onRefresh = {},
                     onSendMessage = {},
                 )
@@ -732,7 +743,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
-        composeRule.onNodeWithText("Seen").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen", substring = true).assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
     }
 

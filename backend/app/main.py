@@ -40,6 +40,9 @@ from app.models import (
     AuthChallenge,
     DeviceBinding,
     Document,
+    Folder,
+    RenewalRequest,
+    AppNotification,
     OwnerCredential,
     OwnerSession,
     RecipientGrant,
@@ -66,6 +69,19 @@ from app.schemas import (
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
+    FolderCreateRequest,
+    FolderRenameRequest,
+    OwnerFolderItem,
+    FolderDocumentItem,
+    FolderAssignRequest,
+    FolderAssignmentCode,
+    FolderAssignmentResponse,
+    RenewalRequestResponse,
+    OwnerRenewalRequestItem,
+    RenewalDecisionRequest,
+    NotificationItem,
+    NotificationListResponse,
+    NotificationReadRequest,
     OwnerStorageInventoryResponse,
     OwnerStorageObject,
     DeleteStorageObjectRequest,
@@ -587,6 +603,7 @@ async def upload_document(
     title: str = Form(..., min_length=1, max_length=180),
     recipient_label: str = Form(..., min_length=1, max_length=120),
     owner_note: str = Form(default="", max_length=500),
+    folder_id: str | None = Form(default=None, max_length=36),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -609,6 +626,10 @@ async def upload_document(
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
 
+    folder = db.get(Folder, folder_id) if folder_id else None
+    if folder_id and folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
@@ -618,6 +639,7 @@ async def upload_document(
 
     doc = Document(
         id=document_id,
+        folder_id=folder.id if folder else None,
         title=title.strip(),
         recipient_label=recipient_label.strip(),
         owner_note=owner_note.strip(),
@@ -638,6 +660,8 @@ async def upload_document(
 
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
+        folder_id=doc.folder_id,
+        folder_name=folder.name if folder else None,
         title=doc.title,
         recipient_label=doc.recipient_label,
         file_size_bytes=doc.file_size_bytes,
@@ -688,7 +712,9 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
         latest_code = all_codes[0] if all_codes else None
         all_devices = [device for grant_item in grant_items for device in grant_item.bound_devices]
         items.append(OwnerDocumentItem(
-            document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label,
+            document_id=doc.id, folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
+            title=doc.title, recipient_label=doc.recipient_label,
             owner_note=doc.owner_note, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count,
             is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at),
             latest_activation=ActivationStatusSummary(
@@ -701,6 +727,77 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
             bound_devices=all_devices, grants=grant_items,
         ))
     return items
+
+
+@app.post("/api/v1/owner/folders", response_model=OwnerFolderItem, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
+    folder = Folder(name=body.name.strip())
+    db.add(folder)
+    db.commit()
+    db.refresh(folder)
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+
+
+@app.get("/api/v1/owner/folders", response_model=list[OwnerFolderItem], dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_list_folders(request: Request, db: Session = Depends(get_db)):
+    folders = db.scalars(select(Folder).order_by(Folder.created_at.desc())).all()
+    result = []
+    for folder in folders:
+        docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+        items = []
+        for doc in docs:
+            grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
+            assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
+            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
+            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned, assigned_devices=sorted({d.device_label for d in devices})))
+        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
+    return result
+
+
+@app.patch("/api/v1/owner/folders/{folder_id}", response_model=OwnerFolderItem, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/hour")
+def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequest, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    folder.name = body.name.strip()
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+    items = []
+    for doc in docs:
+        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
+        devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
+        items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=sorted({g.recipient_label for g in grants if not g.is_revoked}), assigned_devices=sorted({d.device_label for d in devices})))
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
+
+
+@app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_add_document_to_folder(request: Request, folder_id: str, document_id: str, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None or doc is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    doc.folder_id = folder.id
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+
+
+@app.delete("/api/v1/owner/folders/{folder_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("20/hour")
+def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    # Deleting a folder only removes organization; PDF records, grants and encrypted objects remain.
+    db.execute(update(Document).where(Document.folder_id == folder.id).values(folder_id=None))
+    db.delete(folder)
+    db.commit()
+    return OwnerActionResponse(status="folder_deleted; documents_preserved")
 
 
 def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
@@ -717,6 +814,38 @@ def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, s
     db.add(entry)
     db.commit()
     return GenerateActivationCodeResponse(document_id=doc.id, grant_id=grant.id, activation_ref=ref, activation_code=code, expires_at=expiry)
+
+
+@app.post("/api/v1/owner/folders/{folder_id}/assign", response_model=FolderAssignmentResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("20/hour")
+def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+    if not docs:
+        raise HTTPException(status_code=409, detail={"code": "EMPTY_FOLDER", "message": "Add at least one PDF before assigning this Folder."})
+    if any(not doc.is_enabled for doc in docs):
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
+    recipient_label = body.recipient_label.strip()
+    now = datetime.now(timezone.utc)
+    expiry = now + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
+    codes = []
+    try:
+        for doc in docs:
+            grant = RecipientGrant(document_id=doc.id, recipient_label=recipient_label)
+            db.add(grant)
+            db.flush()
+            db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
+            code = generate_activation_code()
+            ref = generate_activation_ref()
+            db.add(ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(code, settings.activation_pepper_bytes), activation_ref=ref, is_consumed=False, is_invalidated=False, expires_at=expiry, created_at=now))
+            codes.append(FolderAssignmentCode(document_id=doc.id, document_title=doc.title, grant_id=grant.id, activation_code=code, activation_ref=ref, expires_at=expiry))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=recipient_label, files=codes)
 
 
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
@@ -974,6 +1103,24 @@ def activate_device(
     if grant is None or grant.is_revoked or grant.document_id != doc.id:
         raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked or invalid."})
 
+    if doc.folder_id is not None:
+        existing_folder_devices = db.scalars(
+            select(DeviceBinding)
+            .join(Document, Document.id == DeviceBinding.document_id)
+            .join(RecipientGrant, RecipientGrant.id == DeviceBinding.grant_id)
+            .where(
+                Document.folder_id == doc.folder_id,
+                RecipientGrant.recipient_label == grant.recipient_label,
+                RecipientGrant.is_revoked.is_(False),
+                DeviceBinding.is_revoked.is_(False),
+            )
+        ).all()
+        if any(binding.key_fingerprint != key_fingerprint for binding in existing_folder_devices):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "FOLDER_DEVICE_MISMATCH", "message": "All PDFs in this assigned Folder must be activated on the same approved device. Ask the Owner to reset the Folder grants before changing devices."},
+            )
+
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
             DeviceBinding.grant_id == grant.id,
@@ -1057,6 +1204,8 @@ def activate_device(
         access_expires_at=access_expires_at,
         document=DocumentMetaResponse(
             document_id=doc.id,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
             title=doc.title,
             recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
@@ -1120,6 +1269,99 @@ def create_auth_challenge(
         nonce_b64=challenge.nonce_b64,
         expires_at=ensure_utc(challenge.expires_at),
     )
+
+
+
+
+@app.get("/api/v1/owner/renewal-requests", response_model=list[OwnerRenewalRequestItem], dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_list_renewal_requests(request: Request, db: Session = Depends(get_db)):
+    requests = db.scalars(select(RenewalRequest).where(RenewalRequest.status == "PENDING").order_by(RenewalRequest.requested_at)).all()
+    result = []
+    for item in requests:
+        grant = db.get(RecipientGrant, item.grant_id)
+        device = db.get(DeviceBinding, item.device_id)
+        doc = db.get(Document, grant.document_id) if grant else None
+        if grant is None or device is None or doc is None or grant.is_revoked or device.is_revoked:
+            continue
+        folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
+        result.append(OwnerRenewalRequestItem(request_id=item.id, document_id=doc.id, document_title=doc.title, folder_id=folder.id if folder else None, folder_name=folder.name if folder else None, recipient_label=grant.recipient_label, device_id=device.id, device_label=device.device_label, status=item.status, requested_at=ensure_utc(item.requested_at)))
+    return result
+
+
+@app.post("/api/v1/owner/renewal-requests/{request_id}/decision", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/minute")
+def owner_decide_renewal(request: Request, request_id: str, body: RenewalDecisionRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    renewal = db.scalar(select(RenewalRequest).where(RenewalRequest.id == request_id).with_for_update())
+    if renewal is None:
+        raise HTTPException(status_code=404, detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request not found."})
+    if renewal.status != "PENDING":
+        raise HTTPException(status_code=409, detail={"code": "RENEWAL_ALREADY_DECIDED", "message": "This renewal request has already been decided."})
+    grant = db.get(RecipientGrant, renewal.grant_id)
+    device = db.get(DeviceBinding, renewal.device_id)
+    doc = db.get(Document, grant.document_id) if grant else None
+    if grant is None or device is None or doc is None or grant.is_revoked or device.is_revoked or not doc.is_enabled:
+        renewal.status = "CANCELLED"
+        renewal.decided_at = datetime.now(timezone.utc)
+        renewal.decided_by = "owner"
+        db.commit()
+        raise HTTPException(status_code=409, detail={"code": "RENEWAL_ACCESS_INVALID", "message": "The associated Folder/PDF grant or device is no longer active."})
+    now = datetime.now(timezone.utc)
+    renewal.status = "APPROVED" if body.approve else "REJECTED"
+    renewal.decided_at = now
+    renewal.decided_by = "owner"
+    if body.approve:
+        new_expiry = now + timedelta(hours=24)
+        new_ref = generate_activation_ref()
+        code = ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(generate_activation_code(), settings.activation_pepper_bytes), activation_ref=new_ref, is_consumed=True, is_invalidated=False, consumed_at=now, expires_at=new_expiry, created_at=now)
+        db.add(code)
+        db.flush()
+        device.activation_code_id = code.id
+        device.activation_ref = new_ref
+        device.access_expires_at = new_expiry
+        _record_access_event(db, "access_renewed_owner_approved", doc, grant, device)
+        ntype, title, message = "RENEWAL_APPROVED", "Access renewal approved", f"Your access to {doc.title} was renewed for 24 hours."
+    else:
+        ntype, title, message = "RENEWAL_REJECTED", "Access renewal rejected", f"Your renewal request for {doc.title} was rejected by the Owner."
+    db.add(AppNotification(recipient_role="recipient", recipient_id=device.id, notification_type=ntype, title=title, body=message, related_id=renewal.id, is_read=False, created_at=now))
+    db.commit()
+    return OwnerActionResponse(status=renewal.status.lower())
+
+
+@app.get("/api/v1/owner/notifications", response_model=NotificationListResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_notifications(request: Request, db: Session = Depends(get_db)):
+    items = db.scalars(select(AppNotification).where(AppNotification.recipient_role == "owner").order_by(AppNotification.created_at.desc()).limit(100)).all()
+    return NotificationListResponse(unread_count=sum(not n.is_read for n in items), notifications=[NotificationItem(notification_id=n.id, notification_type=n.notification_type, title=n.title, body=n.body, related_id=n.related_id, is_read=n.is_read, created_at=ensure_utc(n.created_at)) for n in items])
+
+
+@app.get("/api/v1/recipient/notifications", response_model=NotificationListResponse)
+@limiter.limit("60/minute")
+def recipient_notifications(request: Request, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    items = db.scalars(select(AppNotification).where(AppNotification.recipient_role == "recipient", AppNotification.recipient_id == auth.device.id).order_by(AppNotification.created_at.desc()).limit(100)).all()
+    return NotificationListResponse(unread_count=sum(not n.is_read for n in items), notifications=[NotificationItem(notification_id=n.id, notification_type=n.notification_type, title=n.title, body=n.body, related_id=n.related_id, is_read=n.is_read, created_at=ensure_utc(n.created_at)) for n in items])
+
+
+@app.patch("/api/v1/owner/notifications/{notification_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, db: Session = Depends(get_db)):
+    item = db.get(AppNotification, notification_id)
+    if item is None or item.recipient_role != "owner":
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Owner notification not found."})
+    item.is_read = body.is_read
+    db.commit()
+    return OwnerActionResponse(status="updated")
+
+
+@app.patch("/api/v1/recipient/notifications/{notification_id}", response_model=OwnerActionResponse)
+@limiter.limit("60/minute")
+def recipient_mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    item = db.get(AppNotification, notification_id)
+    if item is None or item.recipient_role != "recipient" or item.recipient_id != auth.device.id:
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Recipient notification not found."})
+    item.is_read = body.is_read
+    db.commit()
+    return OwnerActionResponse(status="updated")
 
 
 @app.post("/api/v1/auth/token", response_model=TokenExchangeResponse)
@@ -1226,27 +1468,46 @@ def exchange_signed_challenge_for_token(
 
     renewal_code_issued = False
     if ensure_utc(device.access_expires_at) <= now:
-        renewal_code = generate_activation_code()
-        renewal_ref = generate_activation_ref()
-        renewed_access_expires_at = now + timedelta(hours=24)
-        renewal_activation = ActivationCode(
-            document_id=doc.id,
-            grant_id=grant.id,
-            code_hash=hash_activation_code(renewal_code, settings.activation_pepper_bytes),
-            activation_ref=renewal_ref,
-            is_consumed=True,
-            is_invalidated=False,
-            consumed_at=now,
-            expires_at=renewed_access_expires_at,
-            created_at=now,
+        latest_request = db.scalar(
+            select(RenewalRequest).where(
+                RenewalRequest.device_id == device.id,
+            ).order_by(RenewalRequest.requested_at.desc())
         )
-        db.add(renewal_activation)
-        db.flush()
-        device.activation_code_id = renewal_activation.id
-        device.activation_ref = renewal_ref
-        device.access_expires_at = renewed_access_expires_at
-        _record_access_event(db, "access_renewed", doc, grant, device)
-        renewal_code_issued = True
+        if latest_request is not None and latest_request.status == "REJECTED":
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "RENEWAL_REJECTED", "message": "The Owner rejected this access renewal. Contact the Owner to discuss access before submitting another request."},
+            )
+        pending = db.scalar(
+            select(RenewalRequest).where(
+                RenewalRequest.device_id == device.id,
+                RenewalRequest.status == "PENDING",
+            ).order_by(RenewalRequest.requested_at.desc())
+        )
+        if pending is None:
+            pending = RenewalRequest(grant_id=grant.id, device_id=device.id, status="PENDING", requested_at=now)
+            db.add(pending)
+            try:
+                db.flush()
+            except IntegrityError:
+                db.rollback()
+                raise HTTPException(status_code=403, detail={"code": "RENEWAL_PENDING", "message": "Your renewal request is already waiting for Owner approval."})
+            db.add(AppNotification(
+                recipient_role="owner",
+                recipient_id=None,
+                notification_type="RENEWAL_APPROVAL_REQUIRED",
+                title="Access renewal approval required",
+                body=f"{grant.recipient_label} requested renewal for {doc.title}.",
+                related_id=pending.id,
+                is_read=False,
+                created_at=now,
+            ))
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "RENEWAL_PENDING", "message": "Access expired. Your renewal request is waiting for Owner approval."},
+        )
 
     device.last_seen_at = now
     remaining_access_seconds = max(1, int((ensure_utc(device.access_expires_at) - now).total_seconds()))
@@ -1269,6 +1530,8 @@ def exchange_signed_challenge_for_token(
         renewal_code_issued=renewal_code_issued,
         document=DocumentMetaResponse(
             document_id=doc.id,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
             title=doc.title,
             recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
@@ -1301,6 +1564,8 @@ def get_document_meta(
     db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
         title=doc.title,
         recipient_label=auth.grant.recipient_label,
         owner_note=doc.owner_note,

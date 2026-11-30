@@ -44,6 +44,8 @@ data class PersistedDeviceBinding(
     val keyFingerprint: String,
     val keySecurityLevel: String,
     val keyAlias: String,
+    val folderId: String? = null,
+    val folderName: String? = null,
 )
 
 interface BindingCipher {

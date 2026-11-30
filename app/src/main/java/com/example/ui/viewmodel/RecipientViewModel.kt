@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.NotificationListDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
@@ -57,6 +58,7 @@ data class RecipientUiState(
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val viewer: ViewerState = ViewerState(),
+    val recipientNotificationsByDevice: Map<String, NotificationListDto> = emptyMap(),
 ) {
     val shouldEnforceFlagSecure: Boolean
         get() = viewer.isOpen
@@ -174,6 +176,30 @@ class RecipientViewModel(
         }
     }
 
+
+    fun refreshRecipientNotifications(bindings: List<PersistedDeviceBinding>) {
+        if (bindings.isEmpty()) return
+        viewModelScope.launch {
+            bindings.forEach { binding ->
+                when (val result = repository.recipientListNotifications(binding)) {
+                    is VaultResult.Success -> _uiState.update {
+                        it.copy(recipientNotificationsByDevice = it.recipientNotificationsByDevice + (binding.deviceId to result.data))
+                    }
+                    is VaultResult.Failure -> Unit
+                }
+            }
+        }
+    }
+
+    fun markRecipientNotificationRead(binding: PersistedDeviceBinding, notificationId: String) {
+        viewModelScope.launch {
+            when (repository.recipientMarkNotificationRead(binding, notificationId)) {
+                is VaultResult.Success -> refreshRecipientNotifications(listOf(binding))
+                is VaultResult.Failure -> Unit
+            }
+        }
+    }
+
     fun renewTokenManually(binding: PersistedDeviceBinding) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -188,6 +214,9 @@ class RecipientViewModel(
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
                         )
                     }
+                    // Expired access tokens cannot read recipient notifications.
+                    // Refresh after signed renewal so an Owner decision is shown promptly.
+                    refreshRecipientNotifications(bindings)
                 }
             }
         }
@@ -426,6 +455,14 @@ class RecipientViewModel(
                     screenState = screenStateFor(bindings, issues),
                 )
             }
+        } else if (failure.code == "RENEWAL_PENDING") {
+            _uiState.update {
+                it.copy(isBusy = false, errorBanner = null, statusBanner = "Renewal request sent to FolioVault Owner. Access will resume only after approval.")
+            }
+        } else if (failure.code == "RENEWAL_REJECTED") {
+            _uiState.update {
+                it.copy(isBusy = false, errorBanner = null, statusBanner = "The Owner rejected this renewal. Contact the Owner before requesting access again.")
+            }
         } else {
             val userMessage = when (failure.code) {
                 "KEYSTORE_ERROR", "KEYSTORE_SIGN_ERROR" ->
@@ -433,10 +470,7 @@ class RecipientViewModel(
                 else -> failure.message
             }
             _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    errorBanner = userMessage,
-                )
+                it.copy(isBusy = false, errorBanner = userMessage)
             }
         }
     }

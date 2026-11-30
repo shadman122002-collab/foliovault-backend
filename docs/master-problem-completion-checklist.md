@@ -225,3 +225,39 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - [ ] Staging must be proven to use the Neon PostgreSQL branch and private Neon Object Storage before any staging API integration is called complete. A healthy HTTP endpoint alone is insufficient.
 - [ ] Physical-device ban remains a registered public-key/FolioVault identity ban, not a guaranteed physical-handset or Android OS ban. Server-side Android Key Attestation and managed-device enrollment are not implemented; ordinary apps cannot guarantee an OS-wide handset ban.
 - [ ] AI writing assistance remains disabled. Current chat moderation is rule-based English/Bangla/Banglish filtering, not an AI moderation model. A compliant on-device or provider option and age/privacy review remain release gates.
+
+## New feature batch (PR #5) — 30 Nov 2026
+
+- [x] Folder backend schema/API, Owner inventory, multi-PDF Folder assignment, and Folder metadata.
+- [x] Owner multi-PDF upload UI with overall and per-file progress.
+- [x] Recipient Folder open/collapse UI and PDF list; existing continuous protected viewer preserved.
+- [x] Owner approval/rejection for expired 24-hour renewal; no automatic renewal.
+- [x] In-app Owner renewal notifications, unread state and mark-read action.
+- [x] Same device-key requirement enforced across PDFs assigned within one Folder/Recipient.
+- [x] Improve small-label typography and responsive metadata rows.
+- [x] Backend CI run 46394042615 passed, including pytest, Bandit, dependency audit, PostgreSQL 18 and SQLite migrations.
+- [~] Android test/build verification: run 46393720072 unit-test task failed and assembleDebug was still running at last check; no verified APK artifact/checksum.
+- [ ] One single activation code for the entire Folder (current implementation uses one code per PDF).
+- [ ] FCM/OS push notifications; current Owner notifications are in-app polling while Owner section is active.
+- [ ] Wire Recipient notification center/push and automatic post-approval refresh.
+- [ ] Physical-device Folder, upload progress, same-device binding, renewal approval, font/layout and viewer acceptance.
+- [ ] Render staging deployment and Neon integration verification.
+- [ ] Continue remaining original Sections 1–11 fixes only after this new-feature batch is reviewed and its blockers are resolved.
+
+## Feature-batch verification update — 30 Nov 2026
+
+- [x] Recipient renewal notifications are now connected to the signed device-proof API, displayed in Recipient Vault with unread count and Mark read, and refreshed during foreground polling.
+- [x] Android workflow split into independent unit-test and APK assemble/verify/upload jobs.
+- [x] Backend CI run 46396354572 passed.
+- [~] Android run 46396354555 compiled/executed Robolectric; only four known pre-existing Section 1–11 failures remain (Owner revoke-all confirmation, credential-rotation confirmation, continuous PDF viewer, chat Seen state). Do not fix them in this feature batch.
+- [~] APK assemble/verify/upload job was still running at the latest check; final artifact/checksum not yet confirmed.
+- [ ] OS push/FCM: requires Firebase project/app configuration; current notification system is in-app foreground polling only.
+- [ ] Single shared Folder activation code: current Folder assignment issues one code per PDF, while enforcing same device key across all PDFs.
+- [ ] Physical-device acceptance.
+
+## Final CI evidence for new-feature batch
+
+- [x] Debug APK assembled, integrity-checked and uploaded: Android run 46396354555, artifact `foliovault-debug-apk`, 21,337,959 bytes (app code commit 6c22b6b12574aadca9583c6cc1bd8c688507838f).
+- [x] New Folder/Recipient notification code compiled in Android CI.
+- [~] Android unit tests executed but 4 pre-existing Section 1–11 tests fail; leave them for the later original-limitations phase.
+- [ ] Physical-device acceptance.

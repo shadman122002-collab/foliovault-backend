@@ -71,6 +71,8 @@ class CreateRecipientGrantRequest(BaseModel):
 
 class OwnerDocumentItem(BaseModel):
     document_id: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     title: str
     recipient_label: str
     owner_note: str
@@ -85,6 +87,8 @@ class OwnerDocumentItem(BaseModel):
 
 class OwnerDocumentUploadResponse(BaseModel):
     document_id: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     title: str
     recipient_label: str
     file_size_bytes: int
@@ -115,6 +119,8 @@ class ActivateRequest(BaseModel):
 
 class DocumentMetaResponse(BaseModel):
     document_id: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     title: str
     recipient_label: str
     owner_note: str
@@ -207,6 +213,98 @@ class OwnerAccessHistoryResponse(BaseModel):
 class OwnerAccessHistoryClearResponse(BaseModel):
     status: str
     deleted_count: int
+
+
+
+
+class FolderCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderRenameRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderDocumentItem(BaseModel):
+    document_id: str
+    title: str
+    recipient_label: str
+    file_size_bytes: int
+    page_count: int
+    is_enabled: bool
+    created_at: datetime
+    assigned_recipients: list[str] = Field(default_factory=list)
+    assigned_devices: list[str] = Field(default_factory=list)
+
+
+class OwnerFolderItem(BaseModel):
+    folder_id: str
+    name: str
+    created_at: datetime
+    updated_at: datetime
+    documents: list[FolderDocumentItem] = Field(default_factory=list)
+
+
+class FolderAssignRequest(BaseModel):
+    recipient_label: str = Field(..., min_length=1, max_length=120)
+
+
+class FolderAssignmentCode(BaseModel):
+    document_id: str
+    document_title: str
+    grant_id: str
+    activation_code: str
+    activation_ref: str
+    expires_at: datetime
+
+
+class FolderAssignmentResponse(BaseModel):
+    folder_id: str
+    folder_name: str
+    recipient_label: str
+    files: list[FolderAssignmentCode]
+
+
+class RenewalRequestResponse(BaseModel):
+    request_id: str
+    status: str
+    requested_at: datetime
+
+
+class OwnerRenewalRequestItem(BaseModel):
+    request_id: str
+    document_id: str
+    document_title: str
+    folder_id: str | None = None
+    folder_name: str | None = None
+    recipient_label: str
+    device_id: str
+    device_label: str
+    status: str
+    requested_at: datetime
+
+
+class RenewalDecisionRequest(BaseModel):
+    approve: bool
+
+
+class NotificationItem(BaseModel):
+    notification_id: str
+    notification_type: str
+    title: str
+    body: str
+    related_id: str | None
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationListResponse(BaseModel):
+    unread_count: int
+    notifications: list[NotificationItem]
+
+
+class NotificationReadRequest(BaseModel):
+    is_read: bool = True
 
 
 class OwnerChatRequestCreate(BaseModel):

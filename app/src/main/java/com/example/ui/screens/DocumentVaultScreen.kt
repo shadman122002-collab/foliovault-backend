@@ -39,11 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
+import com.example.data.NotificationItemDto
+import com.example.data.NotificationListDto
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
@@ -59,6 +62,8 @@ fun DocumentVaultScreen(
     onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onAddDocument: () -> Unit,
+    recipientNotificationsByDevice: Map<String, NotificationListDto> = emptyMap(),
+    onMarkRecipientNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
     onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
@@ -67,6 +72,7 @@ fun DocumentVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    var expandedFolderIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -113,19 +119,53 @@ fun DocumentVaultScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    screen.grants.bindings.forEachIndexed { index, binding ->
-                        BoundDocumentCard(
-                            binding = binding,
-                            hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
-                            tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
-                            isBusy = uiState.isBusy,
-                            errorBanner = screen.grants.accessIssues[binding.deviceId]
-                                ?: if (index == 0) uiState.errorBanner else null,
-                            statusBanner = if (index == 0) uiState.statusBanner else null,
-                            onOpenDocument = { onOpenDocument(binding) },
-                            onRenewToken = { onRenewToken(binding) },
-                            onUnlinkDevice = { pendingUnlinkBinding = binding },
-                        )
+                    val recipientNotifications = screen.grants.bindings.flatMap { binding ->
+                        recipientNotificationsByDevice[binding.deviceId]?.notifications.orEmpty().map { binding to it }
+                    }
+                    if (recipientNotifications.isNotEmpty()) {
+                        EditorialCard {
+                            Text("Notifications • ${recipientNotifications.count { !it.second.isRead }} unread", style = MaterialTheme.typography.titleMedium)
+                            recipientNotifications.forEach { (binding, notification) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(notification.title, style = MaterialTheme.typography.bodyMedium)
+                                    Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (!notification.isRead) {
+                                        TextButton(onClick = { onMarkRecipientNotificationRead(binding, notification.notificationId) }) {
+                                            Text("Mark read")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    screen.grants.bindings.groupBy { it.folderId ?: "individual" }.forEach { (folderKey, folderBindings) ->
+                        val isFolder = folderKey != "individual"
+                        val isExpanded = folderKey in expandedFolderIds
+                        if (isFolder) {
+                            EditorialCard {
+                                Text(folderBindings.firstOrNull()?.folderName ?: "Folder", style = MaterialTheme.typography.titleLarge)
+                                Text("${folderBindings.size} PDF(s) in this Folder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(
+                                    onClick = { expandedFolderIds = if (isExpanded) expandedFolderIds - folderKey else expandedFolderIds + folderKey },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(if (isExpanded) "Close Folder" else "Open Folder") }
+                            }
+                        }
+                        if (!isFolder || isExpanded) {
+                            folderBindings.forEachIndexed { index, binding ->
+                                BoundDocumentCard(
+                                    binding = binding,
+                                    hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
+                                    tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
+                                    isBusy = uiState.isBusy,
+                                    errorBanner = screen.grants.accessIssues[binding.deviceId] ?: if (index == 0) uiState.errorBanner else null,
+                                    statusBanner = if (index == 0) uiState.statusBanner else null,
+                                    onOpenDocument = { onOpenDocument(binding) },
+                                    onRenewToken = { onRenewToken(binding) },
+                                    onUnlinkDevice = { pendingUnlinkBinding = binding },
+                                )
+                            }
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
@@ -359,7 +399,7 @@ private fun BoundDocumentCard(
             ) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Renew Key")
+                Text("Request Renewal / Refresh")
             }
 
             TextButton(
@@ -465,11 +505,16 @@ private fun MetadataLine(label: String, value: String, isMono: Boolean = false) 
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.36f),
+            softWrap = true,
         )
         Text(
             text = value,
             style = if (isMono) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.64f),
+            textAlign = TextAlign.End,
+            softWrap = true,
         )
     }
 }

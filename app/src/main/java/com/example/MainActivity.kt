@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import com.example.data.VaultRepository
+import com.example.ui.viewmodel.FolderUploadFile
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
@@ -213,9 +214,12 @@ fun FolioVaultAppShell(
                         val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
                             ?.grants?.bindings.orEmpty()
                         chatViewModel.refreshRecipientChats(bindings)
+                        recipientViewModel.refreshRecipientNotifications(bindings)
                     }
                     AppRoleTab.OWNER, AppRoleTab.CHAT -> {
                         if (lastRoleTab == AppRoleTab.OWNER && ownerState.isAuthenticated) {
+                            ownerViewModel.refreshRenewalRequests()
+                            ownerViewModel.refreshOwnerNotifications()
                             val targets = ownerState.documents.flatMap { doc ->
                                 doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
                                     OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
@@ -430,6 +434,8 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
+                                        recipientNotificationsByDevice = recipientState.recipientNotificationsByDevice,
+                                        onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
                                         chatUiState = chatState,
                                         onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onDecideChatRequest = { binding, requestId, accept ->
@@ -473,6 +479,10 @@ fun FolioVaultAppShell(
                             onRefreshHistory = ownerViewModel::refreshAccessHistory,
                             onClearHistory = ownerViewModel::clearAccessHistory,
                             onUploadPdf = ownerViewModel::uploadPdf,
+                            onUploadFolder = ownerViewModel::uploadFolder,
+                            onAssignFolder = ownerViewModel::assignFolder,
+                            onDecideRenewal = ownerViewModel::decideRenewal,
+                            onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                             onGenerateCode = ownerViewModel::generateActivationCode,
                             onCreateRecipientGrant = ownerViewModel::createRecipientGrant,
                             onReissueGrantCode = ownerViewModel::reissueGrantCode,

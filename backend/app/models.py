@@ -221,7 +221,10 @@ class AccessEvent(Base):
 
 class RenewalRequest(Base):
     __tablename__ = "renewal_requests"
-    __table_args__ = (Index("ix_renewal_requests_status_created", "status", "created_at"),)
+    __table_args__ = (
+        Index("ix_renewal_requests_status_created", "status", "requested_at"),
+        Index("uq_renewal_requests_one_pending_device", "device_id", unique=True, postgresql_where=text("status = 'PENDING'"), sqlite_where=text("status = 'PENDING'")),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
