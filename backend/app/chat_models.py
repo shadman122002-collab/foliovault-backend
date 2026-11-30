@@ -135,3 +135,32 @@ class ChatModerationState(Base):
     last_violation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+
+
+class ChatReport(Base):
+    """Recipient-submitted report; Owner decisions are retained for audit."""
+
+    __tablename__ = "chat_reports"
+    __table_args__ = (
+        Index("ix_chat_reports_status_created", "status", "created_at"),
+        Index("ix_chat_reports_grant_created", "grant_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    conversation_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("chat_conversations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    grant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    message_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True
+    )
+    reporter_role: Mapped[str] = mapped_column(String(16), nullable=False, default="recipient")
+    reason: Mapped[str] = mapped_column(String(48), nullable=False)
+    details: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="OPEN")
+    review_action: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
