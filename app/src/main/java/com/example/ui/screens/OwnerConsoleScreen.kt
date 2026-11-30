@@ -832,13 +832,14 @@ private fun StorageInventoryCard(
     onRefresh: () -> Unit,
     onDeleteOrphan: (String) -> Unit,
 ) {
+    var showObjectDetails by remember { mutableStateOf(false) }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Bucket Objects • Current Branch", style = MaterialTheme.typography.titleMedium)
+            Text("Storage & privacy", style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = onRefresh, enabled = !isBusy) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
@@ -870,15 +871,23 @@ private fun StorageInventoryCard(
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                "${inventory.fileCount} document object(s) • ${inventory.objectCount} total bucket object(s) • ${inventory.untrackedFileCount} untracked",
+                "${inventory.fileCount} registered document object(s) • ${inventory.objectCount} total storage object(s) • ${inventory.untrackedFileCount} unregistered",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "Raw encrypted storage names are hidden from the main view. Registered PDFs are managed from the document library.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { showObjectDetails = !showObjectDetails }) {
+                Text(if (showObjectDetails) "Hide advanced object details" else "Show advanced object details")
+            }
 
-            if (inventory.files.isEmpty()) {
+            if (showObjectDetails && inventory.files.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("No document objects are currently stored.", style = MaterialTheme.typography.bodyMedium)
-            } else {
+            } else if (showObjectDetails) {
                 Spacer(Modifier.height(8.dp))
                 inventory.files.forEach { file ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -896,7 +905,7 @@ private fun StorageInventoryCard(
                             if (file.isRegistered) {
                                 "Registered PDF • use its document card to delete safely"
                             } else {
-                                "Untracked encrypted object • safe to remove separately"
+                                "Unregistered encrypted object • review before deletion"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (file.isRegistered) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
