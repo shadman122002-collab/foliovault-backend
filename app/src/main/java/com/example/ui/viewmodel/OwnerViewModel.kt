@@ -8,6 +8,8 @@ import com.example.data.OwnerStorageInventoryDto
 import com.example.data.OwnerAccessHistoryDto
 import com.example.data.OwnerFolderDto
 import com.example.data.FolderAssignResponseDto
+import com.example.data.OwnerRenewalRequestDto
+import com.example.data.AppNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,8 @@ data class OwnerUiState(
     val documents: List<OwnerDocumentItemDto> = emptyList(),
     val folders: List<OwnerFolderDto> = emptyList(),
     val latestFolderAssignment: FolderAssignResponseDto? = null,
+    val renewalRequests: List<OwnerRenewalRequestDto> = emptyList(),
+    val notifications: List<AppNotificationDto> = emptyList(),
     val storageInventory: OwnerStorageInventoryDto? = null,
     val accessHistory: OwnerAccessHistoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
@@ -109,7 +113,59 @@ class OwnerViewModel(
                     refreshStorageInventory()
                     refreshAccessHistory()
                     refreshFolders()
+                    refreshOwnerRenewalRequests()
+                    refreshOwnerNotifications()
                 }
+            }
+        }
+    }
+
+    fun refreshOwnerRenewalRequests() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerListRenewalRequests(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> _uiState.update { it.copy(renewalRequests = res.data) }
+            }
+        }
+    }
+
+    fun decideRenewalRequest(requestId: String, approve: Boolean) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDecideRenewalRequest(serverUrl, requestId, approve)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = if (approve) "Renewal approved. Recipient must reopen the PDF to obtain a new device-bound token." else "Renewal declined.",
+                        )
+                    }
+                    refreshOwnerRenewalRequests()
+                    refreshOwnerNotifications()
+                }
+            }
+        }
+    }
+
+    fun refreshOwnerNotifications() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerListNotifications(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> _uiState.update { it.copy(notifications = res.data) }
+            }
+        }
+    }
+
+    fun markOwnerNotificationRead(notificationId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerMarkNotificationRead(serverUrl, notificationId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> refreshOwnerNotifications()
             }
         }
     }
