@@ -999,7 +999,7 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
 
         # Folder uploads remain unassigned until the Owner chooses a Recipient.
         with SessionLocal() as db:
-            uploaded_ids = [doc.document_id for doc in item["documents"]]
+            uploaded_ids = [doc["document_id"] for doc in item["documents"]]
             assert db.scalar(
                 select(RecipientGrant.id).where(RecipientGrant.document_id.in_(uploaded_ids))
             ) is None
