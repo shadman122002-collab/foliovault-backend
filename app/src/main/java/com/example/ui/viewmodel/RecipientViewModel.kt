@@ -231,7 +231,7 @@ class RecipientViewModel(
     }
 
     private fun loadViewerPage(binding: PersistedDeviceBinding, pageNumber: Int) {
-        val cacheKey = "${binding.serverUrl}:${binding.documentId}" to pageNumber
+        val cacheKey = "${binding.serverUrl}:${binding.documentId}:${binding.deviceId}:${binding.activationRef}" to pageNumber
         val cached = memoryPageCache[cacheKey]
         if (cached != null && !cached.isRecycled) {
             _uiState.update {
