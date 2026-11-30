@@ -111,6 +111,22 @@ data class OwnerDocumentUploadResponseDto(
 data class FolderCreateRequestDto(val name: String)
 
 @JsonClass(generateAdapter = true)
+data class FolderDeviceAssignmentDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "device_label") val deviceLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    @Json(name = "access_expires_at") val accessExpiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderGrantAssignmentDto(
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    val devices: List<FolderDeviceAssignmentDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
 data class FolderDocumentItemDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,
@@ -121,6 +137,7 @@ data class FolderDocumentItemDto(
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "assigned_recipients") val assignedRecipients: List<String> = emptyList(),
     @Json(name = "assigned_devices") val assignedDevices: List<String> = emptyList(),
+    val assignments: List<FolderGrantAssignmentDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
