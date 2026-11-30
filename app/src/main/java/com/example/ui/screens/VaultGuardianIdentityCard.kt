@@ -59,7 +59,7 @@ fun VaultGuardianIdentityCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Verified,
-                        contentDescription = "Verified Owner",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(17.dp),
                     )
