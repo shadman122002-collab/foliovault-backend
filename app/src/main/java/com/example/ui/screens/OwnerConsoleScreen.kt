@@ -191,6 +191,16 @@ fun OwnerConsoleScreen(
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
+                if (uiState.isBusy && batchUploadProgress == null && uiState.uploadProgressPercent == null) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().testTag("owner_operation_progress"),
+                    )
+                    Text(
+                        "Working on your request…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 uiState.latestGeneratedCode?.let { generated ->
                     EditorialCard(borderColor = MaterialTheme.colorScheme.primary) {
