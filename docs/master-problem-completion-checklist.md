@@ -18,6 +18,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Device identity is the full 256-bit SHA-256 digest of the registered EC P-256 public key, shared consistently by Android and server.
 - [~] This is still an app-key identity, not proof of an immutable physical handset. A reinstall/new key may evade a fingerprint-only ban.
 - [~] Server-side Android Key Attestation is not implemented. It needs trusted Google roots, certificate-chain and revocation-list validation, a server challenge bound to the key, and a supported-device policy; a new/reinstalled key also cannot prove the same physical handset without managed enrollment.
+- [x] Activation no longer trusts the app-supplied TEE/StrongBox label: the server stores EC_P256_SHA256 and UNKNOWN until attestation is verified. The request field is retained only for client compatibility.
 - [ ] Test same handset, multiple grants, multiple key aliases, reinstall, backup/restore, key deletion and different handset.
 
 ### Protected PDF
@@ -83,10 +84,11 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ### Final visual polish (after backend/security)
 - [x] Created docs/google-ai-studio-ui-redesign-brief.md with product direction, Owner/Recipient screen requirements, branding/splash/motion and security-preserving acceptance criteria.
-- [ ] Create and integrate the final FolioVault brand/logo treatment and adaptive launcher icon.
-- [ ] Add polished but brief splash/loading experience and reduced-motion-aware transitions.
-- [ ] Implement the premium Owner and Recipient dashboard redesign against existing APIs/ViewModels.
-- [ ] Review final UI with Google AI Studio and then Android CI/visual acceptance.
+- [x] Started the in-app implementation: vector brand, adaptive launcher integration, native/fallback splash, branded header and entry screens, live Owner metrics and document-first Recipient home.
+- [x] Added an original vector FolioVault mark and applied it to the adaptive launcher foreground and in-app wordmark.
+- [x] Added a brief native Android 12+ splash experience with a compatible pre-Android 12 fallback theme.
+- [~] Applied brand lockup to the global header, activation and Owner sign-in; redesigned Recipient home to prioritize assigned PDFs; added live Owner workspace summary tiles (actual object/storage counts, grants and bound devices).
+- [~] Full premium-screen acceptance remains: motion/reduced-motion review, 360/600 dp and large-font visual review, expanded security/activity sections and Google AI Studio sign-off. No physical-device test has been performed.
 
 ### Optional managed-device deployment
 - [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
@@ -102,14 +104,15 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ## Step 3 — Build, deployment and release verification
 - [x] Added backend/scripts/backup_database.py for passphrase-encrypted manual PostgreSQL backup and safe restore into a new empty database; encryption, tamper, wrong-passphrase, truncation and connection-option tests are included.
+- [x] Added a GitHub Actions PostgreSQL 18 service integration test that creates an encrypted pg_dump, restores it into a fresh disposable database, verifies restored rows and cleans up both test databases.
 - [x] Added docs/database-backup-recovery.md. [~] No production dump or restore was executed; no automatic schedule/off-site destination is configured.
 - [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete. Free-plan history retention is 6 hours; no manual snapshot schedule or independent encrypted off-site backup is configured.
 - [~] Render API is configured on Free plan, on base branch with auto-deploy off. Production health and environment secrets are not fully verified; Free is a test/hobby tier, not production-grade.
 - [x] Added docs/production-release-runbook.md for backup, restore rehearsal, staging migration, Render staging, promotion and rollback.
 - [ ] Apply migrations through 0013_device_policy_state only after explicit release approval; live production is intentionally still at 0005.
-- [~] Backend CI must pass on the current head including encrypted backup, migration backfill, route-security and Owner-session security regression tests; earlier runs passed, but later commits require a fresh completed run.
-- [~] Android CI must pass on current app code (theme-aware Owner/Recipient components and exact-match UI test); prior run at 9de062 failed one ambiguous selector, which was fixed. A later Android run must complete successfully.
-- [ ] Build/install latest APK and run complete Owner + Recipient end-to-end tests on physical device.
+- [x] Backend CI run 46344715060 on code head 638506eec551d1ef59a84395927993b8dbc232cf passed: dependency audit, Bandit, 55 pytest tests (including real PostgreSQL encrypted backup/restore integration) and SQLite Alembic upgrade through 0013_device_policy_state.
+- [~] Android CI run 46344715573 on the same code head was still running the unit-test/debug-APK task at the last check. A prior attempt exposed an Android 12 splash style-attribute namespace issue; it was fixed before this run.
+- [ ] Download/install the latest CI debug APK and run complete Owner + Recipient end-to-end tests on a physical device.
 - [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
 - [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
 - [x] Added route-level regression checks requiring device proof-of-possession on all Recipient PDF/chat routes, Owner sessions on all Owner routes, and global ban checks on activation/challenge/token exchange.
@@ -157,7 +160,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [~] Latest backend/Android workflows must be checked against the current head after all these commits.
 
 
-## Validation update — 2026-11-30
+## Validation update — 2026-11-30 (latest code head 638506eec551d1ef59a84395927993b8dbc232cf)
+- Backend run 46344715060: success. Python dependency audit reported no known vulnerabilities; Bandit reported no issues; pytest reported 55 passed, 3 warnings; Alembic upgraded SQLite through 0013_device_policy_state.
+- The 55-test run includes the new PostgreSQL 18 integration test for encrypted backup creation and restoration into an empty disposable database, with restored rows verified.
+- Android run 46344715573: still in progress at the last check during `testDebugUnitTest assembleDebug`; no APK artifact is claimed until the upload step completes.
+- The previous Android attempt on SHA 4851bb6 failed because `postSplashScreenTheme` was incorrectly namespaced as an Android framework attribute. The style item was corrected and the latest run uses that fix.
+- No production database migration, backup/restore, Render deployment, merge or physical-device test was run.
+
 - Backend GitHub Actions run 46340011991, head 719d1d0e871469608e6eeeb261eed1967039a9c5: success. Dependency audit, Bandit, 54 pytest tests, and SQLite migration upgrade through 0013 all passed.
 - Android GitHub Actions run 46340011989: attempt 1 failed only because Maven Central returned HTTP 429 while fetching org.robolectric:nativeruntime-dist-compat:1.0.18; not a source compilation or test assertion failure. Attempt 2 was manually retried and remained in progress at last check.
 - pypdfium2 is pinned to 5.15.2 to avoid the yanked 4.30.1 release; its PDF rendering/watermark tests passed in the current successful backend run.
