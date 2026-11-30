@@ -134,18 +134,16 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 
 **Status: Blocked pending latest CI/artifact evidence**
 
-- [x] Backend validation run `46382641171` succeeded: dependency audit found no known vulnerabilities, Bandit completed, 57 pytest tests passed (3 warnings), and PostgreSQL 18 + SQLite Alembic validation passed.
+- [x] Latest backend validation run `46386800438` succeeded on backend/config head `8f08b16ede1a9aead0429e70f9d45b78c2f236e0`: dependency audit found no known vulnerabilities, Bandit passed, 57 pytest tests passed (3 warnings), and PostgreSQL 18 + SQLite Alembic migrations passed.
 - [x] The 57-test suite includes a disposable PostgreSQL 18 encrypted backup/restore integration test: it creates an encrypted backup, restores into a new empty test database and verifies restored rows; the test cleans up its disposable resources.
 - [x] Android Kotlin main/test compilation and `assembleDebug` completed in run `46382641266`.
 - [ ] Android run `46382641266` failed 4 of 30 unit tests; 26 passed. Failures: Owner revoke-all confirmation (`FolioVaultRobolectricTest.kt:544`), Owner credential rotation confirmation (`:630`), continuous PDF viewer test (`:378`), private chat Seen-state test (`:735`).
 - [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
-- [x] Android workflow changed to run unit tests and APK assembly in separate steps, then upload the APK whenever the APK file exists—even if tests fail.
 - [x] Android workflow was split so unit-test failure does not prevent a separate debug APK assembly and artifact-upload attempt.
 - [x] Added a pre-upload APK integrity step: require a non-empty APK and record its byte size and SHA-256 in the GitHub Actions job summary.
 - [x] `backend/.env.example` now documents the actual 24-hour Owner session default (`86400` seconds).
 - [x] `backend/render.yaml` now aligns PDF worker memory with the reviewed 320 MB Free-plan-safe default rather than 512 MB.
-- [ ] Android validation run `46386450225` on code head `654360a6bf15ab95298da54746f0e23bb19bad9b` was still running when the APK-integrity workflow update was pushed. New run `46387314130` on workflow head `02cabee58cbea0bf0c6795428c02cfdfb79c89f8` is queued; no artifact has yet been verified.
-- [x] Backend validation run `46386800438` was triggered by the 24-hour `.env.example` and 320 MB Render worker configuration changes; it was still running at the last check. The later documentation-only updates do not change the tested backend code/config.
+- [ ] Android run `46386450225` (code head `654360a6bf15ab95298da54746f0e23bb19bad9b`) remained stuck in `assembleDebug` after its unit-test step was cancelled. A newer run `46387424387` for the keyboard-inset change at code head `27056aec349ddabd42ccb143344f90e3231f890b` is queued; no APK artifact has been verified.
 
 ## Unresolved issues to revisit after independent work is complete
 
