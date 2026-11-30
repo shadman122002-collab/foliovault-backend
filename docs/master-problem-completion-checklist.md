@@ -104,12 +104,12 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ### Optional managed-device deployment
 - [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
 - [ ] If required, build and document explicit provisioning, compliance checks and recovery on a dedicated managed test device.
-- [ ] Do not claim OS-level device ban for the ordinary app; current enforcement is registered-key-level within FolioVault.
+- [x] Do not claim OS-level device ban for the ordinary app; documentation and UI consistently disclose registered-key-level enforcement only.
 
 ### AI writing assistance
 - [x] Created docs/ai-writing-assistance-design.md defining draft-only controls, user-triggered correction/rewrite/translation/reply suggestions, privacy boundaries and release gates.
 - [x] No third-party AI provider currently receives chat text; no user message is sent to an AI service.
-- [ ] Select an age-appropriate provider or on-device model only after current terms, data handling, privacy, resource and language-coverage review; then implement opt-in draft-only UI.
+- [~] Reviewed current Gemini API terms: Gemini API/AI Studio is not eligible for this app's intended under-18 audience; selection of a compliant on-device model or different eligible approach is still pending. AI remains disabled.
 - [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send.
 - [x] Audio messages remain excluded due storage/free-tier constraints.
 
@@ -131,6 +131,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Added docs/android-key-attestation-design.md documenting complete server-side trust-root, CRL, challenge, app-id and key-binding requirements; attestation itself remains unimplemented.
 - [x] Added docs/google-ai-studio-ui-redesign-brief.md, docs/ai-writing-assistance-design.md, docs/database-backup-recovery.md and docs/production-release-runbook.md.
 - [ ] Final independent security review, production-grade hosting/backup decision, staged migration/restore rehearsal and explicit Owner approval; PR stays Draft, with no merge/deploy without explicit instruction.
+- [x] Added confirmation dialogs before Owner grant revocation, device revocation, document enable/disable changes and revocation of all Owner sessions; regression UI tests cover these confirmations and Owner ban reset.
 
 ## Current working notes
 - Owner storage inventory, file add/remove, storage-byte display and access-history clear already exist in the codebase; validate on live server rather than reimplementing blindly.
