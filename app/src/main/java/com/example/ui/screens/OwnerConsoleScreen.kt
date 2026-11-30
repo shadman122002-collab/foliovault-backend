@@ -81,6 +81,7 @@ fun OwnerConsoleScreen(
     onClearHistory: () -> Unit,
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
     onUploadFolder: (String, List<FolderUploadFile>) -> Unit,
+    onRetryFailedFolderUploads: () -> Unit = {},
     onAssignFolder: (String, String) -> Unit,
     onDecideRenewal: (String, Boolean) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
@@ -217,7 +218,14 @@ fun OwnerConsoleScreen(
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.folderUploadProgress?.let { progress ->
                     EditorialCard {
-                        Text(if (progress.isComplete) "Folder upload complete" else "Uploading Folder: ${progress.folderName}", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when {
+                                progress.isComplete -> "Folder upload complete"
+                                progress.failedFiles.isNotEmpty() && !uiState.isBusy -> "Folder upload needs retry"
+                                else -> "Uploading Folder: ${progress.folderName}"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         Text("${progress.currentIndex}/${progress.totalFiles} • ${progress.currentFile}", style = MaterialTheme.typography.bodySmall)
                         LinearProgressIndicator(progress.overallPercent / 100f, modifier = Modifier.fillMaxWidth())
                         Text("Folder progress ${progress.overallPercent}% • Current PDF ${progress.filePercent}%", style = MaterialTheme.typography.labelSmall)
@@ -231,7 +239,20 @@ fun OwnerConsoleScreen(
                                 file.failureMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
-                        if (progress.failedFiles.isNotEmpty()) Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        if (progress.failedFiles.isNotEmpty()) {
+                            Text(
+                                "${progress.failedFiles.size} PDF(s) failed. Successful uploads are retained; retry the failed PDFs before assigning this Folder.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Button(
+                                onClick = onRetryFailedFolderUploads,
+                                enabled = progress.canRetry && !uiState.isBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (uiState.isBusy) "Retrying failed PDFs…" else "Retry Failed PDFs")
+                            }
+                        }
                     }
                 }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
