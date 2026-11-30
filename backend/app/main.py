@@ -787,6 +787,32 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
     return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
 
 
+@app.delete(
+    "/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/hour")
+def owner_remove_document_from_folder(
+    request: Request,
+    folder_id: str,
+    document_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None or doc is None or doc.folder_id != folder.id:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "FOLDER_DOCUMENT_NOT_FOUND", "message": "PDF is not part of this Folder."},
+        )
+    # Detaching changes organization only; existing Recipient grants, device bindings and encrypted blob stay intact.
+    doc.folder_id = None
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return OwnerActionResponse(status="document_removed_from_folder")
+
+
 @app.delete("/api/v1/owner/folders/{folder_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("20/hour")
 def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(get_db)):
