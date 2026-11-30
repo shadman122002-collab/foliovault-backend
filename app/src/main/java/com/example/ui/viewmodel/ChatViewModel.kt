@@ -27,6 +27,7 @@ data class ChatThreadUiState(
     val presence: ChatPresenceDto? = null,
     val isBusy: Boolean = false,
     val error: String? = null,
+    val status: String? = null,
 ) {
     val conversationId: String?
         get() = requests.firstOrNull()?.conversationId
@@ -246,6 +247,52 @@ class ChatViewModel(
             when (val result = repository.ownerResetChatLanguageBan(serverUrl, grantId)) {
                 is VaultResult.Failure -> setOwnerError(grantId, result.message)
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+            }
+        }
+    }
+
+    fun blockRecipientChat(binding: PersistedDeviceBinding) {
+        val current = _uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+        val conversationId = current.conversationId ?: return
+        viewModelScope.launch {
+            setRecipientThread(binding.deviceId, current.copy(isBusy = true, error = null, status = null))
+            when (val result = repository.recipientBlockChat(binding, conversationId)) {
+                is VaultResult.Failure -> setRecipientThread(binding.deviceId, current.copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Success -> setRecipientThread(
+                    binding.deviceId,
+                    current.copy(isBusy = false, status = "Chat blocked. PDF access is managed separately."),
+                )
+            }
+        }
+    }
+
+    fun reportRecipientChat(binding: PersistedDeviceBinding, conversationId: String, reason: String) {
+        val current = _uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+        viewModelScope.launch {
+            setRecipientThread(binding.deviceId, current.copy(isBusy = true, error = null, status = null))
+            when (val result = repository.recipientReportChat(binding, conversationId, reason)) {
+                is VaultResult.Failure -> setRecipientThread(binding.deviceId, current.copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Success -> setRecipientThread(
+                    binding.deviceId,
+                    current.copy(isBusy = false, status = "Report sent to FolioVault Owner for review."),
+                )
+            }
+        }
+    }
+
+    fun setOwnerChatBlocked(serverUrl: String, grantId: String, conversationId: String, blocked: Boolean) {
+        val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
+        viewModelScope.launch {
+            setOwnerThread(grantId, current.copy(isBusy = true, error = null, status = null))
+            when (val result = repository.ownerSetChatBlocked(serverUrl, conversationId, blocked)) {
+                is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Success -> setOwnerThread(
+                    grantId,
+                    current.copy(
+                        isBusy = false,
+                        status = if (blocked) "Chat closed. PDF grant remains unchanged." else "Chat reopened.",
+                    ),
+                )
             }
         }
     }
