@@ -128,10 +128,12 @@ fun DocumentVaultScreen(
                         )
                     }
                     Spacer(Modifier.height(4.dp))
+                    val guardianPresence = screen.grants.bindings.mapNotNull { binding ->
+                        chatUiState.recipientThreads[binding.deviceId]?.presence
+                    }.firstOrNull()
                     VaultGuardianIdentityCard(
-                        isOnline = screen.grants.bindings.mapNotNull { binding ->
-                            chatUiState.recipientThreads[binding.deviceId]?.presence?.ownerOnline
-                        }.firstOrNull(),
+                        isOnline = guardianPresence?.ownerOnline,
+                        lastActiveAt = guardianPresence?.ownerLastActiveAt,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("Private Chats", style = MaterialTheme.typography.titleLarge)
