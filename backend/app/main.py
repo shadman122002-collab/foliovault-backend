@@ -109,6 +109,7 @@ from app.schemas import (
     ChatReportDecision,
     ChatReportItem,
     ChatPresenceResponse,
+    ChatSeenResponse,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -2172,8 +2173,39 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
         moderation_status=row.moderation_status,
         created_at=row.created_at,
         edited_at=row.edited_at,
+        delivered_at=row.delivered_at,
         read_at=row.read_at,
     )
+
+
+def _mark_chat_messages_delivered(
+    rows: list[ChatMessage],
+    now: datetime,
+) -> None:
+    for row in rows:
+        if row.delivered_at is None:
+            row.delivered_at = now
+
+
+def _mark_chat_messages_seen(
+    db: Session,
+    conversation_id: str,
+    viewer_role: str,
+    now: datetime,
+) -> int:
+    sender_role = "owner" if viewer_role == "recipient" else "recipient"
+    rows = db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.conversation_id == conversation_id,
+            ChatMessage.sender_role == sender_role,
+            ChatMessage.delivered_at.is_not(None),
+            ChatMessage.read_at.is_(None),
+            ChatMessage.is_deleted.is_(False),
+        )
+    ).all()
+    for row in rows:
+        row.read_at = now
+    return len(rows)
 
 
 def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetime) -> None:
@@ -2367,12 +2399,8 @@ def recipient_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    changed = False
-    for row in visible_rows:
-        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
-    if changed or conversation.recipient_last_active_at == now:
+    _mark_chat_messages_delivered(visible_rows, now)
+    if visible_rows or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
 
@@ -2404,8 +2432,7 @@ def owner_list_chat_requests(
                 ChatMessage.is_deleted.is_(False),
             )
         ).all()
-        for message in opening_messages:
-            message.read_at = now
+        _mark_chat_messages_delivered(opening_messages, now)
         _touch_chat_presence(conversation, "owner", now)
         db.commit()
     return [
@@ -2458,12 +2485,8 @@ def owner_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    changed = False
-    for row in visible_rows:
-        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
-    if changed or conversation.owner_last_active_at == now:
+    _mark_chat_messages_delivered(visible_rows, now)
+    if visible_rows or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
 
@@ -2499,9 +2522,7 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    _mark_chat_messages_delivered(rows, now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2531,11 +2552,51 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    _mark_chat_messages_delivered(rows, now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
+
+
+@app.post(
+    "/api/v1/chat/conversations/{conversation_id}/seen",
+    response_model=ChatSeenResponse,
+)
+@limiter.limit("30/minute")
+def recipient_mark_chat_seen(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    updated = _mark_chat_messages_seen(db, conversation.id, "recipient", now)
+    _touch_chat_presence(conversation, "recipient", now)
+    db.commit()
+    return ChatSeenResponse(status="seen", updated_count=updated, seen_at=now)
+
+
+@app.post(
+    "/api/v1/owner/chat/grants/{grant_id}/seen",
+    response_model=ChatSeenResponse,
+)
+@limiter.limit("30/minute")
+def owner_mark_chat_seen(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    updated = _mark_chat_messages_seen(db, conversation.id, "owner", now)
+    _touch_chat_presence(conversation, "owner", now)
+    db.commit()
+    return ChatSeenResponse(status="seen", updated_count=updated, seen_at=now)
 
 
 @app.post("/api/v1/chat/messages/{message_id}/review", response_model=ChatMessageItem)
