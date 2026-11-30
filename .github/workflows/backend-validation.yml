@@ -19,11 +19,15 @@ name: Backend validation
   pull_request:
     paths:
       - "backend/**"
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
       - ".github/workflows/backend-validation.yml"
 
 concurrency:
   group: backend-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android-unit-tests-no-apk:
@@ -36,7 +40,7 @@ jobs:
       - name: Checkout current Android source branch
         uses: actions/checkout@v7
         with:
-          ref: work/nonerror-batch-20261130
+          ref: ${{ github.sha }}
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
