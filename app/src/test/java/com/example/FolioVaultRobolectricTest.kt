@@ -743,6 +743,8 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithText("Seen").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
     }
