@@ -1423,6 +1423,8 @@ def owner_create_chat_request(
     )
     if pending is not None:
         raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A message request is already pending."})
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
     message_request = ChatMessageRequest(
         conversation_id=conversation.id,
         grant_id=grant.id,
@@ -1465,6 +1467,13 @@ def recipient_list_chat_requests(
         .order_by(ChatMessageRequest.created_at.desc())
         .limit(50)
     ).all()
+    conversation_ids = {row.conversation_id for row in rows}
+    if conversation_ids:
+        active_at = datetime.now(timezone.utc)
+        conversations = db.scalars(select(ChatConversation).where(ChatConversation.id.in_(conversation_ids))).all()
+        for conversation in conversations:
+            _touch_chat_presence(conversation, "recipient", active_at)
+        db.commit()
     return [
         ChatRequestItem(
             request_id=row.id,
@@ -1499,6 +1508,7 @@ def recipient_decide_chat_request(
     row.status = "accepted" if body.accept else "rejected"
     row.decided_at = datetime.now(timezone.utc)
     conversation.updated_at = row.decided_at
+    _touch_chat_presence(conversation, "recipient", row.decided_at)
     db.commit()
     db.refresh(row)
     return ChatRequestItem(
@@ -1535,7 +1545,7 @@ def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetim
 
 def _chat_message_visible_in_timeline(row: ChatMessage, participant_role: str) -> bool:
     return row.moderation_status == "approved" or (
-        row.sender_role == participant_role and row.moderation_status == "pending_review"
+        row.sender_role == participant_role and row.moderation_status in {"pending_review", "rejected"}
     )
 
 
@@ -1696,6 +1706,12 @@ def recipient_list_chat_messages(
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the chat request first."})
     rows = db.scalars(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
@@ -1757,6 +1773,12 @@ def recipient_list_chat_review_queue(
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the chat request first."})
     rows = db.scalars(
         select(ChatMessage)
         .where(
@@ -1819,7 +1841,7 @@ def recipient_review_owner_message(
 ):
     row = db.get(ChatMessage, message_id)
     conversation = db.get(ChatConversation, row.conversation_id) if row else None
-    if row is None or conversation is None or conversation.grant_id != auth.grant.id:
+    if row is None or conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
         raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
     if row.sender_role != "owner" or row.moderation_status != "pending_review":
         raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting recipient review."})
