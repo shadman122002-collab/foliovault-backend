@@ -20,9 +20,25 @@ import kotlinx.coroutines.launch
 
 data class FolderUploadFile(val fileName: String, val title: String, val bytes: ByteArray)
 
-data class FolderFileProgress(val fileName: String, val percent: Int = 0, val status: String = "Queued", val error: String? = null)
+data class FolderFileProgress(
+    val fileName: String,
+    val percent: Int = 0,
+    val status: String = "Queued",
+    val failureMessage: String? = null,
+)
 
-data class FolderUploadProgress(val folderName: String, val currentFile: String, val currentIndex: Int, val totalFiles: Int, val filePercent: Int, val overallPercent: Int, val completedFiles: Int, val failedFiles: List<String> = emptyList(), val isComplete: Boolean = false, val fileStates: List<FolderFileProgress> = emptyList())
+data class FolderUploadProgress(
+    val folderName: String,
+    val currentFile: String,
+    val currentIndex: Int,
+    val totalFiles: Int,
+    val filePercent: Int,
+    val overallPercent: Int,
+    val completedFiles: Int,
+    val failedFiles: List<String> = emptyList(),
+    val isComplete: Boolean = false,
+    val fileStates: List<FolderFileProgress> = emptyList(),
+)
 
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
@@ -305,7 +321,7 @@ class OwnerViewModel(
                             }
                             is VaultResult.Failure -> {
                                 failures.add("${file.fileName}: ${uploaded.message}")
-                                fileStates[index] = fileStates[index].copy(status = "Failed", error = uploaded.message)
+                                fileStates[index] = fileStates[index].copy(status = "Failed", failureMessage = uploaded.message)
                             }
                         }
                         if (file.bytes.isNotEmpty()) file.bytes.fill(0)
