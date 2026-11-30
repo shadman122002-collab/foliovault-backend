@@ -38,6 +38,8 @@ def test_first_two_language_violations_warn_and_third_bans_chat_only():
         def flush(self):
             if self.state.violation_count is None:
                 self.state.violation_count = 0
+            if self.state.permanently_banned is None:
+                self.state.permanently_banned = False
         def commit(self):
             pass
 
