@@ -65,11 +65,12 @@ fun ChatInboxScreen(
 
     val selectedOwnerTarget = if (isOwner) ownerTargets.firstOrNull { it.grantId == selectedThreadKey } else null
     val selectedRecipientBinding = if (!isOwner) recipientBindings.firstOrNull { it.deviceId == selectedThreadKey } else null
+    val threadIsOpen = selectedOwnerTarget != null || selectedRecipientBinding != null
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(if (threadIsOpen) Modifier else Modifier.verticalScroll(rememberScrollState()))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -194,6 +195,7 @@ fun ChatInboxScreen(
                     title = title,
                     subtitle = subtitle,
                     thread = thread,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     isOwner = true,
                     onRefresh = { onRefreshOwnerChat(selectedOwnerTarget.grantId) },
                     onDecideRequest = { requestId, accept ->
@@ -214,6 +216,7 @@ fun ChatInboxScreen(
                     title = "FolioVault Owner",
                     subtitle = subtitle,
                     thread = thread,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     isOwner = false,
                     onRefresh = { onRefreshRecipientChat(selectedRecipientBinding) },
                     onStartRequest = { message -> onStartRecipientRequest(selectedRecipientBinding, message) },
@@ -228,7 +231,7 @@ fun ChatInboxScreen(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        if (!threadIsOpen) Spacer(Modifier.height(6.dp))
     }
 }
 
