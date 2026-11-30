@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30  
 Branch: `fix/core-ux-owner-session-20261130`  
-Latest documentation/workflow head at ledger creation: `810f403beee8d6c5ce9a8a0908ff19da3c9adf7f`  
+Latest branch head at this ledger update: `d10b94b0cbefb6db1d326425b3595707c87cc847`  
 Last code-validation head: `ec3894e5d2436b17d035b51577cc67805fc0054d`
 
 This ledger records work that can be verified without physical-device acceptance or production release. A code implementation is not treated as proof of real-device correctness. Blocked work is skipped temporarily and retained in the unresolved list.
@@ -144,7 +144,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [x] Changed Android CI concurrency to be commit-scoped so an old stuck build cannot block validation of a newer commit.
 - [x] `backend/.env.example` now documents the actual 24-hour Owner session default (`86400` seconds).
 - [x] `backend/render.yaml` now aligns PDF worker memory with the reviewed 320 MB Free-plan-safe default rather than 512 MB.
-- [ ] Android run `46386450225` (code head `654360a6bf15ab95298da54746f0e23bb19bad9b`) remained stuck in `assembleDebug` after its unit-test step was cancelled. Run `46387424387` for the keyboard-inset change at code head `27056aec349ddabd42ccb143344f90e3231f890b` was also queued behind it. Commit-scoped concurrency has now been configured. Fresh run `46387746094` started independently on workflow head `9481b71f0a4668297009a69aac7b53e59ae39098`; Android SDK setup was in progress at the last check. No APK artifact has yet been verified.
+- [ ] Android run `46386450225` (code head `654360a6bf15ab95298da54746f0e23bb19bad9b`) remained stuck in `assembleDebug` after its unit-test step was cancelled. Run `46387424387` for the keyboard-inset change at code head `27056aec349ddabd42ccb143344f90e3231f890b` was also queued behind it. Commit-scoped concurrency has now been configured. Fresh run `46387746094` is active independently on workflow/code head `9481b71f0a4668297009a69aac7b53e59ae39098`; SDK and Gradle setup succeeded, but `testDebugUnitTest` was still in progress at the last check. No APK artifact has yet been verified.
 
 ## Unresolved issues to revisit after independent work is complete
 
