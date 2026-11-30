@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
+from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1072,6 +1072,9 @@ def test_expired_access_renewal_requires_original_device_key_and_owner_approval(
         sig2 = base64.b64encode(trusted_private.sign(payload2, ec.ECDSA(hashes.SHA256()))).decode("ascii")
         pending = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch2["nonce_id"], "timestamp_iso": timestamp2, "signature_b64": sig2})
         assert pending.status_code == 403 and pending.json()["detail"]["code"] == "RENEWAL_PENDING"
+        owner_notifications = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert owner_notifications.status_code == 200
+        assert any(item["notification_type"] == "RENEWAL_APPROVAL_REQUIRED" for item in owner_notifications.json()["notifications"])
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
             assert device.activation_code_id == original_code_id
@@ -1080,4 +1083,6 @@ def test_expired_access_renewal_requires_original_device_key_and_owner_approval(
         assert rejected.status_code == 200 and rejected.json()["status"] == "rejected"
         with SessionLocal() as db:
             assert db.scalar(select(RenewalRequest).where(RenewalRequest.id == owner["request_id"])).status == "REJECTED"
+            rejection_notice = db.scalar(select(AppNotification).where(AppNotification.recipient_role == "recipient", AppNotification.recipient_id == device_id, AppNotification.notification_type == "RENEWAL_REJECTED"))
+            assert rejection_notice is not None
         assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []
