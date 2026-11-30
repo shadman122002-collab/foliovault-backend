@@ -263,6 +263,10 @@ class RecipientChatRequestCreate(BaseModel):
     initial_message: str = Field(..., min_length=1, max_length=2000)
 
 
+class ChatReportRequest(BaseModel):
+    reason: str = Field(..., min_length=5, max_length=500)
+
+
 class ChatRequestDecision(BaseModel):
     accept: bool
 
