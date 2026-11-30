@@ -856,6 +856,18 @@ class VaultRepository(
         )
     }
 
+    suspend fun recipientListAssignedFolders(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<List<RecipientFolderDto>> = recipientChatCall(
+        binding = binding,
+        method = "GET",
+        path = "/api/v1/recipient/folders",
+    ) { api, h ->
+        api.recipientListAssignedFolders(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(
