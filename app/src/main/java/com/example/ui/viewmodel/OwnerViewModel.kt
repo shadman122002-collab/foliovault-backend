@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 data class FolderUploadFile(val fileName: String, val title: String, val bytes: ByteArray)
 
-data class FolderUploadProgress(val folderName: String, val currentFile: String, val currentIndex: Int, val totalFiles: Int, val filePercent: Int, val overallPercent: Int, val completedFiles: Int, val failedFiles: List<String> = emptyList(), val isComplete: Boolean = false)
+data class FolderFileProgress(val fileName: String, val percent: Int = 0, val status: String = "Queued", val error: String? = null)\n\ndata class FolderUploadProgress(val folderName: String, val currentFile: String, val currentIndex: Int, val totalFiles: Int, val filePercent: Int, val overallPercent: Int, val completedFiles: Int, val failedFiles: List<String> = emptyList(), val isComplete: Boolean = false, val fileStates: List<FolderFileProgress> = emptyList())
 
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
@@ -286,21 +286,31 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     val folderId = created.data.folderId
                     val failures = mutableListOf<String>()
+                    val fileStates = files.map { FolderFileProgress(it.fileName) }.toMutableList()
                     var completed = 0
                     files.forEachIndexed { index, file ->
-                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, 0, ((index.toFloat() / files.size) * 100).toInt(), completed, failures.toList())) }
+                        fileStates[index] = fileStates[index].copy(status = "Uploading")
+                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, 0, ((index.toFloat() / files.size) * 100).toInt(), completed, failures.toList(), fileStates = fileStates.toList())) }
                         when (val uploaded = repository.ownerUploadPdf(serverUrl, file.bytes, file.fileName, file.title, folderName, "", folderId) { sent, total ->
                             val percent = if (total > 0) ((sent * 100) / total).toInt().coerceIn(0, 100) else 0
                             val overall = (((index + percent / 100f) / files.size) * 100).toInt().coerceIn(0, 100)
-                            _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, percent, overall, completed, failures.toList())) }
+                            fileStates[index] = fileStates[index].copy(percent = percent, status = "Uploading")
+                            _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
                         }) {
-                            is VaultResult.Success -> completed++
-                            is VaultResult.Failure -> failures.add("${file.fileName}: ${uploaded.message}")
+                            is VaultResult.Success -> {
+                                completed++
+                                fileStates[index] = fileStates[index].copy(percent = 100, status = "Completed")
+                            }
+                            is VaultResult.Failure -> {
+                                failures.add("${file.fileName}: ${uploaded.message}")
+                                fileStates[index] = fileStates[index].copy(status = "Failed", error = uploaded.message)
+                            }
                         }
                         if (file.bytes.isNotEmpty()) file.bytes.fill(0)
-                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, 100, (((index + 1f) / files.size) * 100).toInt(), completed, failures.toList())) }
+                        val overall = (((index + 1f) / files.size) * 100).toInt()
+                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, fileStates[index].percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
                     }
-                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder '${folderName}': ${completed}/${files.size} PDF(s) uploaded.", errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"), folderUploadProgress = FolderUploadProgress(folderName, "Finished", files.size, files.size, 100, 100, completed, failures.toList(), true)) }
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder '${folderName}': ${completed}/${files.size} PDF(s) uploaded.", errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"), folderUploadProgress = FolderUploadProgress(folderName, "Finished", files.size, files.size, 100, 100, completed, failures.toList(), true, fileStates.toList())) }
                     refreshDocuments()
                 }
             }
