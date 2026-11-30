@@ -235,6 +235,8 @@ fun FolioVaultAppShell(
             onNavigatePage = recipientViewModel::navigateToPage,
             onRetryPage = recipientViewModel::retryCurrentPage,
             onClose = recipientViewModel::closeProtectedViewer,
+            onRequestPage = recipientViewModel::requestViewerPage,
+            onPageVisible = recipientViewModel::setCurrentVisiblePage,
         )
         return
     }
