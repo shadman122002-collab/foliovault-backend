@@ -12,31 +12,33 @@ This document describes the Owner–Recipient text-chat contract for Android int
 
 ## Chat request
 
-1. Owner creates a request:
+1. Recipient initiates a request from the device bound to the active grant:
 
-   `POST /api/v1/owner/chat/requests`
+   `POST /api/v1/chat/requests`
 
    `{ "grant_id": "...", "initial_message": "..." }`
 
-2. Owner can restore request state for one grant:
+   The initial message is checked by the local server-side language policy and is not sent to a third-party AI service. A grant can have only one pending request.
+
+2. Owner restores request state for one grant:
 
    `GET /api/v1/owner/chat/grants/{grant_id}/requests`
 
-   This returns the latest request records, including accepted/rejected state, so the Owner UI can restore the conversation after reopening the app.
+   The Owner sees the Recipient's opening message and can accept or reject it.
 
-3. Recipient lists requests:
+3. Owner accepts or rejects:
 
-   `GET /api/v1/chat/requests`
-
-   Each item includes `request_id`, `conversation_id`, `status`, and `initial_message` preview. Fetching the preview marks the linked opening message as read, so the Owner can see its Seen status.
-
-4. Recipient accepts or rejects:
-
-   `POST /api/v1/chat/requests/{request_id}/decision`
+   `POST /api/v1/owner/chat/requests/{request_id}/decision`
 
    `{ "accept": true }`
 
-   Messaging and presence require an accepted request.
+   The request is bound to its recipient grant. Only an authenticated Owner session can decide it. On acceptance, the opening message is added to the conversation and messaging/presence become available. Rejection closes that request without granting chat access.
+
+4. Recipient lists request state:
+
+   `GET /api/v1/chat/requests`
+
+   Each item includes `request_id`, `conversation_id`, `status`, and `initial_message`. The Recipient can see pending, accepted or rejected state. The old Recipient decision endpoint returns `OWNER_DECISION_REQUIRED`; the Owner-only initiation endpoint returns `RECIPIENT_INITIATES_CHAT`.
 
 ## Messages and review
 
