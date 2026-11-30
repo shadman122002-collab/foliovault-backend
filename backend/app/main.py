@@ -914,6 +914,11 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
         )
     if doc.folder_id == folder.id:
         return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+    if not doc.is_enabled:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "DOCUMENT_DISABLED", "message": "Enable this PDF before moving it into a Folder."},
+        )
 
     current_count = db.scalar(
         select(func.count(Document.id)).where(Document.folder_id == folder.id)
@@ -1227,16 +1232,32 @@ def owner_delete_document(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    doc = db.get(Document, document_id)
+    snapshot = db.get(Document, document_id)
+    if snapshot is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+    initial_folder_id = snapshot.folder_id
+    # Use the same Folder -> Document lock order as upload/move/remove operations.
+    if initial_folder_id:
+        db.scalar(select(Folder).where(Folder.id == initial_folder_id).with_for_update())
+    doc = db.scalar(
+        select(Document).where(Document.id == document_id).with_for_update()
+    )
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
+    if doc.folder_id != initial_folder_id:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "DOCUMENT_FOLDER_CHANGED", "message": "This PDF was moved by another Owner action. Refresh and try again."},
+        )
 
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
-    parent_folder_id = doc.folder_id
     _record_access_event(db, "document_deleted", doc)
     doc.is_enabled = False
     db.execute(
@@ -1270,18 +1291,35 @@ def owner_delete_document(
             },
         ) from exc
 
-    if parent_folder_id:
-        parent_folder = db.get(Folder, parent_folder_id)
-        if parent_folder is not None and parent_folder.expected_document_count is not None:
-            remaining_count = db.scalar(
-                select(func.count(Document.id)).where(
-                    Document.folder_id == parent_folder.id,
-                    Document.id != doc.id,
-                )
-            ) or 0
-            parent_folder.expected_document_count = remaining_count if remaining_count > 0 else None
-            parent_folder.updated_at = now
-    db.delete(doc)
+    # A manual detach or Folder deletion may have happened while storage
+    # cleanup was in progress. Re-read the current parent and only decrement
+    # its expected total if this PDF is still attached to that same Folder.
+    current_snapshot = db.get(Document, document_id)
+    if current_snapshot is None:
+        return OwnerActionResponse(status="document_deleted")
+    current_folder_id = current_snapshot.folder_id
+    current_folder = None
+    if current_folder_id:
+        current_folder = db.scalar(
+            select(Folder).where(Folder.id == current_folder_id).with_for_update()
+        )
+    current_doc = db.scalar(
+        select(Document).where(Document.id == document_id).with_for_update()
+    )
+    if current_doc is None:
+        db.commit()
+        return OwnerActionResponse(status="document_deleted")
+    if current_doc.folder_id != current_folder_id:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "DOCUMENT_FOLDER_CHANGED", "message": "The PDF's Folder changed during deletion. Its access is revoked and its storage object has been removed; refresh the Owner inventory."},
+        )
+    if current_folder is not None and current_folder.expected_document_count is not None:
+        current_folder.expected_document_count = max(
+            0, current_folder.expected_document_count - 1
+        ) or None
+        current_folder.updated_at = now
+    db.delete(current_doc)
     db.commit()
     return OwnerActionResponse(status="document_deleted")
 
