@@ -67,8 +67,8 @@ fun DocumentVaultScreen(
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
-    var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null)
-    var expandedFolderIds by remember { mutableStateOf<Set<String>>(emptySet()) } }
+    var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    var expandedFolderIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     Box(
         contentAlignment = Alignment.TopCenter,
