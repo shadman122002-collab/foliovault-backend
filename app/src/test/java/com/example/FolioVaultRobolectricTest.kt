@@ -888,6 +888,39 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `Owner Admin panel does not duplicate private chat cards`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Private Recipient Chats").assertDoesNotExist()
+    }
+
+    @Test
     fun `storage inventory hides raw encrypted object keys until advanced details are opened`() {
         val inventory = OwnerStorageInventoryDto(
             objectCount = 2,
