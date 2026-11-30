@@ -1439,7 +1439,8 @@ private fun OwnerSecurityDialog(
                         showRotateConfirmation = false
                         onRotate(currentPass, newPass)
                     },
-                ) { Text("Rotate credential", modifier = Modifier.testTag("owner_confirm_rotate_button"), color = MaterialTheme.colorScheme.error) }
+                    modifier = Modifier.testTag("owner_confirm_rotate_button"),
+                ) { Text("Rotate credential", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showRotateConfirmation = false }) { Text("Cancel") }
@@ -1460,7 +1461,8 @@ private fun OwnerSecurityDialog(
                         showRevokeAllConfirmation = false
                         onRevokeAll()
                     },
-                ) { Text("Revoke all sessions", modifier = Modifier.testTag("owner_confirm_revoke_sessions_button"), color = MaterialTheme.colorScheme.error) }
+                    modifier = Modifier.testTag("owner_confirm_revoke_sessions_button"),
+                ) { Text("Revoke all sessions", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showRevokeAllConfirmation = false }) { Text("Cancel") }
