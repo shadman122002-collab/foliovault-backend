@@ -28,9 +28,9 @@ This document describes the Owner–Recipient text-chat contract for Android int
 
    `GET /api/v1/chat/requests`
 
-   Each item includes `request_id`, `conversation_id`, `status`, and `initial_message` preview.
+   Each item includes `request_id`, `conversation_id`, `status`, and `initial_message` preview. Fetching the preview marks the linked opening message as read, so the Owner can see its Seen status.
 
-3. Recipient accepts or rejects:
+4. Recipient accepts or rejects:
 
    `POST /api/v1/chat/requests/{request_id}/decision`
 
@@ -54,7 +54,7 @@ Review queues are separate:
 - Owner queue: `GET /api/v1/owner/chat/grants/{grant_id}/review-queue`
 - Owner approves/rejects Recipient message: `POST /api/v1/owner/chat/messages/{message_id}/review`
 
-Both review endpoints accept `{ "approve": true }`. Rejected messages remain visible to their sender with moderation status `rejected`.
+Both review endpoints accept `{ "approve": true }`. Rejected messages remain visible to their sender with moderation status `rejected`. Timeline and review-queue endpoints return the latest 200 records in chronological display order.
 
 ## Online / offline presence
 
