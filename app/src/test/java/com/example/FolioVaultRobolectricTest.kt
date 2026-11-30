@@ -375,9 +375,8 @@ class FolioVaultRobolectricTest {
         assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
 
-        composeRule.setContent {}
-        pageOne.recycle()
-        pageTwo.recycle()
+        // Compose test rule owns the content until test teardown; avoid a second setContent()
+        // and let the small test bitmaps be reclaimed with the test activity.
     }
 
     @Test
@@ -736,7 +735,7 @@ class FolioVaultRobolectricTest {
                         requests = listOf(request),
                         messages = listOf(message),
                     ),
-                    isOwner = false,
+                    isOwner = true,
                     onRefresh = {},
                     onSendMessage = {},
                 )
