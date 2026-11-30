@@ -4,14 +4,16 @@ Last consolidated: 2026-11-30. This is the working release checklist. “Impleme
 
 Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ] pending.
 
-## Latest verified build snapshot — 2026-11-30
+## Latest verified implementation snapshot — 2026-11-30
 
-- Code head validated: `797fad76936d23af789b4bf2591f60e0a38c638e` (branch `feature/chat-ai-foundation`, PR #3).
-- Backend validation run [46351331297](https://github.com/SH55052/foliovault-backend/actions/runs/46351331297): **success**. Dependency audit found no known vulnerabilities; Bandit passed; pytest passed **55 tests** (3 warnings); Alembic upgraded through `0013_device_policy_state` on disposable PostgreSQL 18 and SQLite.
-- Android validation run [46351331319](https://github.com/SH55052/foliovault-backend/actions/runs/46351331319): **success**. `testDebugUnitTest` and `assembleDebug` both completed; the debug APK was uploaded as artifact `foliovault-debug-apk` (artifact ID `15346722282`, ZIP size 21,207,944 bytes, SHA-256 `ae3f2f9bdd197b0eb85015ace55b221dc29e7d450603ca9a2bc701537002cccb`). The artifact expires **2026-12-07 04:16 UTC** (7-day retention).
-- Android build log contains a non-fatal KSP AWT event-thread exception and a Kotlin unnecessary-safe-call warning; Gradle still reported `BUILD SUCCESSFUL`, and artifact upload completed. These warnings are recorded, not represented as test failures.
-- This proves automated compilation/unit-test/build success only. No physical-device, emulator acceptance, live production migration, production backup/restore, deployment or PR merge has been performed.
-- Current PR #3 is still Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production stays untouched pending explicit release approval.
+- Current branch code head: `a2f9bd84b5a836395a6f7e21f839fec18c31dd91` (PR #3).
+- Backend run [46354129719](https://github.com/SH55052/foliovault-backend/actions/runs/46354129719): **success** on this head. Dependency audit found no known vulnerabilities; Bandit passed; pytest passed **55 tests** (3 warnings); PostgreSQL 18 and SQLite Alembic migrations both reached `0013_device_policy_state`.
+- Android run [46354129723](https://github.com/SH55052/foliovault-backend/actions/runs/46354129723): **in progress at last check** in `testDebugUnitTest assembleDebug`; the upload step has not completed, so no APK artifact is claimed for this exact head. The previously successful artifact from head 797fad is an earlier build and does not include the latest Owner/Recipient confirmation UI changes.
+- Latest code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
+- Viewer cleanup cancels active fetch and next-page prefetch jobs. Android CI actions were updated, the KSP plugin was upgraded to 2.3.14, and CI jobs have least-privilege contents-read permission and bounded timeouts.
+- AI writing assistance remains disabled. Gemini API/AI Studio is not eligible for this app's intended under-18 audience under its current API terms; a compliant on-device solution or another eligible approach must be evaluated first.
+- Backend/Android CI is automated validation, not physical-device acceptance. No physical-device test, production migration, production backup/restore, deployment or PR merge was performed.
+- PR #3 remains Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production is untouched pending independent review and explicit release approval.
 
 ## Step 1 — Existing security and access-control problems
 
@@ -87,6 +89,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Regression tests require device proof-of-possession for every Recipient document/chat API, Owner sessions for every Owner API, and global ban checks for activation/challenge/token exchange.
 - [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
 - [x] Owner reset records a device-policy-ban reset event in access history.
+- [x] Owner grant revoke, device revoke, document enable/disable, new activation-code issue, credential rotation and revoke-all-session actions now require explicit confirmation dialogs.
+- [x] Recipient local unlink confirmation explains that clearing app-local grant details does not revoke the server-side grant; confirmation is applied to Bound, Revoked and Disabled states.
 - [x] Backend regression test verifies the first warning, second-strike ban across separate grants, and Owner reset of the global key state.
 - [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
 - [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not exhaustive, so false-positive/missed-transliteration review remains.
