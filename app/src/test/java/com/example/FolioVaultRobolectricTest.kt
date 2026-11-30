@@ -675,7 +675,7 @@ class FolioVaultRobolectricTest {
 
 
     @Test
-    fun `Vault Guardian profile shows verified Owner identity and live presence`() {
+    fun `FolioVault Owner profile shows verified sole-owner identity and live presence`() {
         composeRule.setContent {
             FolioVaultTheme {
                 VaultGuardianIdentityCard(
@@ -685,8 +685,8 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Vault Guardian").assertIsDisplayed()
-        composeRule.onNodeWithText("OFFICIAL OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Verified Owner").assertIsDisplayed()
         composeRule.onNodeWithText("Offline").assertIsDisplayed()
         composeRule.onNodeWithText("Last active:", substring = true).assertIsDisplayed()
@@ -705,7 +705,7 @@ class FolioVaultRobolectricTest {
             messageId = "message-1",
             senderRole = "recipient",
             senderLabel = "Recipient",
-            body = "Hello from Guardian",
+            body = "Hello from Owner",
             moderationStatus = "approved",
             createdAt = "2026-11-30T07:22:00Z",
             readAt = "2026-11-30T07:23:00Z",
@@ -714,7 +714,7 @@ class FolioVaultRobolectricTest {
         composeRule.setContent {
             FolioVaultTheme {
                 ChatThreadCard(
-                    title = "Vault Guardian • Document",
+                    title = "FolioVault Owner • Document",
                     subtitle = "Private conversation",
                     thread = ChatThreadUiState(
                         requests = listOf(request),
@@ -729,7 +729,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Hello from Guardian").assertIsDisplayed()
         composeRule.onNodeWithText("Seen").assertIsDisplayed()
-        composeRule.onNodeWithText("Online").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
     }
 
 
