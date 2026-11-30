@@ -107,6 +107,9 @@ def _connection_settings(database_url: str) -> dict[str, str]:
         "password": unquote(parsed.password or ""),
         "dbname": unquote(parsed.path.lstrip("/")),
         "sslmode": query.get("sslmode", ["require"])[0],
+        "channel_binding": query.get("channel_binding", [None])[0],
+        "options": query.get("options", [None])[0],
+        "application_name": query.get("application_name", ["foliovault-backup"])[0],
     }
 
 
@@ -119,8 +122,13 @@ def _pg_env(settings: dict[str, str]) -> dict[str, str]:
         "PGPASSWORD": settings["password"],
         "PGDATABASE": settings["dbname"],
         "PGSSLMODE": settings["sslmode"],
+        "PGAPPNAME": settings["application_name"],
         "PGCONNECT_TIMEOUT": "15",
     })
+    if settings["channel_binding"]:
+        env["PGCHANNELBINDING"] = settings["channel_binding"]
+    if settings["options"]:
+        env["PGOPTIONS"] = settings["options"]
     return env
 
 
@@ -147,8 +155,9 @@ def create_backup(output_dir: Path) -> Path:
             "Backup output directory must be private (permissions 0700). "
             "Choose a dedicated directory owned only by your account."
         )
+    import secrets
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    output_path = output_dir / f"foliovault-db-{stamp}.fvdb"
+    output_path = output_dir / f"foliovault-db-{stamp}-{secrets.token_hex(3)}.fvdb"
     if output_path.exists():
         raise FileExistsError("Refusing to overwrite an existing encrypted backup.")
 
@@ -163,11 +172,15 @@ def create_backup(output_dir: Path) -> Path:
         "--dbname", settings["dbname"],
     ]
 
-    temp_path: Path | None = None
+    fd, temp_name = tempfile.mkstemp(
+        prefix=".foliovault-db-",
+        suffix=".partial",
+        dir=output_dir,
+    )
+    temp_path = Path(temp_name)
     try:
-        with tempfile.TemporaryDirectory(prefix="foliovault-backup-") as temp_dir:
-            os.chmod(temp_dir, 0o700)
-            temp_path = Path(temp_dir) / "backup.fvdb.partial"
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as encrypted_file:
             with tempfile.TemporaryFile(mode="w+b") as stderr_file:
                 process = subprocess.Popen(
                     command,
@@ -177,9 +190,7 @@ def create_backup(output_dir: Path) -> Path:
                 )
                 try:
                     assert process.stdout is not None
-                    with temp_path.open("wb") as encrypted_file:
-                        os.chmod(temp_path, 0o600)
-                        encrypt_stream(process.stdout, encrypted_file, passphrase)
+                    encrypt_stream(process.stdout, encrypted_file, passphrase)
                     process.stdout.close()
                     return_code = process.wait()
                 except BaseException:
@@ -190,15 +201,17 @@ def create_backup(output_dir: Path) -> Path:
                         except subprocess.TimeoutExpired:
                             process.kill()
                             process.wait()
+                    if process.stdout is not None and not process.stdout.closed:
+                        process.stdout.close()
                     raise
                 if return_code != 0:
                     stderr_file.seek(0)
                     error_text = stderr_file.read(4096).decode("utf-8", errors="replace")
                     raise RuntimeError(f"pg_dump failed with exit code {return_code}: {error_text[:1000]}")
-            os.replace(temp_path, output_path)
-            os.chmod(output_path, 0o600)
+        os.replace(temp_path, output_path)
+        os.chmod(output_path, 0o600)
     finally:
-        if temp_path is not None and temp_path.exists():
+        if temp_path.exists():
             temp_path.unlink(missing_ok=True)
 
     return output_path
@@ -229,6 +242,9 @@ def restore_backup(backup_path: Path) -> str:
         user=settings["user"],
         password=settings["password"],
         sslmode=settings["sslmode"],
+        channel_binding=settings["channel_binding"],
+        options=settings["options"],
+        application_name=settings["application_name"],
         connect_timeout=15,
     ) as connection:
         with connection.cursor() as cursor:
