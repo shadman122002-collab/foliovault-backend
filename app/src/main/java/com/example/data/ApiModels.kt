@@ -345,7 +345,8 @@ data class OwnerAccessHistoryClearDto(
 
 
 @JsonClass(generateAdapter = true)
-data class RecipientChatRequestCreateDto(
+data class OwnerChatRequestCreateDto(
+    @Json(name = "grant_id") val grantId: String,
     @Json(name = "initial_message") val initialMessage: String,
 )
 
@@ -360,7 +361,6 @@ data class ChatRequestDto(
     @Json(name = "conversation_id") val conversationId: String,
     val status: String,
     @Json(name = "initial_message") val initialMessage: String,
-    @Json(name = "created_by_role") val createdByRole: String = "owner",
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "decided_at") val decidedAt: String? = null,
 )
