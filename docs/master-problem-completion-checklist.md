@@ -4,17 +4,18 @@ Last consolidated: 2026-11-30. This is the working release checklist. “Impleme
 
 Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ] pending.
 
-## Latest verified implementation snapshot — 2026-11-30
+## Latest verified snapshot — 2026-11-30
 
-- Last validated application-code head: `a2f9bd84b5a836395a6f7e21f839fec18c31dd91`; branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf` contains documentation-only consolidation after that code head.
-- Backend run [46354421292](https://github.com/SH55052/foliovault-backend/actions/runs/46354421292): **success** on branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf`. Dependency audit, Bandit and **55 pytest tests** passed (3 warnings); PostgreSQL 18 and SQLite Alembic migrations both reached `0013_device_policy_state`.
-- Android run [46354421314](https://github.com/SH55052/foliovault-backend/actions/runs/46354421314): **in progress at last check** in `testDebugUnitTest assembleDebug`; SDK/Gradle setup completed, but the build/test step and artifact upload were still pending. No latest-head APK artifact is claimed.
-- Latest application code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
-- Viewer cleanup cancels active fetch and next-page prefetch jobs. Android CI actions were updated, the KSP plugin was upgraded to 2.3.14, and CI jobs have least-privilege contents-read permission and bounded timeouts.
-- FolioVault has **no blanket 18+ app-use requirement**. The Owner's safety requirement is chat-content moderation: first Recipient violation is blocked with a Hadith warning; the second strike across grants permanently blocks that registered public key from Recipient access until Owner review/reset. No age-verification gate should be added for this requirement.
-- AI writing assistance remains disabled. No chat message is sent to an AI service. Any future provider must be suitable for the app's actual audience and meet its own current age, terms, privacy and permitted-use requirements; Google Gemini API has independent 18+ API-user/developer and under-18-client restrictions, so do not assume it is usable here.
-- Backend/Android CI is automated validation, not physical-device acceptance. No physical-device test, production migration, production backup/restore, deployment or PR merge was performed.
-- PR #3 remains Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production is untouched pending independent review and explicit release approval.
+- Current branch head: `9f5d25d3de37499813861a76783b4d05cea15ec9` (staging migration verification document added; no application source changed in this commit).
+- Backend run [46360766458](https://github.com/SH55052/foliovault-backend/actions/runs/46360766458) and Android run [46360766480](https://github.com/SH55052/foliovault-backend/actions/runs/46360766480) were started for this head. At checklist update, both were still running; do not mark them passed until GitHub reports success.
+- Last successful application validation on previous head [8fbacb1ee895ca4fcbdd044028ded86d58f5cde3](https://github.com/SH55052/foliovault-backend/commit/8fbacb1ee895ca4fcbdd044028ded86d58f5cde3): backend CI passed 55 pytest tests, dependency audit, Bandit, PostgreSQL 18 and SQLite Alembic migrations through `0013_device_policy_state`; Android CI passed unit tests and debug APK assembly, artifact [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46359194563) was uploaded (expires 2026-12-07).
+- A separate Neon staging branch `folio-release-staging-2026-11-30` was created from production revision `0005_device_access_expiry`. Staging schema was rehearsed through `0013_device_policy_state`; existing 3 device binding fingerprints were converted to full 64-character SHA-256 values and checked. This was applied using SQL equivalent to the migration definitions, **not** the Alembic CLI. Production remained at `0005_device_access_expiry` and was not changed.
+- Staging compute was suspended after the rehearsal. Private `uploads` bucket was present on the staging branch.
+- The staging rehearsal is recorded in [docs/staging-migration-verification-2026-11-30.md](staging-migration-verification-2026-11-30.md).
+- FolioVault has no blanket 18+ app-use requirement. The content moderation policy is implemented in code; it bans the registered public-key identity within FolioVault, not the Android OS or guaranteed physical handset.
+- AI writing assistance remains disabled; no message is sent to an AI provider. A suitable provider/on-device option and audience/age/privacy review are still required before enabling.
+- Premium UI redesign is intentionally deferred at the Owner's request. Existing in-app branding and earlier UI code remain, but visual acceptance/device review is not part of this phase.
+- No physical-device test, production migration, production backup/restore rehearsal, deployment or PR merge has been performed. APK/device acceptance must wait until all non-device readiness items are closed and the Owner explicitly starts testing.
 
 ## Step 1 — Existing security and access-control problems
 
