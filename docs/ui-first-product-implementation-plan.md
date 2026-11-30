@@ -12,6 +12,7 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [ ] Compile and run Android UI/unit tests for the new inbox screen and new request-action regression test.
 - [x] Add a bounded, independently scrollable message-history area and expose timestamp/Seen/moderation status as separate accessible text.
 - [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
+- [x] Auto-scroll the message history to the latest item and preserve a draft until the sent message is echoed by server state; a failed/unconfirmed send no longer clears it.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
 - [ ] Add useful inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
@@ -57,12 +58,14 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 ## Priority 5 — Visual polish and acceptance
 
 - [x] Replace the FolioVault mark with an original shield/open-folio vector and apply midnight-navy splash/adaptive launcher treatment plus a gradient brand-mark container.
+- [x] Add restrained brand-mark entrance animation and a crossfade between the main Recipient, Owner and Chats sections.
 - [ ] Apply one consistent visual system across splash, activation, Recipient home, protected viewer, chats, Owner dashboard, profile, folders, storage and security settings.
 - [ ] Add polished loading, empty, success, warning, error, revoked, disabled, renewal-pending and device-ban states.
 - [ ] Use restrained motion and respect reduced-animation settings; no fake progress or long splash delay.
 - [ ] Ensure chat composer remains visible above the keyboard and the message list scrolls independently.
 - [ ] Complete light/dark mode, 360dp, 600dp, landscape, large-font and accessibility checks.
 - [ ] Run Android unit tests and debug APK build; record exact CI run, test totals/failures and artifact checksum. Do not call the work complete until evidence exists.
+- [ ] Verify reduced-motion/accessibility behavior for new animations; compile and test remain blocked by GitHub Actions failing before runner allocation.
 - [ ] Confirm the current CI runner failure; recent Android validation jobs finish in ~2–3 seconds with runner_id 0, no steps, and log retrieval BlobNotFound, indicating no code-level compiler output is available.
 
 ## Deferred until UI priorities are complete
@@ -81,3 +84,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Receiver inbox request CTA and Owner/Admin duplicate-card removal were committed on the UI-first branch; Robolectric regression tests were added. These are code-level changes, not yet compile/test verified.
 - App-wide `FLAG_SECURE` now covers the full app. Android 15+ screen-recording visibility callback displays a warning. Its locally persisted counter is only a UI warning aid, not authoritative ban enforcement; server-backed ban integration remains a later backend task.
 - Android's screen-capture callback is not invoked when `FLAG_SECURE` is set, so screenshots are blocked but the app cannot show a screenshot-attempt warning under this protection. External cameras cannot be detected.
+
+
+## UI continuation — composer and motion (2026-12-01)
+
+- Added a flexible full-height chat thread, message-list auto-scroll, and draft retention until server echo. Added regression coverage for composer visibility and draft retention.
+- Added section crossfade and brand-mark entrance animation using Compose animation dependency. These remain unverified until a runner/device test is available.
