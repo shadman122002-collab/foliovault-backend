@@ -29,7 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
-from app.chat_models import ChatMessage  # noqa: E402
+from app.chat_models import ChatMessage, ChatReport  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1309,4 +1309,93 @@ def test_owner_can_remove_pdf_from_folder_without_deleting_pdf_record():
             document = db.get(Document, document_id)
             assert document is not None
             assert document.folder_id is None
+
+
+
+def test_recipient_can_report_chat_and_owner_can_block_only_that_chat():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        recipient_private, recipient_public = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": recipient_public,
+                "device_label": "Report test device",
+            },
+        )
+        assert activated.status_code == 200
+        device_id = activated.json()["device_id"]
+        access_token = activated.json()["access_token"]
+
+        create_path = "/api/v1/chat/requests"
+        created = client.post(
+            create_path,
+            headers=_sign_pop_headers(recipient_private, device_id, access_token, "POST", create_path),
+            json={"initial_message": "I would like to open a private chat."},
+        )
+        assert created.status_code == 201
+        request_id = created.json()["request_id"]
+        conversation_id = created.json()["conversation_id"]
+
+        accepted = client.post(
+            f"/api/v1/owner/chat/requests/{request_id}/decision",
+            headers=owner_headers,
+            json={"accept": True},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["status"] == "accepted"
+
+        report_path = f"/api/v1/chat/conversations/{conversation_id}/reports"
+        reported = client.post(
+            report_path,
+            headers=_sign_pop_headers(recipient_private, device_id, access_token, "POST", report_path),
+            json={"reason": "SPAM", "details": "Testing the chat report workflow."},
+        )
+        assert reported.status_code == 201
+        report_id = reported.json()["report_id"]
+        assert reported.json()["status"] == "OPEN"
+
+        owner_reports = client.get("/api/v1/owner/chat/reports", headers=owner_headers)
+        assert owner_reports.status_code == 200
+        assert any(item["report_id"] == report_id for item in owner_reports.json())
+
+        owner_notice = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert any(
+            item["notification_type"] == "CHAT_REPORT_RECEIVED"
+            and item["related_id"] == report_id
+            for item in owner_notice.json()["notifications"]
+        )
+
+        decision_path = f"/api/v1/owner/chat/reports/{report_id}/decision"
+        decided = client.post(
+            decision_path,
+            headers=owner_headers,
+            json={"action": "block_chat"},
+        )
+        assert decided.status_code == 200
+        assert decided.json()["status"] == "ACTIONED"
+        assert decided.json()["review_action"] == "BLOCK_CHAT"
+
+        with SessionLocal() as db:
+            report = db.get(ChatReport, report_id)
+            assert report is not None
+            assert report.reviewed_at is not None
+            grant = db.get(RecipientGrant, activated.json()["document"]["grants"][0]["grant_id"]) if activated.json()["document"].get("grants") else None
+            conversation = db.get(__import__("app.chat_models", fromlist=["ChatConversation"]).ChatConversation, conversation_id)
+            assert conversation is not None and conversation.is_closed is True
+
+        message_path = f"/api/v1/chat/conversations/{conversation_id}/messages"
+        denied = client.get(
+            message_path,
+            headers=_sign_pop_headers(recipient_private, device_id, access_token, "GET", message_path),
+        )
+        assert denied.status_code == 404
+
+        # Blocking the chat must not revoke the Recipient's PDF grant or device binding.
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None and device.is_revoked is False
 
