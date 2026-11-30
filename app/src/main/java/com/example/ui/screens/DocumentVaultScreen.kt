@@ -39,8 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
-import com.example.ui.theme.CrimsonAlert
-import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
@@ -227,7 +225,7 @@ private fun BoundDocumentCard(
         }
 
         Spacer(Modifier.height(16.dp))
-        HorizontalDivider(color = HairlineBorder)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Spacer(Modifier.height(14.dp))
 
         MetadataLine("Device Key Backing", secLevel.displayLabel)
@@ -308,11 +306,11 @@ private fun BoundDocumentCard(
                 Icon(
                     Icons.Outlined.DeleteOutline,
                     contentDescription = null,
-                    tint = CrimsonAlert,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("Remove Locally", color = CrimsonAlert)
+                Text("Remove Locally", color = MaterialTheme.colorScheme.error)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -336,7 +334,7 @@ private fun TerminalStateCard(
     modifier: Modifier = Modifier,
 ) {
     EditorialCard(
-        borderColor = if (isRevoked) CrimsonAlert.copy(alpha = 0.4f) else HairlineBorder,
+        borderColor = if (isRevoked) MaterialTheme.colorScheme.error.copy(alpha = 0.4f) else HairlineBorder,
         modifier = modifier,
     ) {
         SecurityStatusPill(
@@ -383,7 +381,7 @@ private fun TerminalStateCard(
                 .height(48.dp)
                 .testTag("terminal_unlink_button"),
         ) {
-            Text(stringResource(R.string.reset_binding_cta), color = CrimsonAlert)
+            Text(stringResource(R.string.reset_binding_cta), color = MaterialTheme.colorScheme.error)
         }
     }
 }
