@@ -127,3 +127,10 @@ def test_rejected_chat_request_marks_its_opening_message_rejected():
     assert opening_message.read_at == now
     assert opening_message.moderation_status == "rejected"
     assert opening_message.moderation_reason == "request_declined"
+
+
+def test_chat_moderation_state_is_scoped_to_grant_and_role():
+    table = Base.metadata.tables["chat_moderation_states"]
+    assert {"grant_id", "sender_role", "violation_count", "permanently_banned"} <= set(table.columns.keys())
+    constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
+    assert "uq_chat_moderation_grant_role" in constraints
