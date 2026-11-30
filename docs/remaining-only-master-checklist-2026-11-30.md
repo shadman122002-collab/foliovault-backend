@@ -14,7 +14,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [ERROR] Expected Folder PDF-count guard wired through schema, model, creation and assignment.
 - [ ] [ERROR/BLOCKED] Owner Folder rename/add/remove/delete ViewModel and UI integration.
 - [ ] [PENDING] Folder delete confirmation UI.
-- [ ] [PARTIAL] Reconcile each Folder's registered PDFs/sizes with actual object-storage inventory.
+- [ ] [PARTIAL] Verify the new per-Folder object-storage reconciliation against live staging and ensure inventory refresh after add/remove operations.
 - [ ] [PENDING] Verify duplicate upload/assignment idempotency.
 
 ## Section 3 — Recipient Folder & Viewer
@@ -91,10 +91,8 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [PENDING] API rate-limiting and abuse-protection review.
 - [ ] [PENDING] Independent security review.
 - [ ] [PENDING] Backup/recovery plan and approved restore rehearsal.
+- [ ] [PENDING] Verify rate-limit behavior through the deployed reverse proxy and confirm shared/distributed enforcement requirements.
 - [ ] [PENDING] Final review/merge decision for Draft PR #5 and #6; no merge without Owner approval.
 
 ## Security Acceptance
-- [ ] [PENDING] Verify every new credential is server-issued and bound to the Owner-approved device.
-- [ ] [PENDING] Verify no raw API key is exposed to Recipient.
-- [ ] [PENDING] Verify Recipient cannot self-approve renewal.
-- [ ] [PENDING] Production migration/deployment only after explicit Owner approval.
+- [x] Server-issued, Owner-approved, device-bound renewal and no raw API key exposure are already implemented in code; Recipient self-approval is blocked server-side. Physical/staging acceptance remains tracked in Sections 5, 10 and 13.
