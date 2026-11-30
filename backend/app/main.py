@@ -40,6 +40,7 @@ from app.models import (
     AuthChallenge,
     DeviceBinding,
     Document,
+    Folder,
     OwnerCredential,
     OwnerSession,
     RecipientGrant,
@@ -75,6 +76,9 @@ from app.schemas import (
     OwnerGrantItem,
     CreateRecipientGrantRequest,
     OwnerLoginRequest,
+    FolderCreateRequest,
+    FolderRenameRequest,
+    FolderDocumentMoveRequest,
     OwnerRotateRequest,
     OwnerSessionResponse,
     TokenExchangeRequest,
@@ -258,6 +262,139 @@ def owner_storage_check(
 
 
 
+
+
+@app.get(
+    "/api/v1/owner/folders",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_list_folders(request: Request, db: Session = Depends(get_db)):
+    """Return Folder inventory with each PDF, grant status and approved device."""
+    folders = db.scalars(select(Folder).order_by(Folder.created_at.desc())).all()
+    result = []
+    for folder in folders:
+        documents = db.scalars(
+            select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at.desc())
+        ).all()
+        pdf_items = []
+        for doc in documents:
+            grants = db.scalars(
+                select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)
+            ).all()
+            grant_items = []
+            for grant in grants:
+                devices = db.scalars(
+                    select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())
+                ).all()
+                grant_items.append({
+                    "grant_id": grant.id,
+                    "recipient_label": grant.recipient_label,
+                    "is_revoked": grant.is_revoked,
+                    "devices": [{
+                        "device_id": device.id,
+                        "device_label": device.device_label,
+                        "is_revoked": device.is_revoked,
+                        "access_expires_at": ensure_utc(device.access_expires_at),
+                    } for device in devices],
+                })
+            pdf_items.append({
+                "document_id": doc.id,
+                "title": doc.title,
+                "file_size_bytes": doc.file_size_bytes,
+                "page_count": doc.page_count,
+                "is_enabled": doc.is_enabled,
+                "grants": grant_items,
+            })
+        result.append({
+            "folder_id": folder.id,
+            "name": folder.name,
+            "created_at": ensure_utc(folder.created_at),
+            "updated_at": ensure_utc(folder.updated_at),
+            "pdf_count": len(pdf_items),
+            "documents": pdf_items,
+        })
+    return result
+
+
+@app.post(
+    "/api/v1/owner/folders",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("30/hour")
+def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_FOLDER_NAME", "message": "Folder name cannot be blank."})
+    if db.scalar(select(Folder.id).where(Folder.name == name)):
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."})
+    folder = Folder(name=name)
+    db.add(folder)
+    db.commit()
+    db.refresh(folder)
+    return {"folder_id": folder.id, "name": folder.name, "pdf_count": 0, "created_at": ensure_utc(folder.created_at)}
+
+
+@app.patch(
+    "/api/v1/owner/folders/{folder_id}",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequest, db: Session = Depends(get_db)):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_FOLDER_NAME", "message": "Folder name cannot be blank."})
+    duplicate = db.scalar(select(Folder.id).where(Folder.name == name, Folder.id != folder.id))
+    if duplicate:
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."})
+    folder.name = name
+    folder.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"folder_id": folder.id, "name": folder.name, "updated_at": ensure_utc(folder.updated_at)}
+
+
+@app.patch(
+    "/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_move_document_to_folder(
+    request: Request,
+    folder_id: str,
+    document_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    doc.folder_id = folder.id
+    db.commit()
+    return {"status": "document_added_to_folder", "folder_id": folder.id, "document_id": doc.id}
+
+
+@app.delete(
+    "/api/v1/owner/folders/{folder_id}",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(get_db)):
+    """Delete only the Folder container; preserve its PDFs and grants by unassigning them."""
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    documents = db.scalars(select(Document).where(Document.folder_id == folder.id)).all()
+    for doc in documents:
+        doc.folder_id = None
+    db.delete(folder)
+    db.commit()
+    return {"status": "folder_deleted", "unassigned_document_count": len(documents)}
 
 
 @app.get(
