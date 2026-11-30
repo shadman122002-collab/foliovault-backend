@@ -1245,7 +1245,6 @@ private fun OwnerSecurityDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
-}
 
     if (showRevokeAllConfirmation) {
         AlertDialog(
