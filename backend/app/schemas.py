@@ -113,6 +113,10 @@ class FolderRenameRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
 
 
+class FolderAssignRecipientRequest(BaseModel):
+    recipient_label: str = Field(..., min_length=1, max_length=120)
+
+
 class FolderDocumentMoveRequest(BaseModel):
     folder_id: str | None = Field(default=None, min_length=36, max_length=36)
 
