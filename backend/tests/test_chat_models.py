@@ -26,6 +26,10 @@ def test_chat_message_has_owner_identity_and_moderation_fields():
     assert "audio_duration_seconds" not in table.columns
     assert "read_at" in table.columns
     assert table.c.sender_label.type.length == 120
+    assert table.c.message_request_id.nullable is True
+    assert "chat_message_requests.id" in {
+        foreign_key.target_fullname for foreign_key in table.c.message_request_id.foreign_keys
+    }
 
 
 def test_chat_request_response_includes_initial_message_preview():
@@ -99,3 +103,27 @@ def test_pending_message_is_hidden_from_other_participants_timeline():
     assert _chat_message_visible_in_timeline(approved, "recipient") is True
     assert _chat_message_visible_in_timeline(rejected, "owner") is True
     assert _chat_message_visible_in_timeline(rejected, "recipient") is False
+
+
+
+def test_rejected_chat_request_marks_its_opening_message_rejected():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.main import _reject_chat_request_opening_message
+
+    opening_message = SimpleNamespace(
+        read_at=None,
+        moderation_status="pending_review",
+        moderation_reason=None,
+    )
+
+    class FakeDb:
+        def scalar(self, _statement):
+            return opening_message
+
+    now = datetime.now(timezone.utc)
+    _reject_chat_request_opening_message(FakeDb(), SimpleNamespace(id="request-1"), now)
+
+    assert opening_message.read_at == now
+    assert opening_message.moderation_status == "rejected"
+    assert opening_message.moderation_reason == "request_declined"

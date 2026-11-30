@@ -1396,6 +1396,24 @@ async def get_watermarked_page_image(
     )
 
 
+def _reject_chat_request_opening_message(
+    db: Session,
+    chat_request: ChatMessageRequest,
+    now: datetime,
+) -> None:
+    """Keep a declined request's opening message out of later review queues."""
+    opening_message = db.scalar(
+        select(ChatMessage).where(ChatMessage.message_request_id == chat_request.id)
+    )
+    if opening_message is None:
+        return
+    if opening_message.read_at is None:
+        opening_message.read_at = now
+    if opening_message.moderation_status == "pending_review":
+        opening_message.moderation_status = "rejected"
+        opening_message.moderation_reason = "request_declined"
+
+
 @app.post("/api/v1/owner/chat/requests", response_model=ChatRequestItem)
 @limiter.limit("10/hour")
 def owner_create_chat_request(
@@ -1442,6 +1460,7 @@ def owner_create_chat_request(
     # Held for moderation; not delivered to the recipient until a moderation workflow approves it.
     db.add(ChatMessage(
         conversation_id=conversation.id,
+        message_request_id=message_request.id,
         sender_role="owner",
         sender_label="Vault Guardian",
         body=initial_message,
@@ -1476,6 +1495,16 @@ def recipient_list_chat_requests(
     conversation_ids = {row.conversation_id for row in rows}
     if conversation_ids:
         active_at = datetime.now(timezone.utc)
+        request_ids = [row.id for row in rows]
+        opening_messages = db.scalars(
+            select(ChatMessage).where(
+                ChatMessage.message_request_id.in_(request_ids),
+                ChatMessage.read_at.is_(None),
+                ChatMessage.is_deleted.is_(False),
+            )
+        ).all()
+        for message in opening_messages:
+            message.read_at = active_at
         conversations = db.scalars(select(ChatConversation).where(ChatConversation.id.in_(conversation_ids))).all()
         for conversation in conversations:
             _touch_chat_presence(conversation, "recipient", active_at)
@@ -1513,6 +1542,8 @@ def recipient_decide_chat_request(
         raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat is unavailable."})
     row.status = "accepted" if body.accept else "rejected"
     row.decided_at = datetime.now(timezone.utc)
+    if not body.accept:
+        _reject_chat_request_opening_message(db, row, row.decided_at)
     conversation.updated_at = row.decided_at
     _touch_chat_presence(conversation, "recipient", row.decided_at)
     db.commit()

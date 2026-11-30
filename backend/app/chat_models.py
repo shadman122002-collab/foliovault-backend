@@ -73,6 +73,9 @@ class ChatMessage(Base):
     conversation_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("chat_conversations.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    message_request_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("chat_message_requests.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     sender_role: Mapped[str] = mapped_column(String(16), nullable=False)  # owner | recipient
     sender_label: Mapped[str] = mapped_column(String(120), nullable=False)  # Matches recipient label limit
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
