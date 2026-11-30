@@ -169,12 +169,17 @@ fun ProtectedPageViewerScreen(
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
                 val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
 
+                val isPageLoading = pageNumber in viewer.loadingPages
+                val hasPageError = pageNumber in viewer.pageErrors
                 LaunchedEffect(
                     pageNumber,
                     viewer.documentBinding?.deviceId,
                     viewer.documentBinding?.activationRef,
+                    pageBitmap,
+                    isPageLoading,
+                    hasPageError,
                 ) {
-                    if (pageBitmap == null && pageNumber !in viewer.loadingPages) {
+                    if (pageBitmap == null && !isPageLoading && !hasPageError) {
                         onRequestPage(pageNumber)
                     }
                 }
