@@ -151,3 +151,8 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Recipient library now has an explicit zero-assignment empty state and an Add document CTA using the existing activation flow. A Compose regression test was added.
 - Owner overview count now says Registered PDFs and uses registered Owner document records; a regression assertion was added.
 - Latest code commit `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff` has no workflow run returned by the GitHub connector. Do not treat tests as executed or passing.
+
+## Latest UI code checkpoint — 2026-12-01
+
+- Latest UI code commit: `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff` (Recipient empty-library state and tests).
+- GitHub connector returned no workflow run for this commit. Android compile, Robolectric and device acceptance remain unverified.
