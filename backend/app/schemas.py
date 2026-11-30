@@ -219,6 +219,7 @@ class OwnerAccessHistoryClearResponse(BaseModel):
 
 class FolderCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
+    expected_pdf_count: int | None = Field(default=None, ge=1, le=5)
 
 
 class FolderRenameRequest(BaseModel):
@@ -240,6 +241,7 @@ class FolderDocumentItem(BaseModel):
 class OwnerFolderItem(BaseModel):
     folder_id: str
     name: str
+    expected_pdf_count: int | None = None
     created_at: datetime
     updated_at: datetime
     documents: list[FolderDocumentItem] = Field(default_factory=list)
