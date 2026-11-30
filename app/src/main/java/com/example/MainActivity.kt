@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import com.example.data.VaultRepository
+import com.example.ui.viewmodel.FolderUploadFile
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
@@ -473,6 +474,9 @@ fun FolioVaultAppShell(
                             onRefreshHistory = ownerViewModel::refreshAccessHistory,
                             onClearHistory = ownerViewModel::clearAccessHistory,
                             onUploadPdf = ownerViewModel::uploadPdf,
+                            onUploadFolder = ownerViewModel::uploadFolder,
+                            onAssignFolder = ownerViewModel::assignFolder,
+                            onDecideRenewal = ownerViewModel::decideRenewal,
                             onGenerateCode = ownerViewModel::generateActivationCode,
                             onCreateRecipientGrant = ownerViewModel::createRecipientGrant,
                             onReissueGrantCode = ownerViewModel::reissueGrantCode,
