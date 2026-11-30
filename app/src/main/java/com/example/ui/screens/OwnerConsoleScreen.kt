@@ -186,6 +186,7 @@ fun OwnerConsoleScreen(
                     onSignOut = onSignOut,
                 )
                 OwnerProfileCard(uiState = uiState)
+                OwnerAiAutoReplyCard()
                 OwnerOverviewCard(uiState = uiState)
 
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
@@ -1752,5 +1753,35 @@ private fun OwnerProfileCard(uiState: OwnerUiState) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+
+@Composable
+private fun OwnerAiAutoReplyCard() {
+    EditorialCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("AI auto-reply", style = MaterialTheme.typography.titleLarge)
+            SecurityStatusPill(label = "Off • not configured", tone = PillTone.AMBER)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Planned assistant languages: বাংলা, English and Banglish. The assistant may answer general questions and approved simple tasks.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Auto-reply will be optional, Owner-controlled and clearly labeled as AI. Sharing codes, approving grants, revoking access or deleting files will always require explicit Owner confirmation.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            Text("Enable after AI setup and safety review")
+        }
     }
 }
