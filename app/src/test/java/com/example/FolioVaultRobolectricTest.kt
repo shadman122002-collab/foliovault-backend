@@ -492,6 +492,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
         composeRule.onNodeWithText("Authenticated").assertIsDisplayed()
+        composeRule.onNodeWithText("AI auto-reply").assertIsDisplayed()
+        composeRule.onNodeWithText("Off • not configured").assertIsDisplayed()
 
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
