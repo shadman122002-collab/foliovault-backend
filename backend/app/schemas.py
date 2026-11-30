@@ -234,6 +234,7 @@ class FolderDocumentItem(BaseModel):
     is_enabled: bool
     created_at: datetime
     assigned_recipients: list[str] = Field(default_factory=list)
+    assigned_devices: list[str] = Field(default_factory=list)
 
 
 class OwnerFolderItem(BaseModel):
