@@ -441,6 +441,7 @@ fun FolioVaultAppShell(
                                         onReviewChatMessage = { binding, messageId, approve ->
                                             chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                                         },
+                                        onMarkNotificationRead = recipientViewModel::markRecipientNotificationRead,
                                     )
                                 }
                             }
