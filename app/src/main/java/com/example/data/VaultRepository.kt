@@ -181,6 +181,8 @@ class VaultRepository(
                     serverUrl = normalizedUrl,
                     deviceId = body.deviceId,
                     documentId = body.document.documentId,
+                    folderId = body.document.folderId,
+                    folderName = body.document.folderName,
                     activationRef = body.activationRef,
                     recipientLabel = body.document.recipientLabel,
                     documentTitle = body.document.title,
@@ -258,6 +260,8 @@ class VaultRepository(
                         recipientLabel = data.document.recipientLabel,
                         ownerNote = data.document.ownerNote,
                         pageCount = data.document.pageCount,
+                        folderId = data.document.folderId,
+                        folderName = data.document.folderName,
                     )
                     bindingStore.saveBinding(updated)
                     VaultResult.Success(updated)
