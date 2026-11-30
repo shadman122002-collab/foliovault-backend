@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
@@ -79,7 +81,7 @@ fun OwnerConsoleScreen(
     onDeleteOrphanStorageObject: (String) -> Unit,
     onRefreshHistory: () -> Unit,
     onClearHistory: () -> Unit,
-    onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
+    onUploadPdf: suspend (ByteArray, String, String, String, String, (Long, Long) -> Unit) -> Boolean,
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
     onReissueGrantCode: (String) -> Unit,
@@ -114,8 +116,11 @@ fun OwnerConsoleScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
 
-    var pendingPdfUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingPdfName by remember { mutableStateOf("document.pdf") }
+    var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
+    var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var batchUploadProgress by remember { mutableStateOf<Float?>(null) }
+    var batchUploadLabel by remember { mutableStateOf<String?>(null) }
+    val uploadScope = rememberCoroutineScope()
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -129,20 +134,26 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
+        contract = ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
             localPickerError = null
-            val cursor = context.contentResolver.query(uri, null, null, null, null)
-            cursor?.use {
-                if (it.moveToFirst()) {
-                    val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) {
-                        pendingPdfName = it.getString(idx) ?: "document.pdf"
+            if (uris.toSet().size != uris.size) {
+                localPickerError = "The same PDF was selected more than once."
+            } else {
+                pendingPdfNames = uris.map { uri ->
+                    var name = uri.lastPathSegment?.substringAfterLast('/') ?: "document.pdf"
+                    val cursor = context.contentResolver.query(uri, null, null, null, null)
+                    cursor?.use {
+                        if (it.moveToFirst()) {
+                            val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0) name = it.getString(idx) ?: name
+                        }
                     }
+                    name
                 }
+                pendingPdfUris = uris
             }
-            pendingPdfUri = uri
         }
     }
 
@@ -443,27 +454,83 @@ fun OwnerConsoleScreen(
         }
     }
 
-    pendingPdfUri?.let { uri ->
+    pendingPdfUris?.let { uris ->
         UploadPdfMetadataDialog(
-            fileName = pendingPdfName,
-            onDismiss = { pendingPdfUri = null },
+            fileNames = pendingPdfNames,
+            onDismiss = { pendingPdfUris = null },
             onConfirm = { title, recipientLabel, ownerNote ->
-                pendingPdfUri = null
-                try {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        val data = stream.readBytes()
-                        data
+                pendingPdfUris = null
+                uploadScope.launch {
+                    localPickerError = null
+                    val sizes = uris.map { uri ->
+                        var size = -1L
+                        val cursor = context.contentResolver.query(uri, null, null, null, null)
+                        cursor?.use {
+                            if (it.moveToFirst()) {
+                                val index = it.getColumnIndex(OpenableColumns.SIZE)
+                                if (index >= 0 && !it.isNull(index)) size = it.getLong(index)
+                            }
+                        }
+                        if (size <= 0L) {
+                            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                                if (afd.length > 0L) size = afd.length
+                            }
+                        }
+                        size
                     }
-                    if (bytes == null || bytes.isEmpty()) {
-                        localPickerError = "Selected file is empty."
-                    } else if (bytes.size > MAX_UPLOAD_BYTES) {
-                        bytes.fill(0)
-                        localPickerError = "Selected PDF exceeds 20 MB limit."
+                    if (sizes.any { it <= 0L }) {
+                        localPickerError = "The selected document provider did not report exact file sizes; choose PDFs from a provider that exposes size metadata."
+                        return@launch
+                    }
+                    val totalBytes = sizes.sum()
+                    var completedBytes = 0L
+                    batchUploadProgress = 0f
+                    batchUploadLabel = "Preparing ${uris.size} PDF(s)"
+                    for (index in uris.indices) {
+                        val uri = uris[index]
+                        val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                        val expectedSize = sizes[index]
+                        val bytes = try {
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (bytes == null || bytes.isEmpty()) {
+                            bytes?.fill(0)
+                            localPickerError = "Unable to read '$fileName'. The remaining files were not uploaded."
+                            break
+                        }
+                        if (bytes.size.toLong() != expectedSize) {
+                            bytes.fill(0)
+                            localPickerError = "The size of '$fileName' changed after selection. The batch was stopped to keep progress accurate."
+                            break
+                        }
+                        if (bytes.size > MAX_UPLOAD_BYTES) {
+                            bytes.fill(0)
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
+                            break
+                        }
+                        val documentTitle = if (uris.size == 1) title.trim() else fileName.removeSuffix(".pdf").removeSuffix(".PDF")
+                        batchUploadLabel = "File ${index + 1}/${uris.size}: $fileName"
+                        val success = onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
+                            batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                            batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
+                        }
+                        if (!success) {
+                            localPickerError = "Upload stopped at '$fileName'. Earlier files remain uploaded; no automatic retry was attempted."
+                            break
+                        }
+                        completedBytes += expectedSize
+                        batchUploadProgress = (completedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                    }
+                    if (completedBytes == totalBytes) {
+                        batchUploadProgress = null
+                        batchUploadLabel = null
+                        localPickerError = null
                     } else {
-                        onUploadPdf(bytes, pendingPdfName, title, recipientLabel, ownerNote)
+                        batchUploadProgress = null
+                        batchUploadLabel = null
                     }
-                } catch (_: Exception) {
-                    localPickerError = "Unable to read the selected PDF."
                 }
             },
         )
@@ -1458,26 +1525,34 @@ private fun OwnerDocumentCard(
 
 @Composable
 private fun UploadPdfMetadataDialog(
-    fileName: String,
+    fileNames: List<String>,
     onDismiss: () -> Unit,
     onConfirm: (title: String, recipientLabel: String, ownerNote: String) -> Unit,
 ) {
-    var title by remember { mutableStateOf(fileName.removeSuffix(".pdf")) }
+    var title by remember { mutableStateOf(fileNames.firstOrNull()?.removeSuffix(".pdf") ?: "document") }
     var recipient by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Encrypt & Upload PDF") },
+        title = { Text(if (fileNames.size == 1) "Encrypt & Upload PDF" else "Encrypt & Upload PDFs") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("File: $fileName", style = MaterialTheme.typography.labelSmall)
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Document Title") },
-                    singleLine = true,
-                )
+            Column(
+                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Selected ${fileNames.size} PDF(s):", style = MaterialTheme.typography.labelSmall)
+                fileNames.forEach { name -> Text(name, style = MaterialTheme.typography.bodySmall) }
+                if (fileNames.size == 1) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Document Title") },
+                        singleLine = true,
+                    )
+                } else {
+                    Text("Each PDF will use its filename as the document title.", style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedTextField(
                     value = recipient,
                     onValueChange = { recipient = it },
@@ -1494,7 +1569,7 @@ private fun UploadPdfMetadataDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(title, recipient, note) },
-                enabled = title.isNotBlank() && recipient.isNotBlank(),
+                enabled = (fileNames.size > 1 || title.isNotBlank()) && recipient.isNotBlank(),
             ) {
                 Text("Encrypt & Upload")
             }
