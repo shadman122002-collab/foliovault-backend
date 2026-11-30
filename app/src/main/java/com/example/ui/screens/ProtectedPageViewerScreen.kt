@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -8,9 +9,9 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,13 +19,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.Button
@@ -33,17 +30,19 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -55,10 +54,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.snapshotFlow
 import com.example.R
-import com.example.ui.theme.PaperWhite
 import com.example.ui.viewmodel.ViewerState
 
 @Composable
@@ -69,17 +69,29 @@ fun ProtectedPageViewerScreen(
     onNavigatePage: (Int) -> Unit,
     onRetryPage: () -> Unit,
     onClose: () -> Unit,
+    onRequestPage: (Int) -> Unit = onNavigatePage,
+    onPageVisible: (Int) -> Unit = onNavigatePage,
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onClose() }
 
-    var scale by remember(viewer.currentPage) { mutableFloatStateOf(1f) }
-    var pageInput by remember(viewer.currentPage) { mutableStateOf(viewer.currentPage.toString()) }
-    var offset by remember(viewer.currentPage) { mutableStateOf(Offset.Zero) }
+    var scale by remember(viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
+        mutableFloatStateOf(1f)
+    }
+    var offset by remember(viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
+        mutableStateOf(Offset.Zero)
+    }
+    val listState = rememberLazyListState()
 
     if (viewer.isPrivacyVeilActive) {
         PrivacyVeilOverlay(modifier = modifier.testTag("viewer_privacy_veil"))
         return
+    }
+
+    LaunchedEffect(listState, viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
+        snapshotFlow { listState.firstVisibleItemIndex + 1 }
+            .distinctUntilChanged()
+            .collect { pageNumber -> onPageVisible(pageNumber) }
     }
 
     Column(
@@ -89,13 +101,12 @@ fun ProtectedPageViewerScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Minimal Protected Viewer Top Bar: NO Share, NO Print, NO Export, NO FLAG_SECURE toggle
         Surface(
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
-                Row(
+                androidx.compose.foundation.layout.Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -121,7 +132,7 @@ fun ProtectedPageViewerScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "FLAG_SECURE • Watermarked • $activationRef",
+                            text = "Page ${viewer.currentPage} of ${viewer.totalPages} • Protected • ${activationRef}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -140,193 +151,133 @@ fun ProtectedPageViewerScreen(
             }
         }
 
-        // Main Protected Page Viewport (Memory-only Bitmap)
-        Box(
-            contentAlignment = Alignment.Center,
+        LazyColumn(
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(12.dp),
+                .testTag("protected_pdf_continuous_viewer"),
         ) {
-            when {
-                viewer.isLoadingPage -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        CircularProgressIndicator()
-                        Text(
-                            text = "Rendering watermarked page ${viewer.currentPage}...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            items(
+                count = viewer.totalPages.coerceAtLeast(1),
+                key = { index -> "protected-page-${index + 1}" },
+            ) { index ->
+                val pageNumber = index + 1
+                val pageBitmap = viewer.pageBitmaps[pageNumber]
+                    ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
+
+                LaunchedEffect(
+                    pageNumber,
+                    viewer.documentBinding?.deviceId,
+                    viewer.documentBinding?.activationRef,
+                ) {
+                    if (pageBitmap == null && pageNumber !in viewer.loadingPages) {
+                        onRequestPage(pageNumber)
                     }
                 }
 
-                viewer.pageError != null -> {
-                    EditorialCard(modifier = Modifier.padding(12.dp)) {
-                        BannerNotice(message = viewer.pageError, isError = true)
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = onRetryPage,
+                when {
+                    pageBitmap != null && !pageBitmap.isRecycled -> {
+                        val imageBitmap = remember(pageBitmap) { pageBitmap.asImageBitmap() }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("viewer_retry_button"),
-                        ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Retry Page Fetch")
-                        }
-                    }
-                }
-
-                viewer.currentBitmap != null && !viewer.currentBitmap.isRecycled -> {
-                    val imageBitmap = remember(viewer.currentBitmap) {
-                        viewer.currentBitmap.asImageBitmap()
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = MaterialTheme.shapes.medium,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(viewer.currentPage) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    val newScale = (scale * zoom).coerceIn(1f, 3.5f)
-                                    scale = newScale
-                                    offset = if (newScale > 1f) {
-                                        offset + pan
-                                    } else {
-                                        Offset.Zero
+                                .pointerInput(pageNumber) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val newScale = (scale * zoom).coerceIn(1f, 4f)
+                                        scale = newScale
+                                        offset = if (newScale > 1f) offset + pan else Offset.Zero
                                     }
                                 }
-                            }
-                            .pointerInput(viewer.currentPage) {
-                                detectTapGestures(
-                                    onDoubleTap = {
-                                        if (scale > 1.05f) {
-                                            scale = 1f
-                                            offset = Offset.Zero
-                                        } else {
-                                            scale = 2f
-                                        }
-                                    },
-                                )
-                            },
-                    ) {
-                        Image(
-                            bitmap = imageBitmap,
-                            contentDescription = "Protected page ${viewer.currentPage} of ${viewer.totalPages}",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer(
-                                    scaleX = scale,
-                                    scaleY = scale,
-                                    translationX = offset.x,
-                                    translationY = offset.y,
-                                )
-                                .testTag("protected_page_image"),
-                        )
-                    }
-                }
-            }
-        }
-
-        // Bottom Page Controls
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = { onNavigatePage(viewer.currentPage - 1) },
-                        enabled = !viewer.isLoadingPage && viewer.currentPage > 1,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("viewer_prev_page_button"),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
-                        Text("Prev")
+                                .pointerInput(pageNumber) {
+                                    detectTapGestures(
+                                        onDoubleTap = {
+                                            if (scale > 1.05f) {
+                                                scale = 1f
+                                                offset = Offset.Zero
+                                            } else {
+                                                scale = 2f
+                                            }
+                                        },
+                                    )
+                                }
+                                .testTag("protected_page_$pageNumber"),
+                        ) {
+                            Image(
+                                bitmap = imageBitmap,
+                                contentDescription = "Protected PDF page $pageNumber of ${viewer.totalPages}",
+                                contentScale = ContentScale.FillWidth,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(pageBitmap.width.toFloat() / pageBitmap.height.toFloat())
+                                    .graphicsLayer(
+                                        scaleX = scale,
+                                        scaleY = scale,
+                                        translationX = offset.x,
+                                        translationY = offset.y,
+                                    )
+                                    .testTag("protected_page_image"),
+                            )
+                        }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Page ${viewer.currentPage} of ${viewer.totalPages}",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.testTag("viewer_page_counter"),
-                        )
-                        if (scale > 1.05f) {
-                            Spacer(Modifier.width(6.dp))
-                            IconButton(
-                                onClick = {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                    viewer.pageErrors[pageNumber] != null -> {
+                        EditorialCard(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
+                            BannerNotice(message = viewer.pageErrors.getValue(pageNumber), isError = true)
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = { onNavigatePage(pageNumber) },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                             ) {
-                                Icon(
-                                    Icons.Outlined.CenterFocusWeak,
-                                    contentDescription = "Reset zoom",
-                                    modifier = Modifier.size(18.dp),
-                                )
+                                Icon(Icons.Outlined.Refresh, contentDescription = null)
+                                Spacer(Modifier.size(8.dp))
+                                Text("Retry this page")
                             }
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = { onNavigatePage(viewer.currentPage + 1) },
-                        enabled = !viewer.isLoadingPage && viewer.currentPage < viewer.totalPages,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("viewer_next_page_button"),
-                    ) {
-                        Text("Next")
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    else -> {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(240.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = MaterialTheme.shapes.small,
+                                ),
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                Text(
+                                    text = "Loading page $pageNumber",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
-            }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                Text(
+                    text = "$pageNumber / ${viewer.totalPages}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = pageInput,
-                        onValueChange = { pageInput = it.filter(Char::isDigit).take(4) },
-                        label = { Text("Page number") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier
-                            .width(136.dp)
-                            .testTag("viewer_page_jump_input"),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = { pageInput.toIntOrNull()?.let(onNavigatePage) },
-                        enabled = !viewer.isLoadingPage &&
-                            (pageInput.toIntOrNull()?.let { it in 1..viewer.totalPages } == true),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("viewer_page_jump_button"),
-                    ) {
-                        Text("Go")
-                    }
-                }
+                        .padding(top = 3.dp),
+                )
             }
         }
     }
+}
 
 @Composable
 private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
