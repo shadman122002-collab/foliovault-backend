@@ -173,6 +173,9 @@ data class OwnerRenewalRequestItemDto(
 data class RenewalDecisionRequestDto(val approve: Boolean)
 
 @JsonClass(generateAdapter = true)
+data class NotificationReadRequestDto(@Json(name = "is_read") val isRead: Boolean = true)
+
+@JsonClass(generateAdapter = true)
 data class NotificationItemDto(
     @Json(name = "notification_id") val notificationId: String,
     @Json(name = "notification_type") val notificationType: String,
