@@ -42,6 +42,7 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
+import com.example.ui.viewmodel.OwnerChatTarget
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import java.security.SecureRandom
@@ -761,7 +762,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Private Messages").assertIsDisplayed()
+        composeRule.onNodeWithText("Chats").assertIsDisplayed()
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Activate an assigned document on this device to access its private conversation.",
@@ -793,6 +794,43 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Sign in from the Owner tab to access and manage private conversations.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Messenger inbox opens one selected conversation and returns to list`() {
+        val target = OwnerChatTarget(
+            grantId = "grant-ui-1",
+            recipientLabel = "Alex Recipient",
+            documentTitle = "Physics Notes.pdf",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(target),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf("grant-ui-1" to ChatThreadUiState()),
+                    ),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Alex Recipient").performClick()
+        composeRule.onNodeWithText("No chat request from this Recipient yet.").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_back_to_inbox").performClick()
+        composeRule.onNodeWithText("Alex Recipient").assertIsDisplayed()
     }
 
 }
