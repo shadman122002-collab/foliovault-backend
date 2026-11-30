@@ -25,6 +25,13 @@ import java.util.concurrent.ConcurrentHashMap
 private val Context.folioVaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "foliovault_encrypted_prefs")
 
 @Serializable
+data class PersistedOwnerSession(
+    val token: String,
+    val expiresAtEpochSec: Long,
+    val credentialVersion: Int,
+)
+
+@Serializable
 data class PersistedDeviceBinding(
     val serverUrl: String,
     val deviceId: String,
@@ -99,8 +106,9 @@ class AndroidKeystoreAesGcmCipher(
 }
 
 /**
- * Persists only non-token device binding metadata encrypted via Android Keystore AES-256-GCM.
- * Recipient 24h access tokens and Owner session tokens are NEVER persisted here (RAM only).
+ * Encrypts device-binding metadata and the short-lived Owner session with Android Keystore AES-256-GCM.
+ * Recipient 24-hour access tokens remain RAM-only; the Owner token is persisted only as ciphertext
+ * so an app process restart does not force a fresh login before its server-issued expiry.
  */
 class SecureBindingStore(
     private val context: Context,
@@ -113,6 +121,7 @@ class SecureBindingStore(
     private val encryptedBindingsKey = stringPreferencesKey("encrypted_device_bindings_v2")
     private val legacyEncryptedBindingKey = stringPreferencesKey("encrypted_device_binding_v1")
     private val lastServerUrlKey = stringPreferencesKey("last_server_url_v1")
+    private val encryptedOwnerSessionKey = stringPreferencesKey("encrypted_owner_session_v1")
 
     suspend fun saveBinding(binding: PersistedDeviceBinding) {
         context.folioVaultDataStore.edit { prefs ->
@@ -224,6 +233,45 @@ class SecureBindingStore(
         }
     }
 
+    suspend fun saveOwnerSession(token: String, expiresAtEpochSec: Long, credentialVersion: Int) {
+        val serialized = json.encodeToString(
+            PersistedOwnerSession(token, expiresAtEpochSec, credentialVersion),
+        ).toByteArray(StandardCharsets.UTF_8)
+        val encrypted = try {
+            cipher.encrypt(serialized)
+        } finally {
+            serialized.fill(0)
+        }
+        context.folioVaultDataStore.edit { prefs ->
+            prefs[encryptedOwnerSessionKey] = encrypted
+        }
+    }
+
+    suspend fun loadOwnerSession(): PersistedOwnerSession? {
+        val payload = context.folioVaultDataStore.data
+            .map { it[encryptedOwnerSessionKey] }
+            .first() ?: return null
+        return try {
+            val plaintext = cipher.decrypt(payload)
+            try {
+                json.decodeFromString<PersistedOwnerSession>(
+                    plaintext.toString(StandardCharsets.UTF_8),
+                )
+            } finally {
+                plaintext.fill(0)
+            }
+        } catch (_: Exception) {
+            clearOwnerSession()
+            null
+        }
+    }
+
+    suspend fun clearOwnerSession() {
+        context.folioVaultDataStore.edit { prefs ->
+            prefs.remove(encryptedOwnerSessionKey)
+        }
+    }
+
     suspend fun saveServerUrl(url: String) {
         context.folioVaultDataStore.edit { prefs ->
             prefs[lastServerUrlKey] = url
@@ -236,7 +284,8 @@ class SecureBindingStore(
 }
 
 /**
- * Strictly RAM-only holder for sensitive short-lived tokens (Recipient 24h token & Owner session token).
+ * In-memory token cache. Recipient tokens are RAM-only; Owner session is mirrored here after
+ * restoration from its Android-Keystore-encrypted DataStore record.
  */
 class InMemoryTokenVault {
     private data class RecipientTokenEntry(

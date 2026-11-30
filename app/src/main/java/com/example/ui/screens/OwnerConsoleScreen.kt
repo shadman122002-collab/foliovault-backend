@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -659,6 +660,8 @@ private fun OwnerDashboardHeader(
                     icon = Icons.Outlined.AdminPanelSettings,
                 )
                 Spacer(Modifier.height(8.dp))
+                VaultGuardianIdentityCard(showPresence = false)
+                Spacer(Modifier.height(8.dp))
                 Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
             }
             Row {
@@ -1230,7 +1233,12 @@ private fun OwnerSecurityDialog(
         onDismissRequest = onDismiss,
         title = { Text("Admin Credential (v$credentialVersion)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     "Rotating updates the server credential atomically and revokes all active owner sessions.",
                     style = MaterialTheme.typography.bodyMedium,

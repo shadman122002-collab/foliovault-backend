@@ -235,6 +235,13 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
         assert client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {token3}"}).status_code == 401
 
 
+
+def test_owner_session_default_ttl_is_24_hours(monkeypatch):
+    monkeypatch.delenv("OWNER_SESSION_TTL_SECONDS", raising=False)
+    get_settings.cache_clear()
+    assert get_settings().OWNER_SESSION_TTL_SECONDS == 86_400
+
+
 def test_activation_reuse_rejection_and_hashed_code_storage():
     with TestClient(app) as client:
         owner_token = _owner_login(client)

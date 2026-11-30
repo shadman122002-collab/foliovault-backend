@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     RENDER_MAX_DIMENSION_PX: int = 2800
 
     TOKEN_TTL_SECONDS: int = 86_400  # 24 hours
-    OWNER_SESSION_TTL_SECONDS: int = 7_200  # 2 hours
+    OWNER_SESSION_TTL_SECONDS: int = 86_400  # 24 hours
     CHALLENGE_TTL_SECONDS: int = 120
     REQUEST_POP_WINDOW_SECONDS: int = 60
     REQUEST_NONCE_TTL_SECONDS: int = 180

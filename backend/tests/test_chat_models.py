@@ -151,3 +151,36 @@ def test_device_policy_state_is_global_per_key_fingerprint():
     constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
     assert "uq_device_policy_key_fingerprint" in constraints
     assert table.c.key_fingerprint.type.length == 64
+
+
+def test_owner_message_history_uses_canonical_owner_display_name():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.main import _chat_message_item
+
+    created = datetime.now(timezone.utc)
+    owner_row = SimpleNamespace(
+        id="message-owner",
+        sender_role="owner",
+        sender_label="Vault Guardian",
+        body="Hello",
+        is_deleted=False,
+        moderation_status="approved",
+        created_at=created,
+        edited_at=None,
+        read_at=None,
+    )
+    recipient_row = SimpleNamespace(
+        id="message-recipient",
+        sender_role="recipient",
+        sender_label="Recipient",
+        body="Hi",
+        is_deleted=False,
+        moderation_status="approved",
+        created_at=created,
+        edited_at=None,
+        read_at=None,
+    )
+
+    assert _chat_message_item(owner_row).sender_label == "FolioVault Owner"
+    assert _chat_message_item(recipient_row).sender_label == "Recipient"

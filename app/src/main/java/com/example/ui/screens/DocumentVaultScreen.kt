@@ -128,16 +128,26 @@ fun DocumentVaultScreen(
                         )
                     }
                     Spacer(Modifier.height(4.dp))
+                    val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
+                        chatUiState.recipientThreads[binding.deviceId]?.presence
+                    }
+                    val guardianPresence = guardianPresences.firstOrNull { it.ownerOnline }
+                        ?: guardianPresences.maxByOrNull { it.ownerLastActiveAt.orEmpty() }
+                    VaultGuardianIdentityCard(
+                        isOnline = guardianPresence?.ownerOnline,
+                        lastActiveAt = guardianPresence?.ownerLastActiveAt,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     Text("Private Chats", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Separate conversations with Vault Guardian, one per assigned document.",
+                        "Separate conversations with FolioVault Owner, one per assigned document.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     screen.grants.bindings.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                         ChatThreadCard(
-                            title = "Vault Guardian • ${binding.documentTitle}",
+                            title = "FolioVault Owner • ${binding.documentTitle}",
                             subtitle = "Recipient: ${binding.recipientLabel}",
                             thread = thread,
                             isOwner = false,

@@ -8,12 +8,17 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
+import com.example.data.ChatMessageDto
+import com.example.data.ChatRequestDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerGrantItemDto
 import com.example.data.VaultRepository
@@ -28,12 +33,15 @@ import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.ChatThreadCard
+import com.example.ui.screens.ChatInboxScreen
+import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ChatThreadUiState
+import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import java.security.SecureRandom
@@ -124,6 +132,30 @@ class FolioVaultRobolectricTest {
 
         val restartedVault = InMemoryTokenVault()
         assertNull(restartedVault.recipientToken("dev-1"))
+    }
+
+    @Test
+    fun `owner session is encrypted and survives a fresh in-memory token vault`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val testCipher = JvmTestAesGcmCipher()
+        val store = SecureBindingStore(context, testCipher)
+        store.clearOwnerSession()
+
+        store.saveOwnerSession(
+            token = "owner-session-secret",
+            expiresAtEpochSec = 1_900_000_000L,
+            credentialVersion = 4,
+        )
+
+        val restartedStore = SecureBindingStore(context, testCipher)
+        val restored = restartedStore.loadOwnerSession()
+        assertNotNull(restored)
+        assertEquals("owner-session-secret", restored?.token)
+        assertEquals(1_900_000_000L, restored?.expiresAtEpochSec)
+        assertEquals(4, restored?.credentialVersion)
+
+        restartedStore.clearOwnerSession()
+        assertNull(store.loadOwnerSession())
     }
 
     @Test
@@ -314,6 +346,41 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `protected PDF viewer presents pages in one continuous vertical list without navigation controls`() {
+        val pageOne = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        val pageTwo = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Continuous PDF",
+                    activationRef = "REF-CONTINUOUS",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 2,
+                        pageBitmaps = mapOf(1 to pageOne, 2 to pageTwo),
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
+        composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
+
+        composeRule.setContent {}
+        pageOne.recycle()
+        pageTwo.recycle()
+    }
+
+    @Test
     fun `viewer state controls FLAG_SECURE requirement cleanly`() {
         val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
         val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
@@ -474,7 +541,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Revoke All Active Sessions").performClick()
+        composeRule.onNodeWithText("Revoke All Active Sessions").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
         assertFalse(revokeAllCalled)
         composeRule.onNodeWithText("Revoke all sessions").performClick()
@@ -560,8 +627,8 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Current Passphrase").performTextInput("current-owner-secret")
-        composeRule.onNodeWithText("New Passphrase (14+ chars)").performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithText("Current Passphrase").performScrollTo().performTextInput("current-owner-secret")
+        composeRule.onNodeWithText("New Passphrase (14+ chars)").performScrollTo().performTextInput("A-new-owner-secret-2026")
         composeRule.onNodeWithText("Rotate Secret").performClick()
         composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
         assertFalse(rotationCalled)
@@ -607,6 +674,123 @@ class FolioVaultRobolectricTest {
         assertFalse(unlinkCalled)
         composeRule.onNodeWithText("Remove locally").performClick()
         assertTrue(unlinkCalled)
+    }
+
+
+    @Test
+    fun `FolioVault Owner profile shows verified sole-owner identity and live presence`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                VaultGuardianIdentityCard(
+                    isOnline = false,
+                    lastActiveAt = "2026-11-30T07:22:00Z",
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Verified Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("Offline").assertIsDisplayed()
+        composeRule.onNodeWithText("Last active:", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `private chat renders aligned message content and seen state`() {
+        val request = ChatRequestDto(
+            requestId = "request-1",
+            conversationId = "conversation-1",
+            status = "accepted",
+            initialMessage = "Hello",
+            createdAt = "2026-11-30T07:20:00Z",
+        )
+        val message = ChatMessageDto(
+            messageId = "message-1",
+            senderRole = "owner",
+            senderLabel = "FolioVault Owner",
+            body = "Hello from Owner",
+            moderationStatus = "approved",
+            createdAt = "2026-11-30T07:22:00Z",
+            readAt = "2026-11-30T07:23:00Z",
+        )
+
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner • Document",
+                    subtitle = "Private conversation",
+                    thread = ChatThreadUiState(
+                        requests = listOf(request),
+                        messages = listOf(message),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
+    }
+
+
+    @Test
+    fun `recipient Chat tab explains how private conversations become available`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = emptyList(),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onDecideRecipientRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Private Messages").assertIsDisplayed()
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Activate an assigned document on this device to access its private conversation.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Owner Chat tab requires an authenticated Owner session`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = emptyList(),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onDecideRecipientRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Sign in from the Owner tab to access and manage private conversations.").assertIsDisplayed()
     }
 
 }
