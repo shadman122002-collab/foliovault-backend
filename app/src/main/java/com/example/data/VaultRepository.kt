@@ -915,6 +915,31 @@ class VaultRepository(
         )
     }
 
+    suspend fun recipientListNotifications(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<List<AppNotificationDto>> = recipientChatCall(
+        binding = binding,
+        method = "GET",
+        path = "/api/v1/recipient/notifications",
+    ) { api, h ->
+        api.recipientListNotifications(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, limit = 30,
+        )
+    }
+
+    suspend fun recipientMarkNotificationRead(
+        binding: PersistedDeviceBinding,
+        notificationId: String,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/recipient/notifications/$notificationId/read",
+    ) { api, h ->
+        api.recipientMarkNotificationRead(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, notificationId,
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(
