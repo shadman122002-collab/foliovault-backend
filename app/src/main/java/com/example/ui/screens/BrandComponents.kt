@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,18 +25,28 @@ import com.example.R
 @Composable
 fun FolioVaultBrandMark(
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 42.dp,
+    size: androidx.compose.ui.unit.Dp = 44.dp,
 ) {
-    Surface(
-        modifier = modifier.size(size),
-        color = MaterialTheme.colorScheme.primary,
-        shape = RoundedCornerShape((size.value * 0.28f).dp),
-        shadowElevation = 2.dp,
+    val shape = RoundedCornerShape((size.value * 0.28f).dp)
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(4.dp, shape)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
+                    ),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(R.drawable.ic_foliovault_mark),
             contentDescription = "FolioVault",
-            modifier = Modifier.padding((size.value * 0.12f).dp),
+            modifier = Modifier.size(size * 0.84f),
         )
     }
 }
