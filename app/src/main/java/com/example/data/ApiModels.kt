@@ -78,6 +78,10 @@ data class CreateRecipientGrantRequestDto(
 @JsonClass(generateAdapter = true)
 data class OwnerDocumentItemDto(
     @Json(name = "document_id") val documentId: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
     @Json(name = "owner_note") val ownerNote: String,
@@ -93,12 +97,96 @@ data class OwnerDocumentItemDto(
 @JsonClass(generateAdapter = true)
 data class OwnerDocumentUploadResponseDto(
     @Json(name = "document_id") val documentId: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
     @Json(name = "file_size_bytes") val fileSizeBytes: Int,
     @Json(name = "page_count") val pageCount: Int,
     @Json(name = "is_enabled") val isEnabled: Boolean,
     @Json(name = "created_at") val createdAt: String,
+)
+
+
+
+@JsonClass(generateAdapter = true)
+data class FolderCreateRequestDto(val name: String)
+
+@JsonClass(generateAdapter = true)
+data class FolderDocumentItemDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "assigned_recipients") val assignedRecipients: List<String> = emptyList(),
+    @Json(name = "assigned_devices") val assignedDevices: List<String> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerFolderItemDto(
+    @Json(name = "folder_id") val folderId: String,
+    val name: String,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "updated_at") val updatedAt: String,
+    val documents: List<FolderDocumentItemDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignRequestDto(@Json(name = "recipient_label") val recipientLabel: String)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignmentCodeDto(
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "activation_code") val activationCode: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignmentResponseDto(
+    @Json(name = "folder_id") val folderId: String,
+    @Json(name = "folder_name") val folderName: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    val files: List<FolderAssignmentCodeDto>,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerRenewalRequestItemDto(
+    @Json(name = "request_id") val requestId: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "device_label") val deviceLabel: String,
+    val status: String,
+    @Json(name = "requested_at") val requestedAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class RenewalDecisionRequestDto(val approve: Boolean)
+
+@JsonClass(generateAdapter = true)
+data class NotificationItemDto(
+    @Json(name = "notification_id") val notificationId: String,
+    @Json(name = "notification_type") val notificationType: String,
+    val title: String,
+    val body: String,
+    @Json(name = "related_id") val relatedId: String? = null,
+    @Json(name = "is_read") val isRead: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class NotificationListDto(
+    @Json(name = "unread_count") val unreadCount: Int,
+    val notifications: List<NotificationItemDto>,
 )
 
 @JsonClass(generateAdapter = true)
