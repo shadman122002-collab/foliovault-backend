@@ -48,7 +48,6 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         val fingerprint = MessageDigest.getInstance("SHA-256")
             .digest(spkiBytes)
             .joinToString("") { "%02X".format(it) }
-            .take(16)
 
         val level = inspectKeySecurityLevel(keyPair.private)
         return DeviceKeyMetadata(
