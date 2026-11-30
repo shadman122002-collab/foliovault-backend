@@ -1659,3 +1659,82 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
         )
         assert third.status_code == 409
         assert third.json()["detail"]["code"] == "FOLDER_UPLOAD_COUNT_EXCEEDED"
+
+
+def test_adding_existing_pdf_expands_expected_folder_count_without_revoking_old_grants():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Expandable Folder", "expected_document_count": 1},
+        )
+        assert folder.status_code == 201
+        folder_id = folder.json()["folder_id"]
+
+        first = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("first.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "First in Folder",
+                "recipient_label": "Folder placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert first.status_code == 201
+
+        assigned = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Existing Recipient"},
+        )
+        assert assigned.status_code == 200
+
+        second = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("second.pdf", _make_sample_pdf(2), "application/pdf")},
+            data={
+                "title": "Second Outside Folder",
+                "recipient_label": "Direct Recipient",
+                "owner_note": "",
+            },
+        )
+        assert second.status_code == 201
+        second_id = second.json()["document_id"]
+
+        added = client.post(
+            f"/api/v1/owner/folders/{folder_id}/documents/{second_id}",
+            headers=headers,
+        )
+        assert added.status_code == 200
+        duplicate_add = client.post(
+            f"/api/v1/owner/folders/{folder_id}/documents/{second_id}",
+            headers=headers,
+        )
+        assert duplicate_add.status_code == 200
+
+        folder_list = client.get("/api/v1/owner/folders", headers=headers)
+        current = next(item for item in folder_list.json() if item["folder_id"] == folder_id)
+        assert current["expected_document_count"] == 2
+        assert len(current["documents"]) == 2
+
+        with SessionLocal() as db:
+            old_grant = db.scalar(
+                select(RecipientGrant).where(
+                    RecipientGrant.document_id == first.json()["document_id"],
+                    RecipientGrant.recipient_label == "Existing Recipient",
+                )
+            )
+            assert old_grant is not None and old_grant.is_revoked is False
+
+        second_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Another Recipient"},
+        )
+        assert second_assignment.status_code == 200
+        assert len(second_assignment.json()["files"]) == 2
