@@ -593,6 +593,53 @@ class VaultRepository(
             }
         }
 
+    suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<OwnerRenewalRequestDto>> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val url = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(url).ownerListRenewalRequests("Bearer $token") }
+        }
+
+    suspend fun ownerDecideRenewalRequest(
+        serverUrl: String,
+        requestId: String,
+        approve: Boolean,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val url = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(url).ownerDecideRenewalRequest(
+                "Bearer $token", requestId, RenewalDecisionRequestDto(approve),
+            )
+        }
+    }
+
+    suspend fun ownerListNotifications(serverUrl: String): VaultResult<List<AppNotificationDto>> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val url = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(url).ownerListNotifications("Bearer $token", limit = 30) }
+        }
+
+    suspend fun ownerMarkNotificationRead(serverUrl: String, notificationId: String): VaultResult<OwnerActionResponseDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val url = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(url).ownerMarkNotificationRead("Bearer $token", notificationId) }
+        }
+
     suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
