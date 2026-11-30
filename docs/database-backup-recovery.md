@@ -15,10 +15,12 @@ From the repository root:
 ```bash
 cd backend
 source .venv/bin/activate
-export DATABASE_URL='postgresql://…'
+read -rsp "PostgreSQL DATABASE_URL: " DATABASE_URL; echo
+export DATABASE_URL
 install -d -m 700 /secure/path/foliovault-backups
 umask 077
 python scripts/backup_database.py backup --output-dir /secure/path/foliovault-backups
+unset DATABASE_URL
 ```
 
 The passphrase is requested interactively and is not saved in the file or printed. The output directory must be private (POSIX permissions 0700); the tool refuses a group/world-accessible directory rather than silently changing an existing directory's permissions. Do not put the connection string or passphrase in shell history, source control, screenshots, or chat. Store the encrypted result separately from the database and repository. Keep the passphrase in a password manager that is not stored beside the backup.
@@ -30,8 +32,10 @@ Create a new empty PostgreSQL database first. Do not point the restore command a
 ```bash
 cd backend
 source .venv/bin/activate
-export RESTORE_DATABASE_URL='postgresql://…'
-python scripts/backup_database.py restore /secure/path/foliovault-backups/foliovault-db-YYYYMMDDTHHMMSSZ.fvdb
+read -rsp "New empty target RESTORE_DATABASE_URL: " RESTORE_DATABASE_URL; echo
+export RESTORE_DATABASE_URL
+python scripts/backup_database.py restore /secure/path/foliovault-backups/foliovault-db-YYYYMMDDTHHMMSSZ-<random>.fvdb
+unset RESTORE_DATABASE_URL
 ```
 
 The tool asks you to type the exact database name and host (RESTORE name@host), verifies the archive's authentication tag before starting the restore, and refuses targets containing user relations or non-default schemas. Inspect the restored database and run application-level checks before considering any cutover.
