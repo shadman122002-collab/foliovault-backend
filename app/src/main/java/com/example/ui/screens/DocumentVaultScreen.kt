@@ -75,17 +75,58 @@ fun DocumentVaultScreen(
         ) {
             when (val screen = uiState.screenState) {
                 is RecipientScreenState.BoundVault -> {
+                    EditorialCard {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            FolioVaultBrandMark(size = 48.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SecurityStatusPill(
+                                    label = "PRIVATE LIBRARY",
+                                    tone = PillTone.COBALT,
+                                    icon = Icons.Outlined.Shield,
+                                )
+                                Text(
+                                    text = "Your Documents",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Your assigned PDFs stay encrypted on the server and open only through this registered device.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "${screen.grants.bindings.size} document(s) assigned to this device",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    screen.grants.bindings.forEachIndexed { index, binding ->
+                        BoundDocumentCard(
+                            binding = binding,
+                            hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
+                            tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
+                            isBusy = uiState.isBusy,
+                            errorBanner = screen.grants.accessIssues[binding.deviceId]
+                                ?: if (index == 0) uiState.errorBanner else null,
+                            statusBanner = if (index == 0) uiState.statusBanner else null,
+                            onOpenDocument = { onOpenDocument(binding) },
+                            onRenewToken = { onRenewToken(binding) },
+                            onUnlinkDevice = { onUnlinkDevice(binding) },
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text("Private Chats", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "Your Documents",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "Each document has its own access grant and activation record on this device.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Separate conversations with Vault Guardian, one per assigned document.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text("Private Chats", style = MaterialTheme.typography.titleLarge)
                     screen.grants.bindings.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                         ChatThreadCard(
@@ -103,20 +144,6 @@ fun DocumentVaultScreen(
                             onReviewMessage = { messageId, approve ->
                                 onReviewChatMessage(binding, messageId, approve)
                             },
-                        )
-                    }
-                    screen.grants.bindings.forEachIndexed { index, binding ->
-                        BoundDocumentCard(
-                            binding = binding,
-                            hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
-                            tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
-                            isBusy = uiState.isBusy,
-                            errorBanner = screen.grants.accessIssues[binding.deviceId]
-                                ?: if (index == 0) uiState.errorBanner else null,
-                            statusBanner = if (index == 0) uiState.statusBanner else null,
-                            onOpenDocument = { onOpenDocument(binding) },
-                            onRenewToken = { onRenewToken(binding) },
-                            onUnlinkDevice = { onUnlinkDevice(binding) },
                         )
                     }
                     OutlinedButton(
