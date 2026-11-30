@@ -139,9 +139,10 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
 - [x] Android workflow changed to run unit tests and APK assembly in separate steps, then upload the APK whenever the APK file exists—even if tests fail.
 - [x] Android workflow was split so unit-test failure does not prevent a separate debug APK assembly and artifact-upload attempt.
+- [x] Added a pre-upload APK integrity step: require a non-empty APK and record its byte size and SHA-256 in the GitHub Actions job summary.
 - [x] `backend/.env.example` now documents the actual 24-hour Owner session default (`86400` seconds).
 - [x] `backend/render.yaml` now aligns PDF worker memory with the reviewed 320 MB Free-plan-safe default rather than 512 MB.
-- [ ] Fresh Android CI for the latest synchronous `FLAG_SECURE` change is queued as run `46386450225` on code head `654360a6bf15ab95298da54746f0e23bb19bad9b`; no artifact has yet been verified from it.
+- [ ] Android validation run `46386450225` on code head `654360a6bf15ab95298da54746f0e23bb19bad9b` was still running when the APK-integrity workflow update was pushed. New run `46387314130` on workflow head `02cabee58cbea0bf0c6795428c02cfdfb79c89f8` is queued; no artifact has yet been verified.
 - [x] Backend validation run `46386800438` was triggered by the 24-hour `.env.example` and 320 MB Render worker configuration changes; it was still running at the last check. The later documentation-only updates do not change the tested backend code/config.
 
 ## Unresolved issues to revisit after independent work is complete
