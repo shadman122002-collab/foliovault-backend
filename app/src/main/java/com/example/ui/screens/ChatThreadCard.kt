@@ -361,7 +361,26 @@ fun ChatThreadCard(
                 ) { Text("Send Message") }
             }
 
-            Text("AI writing assistance is not enabled in this build.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EditorialCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("FolioVault AI", style = MaterialTheme.typography.titleSmall)
+                    SecurityStatusPill(label = "Not configured", tone = PillTone.AMBER)
+                }
+                Text(
+                    "Planned chat assistant: বাংলা, English and Banglish; general questions, FolioVault help and approved simple tasks.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "AI auto-reply is off. It will only be enabled after a provider or on-device model passes the app's age, privacy and safety review.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
         }
     }
