@@ -6,7 +6,7 @@ Scope: User's 14-section Master Incomplete Task Checklist, including Folder, rea
 ## Execution record
 
 - Working branch: `work/nonerror-batch-20261130`
-- Additional application-code commits from this A–Z follow-up: Folder object-storage reconciliation UI `b608584873302bb1722b1ae1a240e93b4aaf8b2f`; Owner logout/revoke-session rate limiting `59824151a74341cd66708d7392c0302df52b5271`. Later commits on this branch update the remaining-checklist and security documentation.
+- Additional application-code commits from this A–Z follow-up: Folder object-storage reconciliation UI `b608584873302bb1722b1ae1a240e93b4aaf8b2f`; Owner logout/revoke-session rate limiting `59824151a74341cd66708d7392c0302df52b5271`; chat delivery/Seen API and receipt work is recorded as a new source-integration error because `ChatViewModel.kt` was corrupted during a later replacement and was not retried; PDF worker cancellation cleanup is in `472a332d9a52882421a2eba44c0d891fafddadd3` with an unexecuted regression test in `a9d2d39b987d7bc015cbce7b1b4e84918b84dc53`. Subsequent commits update checklists/security documentation.
 - Existing feature PR #5: Draft / open / unmerged.
 - Backend-only validation PR #6: Draft / open / unmerged. It is not synced to the latest working-branch commits.
 - No production deployment, production migration, merge, destructive operation or new APK build was performed.
@@ -138,7 +138,7 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 - [x] Android API client, ViewModel, screens and MainActivity were updated to the new direction.
 - [x] Backend regression tests were added for Recipient request and Owner approval/rejection notifications.
 - [x] Chat request/decision notifications route to Chat.
-- [~] Server-persisted Seen/read timestamps exist; a distinct Sent/Delivered/Seen delivery-state model is not complete.
+- [ERROR] Sent/Delivered/Seen receipt implementation is incomplete: migration `0019_chat_message_delivery`, backend routes, Android API/repository/UI receipt changes and regression-test changes were added, but the `ChatViewModel.kt` replacement introduced a duplicate `package` declaration mid-file. No retry was made; the Android app source is currently build-blocked on this branch.
 - [~] Recipient report and Owner chat-only block APIs, persistence, notifications and backend regression test were added. The Android repository/UI integration attempt failed before a commit and was skipped.
 - [~] Existing moderation rules remain rule-based; review for false positives/missed cases remains.
 - [ ] Physical-device reconnect and end-to-end chat acceptance.
@@ -224,7 +224,7 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 - [ERROR] Neon staging migration attempt failed; staging was not advanced.
 - [ ] Trusted Android Key Attestation remains unimplemented and requires release-policy decision.
 - [x] Enforcement is registered public-key identity-based; do not claim an immutable handset-level ban.
-- [ ] Hostile PDF, low-memory, deployed API security tests and independent security review.
+- [~] PDF worker source review: existing upload/page limits, subprocess resource bounds, sanitized worker environment, timeout and concurrency controls were inspected; cancellation now kills/waits for the child process and a corrupt-PDF upload regression test was added. Neither new test was executed; hostile corpus, low-memory and independent security review remain pending.
 - [~] Code-level API rate-limit audit completed: every API route except intentionally public health probes has a route limit; Owner logout (10/minute) and revoke-all sessions (5/hour) were added to the limited routes. Reverse-proxy client identity and shared/distributed limiter behavior still require deployment verification.
 - [ ] Final production backup/recovery plan and independent review.
 - [x] No production migration/deployment was applied.
