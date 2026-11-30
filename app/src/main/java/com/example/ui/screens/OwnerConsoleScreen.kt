@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerFolderDto
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
 import com.example.ui.viewmodel.ChatThreadUiState
@@ -89,6 +90,14 @@ fun OwnerConsoleScreen(
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onSignOut: () -> Unit,
+    onRefreshFolders: () -> Unit = {},
+    onCreateFolder: (String) -> Unit = {},
+    onRenameFolder: (String, String) -> Unit = { _, _ -> },
+    onDeleteFolder: (String) -> Unit = {},
+    onMoveDocumentToFolder: (String, String) -> Unit = { _, _ -> },
+    onRemoveDocumentFromFolder: (String, String) -> Unit = { _, _ -> },
+    onAssignFolderToRecipient: (String, String) -> Unit = { _, _ -> },
+    onDismissFolderAssignment: () -> Unit = {},
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChat: (String) -> Unit = {},
     onStartChat: (String, String) -> Unit = { _, _ -> },
@@ -106,6 +115,13 @@ fun OwnerConsoleScreen(
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
     var showClearHistoryConfirmation by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var pendingRenameFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
+    var renameFolderName by remember { mutableStateOf("") }
+    var pendingDeleteFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
+    var pendingAssignFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
+    var folderRecipientName by remember { mutableStateOf("") }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -213,6 +229,80 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Folders", style = MaterialTheme.typography.titleLarge)
+                        OutlinedButton(onClick = { showCreateFolderDialog = true }, enabled = !uiState.isBusy) {
+                            Text("Create Folder")
+                        }
+                    }
+                    Text(
+                        "Organize PDFs into recipient packs. Assigning a folder creates a separate device-bound grant and one-time code for every PDF.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = onRefreshFolders,
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Refresh Folders") }
+                    if (uiState.folders.isEmpty()) {
+                        Text("No folders created yet.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    uiState.folders.forEach { folder ->
+                        EditorialCard {
+                            Text(folder.name, style = MaterialTheme.typography.titleMedium)
+                            Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = {
+                                    pendingRenameFolder = folder
+                                    renameFolderName = folder.name
+                                }) { Text("Rename") }
+                                TextButton(onClick = { pendingAssignFolder = folder; folderRecipientName = "" }, enabled = folder.pdfCount > 0 && !uiState.isBusy) {
+                                    Text("Assign to Recipient")
+                                }
+                                TextButton(onClick = { pendingDeleteFolder = folder }) {
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                            folder.documents.forEach { item ->
+                                HorizontalDivider()
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text("${item.pageCount} pages • ${(item.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    TextButton(onClick = { onRemoveDocumentFromFolder(folder.folderId, item.documentId) }, enabled = !uiState.isBusy) {
+                                        Text("Remove")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val folderedIds = uiState.folders.flatMap { it.documents }.map { it.documentId }.toSet()
+                    val unfiledDocuments = uiState.documents.filter { it.documentId !in folderedIds }
+                    if (unfiledDocuments.isNotEmpty() && uiState.folders.isNotEmpty()) {
+                        Text("Unfiled PDFs", style = MaterialTheme.typography.titleMedium)
+                        unfiledDocuments.forEach { doc ->
+                            EditorialCard {
+                                Text(doc.title, style = MaterialTheme.typography.bodyMedium)
+                                uiState.folders.forEach { folder ->
+                                    TextButton(
+                                        onClick = { onMoveDocumentToFolder(folder.folderId, doc.documentId) },
+                                        enabled = !uiState.isBusy,
+                                    ) { Text("Add to ${folder.name}") }
+                                }
+                            }
+                        }
+                    }
+
                     Text(
                         text = "Server File Library • ${uiState.documents.size} PDF(s)",
                         style = MaterialTheme.typography.titleMedium,
@@ -364,6 +454,131 @@ fun OwnerConsoleScreen(
             },
         )
     }
+
+    if (showCreateFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateFolderDialog = false },
+            title = { Text("Create Folder") },
+            text = {
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCreateFolderDialog = false
+                        onCreateFolder(newFolderName)
+                        newFolderName = ""
+                    },
+                    enabled = newFolderName.trim().isNotEmpty(),
+                ) { Text("Create") }
+            },
+            dismissButton = { TextButton(onClick = { showCreateFolderDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    pendingRenameFolder?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { pendingRenameFolder = null },
+            title = { Text("Rename Folder") },
+            text = {
+                OutlinedTextField(
+                    value = renameFolderName,
+                    onValueChange = { renameFolderName = it },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRenameFolder = null
+                        onRenameFolder(folder.folderId, renameFolderName)
+                    },
+                    enabled = renameFolderName.trim().isNotEmpty(),
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRenameFolder = null }) { Text("Cancel") } },
+        )
+    }
+
+    pendingDeleteFolder?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteFolder = null },
+            title = { Text("Delete Folder?") },
+            text = {
+                Text("Delete '${folder.name}'? The folder container will be removed, but its PDFs and existing recipient grants will be preserved and moved to Unfiled.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteFolder = null
+                        onDeleteFolder(folder.folderId)
+                    },
+                ) { Text("Delete Folder", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteFolder = null }) { Text("Cancel") } },
+        )
+    }
+
+    pendingAssignFolder?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { pendingAssignFolder = null },
+            title = { Text("Assign Folder to Recipient") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${folder.name}: ${folder.pdfCount} PDF(s). Each PDF gets a separate grant and activation code.")
+                    OutlinedTextField(
+                        value = folderRecipientName,
+                        onValueChange = { folderRecipientName = it },
+                        label = { Text("Recipient label") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingAssignFolder = null
+                        onAssignFolderToRecipient(folder.folderId, folderRecipientName)
+                    },
+                    enabled = folderRecipientName.trim().isNotEmpty() && !uiState.isBusy,
+                ) { Text("Create Grants") }
+            },
+            dismissButton = { TextButton(onClick = { pendingAssignFolder = null }) { Text("Cancel") } },
+        )
+    }
+
+    uiState.latestFolderAssignment?.let { assignment ->
+        AlertDialog(
+            onDismissRequest = onDismissFolderAssignment,
+            title = { Text("One-Time Activation Codes") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Share these codes privately with the approved recipient. They are shown only once.")
+                    assignment.pdfs.forEach { pdf ->
+                        Text(pdf.title, style = MaterialTheme.typography.labelLarge)
+                        Text(pdf.activationCode, style = MonoCode, color = MaterialTheme.colorScheme.primary)
+                        Text("Ref: ${pdf.activationRef} • Expires: ${pdf.expiresAt}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(assignment.pdfs.joinToString("\n") { "${it.title}: ${it.activationCode}" }))
+                        },
+                    ) { Text("Copy All Codes") }
+                }
+            },
+            confirmButton = { TextButton(onClick = onDismissFolderAssignment) { Text("Done") } },
+        )
+    }
+
 }
 
 @Composable
