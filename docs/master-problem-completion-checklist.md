@@ -4,6 +4,15 @@ Last consolidated: 2026-11-30. This is the working release checklist. “Impleme
 
 Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ] pending.
 
+## Latest verified build snapshot — 2026-11-30
+
+- Code head validated: `797fad76936d23af789b4bf2591f60e0a38c638e` (branch `feature/chat-ai-foundation`, PR #3).
+- Backend validation run [46351331297](https://github.com/SH55052/foliovault-backend/actions/runs/46351331297): **success**. Dependency audit found no known vulnerabilities; Bandit passed; pytest passed **55 tests** (3 warnings); Alembic upgraded through `0013_device_policy_state` on disposable PostgreSQL 18 and SQLite.
+- Android validation run [46351331319](https://github.com/SH55052/foliovault-backend/actions/runs/46351331319): **success**. `testDebugUnitTest` and `assembleDebug` both completed; the debug APK was uploaded as artifact `foliovault-debug-apk` (artifact ID `15346722282`, ZIP size 21,207,944 bytes, SHA-256 `ae3f2f9bdd197b0eb85015ace55b221dc29e7d450603ca9a2bc701537002cccb`). The artifact expires **2026-12-07 04:16 UTC** (7-day retention).
+- Android build log contains a non-fatal KSP AWT event-thread exception and a Kotlin unnecessary-safe-call warning; Gradle still reported `BUILD SUCCESSFUL`, and artifact upload completed. These warnings are recorded, not represented as test failures.
+- This proves automated compilation/unit-test/build success only. No physical-device, emulator acceptance, live production migration, production backup/restore, deployment or PR merge has been performed.
+- Current PR #3 is still Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production stays untouched pending explicit release approval.
+
 ## Step 1 — Existing security and access-control problems
 
 ### Device identity, binding and tokens
@@ -113,7 +122,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Added docs/production-release-runbook.md for backup, restore rehearsal, staging migration, Render staging, promotion and rollback.
 - [ ] Apply migrations through 0013_device_policy_state only after explicit release approval; live production is intentionally still at 0005.
 - [x] Backend CI run 46344715060 on code head 638506eec551d1ef59a84395927993b8dbc232cf passed: dependency audit, Bandit, 55 pytest tests (including real PostgreSQL encrypted backup/restore integration) and SQLite Alembic upgrade through 0013_device_policy_state.
-- [~] Android CI run 46344715573 on the same code head was still running the unit-test/debug-APK task at the last check. A prior attempt exposed an Android 12 splash style-attribute namespace issue; it was fixed before this run.
+- [x] Historical note: Android CI run 46344715573 was still running at that earlier checkpoint. The later final-head run 46351331319 succeeded; see the latest verified build snapshot above.
 - [ ] Download/install the latest CI debug APK and run complete Owner + Recipient end-to-end tests on a physical device.
 - [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
 - [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
@@ -159,7 +168,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Owner API route authentication and Recipient proof-of-possession route coverage have regression tests.
 - [x] Manual encrypted database backup helper preserves TLS/channel-binding/connection options, writes encrypted backup files only, and refuses non-private output folders. It has not been used against production.
 - [x] UI redesign, AI writing assistance, Android Key Attestation, database recovery and controlled production release guides are documented.
-- [~] Latest backend/Android workflows must be checked against the current head after all these commits.
+- [x] Backend and Android workflows were checked against current head 797fad76936d23af789b4bf2591f60e0a38c638e; both completed successfully and Android APK artifact 15346722282 was uploaded.
 
 
 ## Validation update — 2026-11-30 (latest code head 638506eec551d1ef59a84395927993b8dbc232cf)
@@ -184,4 +193,4 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Backend activation ignores client-supplied TEE/StrongBox labels and stores UNKNOWN until server-side Key Attestation exists.
 - [x] Legacy client-reported hardware values are presented in Android as reported/not server-verified; regression tests added.
 - [x] Encrypted backup/recovery tested end-to-end in disposable PostgreSQL 18 CI: 55 pytest tests passed, dependency audit and Bandit passed, Alembic SQLite upgrade through 0013 passed on code head 638506eec551d1ef59a84395927993b8dbc232cf.
-- [~] Current Android test/debug APK build must finish successfully on the final code head after the latest key-label test and UI polish; no physical APK test has been run.
+- [x] Final-head Android unit tests and debug APK build passed in run 46351331319; artifact 15346722282 is available for the later device-testing phase. [ ] Physical APK installation/acceptance is still intentionally deferred.
