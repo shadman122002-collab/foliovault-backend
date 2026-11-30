@@ -106,6 +106,15 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - PR #7 remains Draft and unmerged. Production operations remain unapproved.
 
 
+## Latest UI progress — 2026-12-01
+
+- Recipient request CTA and Owner/Admin duplicate-card removal are implemented and covered by regression tests.
+- Chat inbox previews now show network errors; a reusable offline banner is wired to validated connectivity and covered by a UI test.
+- Chat request selection uses server timestamps; selected thread uses a full-height layout with flexible history and composer after history. Composer/keyboard behavior still requires device verification.
+- Premium identity work includes original shield/open-folio vector, gradient brand mark and midnight-navy splash/adaptive launcher treatment. Full brand/UI redesign is not complete.
+- App-wide `FLAG_SECURE` and Android 15+ screen-recording warning UI are implemented. The local warning counter is not authoritative; server-backed temporary/permanent ban and cross-surface enforcement remain pending.
+- Latest observed Android validation jobs fail before a runner starts (runner_id 0, no steps; log blob unavailable). No compile/test pass is claimed.
+
 ## Continuation update — 2026-12-01
 
 - Receiver request CTA, Owner duplicate-card removal, regression tests, latest-request ordering and visible chat-error previews are committed.
