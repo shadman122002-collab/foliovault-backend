@@ -267,6 +267,13 @@ class FolderAssignmentResponse(BaseModel):
     files: list[FolderAssignmentCode]
 
 
+class FolderRevokeResponse(BaseModel):
+    status: str
+    revoked_grants: int
+    revoked_devices: int
+    invalidated_codes: int
+
+
 class RenewalRequestResponse(BaseModel):
     request_id: str
     status: str
