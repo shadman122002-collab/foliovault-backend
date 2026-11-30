@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
@@ -862,6 +862,17 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
         ) or 0
         if current_count >= folder.expected_document_count:
             raise HTTPException(status_code=409, detail={"code": "FOLDER_UPLOAD_COUNT_EXCEEDED", "message": "This Folder has already received its expected number of PDFs."})
+    previous_folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
+    if previous_folder is not None and previous_folder.id != folder.id:
+        if previous_folder.expected_document_count is not None:
+            remaining_count = db.scalar(
+                select(func.count(Document.id)).where(
+                    Document.folder_id == previous_folder.id,
+                    Document.id != doc.id,
+                )
+            ) or 0
+            previous_folder.expected_document_count = remaining_count if remaining_count > 0 else None
+        previous_folder.updated_at = datetime.now(timezone.utc)
     doc.folder_id = folder.id
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -888,8 +899,17 @@ def owner_remove_document_from_folder(
             detail={"code": "FOLDER_DOCUMENT_NOT_FOUND", "message": "PDF is not part of this Folder."},
         )
     # Detaching changes organization only; existing Recipient grants, device bindings and encrypted blob stay intact.
+    now = datetime.now(timezone.utc)
+    if folder.expected_document_count is not None:
+        remaining_count = db.scalar(
+            select(func.count(Document.id)).where(
+                Document.folder_id == folder.id,
+                Document.id != doc.id,
+            )
+        ) or 0
+        folder.expected_document_count = remaining_count if remaining_count > 0 else None
     doc.folder_id = None
-    folder.updated_at = datetime.now(timezone.utc)
+    folder.updated_at = now
     db.commit()
     return OwnerActionResponse(status="document_removed_from_folder")
 
@@ -1142,6 +1162,17 @@ def owner_delete_document(
 
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
+    if doc.folder_id:
+        parent_folder = db.get(Folder, doc.folder_id)
+        if parent_folder is not None and parent_folder.expected_document_count is not None:
+            remaining_count = (db.scalar(
+                select(func.count(Document.id)).where(
+                    Document.folder_id == parent_folder.id,
+                    Document.id != doc.id,
+                )
+            ) or 0)
+            parent_folder.expected_document_count = remaining_count if remaining_count > 0 else None
+            parent_folder.updated_at = now
     _record_access_event(db, "document_deleted", doc)
     doc.is_enabled = False
     db.execute(
