@@ -71,8 +71,21 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Rule-based English/Bangla/Banglish filter; first two warnings, third strike triggers device-key-bound FolioVault ban for Recipient.
 - [x] New server check rejects the banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears that key’s linked ban states.
 - [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
-- [ ] Test all endpoints and other grants on the same key; verify Owner reset and auditability.
+- [x] Owner reset records a device-policy-ban reset event in access history.
+- [~] Test all endpoints and other grants on the same key; verify Owner reset and audit event on physical/deployed setup.
 - [ ] Review moderation list for false positives/missed transliterations and ensure warning text is accurate.
+
+### Final visual polish (after backend/security)
+- [ ] Create final FolioVault brand/logo treatment.
+- [ ] Add polished animated splash/loading experience.
+- [ ] Smooth screen transitions and interaction states.
+- [ ] Redesign separate Owner and Recipient dashboards to the requested premium/commercial-app standard.
+- [ ] Do this after backend/security completion; then hand the final UI brief to Google AI Studio without disturbing backend work.
+
+### Optional managed-device deployment
+- [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
+- [ ] If required, build and document explicit provisioning, compliance checks and recovery on a dedicated managed test device.
+- [ ] Do not claim OS-level device ban for the ordinary app; current enforcement is registered-key-level within FolioVault.
 
 ### AI writing assistance
 - [ ] Bangla, English and Banglish understanding; auto-reply; rewrite/improve; spelling/grammar correction; translation.
