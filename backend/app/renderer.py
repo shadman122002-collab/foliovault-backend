@@ -208,6 +208,16 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail={"code": "RENDER_TIMEOUT", "message": "Document rendering timed out."},
             ) from exc
+        except asyncio.CancelledError:
+            # Client disconnects or server shutdown must not leave an expensive
+            # PDFium worker running after its request task has been cancelled.
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+            await proc.wait()
+            raise
 
         if proc.returncode == 5:
             raise HTTPException(
