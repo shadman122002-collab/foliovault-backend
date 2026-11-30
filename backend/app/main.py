@@ -1696,7 +1696,7 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
     return ChatMessageItem(
         message_id=row.id,
         sender_role=row.sender_role,
-        sender_label=row.sender_label,
+        sender_label="FolioVault Owner" if row.sender_role == "owner" else row.sender_label,
         body=None if row.is_deleted else row.body,
         moderation_status=row.moderation_status,
         created_at=row.created_at,
