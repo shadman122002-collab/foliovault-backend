@@ -560,7 +560,6 @@ fun FolioVaultAppShell(
                     } else if (activeTab == AppRoleTab.OWNER) {
                         OwnerConsoleScreen(
                             uiState = ownerState,
-                            chatUiState = chatState,
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
