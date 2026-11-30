@@ -214,6 +214,9 @@ class RecipientViewModel(
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
                         )
                     }
+                    // Expired access tokens cannot read recipient notifications.
+                    // Refresh after signed renewal so an Owner decision is shown promptly.
+                    refreshRecipientNotifications(bindings)
                 }
             }
         }
