@@ -1460,12 +1460,32 @@ def activate_device(
     ensure_device_not_banned(db, key_fingerprint)
 
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
-    activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
-
-    if activation is None:
+    activation_hint = db.scalar(
+        select(ActivationCode).where(ActivationCode.code_hash == code_hash)
+    )
+    if activation_hint is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."},
+        )
+
+    # Serialize activation with Owner disable/revoke/reissue. The global lock
+    # order is Folder -> Document -> Grant -> ActivationCode.
+    doc = _lock_owner_document_for_mutation(db, activation_hint.document_id)
+    grant = db.scalar(
+        select(RecipientGrant)
+        .where(RecipientGrant.id == activation_hint.grant_id)
+        .with_for_update()
+    )
+    activation = db.scalar(
+        select(ActivationCode)
+        .where(ActivationCode.id == activation_hint.id)
+        .with_for_update()
+    )
+    if activation is None or activation.document_id != doc.id or activation.grant_id != (grant.id if grant else None):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACTIVATION_CHANGED", "message": "This activation code changed while activation was being processed. Request a fresh code from the Owner."},
         )
     if activation.is_invalidated:
         raise HTTPException(
@@ -1483,15 +1503,11 @@ def activate_device(
             status_code=status.HTTP_410_GONE,
             detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
         )
-
-    doc = db.get(Document, activation.document_id)
-    if doc is None or not doc.is_enabled:
+    if not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is currently disabled by the owner."},
         )
-
-    grant = db.get(RecipientGrant, activation.grant_id)
     if grant is None or grant.is_revoked or grant.document_id != doc.id:
         raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked or invalid."})
 
