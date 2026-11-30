@@ -82,7 +82,7 @@ jobs:
           trap cleanup EXIT
           python -m alembic upgrade head
           actual_revision="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM alembic_version")"
-          test "$actual_revision" = "0018_chat_reports"
+          test "$actual_revision" = "0019_chat_message_delivery"
           fingerprint_length="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT character_maximum_length FROM information_schema.columns WHERE table_name = 'device_bindings' AND column_name = 'key_fingerprint'")"
           test "$fingerprint_length" = "64"
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.device_policy_states')" | grep -Fx "device_policy_states"
