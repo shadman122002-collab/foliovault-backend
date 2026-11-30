@@ -105,6 +105,32 @@ class UpdateDocumentAccessRequest(BaseModel):
     is_enabled: bool
 
 
+class RenewalRequestItem(BaseModel):
+    request_id: str
+    grant_id: str
+    document_id: str
+    document_title: str
+    recipient_label: str
+    device_id: str
+    device_label: str
+    status: str
+    requested_at: datetime
+
+
+class RenewalDecisionRequest(BaseModel):
+    approve: bool
+
+
+class AppNotificationItem(BaseModel):
+    notification_id: str
+    notification_type: str
+    title: str
+    body: str
+    related_id: str | None
+    is_read: bool
+    created_at: datetime
+
+
 class FolderCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
 
