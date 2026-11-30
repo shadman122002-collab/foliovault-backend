@@ -225,6 +225,18 @@ interface FolioVaultApi {
         @Path("grantId") grantId: String,
     ): Response<OwnerActionResponseDto>
 
+    @GET("api/v1/owner/chat/reports")
+    suspend fun ownerListChatReports(
+        @Header("Authorization") authorization: String,
+    ): Response<List<ChatReportDto>>
+
+    @POST("api/v1/owner/chat/reports/{reportId}/decision")
+    suspend fun ownerDecideChatReport(
+        @Header("Authorization") authorization: String,
+        @Path("reportId") reportId: String,
+        @Body body: ChatReportDecisionDto,
+    ): Response<ChatReportDto>
+
     @POST("api/v1/owner/chat/conversations/{conversationId}/presence")
     suspend fun ownerChatPresence(
         @Header("Authorization") authorization: String,
@@ -256,6 +268,17 @@ interface FolioVaultApi {
         @Path("requestId") requestId: String,
         @Body body: ChatRequestDecisionDto,
     ): Response<ChatRequestDto>
+
+    @POST("api/v1/chat/conversations/{conversationId}/reports")
+    suspend fun recipientCreateChatReport(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatReportCreateDto,
+    ): Response<ChatReportDto>
 
     @POST("api/v1/chat/conversations/{conversationId}/messages")
     suspend fun recipientSendChatMessage(
