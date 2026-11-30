@@ -27,9 +27,13 @@ Evidence: Android identity regression is not among the four failures in Android 
 
 - [x] Separate Owner and Recipient chat views, per-grant conversations, request/accept/reject, text messaging, moderation queues, timestamps and Seen receipts.
 - [x] Server-backed presence timestamps; Android refreshes chat data/presence every 45 seconds while the Activity is STARTED. Server online window is 120 seconds.
-- [x] English/Bangla/Banglish rule-based moderation and cross-grant registered-key strike policy have backend regression coverage.
+- [x] English/Bangla/Banglish local rule-based language filter and cross-grant registered-key strike policy have backend regression coverage.
+- [ ] The filter is a reviewed token/phrase list, not a threat, coercion, or suspicious-link classifier; comprehensive threat/link moderation is not implemented.
+- [ ] Message delivery is not a distinct server state; current UI shows moderation/pending state and Seen receipts (`read_at`).
 - [x] AI writing assistance remains disabled.
 - [ ] Push notifications are not configured: Android manifest has no notification permission and the Android build reports missing `google-services.json`; no FCM integration is present.
+- [x] System dark-theme support exists through `isSystemInDarkTheme()` and a dedicated dark color scheme.
+- [ ] No in-app bedtime mode/schedule is implemented.
 - [ ] Block/report workflow was not found in the current API/UI implementation.
 - [ ] Audio/voice messages are intentionally excluded from this free-tier scope; API is text-only and no audio storage route exists.
 - [ ] Review reconnect and end-to-end chat flows on a physical device.
@@ -117,7 +121,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 **Status: In Progress**
 
 - [x] Server-side PDF decryption/rendering, per-recipient watermarking, bounded subprocess/cache resources and authorization before page-cache access.
-- [x] Android `FLAG_SECURE` enforcement is present in the app shell.
+- [x] Android `FLAG_SECURE` enforcement is present in the app shell; the active-viewer flag is now applied synchronously via Compose `SideEffect` before the next frame rather than asynchronously via `LaunchedEffect`.
 - [x] Backend CI passed dependency audit, Bandit, pytest and PostgreSQL 18 + SQLite migration validation.
 - [ ] Hostile-PDF, low-memory, real storage roundtrip through the deployed API, rate-limit behavior under load and service stability need staging runtime verification.
 - [ ] Independent security review remains pending.
@@ -132,7 +136,8 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [ ] Android run `46382641266` failed 4 of 30 unit tests; 26 passed. Failures: Owner revoke-all confirmation (`FolioVaultRobolectricTest.kt:544`), Owner credential rotation confirmation (`:630`), continuous PDF viewer test (`:378`), private chat Seen-state test (`:735`).
 - [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
 - [x] Android workflow changed to run unit tests and APK assembly in separate steps, then upload the APK whenever the APK file exists—even if tests fail.
-- [ ] The workflow change has not yet received a new CI run; the latest CI evidence is still for the earlier code/workflow head.
+- [x] Android workflow was split so unit-test failure does not prevent a separate debug APK assembly and artifact-upload attempt.
+- [ ] Fresh Android CI for the latest synchronous `FLAG_SECURE` change is queued as run `46386450225`; no artifact has yet been verified from it.
 
 ## Unresolved issues to revisit after independent work is complete
 
