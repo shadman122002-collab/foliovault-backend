@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -89,6 +90,23 @@ fun EditorialCard(
             modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(20.dp),
             content = content,
         )
+    }
+}
+
+@Composable
+fun OfflineConnectionBanner(isInternetAvailable: Boolean) {
+    if (!isInternetAvailable) {
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            modifier = Modifier.fillMaxWidth().testTag("offline_connection_banner"),
+        ) {
+            Text(
+                "No internet connection. Some actions are unavailable; unsent changes have not been saved.",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 
