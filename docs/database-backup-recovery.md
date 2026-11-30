@@ -34,7 +34,7 @@ export RESTORE_DATABASE_URL='postgresql://…'
 python scripts/backup_database.py restore /secure/path/foliovault-backups/foliovault-db-YYYYMMDDTHHMMSSZ.fvdb
 ```
 
-The tool verifies the archive's authentication tag before starting the restore. It refuses non-empty targets. Inspect the restored database and run application-level checks before considering any cutover.
+The tool asks you to type the exact database name and host (RESTORE name@host), verifies the archive's authentication tag before starting the restore, and refuses targets containing user relations or non-default schemas. Inspect the restored database and run application-level checks before considering any cutover.
 
 ## Important limitations
 
