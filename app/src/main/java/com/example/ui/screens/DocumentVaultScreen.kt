@@ -66,7 +66,8 @@ fun DocumentVaultScreen(
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
-    var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null)
+    var expandedFolderIds by remember { mutableStateOf<Set<String>>(emptySet()) } }
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -114,25 +115,32 @@ fun DocumentVaultScreen(
                         )
                     }
                     screen.grants.bindings.groupBy { it.folderId ?: "individual" }.forEach { (folderKey, folderBindings) ->
-                        if (folderKey != "individual") {
+                        val isFolder = folderKey != "individual"
+                        val isExpanded = folderKey in expandedFolderIds
+                        if (isFolder) {
                             EditorialCard {
                                 Text(folderBindings.firstOrNull()?.folderName ?: "Folder", style = MaterialTheme.typography.titleLarge)
                                 Text("${folderBindings.size} PDF(s) in this Folder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(
+                                    onClick = { expandedFolderIds = if (isExpanded) expandedFolderIds - folderKey else expandedFolderIds + folderKey },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(if (isExpanded) "Close Folder" else "Open Folder") }
                             }
                         }
-                        folderBindings.forEachIndexed { index, binding ->
-                        BoundDocumentCard(
-                            binding = binding,
-                            hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
-                            tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
-                            isBusy = uiState.isBusy,
-                            errorBanner = screen.grants.accessIssues[binding.deviceId]
-                                ?: if (index == 0) uiState.errorBanner else null,
-                            statusBanner = if (index == 0) uiState.statusBanner else null,
-                            onOpenDocument = { onOpenDocument(binding) },
-                            onRenewToken = { onRenewToken(binding) },
-                            onUnlinkDevice = { pendingUnlinkBinding = binding },
-                        )
+                        if (!isFolder || isExpanded) {
+                            folderBindings.forEachIndexed { index, binding ->
+                                BoundDocumentCard(
+                                    binding = binding,
+                                    hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
+                                    tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
+                                    isBusy = uiState.isBusy,
+                                    errorBanner = screen.grants.accessIssues[binding.deviceId] ?: if (index == 0) uiState.errorBanner else null,
+                                    statusBanner = if (index == 0) uiState.statusBanner else null,
+                                    onOpenDocument = { onOpenDocument(binding) },
+                                    onRenewToken = { onRenewToken(binding) },
+                                    onUnlinkDevice = { pendingUnlinkBinding = binding },
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(4.dp))
