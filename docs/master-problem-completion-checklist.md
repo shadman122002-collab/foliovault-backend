@@ -46,7 +46,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Orphan storage object removal; raw deletion rejects registered document objects.
 - [x] Access history view and clear action (clears audit rows only, not access).
 - [~] Storage quota is a configured or plan-reference estimate, not a live billing meter; verify current provider/account quota.
-- [ ] Add explicit live remaining-space label and provider quota clarification if provider API exposes it.
+- [x] Owner Panel displays estimated remaining bytes when a quota reference/configuration is available.
+- [~] Remaining-space value is based on configured/plan-reference quota, not a live billing meter; provider quota clarification remains.
 - [ ] Physical Owner Panel test for upload/remove/storage refresh/history clear and confirmation dialogs.
 
 ### Viewer / session UX
