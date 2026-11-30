@@ -65,6 +65,7 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
+import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
@@ -249,16 +250,12 @@ fun FolioVaultAppShell(
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                         ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = if (activeTab == AppRoleTab.RECIPIENT) "Reader" else "Owner",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                            FolioVaultWordmark(
+                                contextLabel = if (activeTab == AppRoleTab.RECIPIENT) {
+                                    "RECIPIENT  •  PRIVATE LIBRARY"
+                                } else {
+                                    "OWNER  •  VAULT WORKSPACE"
+                                },
                             )
                             Spacer(Modifier.weight(1f))
                             IconButton(
@@ -297,7 +294,7 @@ fun FolioVaultAppShell(
                                 )
                             }
                         }
-                        HorizontalDivider(color = HairlineBorder)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             },
