@@ -14,6 +14,7 @@ This ledger records work that can be verified without physical-device acceptance
 - [x] Canonical display name: FolioVault Owner.
 - [x] Role: FOUNDER & SOLE OWNER.
 - [x] Static management avatar with decorative verified mark; no profile-image upload flow.
+- [x] Future UI redesign brief corrected to use canonical display name and role.
 - [x] Shared identity card used across Owner and Recipient surfaces.
 - [x] New Owner chat messages use the canonical sender label; historical Owner messages are normalized by the API response serializer.
 - [x] Chat API documentation updated to the canonical identity.
@@ -111,7 +112,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [x] Staging `device_policy_states` currently contains 0 rows (no recorded global strikes/bans in this cloned snapshot).
 - [x] Production branch was read-only checked: revision remains `0005_device_access_expiry`; 0 documents, 0 grants and 0 device bindings were present at this inspection.
 - [x] Storage objects were inventoried read-only; no objects were deleted.
-- [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory and a Dockerfile/context mismatch.
+- [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory, Docker context `backend`, and Dockerfile path `Dockerfile`; the service-level setting mismatch cannot be changed with the available Render controls. The repository Blueprint defines `rootDir: backend` and `dockerfilePath: ./Dockerfile`, but no Blueprint sync was applied.
 - [ ] Staging API health and actual Render-to-Neon connection cannot be verified until that service configuration is corrected.
 - [ ] Render secret presence cannot be inspected through the available read-only service response; no secret values were printed or changed.
 - [ ] Production Render service and production Neon branch were not changed.
@@ -137,7 +138,10 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
 - [x] Android workflow changed to run unit tests and APK assembly in separate steps, then upload the APK whenever the APK file exists—even if tests fail.
 - [x] Android workflow was split so unit-test failure does not prevent a separate debug APK assembly and artifact-upload attempt.
-- [ ] Fresh Android CI for the latest synchronous `FLAG_SECURE` change is queued as run `46386450225`; no artifact has yet been verified from it.
+- [x] `backend/.env.example` now documents the actual 24-hour Owner session default (`86400` seconds).
+- [x] `backend/render.yaml` now aligns PDF worker memory with the reviewed 320 MB Free-plan-safe default rather than 512 MB.
+- [ ] Fresh Android CI for the latest synchronous `FLAG_SECURE` change is queued as run `46386450225` on code head `654360a6bf15ab95298da54746f0e23bb19bad9b`; no artifact has yet been verified from it.
+- [x] Backend validation run `46386800438` was triggered by the 24-hour `.env.example` and 320 MB Render worker configuration changes; it was still running at the last check. The later documentation-only updates do not change the tested backend code/config.
 
 ## Unresolved issues to revisit after independent work is complete
 
