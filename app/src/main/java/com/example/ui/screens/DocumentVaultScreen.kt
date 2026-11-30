@@ -113,7 +113,14 @@ fun DocumentVaultScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    screen.grants.bindings.forEachIndexed { index, binding ->
+                    screen.grants.bindings.groupBy { it.folderId ?: "individual" }.forEach { (folderKey, folderBindings) ->
+                        if (folderKey != "individual") {
+                            EditorialCard {
+                                Text(folderBindings.firstOrNull()?.folderName ?: "Folder", style = MaterialTheme.typography.titleLarge)
+                                Text("${folderBindings.size} PDF(s) in this Folder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        folderBindings.forEachIndexed { index, binding ->
                         BoundDocumentCard(
                             binding = binding,
                             hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
@@ -126,6 +133,7 @@ fun DocumentVaultScreen(
                             onRenewToken = { onRenewToken(binding) },
                             onUnlinkDevice = { pendingUnlinkBinding = binding },
                         )
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
@@ -359,7 +367,7 @@ private fun BoundDocumentCard(
             ) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Renew Key")
+                Text("Request Renewal / Refresh")
             }
 
             TextButton(
