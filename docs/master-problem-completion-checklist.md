@@ -14,7 +14,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Request timestamp, canonical request signing, nonce uniqueness and replay rejection.
 - [x] Access token is RAM-only; encrypted binding metadata persists.
 - [x] 24-hour grant window and signed on-demand renewal using the original device key.
-- [~] User-reported repeated activation/token prompt: code path auto-renews on reopen/expiry, but must be reproduced on physical device after app background, process death and 24-hour expiry.
+- [~] User-reported repeated activation/token prompt: code path auto-renews on reopen/expiry; physical reproduction after background, process death and 24-hour expiry remains required.
 - [x] Device identity is the full 256-bit SHA-256 digest of the registered EC P-256 public key, shared consistently by Android and server.
 - [~] This is still an app-key identity, not proof of an immutable physical handset. A reinstall/new key may evade a fingerprint-only ban.
 - [~] Server-side Android Key Attestation is not implemented. It needs trusted Google roots, certificate-chain and revocation-list validation, a server challenge bound to the key, and a supported-device policy; a new/reinstalled key also cannot prove the same physical handset without managed enrollment.
@@ -27,7 +27,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Render Free-friendly defaults: 320 MB worker address-space cap, 2,800-pixel render dimension, 32 MiB page cache, 16 MiB decrypted-PDF cache, and one concurrent worker.
 - [x] Authorization dependency runs before server cache access; cache responses are no-store.
 - [x] Android page cache now includes device binding and activation reference to prevent cross-grant/watermark reuse.
-- [~] Cold page rendering remains CPU-dependent; measure first-page and next-page latency on deployed Render service.
+- [~] Cold page rendering remains CPU-dependent; measure first-page and next-page latency on a production-capable deployed service.
 - [~] Added grant-scoped Android next-page prefetch and reduced render dimensions/cache budgets for memory safety. Further watermark/render algorithm changes need cold/warm latency and memory benchmarks to avoid trading speed for weaker watermarking.
 - [ ] Verify fast scrolling, page jump, large PDFs, low-memory phones and cold/warm cache.
 - [x] Code review confirms isolated PDF subprocess, sanitized environment, bounded memory/CPU/time, input limits and RAM-only Android page cache; [~] hostile-PDF and low-memory behavior still need runtime verification.
@@ -59,7 +59,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Viewer bitmap cache is grant/device/watermark scoped.
 - [~] Reopen flow and token prompt bug need physical reproduction; never ask user to re-enter a consumed activation code for an already-bound device.
 - [x] Prefetch the next page in the Android viewer into the bounded, grant-scoped memory cache.
-- [~] Benchmark cold/warm page latency and tune cache/rendering using physical-device measurements.
+- [~] Benchmark cold/warm page latency and tune cache/rendering on a deployed service and physical device.
 - [x] Missing or unavailable Keystore signing key now produces Owner-revoke + fresh-activation-code recovery guidance; consumed codes are not reused.
 
 ### Appearance
@@ -74,18 +74,19 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Rule-based English/Bangla/Banglish filter; first two warnings, third strike triggers device-key-bound FolioVault ban for Recipient.
 - [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
 - [x] Server rejects a banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears global and linked grant strike states and records an audit event.
+- [x] Regression tests require device proof-of-possession for every Recipient document/chat API, Owner sessions for every Owner API, and global ban checks for activation/challenge/token exchange.
 - [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
 - [x] Owner reset records a device-policy-ban reset event in access history.
 - [x] Backend regression test verifies the first two warnings, third-strike ban across three separate grants, and Owner reset of the global key state.
 - [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
-- [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not an exhaustive language classifier, so false-positive/missed-transliteration review remains.
+- [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not exhaustive, so false-positive/missed-transliteration review remains.
 
 ### Final visual polish (after backend/security)
-- [ ] Create final FolioVault brand/logo treatment.
-- [ ] Add polished animated splash/loading experience.
-- [ ] Smooth screen transitions and interaction states.
-- [ ] Redesign separate Owner and Recipient dashboards to the requested premium/commercial-app standard.
-- [ ] Do this after backend/security completion; then hand the final UI brief to Google AI Studio without disturbing backend work.
+- [x] Created docs/google-ai-studio-ui-redesign-brief.md with product direction, Owner/Recipient screen requirements, branding/splash/motion and security-preserving acceptance criteria.
+- [ ] Create and integrate the final FolioVault brand/logo treatment and adaptive launcher icon.
+- [ ] Add polished but brief splash/loading experience and reduced-motion-aware transitions.
+- [ ] Implement the premium Owner and Recipient dashboard redesign against existing APIs/ViewModels.
+- [ ] Review final UI with Google AI Studio and then Android CI/visual acceptance.
 
 ### Optional managed-device deployment
 - [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
@@ -93,21 +94,29 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [ ] Do not claim OS-level device ban for the ordinary app; current enforcement is registered-key-level within FolioVault.
 
 ### AI writing assistance
-- [ ] Bangla, English and Banglish understanding; auto-reply; rewrite/improve; spelling/grammar correction; translation.
-- [x] No third-party AI provider currently receives chat text.
-- [ ] Choose a provider/on-device model only after current terms, age requirements, data handling and privacy review; then implement opt-in suggestion UI.
+- [x] Created docs/ai-writing-assistance-design.md defining draft-only controls, user-triggered correction/rewrite/translation/reply suggestions, privacy boundaries and release gates.
+- [x] No third-party AI provider currently receives chat text; no user message is sent to an AI service.
+- [ ] Select an age-appropriate provider or on-device model only after current terms, data handling, privacy, resource and language-coverage review; then implement opt-in draft-only UI.
+- [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send.
 - [x] Audio messages remain excluded due storage/free-tier constraints.
 
 ## Step 3 — Build, deployment and release verification
+- [x] Added backend/scripts/backup_database.py for passphrase-encrypted manual PostgreSQL backup and safe restore into a new empty database; encryption, tamper, wrong-passphrase, truncation and connection-option tests are included.
+- [x] Added docs/database-backup-recovery.md. [~] No production dump or restore was executed; no automatic schedule/off-site destination is configured.
 - [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete. Free-plan history retention is 6 hours; no manual snapshot schedule or independent encrypted off-site backup is configured.
 - [~] Render API is configured on Free plan, on base branch with auto-deploy off. Production health and environment secrets are not fully verified; Free is a test/hobby tier, not production-grade.
+- [x] Added docs/production-release-runbook.md for backup, restore rehearsal, staging migration, Render staging, promotion and rollback.
 - [ ] Apply migrations through 0013_device_policy_state only after explicit release approval; live production is intentionally still at 0005.
-- [x] Backend CI passed on the code tree: 43 tests, Bandit, pip-audit and SQLite upgrade through migration 0013 all succeeded. [~] Android build/unit-test CI is still running on the newest theme/system-bar commit.
+- [~] Backend CI must pass on the current head including encrypted backup, migration backfill, route-security and Owner-session security regression tests; earlier runs passed, but later commits require a fresh completed run.
+- [~] Android CI must pass on current app code (theme-aware Owner/Recipient components and exact-match UI test); prior run at 9de062 failed one ambiguous selector, which was fixed. A later Android run must complete successfully.
 - [ ] Build/install latest APK and run complete Owner + Recipient end-to-end tests on physical device.
 - [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
 - [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
-- [~] Owner storage/history, page controls, cache scoping and theme code are implemented; API/Android CI covers code, while live storage behavior and latency need deployment/device tests.
-- [ ] Final security review; PR stays Draft until user explicitly approves; no merge/deploy without explicit instruction.
+- [x] Added route-level regression checks requiring device proof-of-possession on all Recipient PDF/chat routes, Owner sessions on all Owner routes, and global ban checks on activation/challenge/token exchange.
+- [~] Owner storage/history, page controls, cache scoping and theme code are implemented; live storage behavior and latency still need approved deployment/device tests.
+- [x] Added docs/android-key-attestation-design.md documenting complete server-side trust-root, CRL, challenge, app-id and key-binding requirements; attestation itself remains unimplemented.
+- [x] Added docs/google-ai-studio-ui-redesign-brief.md, docs/ai-writing-assistance-design.md, docs/database-backup-recovery.md and docs/production-release-runbook.md.
+- [ ] Final independent security review, production-grade hosting/backup decision, staged migration/restore rehearsal and explicit Owner approval; PR stays Draft, with no merge/deploy without explicit instruction.
 
 ## Current working notes
 - Owner storage inventory, file add/remove, storage-byte display and access-history clear already exist in the codebase; validate on live server rather than reimplementing blindly.
@@ -123,6 +132,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - Neon Free plan now lists 1 GB PostgreSQL storage per project, 5 GB object storage per project, and up to 6 hours of Instant Restore; the UI's 5 GB label applies only as an Object Storage reference, not database storage. Beyond the 6-hour restore window, no independent encrypted off-site database backup was configured.
 - The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API. Render Free is a testing/hobby tier, not recommended for production use.
 - The PDF worker uses a separate subprocess, sanitized environment, 320 MB address-space limit, 15-second CPU limit, 25-second parent timeout and a single-worker semaphore; caches are capped at 48 MiB total. Render Free has a 512 MB service RAM limit and 15-minute idle spin-down, so maximum-size PDF performance and OOM headroom still require a deployed benchmark.
+- Manual encrypted database backup utility, tests, backup/recovery guide and production release runbook were added to the repo; a backup has not been executed against production.
 - Current PR includes migration 0013_device_policy_state, which expands device fingerprint storage to the full 64-character SHA-256 hex digest and adds global per-key Recipient strike state.
 
 
@@ -135,3 +145,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - Render Free is not suitable for production. Keep the current service untouched until a durable production hosting/availability plan is approved.
 - AI writing assistance remains disabled. No third-party provider receives Recipient messages; provider choice, age eligibility, data transfer and privacy review are prerequisites.
 - Premium branding, splash, transitions and dashboard redesign remain intentionally deferred until the backend/security release path is approved.
+
+
+## Latest non-device implementation additions — 2026-11-30
+- [x] Migration 0013 backfills legacy 16-hex device fingerprints to the full SHA-256 SPKI digest, merges per-grant Recipient strikes into one persistent per-key counter, and preserves legacy bans; migration tests cover this upgrade.
+- [x] Migration 0013 refuses destructive downgrade while device policy rows exist.
+- [x] Recipient moderation UI warning matches server semantics: third Recipient strike blocks that registered key across all FolioVault Recipient access, including PDFs and chats, until Owner review/reset.
+- [x] Owner API route authentication and Recipient proof-of-possession route coverage have regression tests.
+- [x] Manual encrypted database backup helper preserves TLS/channel-binding/connection options, writes encrypted backup files only, and refuses non-private output folders. It has not been used against production.
+- [x] UI redesign, AI writing assistance, Android Key Attestation, database recovery and controlled production release guides are documented.
+- [~] Latest backend/Android workflows must be checked against the current head after all these commits.
