@@ -1415,9 +1415,14 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
         )
     )
     if state is not None and state.permanently_banned:
+        if state.device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault Recipient access is disabled for this registered device key after repeated policy violations. Contact the Owner for review."},
+            )
         raise HTTPException(
             status_code=403,
-            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access is permanently disabled for this grant/device after repeated language violations. PDF access is unchanged."},
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access is permanently disabled for this grant after repeated language violations."},
         )
     if not has_prohibited_language(text_body):
         return
@@ -1434,9 +1439,14 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
     if state.violation_count >= 3:
         state.permanently_banned = True
         db.commit()
+        if device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault Recipient access has been disabled for this registered device key after 3 language-filter violations. Contact the Owner for review."},
+            )
         raise HTTPException(
             status_code=403,
-            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant/device after 3 language-filter violations. PDF access is unchanged. Contact the Owner if this was a mistake."},
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant after 3 language-filter violations. Contact the Owner if this was a mistake."},
         )
     db.commit()
     raise HTTPException(
