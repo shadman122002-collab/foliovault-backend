@@ -999,6 +999,15 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert assigned.status_code == 200
         assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
         assert all(x["activation_code"] for x in assigned.json()["files"])
+        first_code, second_code = assigned.json()["files"]
+        same_private, same_public = _generate_ec_keypair()
+        first_activation = client.post("/api/v1/activate", json={"activation_code": first_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
+        assert first_activation.status_code == 200
+        other_private, other_public = _generate_ec_keypair()
+        mismatch = client.post("/api/v1/activate", json={"activation_code": second_code["activation_code"], "public_key_spki_b64": other_public, "device_label": "Other phone"})
+        assert mismatch.status_code == 409 and mismatch.json()["detail"]["code"] == "FOLDER_DEVICE_MISMATCH"
+        same_device = client.post("/api/v1/activate", json={"activation_code": second_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
+        assert same_device.status_code == 200
 
 
 def test_24_hour_access_expires_only_at_boundary_then_requires_owner_approval():
