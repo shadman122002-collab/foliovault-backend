@@ -51,7 +51,7 @@ The interface should feel like a polished, calm, modern privacy product—not a 
    - Access history supports refresh and clear-with-confirmation; clearing audit history must never be described as revoking access.
 4. **Security Review**
    - Show key fingerprint, key security level and active/revoked state.
-   - Owner reset for a third-strike policy ban requires a confirmation dialog and writes an audit event.
+   - Owner reset for a second-strike policy ban requires a confirmation dialog and writes an audit event.
    - Do not call a key fingerprint an immutable hardware ID and do not claim Android OS-wide lockdown.
 
 ## Navigation and interaction
