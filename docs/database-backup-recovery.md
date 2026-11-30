@@ -16,10 +16,12 @@ From the repository root:
 cd backend
 source .venv/bin/activate
 export DATABASE_URL='postgresql://…'
+install -d -m 700 /secure/path/foliovault-backups
+umask 077
 python scripts/backup_database.py backup --output-dir /secure/path/foliovault-backups
 ```
 
-The passphrase is requested interactively and is not saved in the file or printed. Do not put the connection string or passphrase in shell history, source control, screenshots, or chat. Store the encrypted result separately from the database and repository. Keep the passphrase in a password manager that is not stored beside the backup.
+The passphrase is requested interactively and is not saved in the file or printed. The output directory must be private (POSIX permissions 0700); the tool refuses a group/world-accessible directory rather than silently changing an existing directory's permissions. Do not put the connection string or passphrase in shell history, source control, screenshots, or chat. Store the encrypted result separately from the database and repository. Keep the passphrase in a password manager that is not stored beside the backup.
 
 ## Restore to a new empty database
 
