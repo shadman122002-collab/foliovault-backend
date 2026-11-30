@@ -87,6 +87,6 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 - [ ] Owner overview, document library, grant detail, storage, activity and security review all look coherent in light and dark modes.
 - [ ] Empty, loading, success, warning, error, revoked, disabled and policy-ban states are designed.
 - [ ] 360 dp phone width, 600 dp tablet width, landscape and large font scale are reviewed.
-- [ ] All destructive actions require confirmation and show their consequences.
+- [x] All Owner destructive actions (PDF deletion, individual grant/device revocation, document disable/enable, orphan deletion, history clearing and session revocation) require explicit confirmation; chat-ban reset also requires Owner confirmation.
 - [ ] Existing security controls and API contracts are unchanged.
 - [ ] Android unit tests and debug APK build pass before physical-device review.
