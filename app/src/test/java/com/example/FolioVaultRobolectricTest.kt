@@ -485,6 +485,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("Authenticated").assertIsDisplayed()
+
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
         assertNull(revokedGrant)
