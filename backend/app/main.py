@@ -1858,6 +1858,17 @@ def owner_list_chat_messages(
     conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
     if conversation is None:
         return []
+    banned_state = db.scalar(
+        select(ChatModerationState).where(
+            ChatModerationState.grant_id == conversation.grant_id,
+            ChatModerationState.permanently_banned.is_(True),
+        )
+    )
+    if banned_state is not None:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "A language-filter ban is active for this grant. Review and reset it to restore chat; PDF access is unchanged."},
+        )
     rows = db.scalars(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
