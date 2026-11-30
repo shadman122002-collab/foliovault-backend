@@ -14,7 +14,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [ERROR] Expected Folder PDF-count guard wired through schema, model, creation and assignment.
 - [ ] [ERROR/BLOCKED] Owner Folder rename/add/remove/delete ViewModel and UI integration.
 - [ ] [PENDING] Folder delete confirmation UI.
-- [ ] [PENDING] Verify duplicate upload/assignment idempotency.
+- [ ] [PENDING] Define and implement request-level idempotency for upload/Folder assignment; current Folder assignment creates fresh grants on each invocation, so a repeated request is not proven safe.
 
 ## Section 3 — Recipient Folder & Viewer
 - [ ] [PENDING] Physical-device Folder expand/collapse, PDF navigation and return-to-list acceptance.
