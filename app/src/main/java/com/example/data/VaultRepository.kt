@@ -962,6 +962,17 @@ class VaultRepository(
         api.recipientListChatReviewQueue(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, conversationId)
     }
 
+    suspend fun recipientMarkChatSeen(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+    ): VaultResult<ChatSeenResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/chat/conversations/$conversationId/seen",
+    ) { api, h ->
+        api.recipientMarkChatSeen(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, conversationId)
+    }
+
     suspend fun recipientSendChatMessage(
         binding: PersistedDeviceBinding,
         conversationId: String,
@@ -1045,6 +1056,18 @@ class VaultRepository(
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
         safeApiCall { buildApi(normalizedUrl).ownerListChatMessages("Bearer $token", grantId) }
+    }
+
+    suspend fun ownerMarkChatSeen(
+        serverUrl: String,
+        grantId: String,
+    ): VaultResult<ChatSeenResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerMarkChatSeen("Bearer $token", grantId) }
     }
 
     suspend fun ownerListChatReviewQueue(
