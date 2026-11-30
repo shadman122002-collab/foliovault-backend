@@ -1702,15 +1702,18 @@ def recipient_list_chat_messages(
         .order_by(ChatMessage.created_at.asc())
         .limit(200)
     ).all()
+    # Pending messages written by the other participant are only available in the review queue.
+    visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
     now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
     changed = False
-    for row in rows:
-        if row.sender_role == "owner" and row.read_at is None:
+    for row in visible_rows:
+        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
             row.read_at = now
             changed = True
-    if changed:
+    if changed or conversation.recipient_last_active_at == now:
         db.commit()
-    return [_chat_message_item(row) for row in rows]
+    return [_chat_message_item(row) for row in visible_rows]
 
 
 @app.get("/api/v1/owner/chat/grants/{grant_id}/messages", response_model=list[ChatMessageItem])
@@ -1730,14 +1733,78 @@ def owner_list_chat_messages(
         .order_by(ChatMessage.created_at.asc())
         .limit(200)
     ).all()
+    visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
     now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
     changed = False
-    for row in rows:
-        if row.sender_role == "recipient" and row.read_at is None:
+    for row in visible_rows:
+        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
             row.read_at = now
             changed = True
-    if changed:
+    if changed or conversation.owner_last_active_at == now:
         db.commit()
+    return [_chat_message_item(row) for row in visible_rows]
+
+
+@app.get("/api/v1/chat/conversations/{conversation_id}/review-queue", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def recipient_list_chat_review_queue(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation.id,
+            ChatMessage.sender_role == "owner",
+            ChatMessage.moderation_status == "pending_review",
+            ChatMessage.is_deleted.is_(False),
+        )
+        .order_by(ChatMessage.created_at.asc())
+        .limit(200)
+    ).all()
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
+    db.commit()
+    return [_chat_message_item(row) for row in rows]
+
+
+@app.get("/api/v1/owner/chat/grants/{grant_id}/review-queue", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def owner_list_chat_review_queue(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation.id,
+            ChatMessage.sender_role == "recipient",
+            ChatMessage.moderation_status == "pending_review",
+            ChatMessage.is_deleted.is_(False),
+        )
+        .order_by(ChatMessage.created_at.asc())
+        .limit(200)
+    ).all()
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
+    db.commit()
     return [_chat_message_item(row) for row in rows]
 
 
@@ -1756,8 +1823,11 @@ def recipient_review_owner_message(
         raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
     if row.sender_role != "owner" or row.moderation_status != "pending_review":
         raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting recipient review."})
+    now = datetime.now(timezone.utc)
     row.moderation_status = "approved" if body.approve else "rejected"
     row.moderation_reason = "recipient_review"
+    row.read_at = row.read_at or now
+    _touch_chat_presence(conversation, "recipient", now)
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
@@ -1777,8 +1847,14 @@ def owner_review_recipient_message(
         raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
     if row.sender_role != "recipient" or row.moderation_status != "pending_review":
         raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting Owner review."})
+    conversation = db.get(ChatConversation, row.conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
     row.moderation_status = "approved" if body.approve else "rejected"
     row.moderation_reason = "owner_review"
+    row.read_at = row.read_at or now
+    _touch_chat_presence(conversation, "owner", now)
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
