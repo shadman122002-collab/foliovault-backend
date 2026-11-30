@@ -203,3 +203,10 @@ Remaining pre-existing Sections 1–11 cleanup tasks are intentionally not start
 - Notifications implemented here are in-app notifications with foreground polling. OS push/FCM is not configured and requires Firebase project/app configuration; no push delivery is claimed.
 - Folder assignment currently produces a separate activation code for each PDF; all PDFs in a Folder/Recipient assignment are enforced to the same device key. A single shared Folder activation code remains out of scope for this implementation.
 - Physical-device acceptance and final APK artifact/checksum verification remain pending. No production deployment/migration or PR merge.
+
+## APK and Android test result — 30 Nov 2026
+
+- Android run `46396354555` built, verified and uploaded the debug APK from app-code commit `6c22b6b12574aadca9583c6cc1bd8c688507838f`.
+- APK artifact: `foliovault-debug-apk`, size `21,337,959 bytes`; Verify debug APK artifact and Upload debug APK steps both succeeded.
+- Unit-test task compiled and executed, then failed only on the four known pre-existing tests: revoke-all Owner confirmation, credential rotation confirmation, continuous PDF viewer, and private chat Seen-state. No Folder/notification API or UI compile errors were reported.
+- The APK is a debug artifact for device acceptance, not a production release. Physical-device testing remains pending.

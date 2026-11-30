@@ -254,3 +254,10 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - [ ] OS push/FCM: requires Firebase project/app configuration; current notification system is in-app foreground polling only.
 - [ ] Single shared Folder activation code: current Folder assignment issues one code per PDF, while enforcing same device key across all PDFs.
 - [ ] Physical-device acceptance.
+
+## Final CI evidence for new-feature batch
+
+- [x] Debug APK assembled, integrity-checked and uploaded: Android run 46396354555, artifact `foliovault-debug-apk`, 21,337,959 bytes (app code commit 6c22b6b12574aadca9583c6cc1bd8c688507838f).
+- [x] New Folder/Recipient notification code compiled in Android CI.
+- [~] Android unit tests executed but 4 pre-existing Section 1–11 tests fail; leave them for the later original-limitations phase.
+- [ ] Physical-device acceptance.
