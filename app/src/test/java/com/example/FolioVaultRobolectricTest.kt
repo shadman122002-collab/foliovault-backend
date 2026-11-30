@@ -549,10 +549,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Revoke All Active Sessions").performScrollTo().performClick()
+        composeRule.onNodeWithTag("owner_revoke_all_sessions_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
         assertFalse(revokeAllCalled)
-        composeRule.onNodeWithText("Revoke all sessions").performClick()
+        composeRule.onNodeWithTag("owner_confirm_revoke_sessions_button").performClick()
         assertTrue(revokeAllCalled)
     }
 
@@ -639,12 +639,12 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Current Passphrase").performScrollTo().performTextInput("current-owner-secret")
-        composeRule.onNodeWithText("New Passphrase (14+ chars)").performScrollTo().performTextInput("A-new-owner-secret-2026")
-        composeRule.onNodeWithText("Rotate Secret").performClick()
+        composeRule.onNodeWithTag("owner_current_passphrase_input").performScrollTo().performTextInput("current-owner-secret")
+        composeRule.onNodeWithTag("owner_new_passphrase_input").performScrollTo().performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithTag("owner_rotate_secret_button").performClick()
         composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
         assertFalse(rotationCalled)
-        composeRule.onNodeWithText("Rotate credential").performClick()
+        composeRule.onNodeWithTag("owner_confirm_rotate_button").performClick()
         assertTrue(rotationCalled)
     }
 
