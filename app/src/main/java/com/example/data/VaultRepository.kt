@@ -527,10 +527,10 @@ class VaultRepository(
 
 
 
-    suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
+    suspend fun ownerCreateFolder(serverUrl: String, name: String, expectedPdfCount: Int? = null): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
         val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
-        safeApiCall { buildApi(normalized).ownerCreateFolder("Bearer $token", FolderCreateRequestDto(name.trim())) }
+        safeApiCall { buildApi(normalized).ownerCreateFolder("Bearer $token", FolderCreateRequestDto(name.trim(), expectedPdfCount)) }
     }
 
     suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderItemDto>> = withContext(Dispatchers.IO) {
