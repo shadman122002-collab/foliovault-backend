@@ -80,8 +80,9 @@ val Typography = Typography(
     labelSmall = TextStyle(
         fontFamily = MonoCode,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp,
+        fontFamily = SansBody,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
     ),
 )
