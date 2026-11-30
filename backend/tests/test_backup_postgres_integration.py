@@ -12,7 +12,6 @@ from psycopg import sql
 from scripts import backup_database
 
 
-@pytest.mark.integration
 def test_encrypted_backup_restores_postgres_data_into_a_new_empty_database(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
