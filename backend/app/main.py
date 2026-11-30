@@ -987,6 +987,47 @@ def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(
     return OwnerActionResponse(status="folder_deleted; documents_preserved")
 
 
+def _lock_owner_document_for_mutation(db: Session, document_id: str) -> Document:
+    """Lock the parent Folder before the PDF to serialize Owner mutations.
+
+    Folder upload, move, assignment and revoke use the same lock order. Re-read
+    the PDF after waiting so a concurrent move/delete cannot be acted on using
+    a stale Folder relationship.
+    """
+    snapshot = db.get(Document, document_id)
+    if snapshot is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+    expected_folder_id = snapshot.folder_id
+    if expected_folder_id is not None:
+        db.scalar(
+            select(Folder.id)
+            .where(Folder.id == expected_folder_id)
+            .with_for_update()
+        )
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+    )
+    if document is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
+    if document.folder_id != expected_folder_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DOCUMENT_FOLDER_CHANGED",
+                "message": "This PDF was moved by another Owner action. Refresh and try again.",
+            },
+        )
+    return document
+
+
 def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
     if grant.document_id != doc.id or grant.is_revoked:
         raise HTTPException(status_code=409, detail={"code": "GRANT_REVOKED", "message": "Recipient grant is revoked."})
@@ -1138,12 +1179,16 @@ def owner_revoke_folder_access(
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def generate_document_activation_code(request: Request, document_id: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    doc = db.get(Document, document_id)
-    if doc is None:
-        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    doc = _lock_owner_document_for_mutation(db, document_id)
     if not doc.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."})
-    grant = db.scalar(select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at).limit(1))
+    grant = db.scalar(
+        select(RecipientGrant)
+        .where(RecipientGrant.document_id == doc.id)
+        .order_by(RecipientGrant.created_at)
+        .limit(1)
+        .with_for_update()
+    )
     if grant is None:
         grant = RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label)
         db.add(grant)
@@ -1154,9 +1199,7 @@ def generate_document_activation_code(request: Request, document_id: str, db: Se
 @app.post("/api/v1/owner/documents/{document_id}/recipients", response_model=GenerateActivationCodeResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def create_recipient_grant(request: Request, document_id: str, body: CreateRecipientGrantRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    doc = db.get(Document, document_id)
-    if doc is None:
-        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    doc = _lock_owner_document_for_mutation(db, document_id)
     if not doc.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."})
     grant = RecipientGrant(document_id=doc.id, recipient_label=body.recipient_label.strip())
@@ -1168,12 +1211,15 @@ def create_recipient_grant(request: Request, document_id: str, body: CreateRecip
 @app.post("/api/v1/owner/grants/{grant_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def reissue_grant_activation_code(request: Request, grant_id: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    grant = db.get(RecipientGrant, grant_id)
-    if grant is None:
+    grant_snapshot = db.get(RecipientGrant, grant_id)
+    if grant_snapshot is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
-    doc = db.get(Document, grant.document_id)
-    if doc is None:
-        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    doc = _lock_owner_document_for_mutation(db, grant_snapshot.document_id)
+    grant = db.scalar(
+        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update()
+    )
+    if grant is None or grant.document_id != doc.id:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     if not doc.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Document is disabled."})
     return _create_activation_code(db, doc, grant, settings)
@@ -1191,12 +1237,7 @@ def update_document_access(
     body: UpdateDocumentAccessRequest,
     db: Session = Depends(get_db),
 ):
-    doc = db.get(Document, document_id)
-    if doc is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
-        )
+    doc = _lock_owner_document_for_mutation(db, document_id)
     was_enabled = doc.is_enabled
     doc.is_enabled = body.is_enabled
     if was_enabled != body.is_enabled:
@@ -1331,16 +1372,30 @@ def owner_delete_document(
 )
 @limiter.limit("60/minute")
 def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db)):
-    device = db.get(DeviceBinding, device_id)
-    if device is None:
+    device_snapshot = db.get(DeviceBinding, device_id)
+    if device_snapshot is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
         )
+    document = _lock_owner_document_for_mutation(db, device_snapshot.document_id)
+    grant = db.scalar(
+        select(RecipientGrant)
+        .where(RecipientGrant.id == device_snapshot.grant_id)
+        .with_for_update()
+    )
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+    )
+    if device is None or grant is None or device.document_id != document.id or device.grant_id != grant.id:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "DEVICE_BINDING_CHANGED", "message": "This device grant changed during revocation. Refresh and try again."},
+        )
     if not device.is_revoked:
         now = datetime.now(timezone.utc)
-        document = db.get(Document, device.document_id)
-        grant = db.get(RecipientGrant, device.grant_id)
         if document is not None:
             _record_access_event(db, "device_revoked", document, grant, device)
         device.is_revoked = True
@@ -1366,12 +1421,17 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
 @app.post("/api/v1/owner/grants/{grant_id}/revoke", response_model=OwnerGrantItem, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
 def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depends(get_db)):
-    grant = db.get(RecipientGrant, grant_id)
-    if grant is None:
+    grant_snapshot = db.get(RecipientGrant, grant_id)
+    if grant_snapshot is None:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+    document = _lock_owner_document_for_mutation(db, grant_snapshot.document_id)
+    grant = db.scalar(
+        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update()
+    )
+    if grant is None or grant.document_id != document.id:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     now = datetime.now(timezone.utc)
-    document = db.get(Document, grant.document_id)
-    if document is not None and not grant.is_revoked:
+    if not grant.is_revoked:
         _record_access_event(db, "recipient_revoked", document, grant)
     grant.is_revoked = True
     grant.revoked_at = grant.revoked_at or now
