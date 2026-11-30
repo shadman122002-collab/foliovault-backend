@@ -445,10 +445,18 @@ private fun MessageLine(
                         else -> null
                     }
                     Text(
-                        listOfNotNull(formatChatTimestamp(message.createdAt), status).joinToString("  •  "),
+                        formatChatTimestamp(message.createdAt),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (status == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    status?.let {
+                        Text(
+                            it,
+                            modifier = Modifier.testTag("chat_message_status"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (it == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
