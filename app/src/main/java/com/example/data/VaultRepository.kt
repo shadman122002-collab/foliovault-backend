@@ -527,10 +527,25 @@ class VaultRepository(
 
 
 
-    suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
-        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
-        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
-        safeApiCall { buildApi(normalized).ownerCreateFolder("Bearer $token", FolderCreateRequestDto(name.trim())) }
+    suspend fun ownerCreateFolder(
+        serverUrl: String,
+        name: String,
+        expectedDocumentCount: Int? = null,
+    ): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        if (expectedDocumentCount != null && expectedDocumentCount !in 1..100) {
+            return@withContext VaultResult.Failure("INVALID_FOLDER_COUNT", "A Folder upload batch must contain between 1 and 100 PDFs.")
+        }
+        safeApiCall {
+            buildApi(normalized).ownerCreateFolder(
+                "Bearer $token",
+                FolderCreateRequestDto(name.trim(), expectedDocumentCount),
+            )
+        }
     }
 
     suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderItemDto>> = withContext(Dispatchers.IO) {
