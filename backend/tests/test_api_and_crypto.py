@@ -1531,3 +1531,26 @@ def test_owner_folder_revoke_closes_all_pdf_grants_without_deleting_documents():
         assert second_activation.status_code == 409
         assert second_activation.json()["detail"]["code"] == "CODE_SUPERSEDED"
 
+
+def test_upload_rejects_corrupt_pdf_with_valid_magic_header():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={
+                "file": (
+                    "corrupt.pdf",
+                    b"%PDF-1.7\\nThis has a PDF signature but no valid objects or cross-reference data.",
+                    "application/pdf",
+                )
+            },
+            data={
+                "title": "Corrupt PDF",
+                "recipient_label": "Test Recipient",
+                "owner_note": "",
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "INVALID_OR_CORRUPT_PDF"
