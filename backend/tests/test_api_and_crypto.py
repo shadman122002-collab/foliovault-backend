@@ -1086,3 +1086,14 @@ def test_expired_access_renewal_requires_original_device_key_and_owner_approval(
             rejection_notice = db.scalar(select(AppNotification).where(AppNotification.recipient_role == "recipient", AppNotification.recipient_id == device_id, AppNotification.notification_type == "RENEWAL_REJECTED"))
             assert rejection_notice is not None
         assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []
+
+        # A rejected request must be reported to the still-expired original device,
+        # not silently converted into another pending request.
+        ch3 = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
+        timestamp3 = datetime.now(timezone.utc).isoformat()
+        payload3 = build_challenge_signing_payload(ch3["nonce_b64"], device_id, doc_id, timestamp3)
+        sig3 = base64.b64encode(trusted_private.sign(payload3, ec.ECDSA(hashes.SHA256()))).decode("ascii")
+        rejected_retry = client.post("/api/v1/auth/token", json={"device_id": device_id, "document_id": doc_id, "nonce_id": ch3["nonce_id"], "timestamp_iso": timestamp3, "signature_b64": sig3})
+        assert rejected_retry.status_code == 403
+        assert rejected_retry.json()["detail"]["code"] == "RENEWAL_REJECTED"
+        assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []
