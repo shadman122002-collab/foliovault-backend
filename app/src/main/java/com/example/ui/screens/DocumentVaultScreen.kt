@@ -144,7 +144,52 @@ fun DocumentVaultScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    screen.grants.bindings.forEach { binding ->
+                    val folderedDocumentIds = uiState.recipientFolders
+                        .flatMap { it.documents }
+                        .map { it.documentId }
+                        .toSet()
+                    if (uiState.recipientFolders.isNotEmpty()) {
+                        Text("Your Folders", style = MaterialTheme.typography.titleLarge)
+                        uiState.recipientFolders.forEach { folder ->
+                            EditorialCard {
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(folder.name, style = MaterialTheme.typography.titleMedium)
+                                    SecurityStatusPill(
+                                        label = "${folder.pdfCount} PDF(s)",
+                                        tone = PillTone.COBALT,
+                                    )
+                                }
+                                folder.documents.forEach { pdf ->
+                                    val binding = screen.grants.bindings.firstOrNull { it.documentId == pdf.documentId }
+                                    if (binding != null) {
+                                        HorizontalDivider()
+                                        Row(
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
+                                                Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Button(
+                                                onClick = { onOpenDocument(binding) },
+                                                enabled = !uiState.isBusy,
+                                            ) { Text("Open") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (screen.grants.bindings.any { it.documentId !in folderedDocumentIds }) {
+                        Text("Unfiled Documents", style = MaterialTheme.typography.titleLarge)
+                    }
+                    screen.grants.bindings.filter { it.documentId !in folderedDocumentIds }.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                         ChatThreadCard(
                             title = "FolioVault Owner • ${binding.documentTitle}",
