@@ -1549,6 +1549,7 @@ def get_document_meta(
     db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
+        folder_id=doc.folder_id,
         title=doc.title,
         recipient_label=auth.grant.recipient_label,
         owner_note=doc.owner_note,
