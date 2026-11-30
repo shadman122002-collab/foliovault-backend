@@ -168,6 +168,7 @@ def test_owner_message_history_uses_canonical_owner_display_name():
         moderation_status="approved",
         created_at=created,
         edited_at=None,
+        delivered_at=None,
         read_at=None,
     )
     recipient_row = SimpleNamespace(
@@ -179,6 +180,7 @@ def test_owner_message_history_uses_canonical_owner_display_name():
         moderation_status="approved",
         created_at=created,
         edited_at=None,
+        delivered_at=None,
         read_at=None,
     )
 
