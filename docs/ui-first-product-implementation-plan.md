@@ -5,12 +5,18 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 ## Priority 1 — Messenger-style chat experience
 
 - [x] Replace the all-threads-expanded layout with an inbox-style conversation list and a separate selected conversation view.
+- [x] Remove duplicate private chat cards from the Owner/Admin panel; Owner manages conversations in the dedicated Chats inbox.
+- [x] Show Recipient-side **Request message** / **Request again** action directly in the Recipient Chats inbox; tapping it opens the Recipient's own grant-scoped request thread.
 - [x] Add a clear back-to-Chats action from an opened thread.
 - [x] Keep Owner and Recipient inbox data separate and each conversation scoped to its own document grant.
-- [ ] Compile and run Android UI/unit tests for the new inbox screen.
+- [ ] Compile and run Android UI/unit tests for the new inbox screen and new request-action regression test.
 - [x] Add a bounded, independently scrollable message-history area and expose timestamp/Seen/moderation status as separate accessible text.
 - [ ] Finish the remaining messenger polish: compact participant header, independently positioned keyboard-safe composer, and full responsive/accessibility review.
 - [ ] Add useful inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
+- [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
+- [x] Add an Android 15+ screen-recording visibility callback and warning dialog; it is informational only until server-backed strike/ban enforcement is implemented.
+- [ ] Add server-backed first-warning / second-temporary-ban / post-expiry-permanent-key-ban policy and share it across PDFs, normal chat and AI chat.
+- [ ] Verify Android capture behavior on supported OS versions; screenshot-attempt callbacks are unavailable while `FLAG_SECURE` is active, and Android does not detect external cameras.
 - [ ] Verify all chat controls (accept/reject, report/block, close/reopen, review, ban review/reset) remain present and correctly wired.
 - [ ] Review 360dp, large font, landscape, dark mode, and screen reader behavior.
 
@@ -65,3 +71,10 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 ## Execution note
 
 Code changes are not equivalent to verified behavior. If a task errors, record the exact error once and move to the next independent task; do not retry that same failed task unless the Owner explicitly reopens it.
+
+
+## 2026-12-01 continuation update
+
+- Receiver inbox request CTA and Owner/Admin duplicate-card removal were committed on the UI-first branch; Robolectric regression tests were added. These are code-level changes, not yet compile/test verified.
+- App-wide `FLAG_SECURE` now covers the full app. Android 15+ screen-recording visibility callback displays a warning. Its locally persisted counter is only a UI warning aid, not authoritative ban enforcement; server-backed ban integration remains a later backend task.
+- Android's screen-capture callback is not invoked when `FLAG_SECURE` is set, so screenshots are blocked but the app cannot show a screenshot-attempt warning under this protection. External cameras cannot be detected.
