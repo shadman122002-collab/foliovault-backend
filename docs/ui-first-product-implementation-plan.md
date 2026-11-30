@@ -90,3 +90,13 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Added a flexible full-height chat thread, message-list auto-scroll, and draft retention until server echo. Added regression coverage for composer visibility and draft retention.
 - Added section crossfade and brand-mark entrance animation using Compose animation dependency. These remain unverified until a runner/device test is available.
+
+
+## Latest interaction polish — 2026-12-01
+
+- [x] Recipient request CTA enters/exits with a restrained expand/fade transition.
+- [x] Main app sections crossfade; FolioVault brand mark uses a subtle entrance animation.
+- [x] Chat composer retains text until a message appears in server-returned thread messages/review queue; request drafts clear only after server-confirmed pending/accepted state.
+- [x] Message history auto-scrolls to the newest server-returned item.
+- [x] Added state test for newest request by timestamp and accepted conversation ID.
+- [ ] Compile, run Robolectric and verify reduced-motion, keyboard and screen-reader behavior. Latest GitHub Actions failure is before runner allocation and has no compiler output.
