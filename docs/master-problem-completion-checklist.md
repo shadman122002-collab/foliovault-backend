@@ -17,7 +17,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [~] User-reported repeated activation/token prompt: code path auto-renews on reopen/expiry, but must be reproduced on physical device after app background, process death and 24-hour expiry.
 - [x] Device identity is the full 256-bit SHA-256 digest of the registered EC P-256 public key, shared consistently by Android and server.
 - [~] This is still an app-key identity, not proof of an immutable physical handset. A reinstall/new key may evade a fingerprint-only ban.
-- [ ] Add and validate Android Key Attestation / stronger enrolled-device identity, and define supported-device policy (StrongBox/TEE requirements).
+- [~] Server-side Android Key Attestation is not implemented. It needs trusted Google roots, certificate-chain and revocation-list validation, a server challenge bound to the key, and a supported-device policy; a new/reinstalled key also cannot prove the same physical handset without managed enrollment.
 - [ ] Test same handset, multiple grants, multiple key aliases, reinstall, backup/restore, key deletion and different handset.
 
 ### Protected PDF
@@ -28,16 +28,16 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Authorization dependency runs before server cache access; cache responses are no-store.
 - [x] Android page cache now includes device binding and activation reference to prevent cross-grant/watermark reuse.
 - [~] Cold page rendering remains CPU-dependent; measure first-page and next-page latency on deployed Render service.
-- [ ] Optimize slow page-wise watermark rendering without weakening per-recipient watermarking.
+- [~] Added grant-scoped Android next-page prefetch and reduced render dimensions/cache budgets for memory safety. Further watermark/render algorithm changes need cold/warm latency and memory benchmarks to avoid trading speed for weaker watermarking.
 - [ ] Verify fast scrolling, page jump, large PDFs, low-memory phones and cold/warm cache.
-- [ ] Recheck temporary plaintext handling, bitmap cleanup, malicious PDF and worker resource limits.
+- [x] Code review confirms isolated PDF subprocess, sanitized environment, bounded memory/CPU/time, input limits and RAM-only Android page cache; [~] hostile-PDF and low-memory behavior still need runtime verification.
 
 ### Owner, activation and infrastructure security
 - [x] Owner bootstrap, credential rotation, session revoke and logout paths.
 - [x] Activation code expiry, one-time consumption, invalidation and grant/device association.
 - [x] Owner document disable/delete revokes grants/devices and purges relevant caches.
-- [~] Verify root policy, IP allowlist policy and Windows Viewer scope; no release decision yet.
-- [ ] Verify every production secret, HTTPS, PostgreSQL migration, private storage access and Render restart/sleep behavior.
+- [x] Release policy documented: no unreliable heuristic root-blocking; keep API reachable for changing mobile IPs and rely on activation + per-request key proof; first client scope is Android only, with no Windows viewer claim. [~] Stronger integrity still needs attestation/managed enrollment.
+- [~] Live Render secret values were not exposed for verification; public HTTPS configuration and private Neon bucket exist, but production migration and restart/sleep behavior remain deployment checks.
 - [x] Confirmed Render Free plan exposes 512 MB RAM; reduced default worker/cache budgets to reserve headroom.
 - [~] Actual memory headroom, large-file behavior and service stability still require deployed performance/load checks.
 
@@ -60,13 +60,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [~] Reopen flow and token prompt bug need physical reproduction; never ask user to re-enter a consumed activation code for an already-bound device.
 - [x] Prefetch the next page in the Android viewer into the bounded, grant-scoped memory cache.
 - [~] Benchmark cold/warm page latency and tune cache/rendering using physical-device measurements.
-- [ ] Add clear, non-activation-loop error/recovery for missing or invalidated Keystore key.
+- [x] Missing or unavailable Keystore signing key now produces Owner-revoke + fresh-activation-code recovery guidance; consumed codes are not reused.
 
 ### Appearance
 - [x] Light and dark color palettes existed.
 - [x] App follows Android system dark mode by default; protected viewer chrome uses theme colors.
-- [ ] Add an explicit Light / Dark / System setting and persist preference.
-- [ ] Review every Owner/Recipient/Chat component in dark mode, including dialogs, text fields, status bars and privacy veil.
+- [x] Added persistent System / Light / Dark selector; System follows OS appearance.
+- [x] Static review found no hard-coded light/dark screen colors outside the theme palette; status and navigation bar icon brightness follows the selected theme. [~] Pixel-level review still needs the user-excluded device test.
 
 ### Chat / language policy
 - [x] Owner–Recipient text chat per grant, request accept/reject, Seen, presence and manual review.
@@ -78,7 +78,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Owner reset records a device-policy-ban reset event in access history.
 - [x] Backend regression test verifies the first two warnings, third-strike ban across three separate grants, and Owner reset of the global key state.
 - [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
-- [ ] Review moderation list for false positives/missed transliterations and ensure warning text is accurate.
+- [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not an exhaustive language classifier, so false-positive/missed-transliteration review remains.
 
 ### Final visual polish (after backend/security)
 - [ ] Create final FolioVault brand/logo treatment.
@@ -99,22 +99,22 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Audio messages remain excluded due storage/free-tier constraints.
 
 ## Step 3 — Build, deployment and release verification
-- [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete.
-- [~] Render API configured; verify health, HTTPS, environment variables, production migrations and storage permissions.
-- [ ] Apply migrations through 0013_device_policy_state before deploying the updated API.
-- [~] Latest Backend CI and Android CI are running on the newest PR head; final results must be checked before release.
+- [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete. Free-plan history retention is 6 hours; no manual snapshot schedule or independent encrypted off-site backup is configured.
+- [~] Render API is configured on Free plan, on base branch with auto-deploy off. Production health and environment secrets are not fully verified; Free is a test/hobby tier, not production-grade.
+- [ ] Apply migrations through 0013_device_policy_state only after explicit release approval; live production is intentionally still at 0005.
+- [x] Backend CI passed on the code tree: 43 tests, Bandit, pip-audit and SQLite upgrade through migration 0013 all succeeded. [~] Android build/unit-test CI is still running on the newest theme/system-bar commit.
 - [ ] Build/install latest APK and run complete Owner + Recipient end-to-end tests on physical device.
 - [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
 - [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
-- [ ] Verify storage inventory/deletion, access-history clear, PDF performance, page jump and dark mode.
+- [~] Owner storage/history, page controls, cache scoping and theme code are implemented; API/Android CI covers code, while live storage behavior and latency need deployment/device tests.
 - [ ] Final security review; PR stays Draft until user explicitly approves; no merge/deploy without explicit instruction.
 
 ## Current working notes
 - Owner storage inventory, file add/remove, storage-byte display and access-history clear already exist in the codebase; validate on live server rather than reimplementing blindly.
 - Server and Android page caches already exist. The Android cache-key correction prevents reuse of a page image across different grant/device/activation-reference contexts; next-page prefetch is implemented, but performance still needs physical-device benchmarking
-- The latest policy-ban implementation is key-fingerprint-bound. It must not be described as guaranteed physical-device/OS-wide blocking until attestation or managed-device enrollment is implemented.
+- The policy ban is enforced within FolioVault for the registered full SHA-256 public-key fingerprint; a new key can bypass it until attestation or managed enrollment is implemented. It does not lock or manage Android OS.
 - Android Enterprise Device Owner/DPC is a separate opt-in managed-device deployment; an ordinary app cannot lock or control the whole Android OS.
-- PR #3 remains Draft, unmerged and undeployed. Live Neon production currently remains at migration 0005_device_access_expiry, and Render still points at the base branch with auto-deploy disabled; do not apply the new migrations or switch the service without explicit release approval.
+- PR #3 remains Draft, unmerged and undeployed. Live Neon production remains at migration 0005_device_access_expiry, and Render still points at the base branch with auto-deploy disabled; do not apply migrations or switch the service without explicit release approval.
 
 
 ## Current non-device verification snapshot — 2026-11-30
@@ -124,3 +124,14 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API. Render Free is a testing/hobby tier, not recommended for production use.
 - The PDF worker uses a separate subprocess, sanitized environment, 320 MB address-space limit, 15-second CPU limit, 25-second parent timeout and a single-worker semaphore; caches are capped at 48 MiB total. Render Free has a 512 MB service RAM limit and 15-minute idle spin-down, so maximum-size PDF performance and OOM headroom still require a deployed benchmark.
 - Current PR includes migration 0013_device_policy_state, which expands device fingerprint storage to the full 64-character SHA-256 hex digest and adds global per-key Recipient strike state.
+
+
+## Release decisions and non-device blockers
+- Android is the initial supported Recipient client. There is no Windows viewer in this release scope.
+- Do not add IP allowlists that would lock out recipients whose mobile/cellular IP changes; keep the API publicly reachable but require signed device-key authorization for protected routes.
+- Rooted-device detection based only on files/process names is not a reliable security boundary. Current behavior documents residual risk rather than pretending it is blocked.
+- Key Attestation remains a security enhancement, not implemented: Android's official guidance requires server-side certificate-chain trust validation, checking the current trusted roots and revocation status, and binding the attestation challenge to the requested key. The backend does not yet do that.
+- Neon Free provides a six-hour Instant Restore window. No snapshot schedule or independent encrypted off-site backup was set because that could add usage/storage costs; a longer-term backup destination/retention policy needs a cost-approved target.
+- Render Free is not suitable for production. Keep the current service untouched until a durable production hosting/availability plan is approved.
+- AI writing assistance remains disabled. No third-party provider receives Recipient messages; provider choice, age eligibility, data transfer and privacy review are prerequisites.
+- Premium branding, splash, transitions and dashboard redesign remain intentionally deferred until the backend/security release path is approved.
