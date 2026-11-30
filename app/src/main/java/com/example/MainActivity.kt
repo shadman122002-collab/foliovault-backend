@@ -1,6 +1,9 @@
 package com.example
 
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -82,6 +85,17 @@ import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
 
+
+private fun hasValidatedInternet(
+    connectivityManager: ConnectivityManager,
+    network: Network? = connectivityManager.activeNetwork,
+): Boolean {
+    val active = network ?: return false
+    val capabilities = connectivityManager.getNetworkCapabilities(active) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
 enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
 class MainActivity : ComponentActivity() {
@@ -119,6 +133,32 @@ class MainActivity : ComponentActivity() {
                 systemBars.isAppearanceLightNavigationBars = !isDarkTheme
             }
             FolioVaultTheme(darkTheme = isDarkTheme) {
+                val connectivityManager = remember { getSystemService(ConnectivityManager::class.java) }
+                var isInternetAvailable by remember { mutableStateOf(hasValidatedInternet(connectivityManager)) }
+                DisposableEffect(connectivityManager) {
+                    val callback = object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            isInternetAvailable = hasValidatedInternet(connectivityManager, network)
+                        }
+
+                        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                            isInternetAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        }
+
+                        override fun onLost(network: Network) {
+                            isInternetAvailable = hasValidatedInternet(connectivityManager)
+                        }
+                    }
+                    val registered = runCatching {
+                        connectivityManager.registerDefaultNetworkCallback(callback)
+                        true
+                    }.getOrDefault(false)
+                    onDispose {
+                        if (registered) runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+                    }
+                }
+
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
                 val chatViewModel: ChatViewModel = viewModel { ChatViewModel(repository) }
@@ -172,6 +212,7 @@ class MainActivity : ComponentActivity() {
                         themeMode = selectedMode
                         themePreferences.edit().putString("theme_mode", selectedMode).apply()
                     },
+                    isInternetAvailable = isInternetAvailable,
                 )
             }
         }
@@ -198,6 +239,7 @@ fun FolioVaultAppShell(
     darkTheme: Boolean,
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
+    isInternetAvailable: Boolean = true,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
@@ -313,6 +355,19 @@ fun FolioVaultAppShell(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (!isInternetAvailable) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    "No internet connection. Some actions are unavailable; unsent changes have not been saved.",
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                )
+                            }
+                        }
                     }
                 }
             },
