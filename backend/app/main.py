@@ -96,7 +96,7 @@ from app.schemas import (
     TokenExchangeRequest,
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
-    OwnerChatRequestCreate,
+    RecipientChatRequestCreate,
     ChatRequestDecision,
     ChatRequestItem,
     ChatMessageCreate,
@@ -2016,7 +2016,8 @@ def owner_decide_chat_request(
         )
     )
     if device is not None:
-        doc = db.get(Document, row.grant_id and db.get(RecipientGrant, row.grant_id).document_id)
+        grant = db.get(RecipientGrant, row.grant_id)
+        doc = db.get(Document, grant.document_id) if grant is not None else None
         message = (
             f"FolioVault Owner approved your private chat request for {doc.title}."
             if body.accept and doc is not None
