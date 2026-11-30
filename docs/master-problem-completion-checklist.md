@@ -24,6 +24,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Server-side decrypt/render; Android receives watermarked page images, not original PDF bytes or DEK.
 - [x] FLAG_SECURE, privacy veil, no export/share/print controls.
 - [x] Bounded server page/decrypted-PDF caches and bounded Android memory page cache.
+- [x] Render Free-friendly defaults: 320 MB worker address-space cap, 2,800-pixel render dimension, 32 MiB page cache, 16 MiB decrypted-PDF cache, and one concurrent worker.
 - [x] Authorization dependency runs before server cache access; cache responses are no-store.
 - [x] Android page cache now includes device binding and activation reference to prevent cross-grant/watermark reuse.
 - [~] Cold page rendering remains CPU-dependent; measure first-page and next-page latency on deployed Render service.
@@ -37,7 +38,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Owner document disable/delete revokes grants/devices and purges relevant caches.
 - [~] Verify root policy, IP allowlist policy and Windows Viewer scope; no release decision yet.
 - [ ] Verify every production secret, HTTPS, PostgreSQL migration, private storage access and Render restart/sleep behavior.
-- [ ] Confirm rendering worker resource caps and actual free-tier limits.
+- [x] Confirmed Render Free plan exposes 512 MB RAM; reduced default worker/cache budgets to reserve headroom.
+- [~] Actual memory headroom, large-file behavior and service stability still require deployed performance/load checks.
 
 ## Step 2 — User testing issues and requested additions
 
@@ -118,6 +120,6 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ## Current non-device verification snapshot — 2026-11-30
 - Neon project FolioVault has a private uploads bucket. Read-only inventory showed the production Alembic revision is 0005_device_access_expiry; PR migrations through 0013_device_policy_state have not been applied there.
 - Render service foliovault-api is on the base branch feature/multi-recipient-grants, Free plan, region Oregon, and auto-deploy is off. The currently live deploy is from the base branch; the PR was not deployed.
-- The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API.
-- The PDF worker uses a separate subprocess, sanitized environment, CPU/address-space limits, parent timeout, and a bounded semaphore. These are code/configuration controls; actual PaaS enforcement and render latency still need deployment/benchmark evidence.
+- The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API. Render Free is a testing/hobby tier, not recommended for production use.
+- The PDF worker uses a separate subprocess, sanitized environment, 320 MB address-space limit, 15-second CPU limit, 25-second parent timeout and a single-worker semaphore; caches are capped at 48 MiB total. Render Free has a 512 MB service RAM limit and 15-minute idle spin-down, so maximum-size PDF performance and OOM headroom still require a deployed benchmark.
 - Current PR includes migration 0013_device_policy_state, which expands device fingerprint storage to the full 64-character SHA-256 hex digest and adds global per-key Recipient strike state.
