@@ -390,7 +390,14 @@ class ChatMessageItem(BaseModel):
     moderation_status: str
     created_at: datetime
     edited_at: datetime | None = None
+    delivered_at: datetime | None = None
     read_at: datetime | None = None
+
+
+class ChatSeenResponse(BaseModel):
+    status: str
+    updated_count: int
+    seen_at: datetime
 
 
 class ChatPresenceResponse(BaseModel):
