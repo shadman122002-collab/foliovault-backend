@@ -249,5 +249,7 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 7. Firebase/FCM: missing `google-services.json` and Firebase setup.
 8. Android CI failures from run `46415288538`: three failed tests; no rerun.
 9. Backend validation run `46451452940`: one failing Folder-detach test due to missing `Document` import; no rerun.
+10. New chat receipt Sent/Delivered/Seen integration: source update to `ChatViewModel.kt` introduced a duplicate mid-file `package` declaration after the backend/API/DTO/repository/UI changes had been committed. No retry was made; Android build is blocked by this source error.
+11. SECURITY.md Owner-session disclosure: the file still says 2-hour TTL while the configured default is 24 hours. A documentation correction attempt did not match the source anchor; no retry was made.
 
 The above failures are intentionally retained for the separate Error-only phase. All other independent code-level items that could be completed without retrying those failures were continued on the working branch.
