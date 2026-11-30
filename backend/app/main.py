@@ -867,7 +867,7 @@ def owner_list_folders(request: Request, db: Session = Depends(get_db)):
 @app.patch("/api/v1/owner/folders/{folder_id}", response_model=OwnerFolderItem, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequest, db: Session = Depends(get_db)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
     folder.name = body.name.strip()
@@ -883,31 +883,57 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
 @app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
 def owner_add_document_to_folder(request: Request, folder_id: str, document_id: str, db: Session = Depends(get_db)):
-    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
-    doc = db.get(Document, document_id)
-    if folder is None or doc is None:
+    # Discover the current parent, then lock all affected Folders in a stable
+    # order before locking the PDF. This serializes upload, assignment, and move
+    # operations without introducing opposite-order Folder deadlocks.
+    snapshot = db.get(Document, document_id)
+    if snapshot is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    original_folder_id = snapshot.folder_id
+    folder_ids = sorted({value for value in (folder_id, original_folder_id) if value})
+    locked_folders: dict[str, Folder] = {}
+    for current_folder_id in folder_ids:
+        locked = db.scalar(
+            select(Folder).where(Folder.id == current_folder_id).with_for_update()
+        )
+        if locked is not None:
+            locked_folders[current_folder_id] = locked
+
+    folder = locked_folders.get(folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    doc = db.scalar(
+        select(Document).where(Document.id == document_id).with_for_update()
+    )
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    if doc.folder_id != original_folder_id:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "FOLDER_DOCUMENT_CHANGED", "message": "This PDF was moved by another Owner action. Refresh the Folder inventory and try again."},
+        )
     if doc.folder_id == folder.id:
         return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+
+    current_count = db.scalar(
+        select(func.count(Document.id)).where(Document.folder_id == folder.id)
+    ) or 0
     if folder.expected_document_count is not None:
-        current_count = db.scalar(
-            select(func.count(Document.id)).where(Document.folder_id == folder.id)
-        ) or 0
-        if current_count >= folder.expected_document_count:
-            raise HTTPException(status_code=409, detail={"code": "FOLDER_UPLOAD_COUNT_EXCEEDED", "message": "This Folder has already received its expected number of PDFs."})
-    previous_folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
-    if previous_folder is not None and previous_folder.id != folder.id:
+        # Adding an existing PDF expands the expected total by one, preserving
+        # any still-missing uploads in an incomplete batch.
+        folder.expected_document_count = max(folder.expected_document_count, current_count) + 1
+
+    previous_folder = locked_folders.get(original_folder_id) if original_folder_id else None
+    now = datetime.now(timezone.utc)
+    if previous_folder is not None:
         if previous_folder.expected_document_count is not None:
-            remaining_count = db.scalar(
-                select(func.count(Document.id)).where(
-                    Document.folder_id == previous_folder.id,
-                    Document.id != doc.id,
-                )
-            ) or 0
-            previous_folder.expected_document_count = remaining_count if remaining_count > 0 else None
-        previous_folder.updated_at = datetime.now(timezone.utc)
+            previous_folder.expected_document_count = max(
+                0, previous_folder.expected_document_count - 1
+            ) or None
+        previous_folder.updated_at = now
+
     doc.folder_id = folder.id
-    folder.updated_at = datetime.now(timezone.utc)
+    folder.updated_at = now
     db.commit()
     return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
 
@@ -924,8 +950,8 @@ def owner_remove_document_from_folder(
     document_id: str,
     db: Session = Depends(get_db),
 ):
-    folder = db.get(Folder, folder_id)
-    doc = db.get(Document, document_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+    doc = db.scalar(select(Document).where(Document.id == document_id).with_for_update())
     if folder is None or doc is None or doc.folder_id != folder.id:
         raise HTTPException(
             status_code=404,
@@ -934,13 +960,9 @@ def owner_remove_document_from_folder(
     # Detaching changes organization only; existing Recipient grants, device bindings and encrypted blob stay intact.
     now = datetime.now(timezone.utc)
     if folder.expected_document_count is not None:
-        remaining_count = db.scalar(
-            select(func.count(Document.id)).where(
-                Document.folder_id == folder.id,
-                Document.id != doc.id,
-            )
-        ) or 0
-        folder.expected_document_count = remaining_count if remaining_count > 0 else None
+        # Reduce the target by one, rather than setting it to the current
+        # number of uploads; an incomplete batch must stay incomplete.
+        folder.expected_document_count = max(0, folder.expected_document_count - 1) or None
     doc.folder_id = None
     folder.updated_at = now
     db.commit()
@@ -950,7 +972,7 @@ def owner_remove_document_from_folder(
 @app.delete("/api/v1/owner/folders/{folder_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("20/hour")
 def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(get_db)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
     # Deleting a folder only removes organization; PDF records, grants and encrypted objects remain.
@@ -1044,7 +1066,9 @@ def owner_revoke_folder_access(
     folder_id: str,
     db: Session = Depends(get_db),
 ):
-    folder = db.get(Folder, folder_id)
+    # Serialize Folder revoke with uploads, moves, and assignments so a grant
+    # cannot be created concurrently and escape this bulk revocation.
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
     documents = db.scalars(select(Document).where(Document.folder_id == folder.id)).all()
