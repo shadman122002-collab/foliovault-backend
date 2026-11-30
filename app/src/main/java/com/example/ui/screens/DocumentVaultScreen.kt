@@ -481,11 +481,16 @@ private fun MetadataLine(label: String, value: String, isMono: Boolean = false) 
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.36f),
+            softWrap = true,
         )
         Text(
             text = value,
             style = if (isMono) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.64f),
+            textAlign = TextAlign.End,
+            softWrap = true,
         )
     }
 }
