@@ -25,6 +25,9 @@ data class ChatThreadUiState(
     val messages: List<ChatMessageDto> = emptyList(),
     val reviewQueue: List<ChatMessageDto> = emptyList(),
     val presence: ChatPresenceDto? = null,
+    val aiSuggestions: List<String> = emptyList(),
+    val isAiBusy: Boolean = false,
+    val aiError: String? = null,
     val isBusy: Boolean = false,
     val error: String? = null,
 ) {
@@ -211,6 +214,63 @@ class ChatViewModel(
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
             }
         }
+    }
+
+    fun requestRecipientAi(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+        operation: String,
+        text: String = "",
+        targetLanguage: String? = null,
+    ) {
+        viewModelScope.launch {
+            val current = _uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+            setRecipientThread(binding.deviceId, current.copy(isAiBusy = true, aiError = null, aiSuggestions = emptyList()))
+            when (val result = repository.recipientChatAiAssist(binding, conversationId, operation, text, targetLanguage)) {
+                is VaultResult.Failure -> {
+                    val latest = _uiState.value.recipientThreads[binding.deviceId] ?: current
+                    setRecipientThread(binding.deviceId, latest.copy(isAiBusy = false, aiError = result.message))
+                }
+                is VaultResult.Success -> {
+                    val latest = _uiState.value.recipientThreads[binding.deviceId] ?: current
+                    setRecipientThread(binding.deviceId, latest.copy(isAiBusy = false, aiSuggestions = result.data.suggestions))
+                }
+            }
+        }
+    }
+
+    fun requestOwnerAi(
+        serverUrl: String,
+        grantId: String,
+        conversationId: String,
+        operation: String,
+        text: String = "",
+        targetLanguage: String? = null,
+    ) {
+        viewModelScope.launch {
+            val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
+            setOwnerThread(grantId, current.copy(isAiBusy = true, aiError = null, aiSuggestions = emptyList()))
+            when (val result = repository.ownerChatAiAssist(serverUrl, conversationId, operation, text, targetLanguage)) {
+                is VaultResult.Failure -> {
+                    val latest = _uiState.value.ownerThreads[grantId] ?: current
+                    setOwnerThread(grantId, latest.copy(isAiBusy = false, aiError = result.message))
+                }
+                is VaultResult.Success -> {
+                    val latest = _uiState.value.ownerThreads[grantId] ?: current
+                    setOwnerThread(grantId, latest.copy(isAiBusy = false, aiSuggestions = result.data.suggestions))
+                }
+            }
+        }
+    }
+
+    fun clearAiSuggestionsForRecipient(deviceId: String) {
+        val current = _uiState.value.recipientThreads[deviceId] ?: ChatThreadUiState()
+        setRecipientThread(deviceId, current.copy(aiSuggestions = emptyList(), aiError = null))
+    }
+
+    fun clearAiSuggestionsForOwner(grantId: String) {
+        val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
+        setOwnerThread(grantId, current.copy(aiSuggestions = emptyList(), aiError = null))
     }
 
     private fun setRecipientThread(deviceId: String, thread: ChatThreadUiState) {
