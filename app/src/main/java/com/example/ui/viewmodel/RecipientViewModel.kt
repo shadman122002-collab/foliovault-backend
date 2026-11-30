@@ -459,6 +459,10 @@ class RecipientViewModel(
             _uiState.update {
                 it.copy(isBusy = false, errorBanner = null, statusBanner = "Renewal request sent to FolioVault Owner. Access will resume only after approval.")
             }
+        } else if (failure.code == "RENEWAL_REJECTED") {
+            _uiState.update {
+                it.copy(isBusy = false, errorBanner = null, statusBanner = "The Owner rejected this renewal. Contact the Owner before requesting access again.")
+            }
         } else {
             val userMessage = when (failure.code) {
                 "KEYSTORE_ERROR", "KEYSTORE_SIGN_ERROR" ->
