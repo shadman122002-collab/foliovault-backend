@@ -656,6 +656,11 @@ private fun StorageInventoryCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
+                            "Folder: ${file.folderName ?: "Not assigned"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
                             if (file.isRegistered) {
                                 "Registered PDF • use its document card to delete safely"
                             } else {
