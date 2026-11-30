@@ -1393,11 +1393,37 @@ private fun OwnerFolderCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (doc.isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
-                if (doc.assignedRecipients.isNotEmpty()) {
-                    Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
-                }
-                if (doc.assignedDevices.isNotEmpty()) {
-                    Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                if (doc.assignments.isNotEmpty()) {
+                    doc.assignments.forEach { assignment ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                "Recipient: ${assignment.recipientLabel} • ${if (assignment.isRevoked) "Grant revoked" else "Grant active"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (assignment.isRevoked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (assignment.devices.isEmpty()) {
+                                Text("No device bound", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                assignment.devices.forEach { device ->
+                                    Text(
+                                        "Device: ${device.deviceLabel} • ${if (device.isRevoked) "Revoked" else "Approved"}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (device.isRevoked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (doc.assignedRecipients.isNotEmpty()) {
+                        Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (doc.assignedDevices.isNotEmpty()) {
+                        Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }
