@@ -12,6 +12,7 @@ import getpass
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -19,7 +20,6 @@ from typing import BinaryIO
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import psycopg
-from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
@@ -142,9 +142,15 @@ def create_backup(output_dir: Path) -> Path:
     settings = _connection_settings(database_url)
     passphrase = _prompt_passphrase()
     output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    os.chmod(output_dir, 0o700)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if os.name == "posix" and stat.S_IMODE(output_dir.stat().st_mode) & 0o077:
+        raise PermissionError(
+            "Backup output directory must be private (permissions 0700). "
+            "Choose a dedicated directory owned only by your account."
+        )
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output_path = output_dir / f"foliovault-db-{stamp}.fvdb"
+    if output_path.exists():
+        raise FileExistsError("Refusing to overwrite an existing encrypted backup.")
 
     command = [
         pg_dump,
@@ -169,11 +175,22 @@ def create_backup(output_dir: Path) -> Path:
                     stderr=stderr_file,
                     env=_pg_env(settings),
                 )
-                assert process.stdout is not None
-                with temp_path.open("wb") as encrypted_file:
-                    os.chmod(temp_path, 0o600)
-                    encrypt_stream(process.stdout, encrypted_file, passphrase)
-                return_code = process.wait()
+                try:
+                    assert process.stdout is not None
+                    with temp_path.open("wb") as encrypted_file:
+                        os.chmod(temp_path, 0o600)
+                        encrypt_stream(process.stdout, encrypted_file, passphrase)
+                    process.stdout.close()
+                    return_code = process.wait()
+                except BaseException:
+                    if process.poll() is None:
+                        process.terminate()
+                        try:
+                            process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+                            process.wait()
+                    raise
                 if return_code != 0:
                     stderr_file.seek(0)
                     error_text = stderr_file.read(4096).decode("utf-8", errors="replace")
@@ -216,8 +233,10 @@ def restore_backup(backup_path: Path) -> str:
     ) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT COUNT(*) FROM pg_catalog.pg_tables "
-                "WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+                "SELECT COUNT(*) FROM pg_catalog.pg_class AS c "
+                "JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace "
+                "WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') "
+                "AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')"
             )
             table_count = int(cursor.fetchone()[0])
     if table_count:
@@ -248,7 +267,7 @@ def restore_backup(backup_path: Path) -> str:
         result = subprocess.run(
             command,
             env=_pg_env(settings),
-            stdout=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             check=False,
         )
