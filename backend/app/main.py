@@ -79,6 +79,7 @@ from app.schemas import (
     FolderCreateRequest,
     FolderRenameRequest,
     FolderDocumentMoveRequest,
+    FolderAssignRecipientRequest,
     OwnerRotateRequest,
     OwnerSessionResponse,
     TokenExchangeRequest,
@@ -377,6 +378,48 @@ def owner_move_document_to_folder(
     doc.folder_id = folder.id
     db.commit()
     return {"status": "document_added_to_folder", "folder_id": folder.id, "document_id": doc.id}
+
+
+@app.post(
+    "/api/v1/owner/folders/{folder_id}/assign-recipient",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_assign_folder_to_recipient(
+    request: Request,
+    folder_id: str,
+    body: FolderAssignRecipientRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Create a separate device-bound grant and activation code for each PDF in a Folder."""
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    recipient_label = body.recipient_label.strip()
+    if not recipient_label:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_RECIPIENT", "message": "Recipient name cannot be blank."})
+    docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+    if not docs:
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_EMPTY", "message": "Add at least one PDF before assigning this Folder."})
+    if any(not doc.is_enabled for doc in docs):
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_HAS_DISABLED_PDF", "message": "Enable all PDFs before assigning this Folder."})
+    issued = []
+    for doc in docs:
+        grant = RecipientGrant(document_id=doc.id, recipient_label=recipient_label)
+        db.add(grant)
+        db.flush()
+        code = _create_activation_code(db, doc, grant, settings)
+        issued.append({
+            "document_id": doc.id,
+            "title": doc.title,
+            "grant_id": code.grant_id,
+            "activation_ref": code.activation_ref,
+            "activation_code": code.activation_code,
+            "expires_at": code.expires_at,
+        })
+    return {"folder_id": folder.id, "folder_name": folder.name, "recipient_label": recipient_label, "assigned_pdf_count": len(issued), "pdfs": issued}
 
 
 @app.delete(
