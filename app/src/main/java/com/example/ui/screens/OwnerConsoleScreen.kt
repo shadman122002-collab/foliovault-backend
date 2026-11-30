@@ -151,6 +151,7 @@ fun OwnerConsoleScreen(
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
                     onSignOut = onSignOut,
                 )
+                OwnerOverviewCard(uiState = uiState)
 
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
@@ -561,6 +562,8 @@ private fun OwnerSignInCard(
     onSignIn: () -> Unit,
 ) {
     EditorialCard {
+        FolioVaultBrandMark(size = 58.dp)
+        Spacer(Modifier.height(14.dp))
         SecurityStatusPill(
             label = "Server-Verified Admin Auth",
             tone = PillTone.COBALT,
@@ -692,6 +695,116 @@ private fun OwnerDashboardHeader(
             Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.owner_upload_cta))
+        }
+    }
+}
+
+@Composable
+private fun OwnerOverviewCard(uiState: OwnerUiState) {
+    val activeGrants = uiState.documents.sumOf { document ->
+        document.grants.count { grant -> !grant.isRevoked && document.isEnabled }
+    }
+    val activeDevices = uiState.documents
+        .flatMap { it.grants }
+        .flatMap { it.boundDevices }
+        .filterNot { it.isRevoked }
+        .map { it.deviceId }
+        .distinct()
+        .size
+    val inventory = uiState.storageInventory
+
+    EditorialCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Workspace overview", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Live figures from your document and storage records",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SecurityStatusPill(
+                label = if (inventory == null) "Syncing" else "Current",
+                tone = if (inventory == null) PillTone.AMBER else PillTone.EMERALD,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OwnerMetricTile(
+                label = "PDF FILES",
+                value = inventory?.fileCount?.toString() ?: "—",
+                detail = "Objects in bucket",
+                modifier = Modifier.weight(1f),
+            )
+            OwnerMetricTile(
+                label = "ACTIVE GRANTS",
+                value = activeGrants.toString(),
+                detail = "Recipient assignments",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OwnerMetricTile(
+                label = "BOUND DEVICES",
+                value = activeDevices.toString(),
+                detail = "Registered keys",
+                modifier = Modifier.weight(1f),
+            )
+            OwnerMetricTile(
+                label = "STORAGE USED",
+                value = inventory?.let { formatStorageBytes(it.totalSizeBytes) } ?: "—",
+                detail = inventory?.let { "${it.objectCount} total object(s)" } ?: "Waiting for inventory",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        inventory?.quotaLabel?.let { quotaLabel ->
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Quota reference: $quotaLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OwnerMetricTile(
+    label: String,
+    value: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
