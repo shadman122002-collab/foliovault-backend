@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.VaultRepository
+import com.example.data.RecipientFolderDto
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
@@ -56,6 +57,7 @@ data class RecipientUiState(
     val statusBanner: String? = null,
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
+    val recipientFolders: List<RecipientFolderDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
 ) {
     val shouldEnforceFlagSecure: Boolean
@@ -88,6 +90,19 @@ class RecipientViewModel(
                     screenState = screenStateFor(bindings),
                     isAddingDocument = false,
                 )
+            }
+            bindings.firstOrNull(repository::hasValidRecipientTokenInMemory)?.let { binding ->
+                refreshAssignedFolders(binding)
+            }
+        }
+    }
+
+    private suspend fun refreshAssignedFolders(binding: PersistedDeviceBinding) {
+        if (!repository.hasValidRecipientTokenInMemory(binding)) return
+        when (val result = repository.recipientListAssignedFolders(binding)) {
+            is VaultResult.Success -> _uiState.update { it.copy(recipientFolders = result.data) }
+            is VaultResult.Failure -> {
+                // Folder grouping is supplemental; preserve the protected document list if unavailable.
             }
         }
     }
@@ -169,6 +184,7 @@ class RecipientViewModel(
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
                         )
                     }
+                    refreshAssignedFolders(res.data)
                 }
             }
         }
@@ -187,6 +203,9 @@ class RecipientViewModel(
                             statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
                         )
+                    }
+                    repository.loadBindings().firstOrNull(repository::hasValidRecipientTokenInMemory)?.let {
+                        refreshAssignedFolders(it)
                     }
                 }
             }
