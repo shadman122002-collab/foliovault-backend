@@ -954,7 +954,6 @@ def owner_revoke_folder_access(
     now = datetime.now(timezone.utc)
     revoked_devices = 0
     invalidated_codes = 0
-    active_device_ids: list[str] = []
     for grant in grants:
         document = document_by_id.get(grant.document_id)
         devices = db.scalars(
@@ -971,7 +970,6 @@ def owner_revoke_folder_access(
             device.is_revoked = True
             device.revoked_at = now
             revoked_devices += 1
-            active_device_ids.append(device.id)
             if document is not None:
                 _record_access_event(db, "folder_device_revoked", document, grant, device)
         codes = db.scalars(
@@ -986,17 +984,6 @@ def owner_revoke_folder_access(
             invalidated_codes += 1
         purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
 
-    for device_id in active_device_ids:
-        db.add(AppNotification(
-            recipient_role="recipient",
-            recipient_id=device_id,
-            notification_type="FOLDER_ACCESS_REVOKED",
-            title="Folder access revoked",
-            body=f"FolioVault Owner revoked access to Folder '{folder.name}'.",
-            related_id=folder.id,
-            is_read=False,
-            created_at=now,
-        ))
     db.commit()
     return FolderRevokeResponse(
         status="folder_access_revoked",
