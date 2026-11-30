@@ -45,10 +45,21 @@ class OwnerSession(Base):
     credential: Mapped["OwnerCredential"] = relationship(back_populates="sessions")
 
 
+class Folder(Base):
+    __tablename__ = "folders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    documents: Mapped[list["Document"]] = relationship(back_populates="folder")
+
+
 class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    folder_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("folders.id", ondelete="SET NULL"), nullable=True, index=True)
     title: Mapped[str] = mapped_column(String(180), nullable=False)
     recipient_label: Mapped[str] = mapped_column(String(120), nullable=False)
     owner_note: Mapped[str] = mapped_column(String(500), nullable=False, default="")
@@ -62,6 +73,7 @@ class Document(Base):
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
+    folder: Mapped["Folder | None"] = relationship(back_populates="documents")
     recipient_grants: Mapped[list["RecipientGrant"]] = relationship(back_populates="document", cascade="all, delete-orphan")
     activation_codes: Mapped[list["ActivationCode"]] = relationship(back_populates="document", cascade="all, delete-orphan")
     device_bindings: Mapped[list["DeviceBinding"]] = relationship(
@@ -204,4 +216,32 @@ class AccessEvent(Base):
     device_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     device_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
     activation_ref: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class RenewalRequest(Base):
+    __tablename__ = "renewal_requests"
+    __table_args__ = (Index("ix_renewal_requests_status_created", "status", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_id: Mapped[str] = mapped_column(String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+
+class AppNotification(Base):
+    __tablename__ = "app_notifications"
+    __table_args__ = (Index("ix_app_notifications_recipient_created", "recipient_role", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    recipient_role: Mapped[str] = mapped_column(String(16), nullable=False)
+    recipient_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    notification_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    body: Mapped[str] = mapped_column(String(500), nullable=False)
+    related_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
