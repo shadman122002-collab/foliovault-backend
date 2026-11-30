@@ -31,6 +31,7 @@ from app.crypto import (
 )
 from app.database import Base, SessionLocal, engine, get_db
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest
+from app.chat_ai import ChatAiError, generate_chat_ai_suggestions
 from app.models import (
     AccessEvent,
     ActivationCode,
@@ -84,6 +85,8 @@ from app.schemas import (
     ChatMessageDecision,
     ChatMessageItem,
     ChatPresenceResponse,
+    ChatAiAssistRequest,
+    ChatAiAssistResponse,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -1537,6 +1540,54 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
     )
 
 
+def _chat_ai_accepted_request_id(db: Session, conversation: ChatConversation) -> str | None:
+    return db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+
+
+def _chat_ai_context(db: Session, conversation: ChatConversation) -> list[tuple[str, str]]:
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation.id,
+            ChatMessage.moderation_status == "approved",
+            ChatMessage.is_deleted.is_(False),
+        )
+        .order_by(ChatMessage.created_at.desc())
+        .limit(8)
+    ).all()
+    return [(row.sender_label, row.body or "") for row in reversed(rows)]
+
+
+def _chat_ai_http_error(exc: ChatAiError) -> HTTPException:
+    return HTTPException(
+        status_code=exc.status_code,
+        detail={"code": exc.code, "message": exc.message},
+    )
+
+
+def _chat_ai_response(
+    operation: str,
+    suggestions: list[str],
+    settings: Settings,
+) -> ChatAiAssistResponse:
+    return ChatAiAssistResponse(
+        operation=operation,
+        suggestions=suggestions,
+        provider="Google Gemini",
+        model=settings.GEMINI_MODEL,
+        privacy_notice=(
+            "Only the text you selected (or the last 8 approved messages for reply ideas) "
+            "is sent to Google Gemini for this request. Free-tier prompts may be used by "
+            "Google to improve its products. Review every suggestion before sending."
+        ),
+    )
+
+
 def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetime) -> None:
     if role == "owner":
         conversation.owner_last_active_at = now
@@ -1563,6 +1614,86 @@ def _chat_presence_response(conversation: ChatConversation, now: datetime) -> Ch
         recipient_last_active_at=recipient_seen,
         online_window_seconds=120,
     )
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/ai-assist", response_model=ChatAiAssistResponse)
+@limiter.limit("8/minute")
+async def recipient_chat_ai_assist(
+    request: Request,
+    conversation_id: str,
+    body: ChatAiAssistRequest,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    if not body.consent_to_google_processing:
+        raise HTTPException(status_code=428, detail={"code": "AI_PRIVACY_CONSENT_REQUIRED", "message": "Confirm that this text may be sent to Google Gemini before using AI assistance."})
+    if _chat_ai_accepted_request_id(db, conversation) is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "The chat request must be accepted first."})
+    context = _chat_ai_context(db, conversation) if body.operation == "suggest_reply" else []
+    if body.operation == "suggest_reply" and not context:
+        raise HTTPException(status_code=422, detail={"code": "AI_CONTEXT_EMPTY", "message": "There are no approved messages to reply to yet."})
+    db.rollback()
+    try:
+        suggestions = await generate_chat_ai_suggestions(
+            settings=settings,
+            operation=body.operation,
+            text=body.text,
+            context=context,
+            target_language=body.target_language,
+        )
+    except ChatAiError as exc:
+        raise _chat_ai_http_error(exc) from exc
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is not None:
+        _touch_chat_presence(conversation, "recipient", datetime.now(timezone.utc))
+        db.commit()
+    return _chat_ai_response(body.operation, suggestions, settings)
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/ai-assist", response_model=ChatAiAssistResponse)
+@limiter.limit("8/minute")
+async def owner_chat_ai_assist(
+    request: Request,
+    conversation_id: str,
+    body: ChatAiAssistRequest,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
+    if not body.consent_to_google_processing:
+        raise HTTPException(status_code=428, detail={"code": "AI_PRIVACY_CONSENT_REQUIRED", "message": "Confirm that this text may be sent to Google Gemini before using AI assistance."})
+    if _chat_ai_accepted_request_id(db, conversation) is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "The chat request must be accepted first."})
+    context = _chat_ai_context(db, conversation) if body.operation == "suggest_reply" else []
+    if body.operation == "suggest_reply" and not context:
+        raise HTTPException(status_code=422, detail={"code": "AI_CONTEXT_EMPTY", "message": "There are no approved messages to reply to yet."})
+    db.rollback()
+    try:
+        suggestions = await generate_chat_ai_suggestions(
+            settings=settings,
+            operation=body.operation,
+            text=body.text,
+            context=context,
+            target_language=body.target_language,
+        )
+    except ChatAiError as exc:
+        raise _chat_ai_http_error(exc) from exc
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is not None:
+        _touch_chat_presence(conversation, "owner", datetime.now(timezone.utc))
+        db.commit()
+    return _chat_ai_response(body.operation, suggestions, settings)
 
 
 @app.post("/api/v1/owner/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
