@@ -256,6 +256,74 @@ class OwnerViewModel(
         }
     }
 
+    fun renameFolder(folderId: String, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) {
+            _uiState.update { it.copy(errorBanner = "Folder name cannot be empty.") }
+            return
+        }
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerRenameFolder(serverUrl, folderId, clean)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder renamed.") }
+                    refreshFolders()
+                    refreshStorageInventory()
+                }
+            }
+        }
+    }
+
+    fun addDocumentToFolder(folderId: String, documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerAddDocumentToFolder(serverUrl, folderId, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "PDF added to Folder.") }
+                    refreshFolders()
+                    refreshDocuments()
+                    refreshStorageInventory()
+                }
+            }
+        }
+    }
+
+    fun removeDocumentFromFolder(folderId: String, documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerRemoveDocumentFromFolder(serverUrl, folderId, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "PDF removed from Folder; its grant and encrypted file were preserved.") }
+                    refreshFolders()
+                    refreshDocuments()
+                    refreshStorageInventory()
+                }
+            }
+        }
+    }
+
+    fun deleteFolder(folderId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerDeleteFolder(serverUrl, folderId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder deleted. PDFs, grants and encrypted objects were preserved.") }
+                    refreshFolders()
+                    refreshDocuments()
+                    refreshStorageInventory()
+                }
+            }
+        }
+    }
+
     fun refreshRenewalRequests() {
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
@@ -295,7 +363,7 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null, folderUploadProgress = FolderUploadProgress(folderName, "Creating folder", 0, files.size, 0, 0, 0)) }
-            when (val created = repository.ownerCreateFolder(serverUrl, folderName)) {
+            when (val created = repository.ownerCreateFolder(serverUrl, folderName, files.size)) {
                 is VaultResult.Failure -> {
                     files.forEach { it.bytes.fill(0) }
                     _uiState.update { it.copy(isBusy = false, errorBanner = created.message, folderUploadProgress = null) }
