@@ -144,3 +144,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 
 - Owner workspace overview now counts **registered PDFs** from the Owner document records, rather than using the bucket inventory's file count under a PDF label. Bucket object totals remain in storage inventory.
 - This is a code-level correction; CI and device validation remain unverified.
+
+
+## Recipient library and Owner overview continuation — 2026-12-01
+
+- Recipient library now has an explicit zero-assignment empty state and an Add document CTA using the existing activation flow. A Compose regression test was added.
+- Owner overview count now says Registered PDFs and uses registered Owner document records; a regression assertion was added.
+- Latest code commit `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff` has no workflow run returned by the GitHub connector. Do not treat tests as executed or passing.
