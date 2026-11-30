@@ -64,7 +64,7 @@ fun DocumentVaultScreen(
     onAddDocument: () -> Unit,
     recipientNotificationsByDevice: Map<String, NotificationListDto> = emptyMap(),
     onMarkRecipientNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
-    onOpenRecipientNotification: (PersistedDeviceBinding, String, String?) -> Unit = { _, _, _ -> },
+    onOpenRecipientNotification: (PersistedDeviceBinding, String, String, String?) -> Unit = { _, _, _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
     onStartChatRequest: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
@@ -133,7 +133,7 @@ fun DocumentVaultScreen(
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TextButton(
                                             onClick = {
-                                                onOpenRecipientNotification(binding, notification.notificationType, notification.relatedId)
+                                                onOpenRecipientNotification(binding, notification.notificationId, notification.notificationType, notification.relatedId)
                                             },
                                         ) {
                                             Text("Open")
