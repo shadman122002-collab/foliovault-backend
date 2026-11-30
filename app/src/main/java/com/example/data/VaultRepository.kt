@@ -945,6 +945,28 @@ class VaultRepository(
         )
     }
 
+    suspend fun recipientCreateChatReport(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+        reason: String,
+        details: String,
+        messageId: String? = null,
+    ): VaultResult<ChatReportDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/chat/conversations/$conversationId/reports",
+    ) { api, h ->
+        api.recipientCreateChatReport(
+            h.authorization,
+            h.deviceId,
+            h.timestamp,
+            h.nonce,
+            h.signature,
+            conversationId,
+            ChatReportCreateDto(reason, details.trim().takeIf { it.isNotEmpty() }, messageId),
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(
@@ -1071,6 +1093,39 @@ class VaultRepository(
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
         safeApiCall { buildApi(normalizedUrl).ownerListChatMessages("Bearer $token", grantId) }
+    }
+
+    suspend fun ownerListChatReports(
+        serverUrl: String,
+    ): VaultResult<List<ChatReportDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerListChatReports("Bearer $token") }
+    }
+
+    suspend fun ownerDecideChatReport(
+        serverUrl: String,
+        reportId: String,
+        action: String,
+    ): VaultResult<ChatReportDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        if (action !in setOf("dismiss", "block_chat")) {
+            return@withContext VaultResult.Failure("INVALID_REPORT_ACTION", "Choose a supported report action.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerDecideChatReport(
+                "Bearer $token",
+                reportId,
+                ChatReportDecisionDto(action),
+            )
+        }
     }
 
     suspend fun ownerMarkChatSeen(
