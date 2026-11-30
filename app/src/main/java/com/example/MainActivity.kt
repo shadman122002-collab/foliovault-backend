@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,6 +61,8 @@ import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
+import com.example.ui.viewmodel.ChatViewModel
+import com.example.ui.viewmodel.OwnerChatTarget
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
@@ -85,9 +88,11 @@ class MainActivity : ComponentActivity() {
             FolioVaultTheme {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
+                val chatViewModel: ChatViewModel = viewModel { ChatViewModel(repository) }
 
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
+                val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
 
                 // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
                 LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
@@ -123,8 +128,10 @@ class MainActivity : ComponentActivity() {
                 FolioVaultAppShell(
                     recipientState = recipientState,
                     ownerState = ownerState,
+                    chatState = chatState,
                     recipientViewModel = recipientViewModel,
                     ownerViewModel = ownerViewModel,
+                    chatViewModel = chatViewModel,
                 )
             }
         }
@@ -144,10 +151,39 @@ class MainActivity : ComponentActivity() {
 fun FolioVaultAppShell(
     recipientState: com.example.ui.viewmodel.RecipientUiState,
     ownerState: com.example.ui.viewmodel.OwnerUiState,
+    chatState: com.example.ui.viewmodel.ChatUiState,
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
+    chatViewModel: ChatViewModel,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(activeTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
+        if (recipientState.viewer.isOpen) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                when (activeTab) {
+                    AppRoleTab.RECIPIENT -> {
+                        val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                            ?.grants?.bindings.orEmpty()
+                        chatViewModel.refreshRecipientChats(bindings)
+                    }
+                    AppRoleTab.OWNER -> {
+                        if (ownerState.isAuthenticated) {
+                            val targets = ownerState.documents.flatMap { doc ->
+                                doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
+                                    OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
+                                }
+                            }
+                            chatViewModel.refreshOwnerChats(ownerState.serverUrl, targets)
+                        }
+                    }
+                }
+                delay(45_000)
+            }
+        }
+    }
 
     // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
     if (recipientState.viewer.isOpen) {
@@ -288,6 +324,17 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
+                                        chatUiState = chatState,
+                                        onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                                        onDecideChatRequest = { binding, requestId, accept ->
+                                            chatViewModel.decideRecipientRequest(binding, requestId, accept)
+                                        },
+                                        onSendChatMessage = { binding, conversationId, message ->
+                                            chatViewModel.sendRecipientMessage(binding, conversationId, message)
+                                        },
+                                        onReviewChatMessage = { binding, messageId, approve ->
+                                            chatViewModel.reviewRecipientMessage(binding, messageId, approve)
+                                        },
                                     )
                                 }
                             }
@@ -295,6 +342,19 @@ fun FolioVaultAppShell(
                     } else {
                         OwnerConsoleScreen(
                             uiState = ownerState,
+                            chatUiState = chatState,
+                            onRefreshChat = { grantId ->
+                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                            },
+                            onStartChat = { grantId, message ->
+                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
+                            },
+                            onSendChatMessage = { grantId, conversationId, message ->
+                                chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
+                            },
+                            onReviewChatMessage = { grantId, messageId, approve ->
+                                chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
+                            },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
