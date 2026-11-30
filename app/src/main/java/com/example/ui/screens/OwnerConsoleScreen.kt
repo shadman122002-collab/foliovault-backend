@@ -1711,24 +1711,23 @@ private fun OwnerSecurityDialog(
     var showRotateConfirmation by remember { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = Modifier.testTag("owner_security_dialog"),
         onDismissRequest = onDismiss,
         title = { Text("Admin Credential (v$credentialVersion)") },
         text = {
             Column(
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.heightIn(max = 420.dp),
             ) {
                 Text(
-                    "Rotating updates the server credential atomically and revokes all active owner sessions.",
+                    "Rotating updates the server credential atomically and revokes all active Owner sessions.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
                     value = currentPass,
                     onValueChange = { currentPass = it },
                     label = { Text("Current Passphrase") },
-                    modifier = Modifier.testTag("owner_current_passphrase_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("owner_current_passphrase_input"),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                 )
@@ -1736,24 +1735,27 @@ private fun OwnerSecurityDialog(
                     value = newPass,
                     onValueChange = { newPass = it },
                     label = { Text("New Passphrase (14+ chars)") },
-                    modifier = Modifier.testTag("owner_new_passphrase_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("owner_new_passphrase_input"),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                 )
-                OutlinedButton(
-                    onClick = { showRevokeAllConfirmation = true },
-                    modifier = Modifier.fillMaxWidth().testTag("owner_revoke_all_sessions_button"),
-                ) {
-                    Text("Revoke All Active Sessions", color = MaterialTheme.colorScheme.error)
-                }
             }
         },
         confirmButton = {
-            Button(
-                onClick = { showRotateConfirmation = true },
-                enabled = currentPass.isNotBlank() && newPass.length >= 14,
-            ) {
-                Text("Rotate Secret", modifier = Modifier.testTag("owner_rotate_secret_button"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { showRevokeAllConfirmation = true },
+                    modifier = Modifier.testTag("owner_revoke_all_sessions_button"),
+                ) {
+                    Text("Revoke All")
+                }
+                Button(
+                    onClick = { showRotateConfirmation = true },
+                    enabled = currentPass.isNotBlank() && newPass.length >= 14,
+                    modifier = Modifier.testTag("owner_rotate_secret_button"),
+                ) {
+                    Text("Rotate Secret")
+                }
             }
         },
         dismissButton = {
