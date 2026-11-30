@@ -39,14 +39,16 @@ class OwnerViewModel(
     init {
         viewModelScope.launch {
             val savedUrl = repository.loadSavedServerUrl()
+            val restoredSession = repository.restoreOwnerSession()
             _uiState.update {
                 it.copy(
                     serverUrl = savedUrl,
-                    isAuthenticated = repository.ownerSessionToken() != null,
+                    isAuthenticated = restoredSession,
                     credentialVersion = repository.ownerCredentialVersion(),
                     sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
                 )
             }
+            if (restoredSession) refreshDocuments()
         }
     }
 
@@ -393,13 +395,14 @@ class OwnerViewModel(
         }
     }
 
-    private fun handleOwnerFailure(failure: VaultResult.Failure) {
+    private suspend fun handleOwnerFailure(failure: VaultResult.Failure) {
         val sessionExpired = failure.code in setOf(
             "OWNER_AUTH_REQUIRED",
             "OWNER_SESSION_REVOKED",
             "OWNER_SESSION_EXPIRED",
             "OWNER_CREDENTIAL_REVOKED",
         )
+        if (sessionExpired) repository.clearOwnerSession()
         _uiState.update {
             it.copy(
                 isBusy = false,
