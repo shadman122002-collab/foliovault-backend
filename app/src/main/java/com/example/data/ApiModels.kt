@@ -370,6 +370,35 @@ data class ChatMessageDecisionDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class ChatReportCreateDto(
+    val reason: String,
+    val details: String? = null,
+    @Json(name = "message_id") val messageId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportDecisionDto(
+    val action: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportDto(
+    @Json(name = "report_id") val reportId: String,
+    @Json(name = "conversation_id") val conversationId: String,
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "message_id") val messageId: String? = null,
+    @Json(name = "reporter_role") val reporterRole: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "document_title") val documentTitle: String,
+    val reason: String,
+    val details: String? = null,
+    val status: String,
+    @Json(name = "review_action") val reviewAction: String? = null,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "reviewed_at") val reviewedAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
 data class ChatMessageDto(
     @Json(name = "message_id") val messageId: String,
     @Json(name = "sender_role") val senderRole: String,
