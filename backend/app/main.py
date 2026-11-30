@@ -894,7 +894,7 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
     locked_folders: dict[str, Folder] = {}
     for current_folder_id in folder_ids:
         locked = db.scalar(
-            select(Folder).where(Folder.id == current_folder_id).with_for_update()
+            select(Folder).where(Folder.id == current_folder_id).with_for_update().execution_options(populate_existing=True)
         )
         if locked is not None:
             locked_folders[current_folder_id] = locked
@@ -903,7 +903,7 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
     doc = db.scalar(
-        select(Document).where(Document.id == document_id).with_for_update()
+        select(Document).where(Document.id == document_id).with_for_update().execution_options(populate_existing=True)
     )
     if doc is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
@@ -1011,6 +1011,7 @@ def _lock_owner_document_for_mutation(db: Session, document_id: str) -> Document
         select(Document)
         .where(Document.id == document_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if document is None:
         raise HTTPException(
@@ -1216,7 +1217,7 @@ def reissue_grant_activation_code(request: Request, grant_id: str, db: Session =
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     doc = _lock_owner_document_for_mutation(db, grant_snapshot.document_id)
     grant = db.scalar(
-        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update()
+        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update().execution_options(populate_existing=True)
     )
     if grant is None or grant.document_id != doc.id:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
@@ -1282,9 +1283,9 @@ def owner_delete_document(
     initial_folder_id = snapshot.folder_id
     # Use the same Folder -> Document lock order as upload/move/remove operations.
     if initial_folder_id:
-        db.scalar(select(Folder).where(Folder.id == initial_folder_id).with_for_update())
+        db.scalar(select(Folder).where(Folder.id == initial_folder_id).with_for_update().execution_options(populate_existing=True))
     doc = db.scalar(
-        select(Document).where(Document.id == document_id).with_for_update()
+        select(Document).where(Document.id == document_id).with_for_update().execution_options(populate_existing=True)
     )
     if doc is None:
         raise HTTPException(
@@ -1342,10 +1343,10 @@ def owner_delete_document(
     current_folder = None
     if current_folder_id:
         current_folder = db.scalar(
-            select(Folder).where(Folder.id == current_folder_id).with_for_update()
+            select(Folder).where(Folder.id == current_folder_id).with_for_update().execution_options(populate_existing=True)
         )
     current_doc = db.scalar(
-        select(Document).where(Document.id == document_id).with_for_update()
+        select(Document).where(Document.id == document_id).with_for_update().execution_options(populate_existing=True)
     )
     if current_doc is None:
         db.commit()
@@ -1383,11 +1384,13 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         select(RecipientGrant)
         .where(RecipientGrant.id == device_snapshot.grant_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if device is None or grant is None or device.document_id != document.id or device.grant_id != grant.id:
         raise HTTPException(
@@ -1426,7 +1429,7 @@ def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depend
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
     document = _lock_owner_document_for_mutation(db, grant_snapshot.document_id)
     grant = db.scalar(
-        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update()
+        select(RecipientGrant).where(RecipientGrant.id == grant_id).with_for_update().execution_options(populate_existing=True)
     )
     if grant is None or grant.document_id != document.id:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
@@ -1476,11 +1479,13 @@ def activate_device(
         select(RecipientGrant)
         .where(RecipientGrant.id == activation_hint.grant_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     activation = db.scalar(
         select(ActivationCode)
         .where(ActivationCode.id == activation_hint.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if activation is None or activation.document_id != doc.id or activation.grant_id != (grant.id if grant else None):
         raise HTTPException(
