@@ -156,3 +156,7 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 
 - Latest UI code commit: `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff` (Recipient empty-library state and tests).
 - GitHub connector returned no workflow run for this commit. Android compile, Robolectric and device acceptance remain unverified.
+
+## Latest Android CI observation — 2026-12-01
+
+- Android validation run `46541288842` (run 526) failed; the job response had `steps: null` and no job log URL, so no Kotlin/compiler/Robolectric output was available. Keep code unverified and do not retry this failed task unless the Owner reopens it.
