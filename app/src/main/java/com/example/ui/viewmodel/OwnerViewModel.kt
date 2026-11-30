@@ -6,6 +6,8 @@ import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.OwnerAccessHistoryDto
+import com.example.data.OwnerFolderDto
+import com.example.data.FolderAssignResponseDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,8 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val folders: List<OwnerFolderDto> = emptyList(),
+    val latestFolderAssignment: FolderAssignResponseDto? = null,
     val storageInventory: OwnerStorageInventoryDto? = null,
     val accessHistory: OwnerAccessHistoryDto? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
@@ -104,9 +108,135 @@ class OwnerViewModel(
                     }
                     refreshStorageInventory()
                     refreshAccessHistory()
+                    refreshFolders()
                 }
             }
         }
+    }
+
+    fun refreshFolders() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerListFolders(serverUrl)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> _uiState.update { it.copy(folders = res.data) }
+            }
+        }
+    }
+
+    fun createFolder(name: String) {
+        val value = name.trim()
+        if (value.isBlank()) {
+            _uiState.update { it.copy(errorBanner = "Enter a folder name.") }
+            return
+        }
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerCreateFolder(serverUrl, value)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder '${res.data.name}' created.") }
+                    refreshFolders()
+                }
+            }
+        }
+    }
+
+    fun renameFolder(folderId: String, name: String) {
+        val value = name.trim()
+        if (value.isBlank()) {
+            _uiState.update { it.copy(errorBanner = "Enter a folder name.") }
+            return
+        }
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerRenameFolder(serverUrl, folderId, value)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder renamed to '${res.data.name}'.") }
+                    refreshFolders()
+                }
+            }
+        }
+    }
+
+    fun deleteFolder(folderId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerDeleteFolder(serverUrl, folderId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Folder deleted. ${res.data.unassignedDocumentCount} PDF(s) were preserved in the library.",
+                        )
+                    }
+                    refreshFolders()
+                }
+            }
+        }
+    }
+
+    fun moveDocumentToFolder(folderId: String, documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerMoveDocumentToFolder(serverUrl, folderId, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "PDF added to folder.") }
+                    refreshFolders()
+                }
+            }
+        }
+    }
+
+    fun removeDocumentFromFolder(folderId: String, documentId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val res = repository.ownerRemoveDocumentFromFolder(serverUrl, folderId, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isBusy = false, statusBanner = "PDF removed from folder; document and grant remain active.") }
+                    refreshFolders()
+                }
+            }
+        }
+    }
+
+    fun assignFolderToRecipient(folderId: String, recipientLabel: String) {
+        val value = recipientLabel.trim()
+        if (value.isBlank()) {
+            _uiState.update { it.copy(errorBanner = "Enter the approved recipient's label.") }
+            return
+        }
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null, latestFolderAssignment = null) }
+            when (val res = repository.ownerAssignFolderToRecipient(serverUrl, folderId, value)) {
+                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            latestFolderAssignment = res.data,
+                            statusBanner = "Created ${res.data.assignedPdfCount} separate PDF grant(s). Activation codes are shown once below.",
+                        )
+                    }
+                    refreshFolders()
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun dismissFolderAssignment() {
+        _uiState.update { it.copy(latestFolderAssignment = null) }
     }
 
     fun refreshStorageInventory() {
