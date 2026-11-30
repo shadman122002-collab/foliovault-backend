@@ -257,6 +257,18 @@ interface FolioVaultApi {
         @Path("grantId") grantId: String,
     ): Response<OwnerActionResponseDto>
 
+    @POST("api/v1/owner/chat/conversations/{conversationId}/block")
+    suspend fun ownerBlockChat(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/owner/chat/conversations/{conversationId}/unblock")
+    suspend fun ownerUnblockChat(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<OwnerActionResponseDto>
+
     @POST("api/v1/owner/chat/conversations/{conversationId}/presence")
     suspend fun ownerChatPresence(
         @Header("Authorization") authorization: String,
@@ -290,6 +302,27 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
         @Path("notificationId") notificationId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/chat/conversations/{conversationId}/block")
+    suspend fun recipientBlockChat(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @POST("api/v1/chat/conversations/{conversationId}/report")
+    suspend fun recipientReportChat(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatReportRequestDto,
     ): Response<OwnerActionResponseDto>
 
     @POST("api/v1/chat/requests")
