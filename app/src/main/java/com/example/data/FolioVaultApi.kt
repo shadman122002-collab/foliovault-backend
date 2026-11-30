@@ -74,6 +74,33 @@ interface FolioVaultApi {
     @GET("api/v1/owner/folders")
     suspend fun ownerListFolders(@Header("Authorization") authorization: String): Response<List<OwnerFolderItemDto>>
 
+    @PATCH("api/v1/owner/folders/{folderId}")
+    suspend fun ownerRenameFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Body body: FolderRenameRequestDto,
+    ): Response<OwnerFolderItemDto>
+
+    @POST("api/v1/owner/folders/{folderId}/documents/{documentId}")
+    suspend fun ownerAddDocumentToFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerDocumentUploadResponseDto>
+
+    @DELETE("api/v1/owner/folders/{folderId}/documents/{documentId}")
+    suspend fun ownerRemoveDocumentFromFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @DELETE("api/v1/owner/folders/{folderId}")
+    suspend fun ownerDeleteFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+    ): Response<OwnerActionResponseDto>
+
     @POST("api/v1/owner/folders/{folderId}/assign")
     suspend fun ownerAssignFolder(@Header("Authorization") authorization: String, @Path("folderId") folderId: String, @Body body: FolderAssignRequestDto): Response<FolderAssignmentResponseDto>
 
