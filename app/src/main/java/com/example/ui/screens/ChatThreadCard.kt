@@ -48,6 +48,9 @@ fun ChatThreadCard(
     onSendMessage: ((String) -> Unit)? = null,
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
     onResetLanguageBan: (() -> Unit)? = null,
+    onBlockChat: (() -> Unit)? = null,
+    onReopenChat: (() -> Unit)? = null,
+    onReportChat: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
@@ -57,6 +60,9 @@ fun ChatThreadCard(
     var showResetConfirmation by remember(title) { mutableStateOf(false) }
     var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
+    var showChatBlockConfirmation by remember(title) { mutableStateOf(false) }
+    var showChatReportDialog by remember(title) { mutableStateOf(false) }
+    var reportReason by remember(title) { mutableStateOf("") }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
     val otherOnline = if (isOwner) {
@@ -93,6 +99,10 @@ fun ChatThreadCard(
         }
         thread.error?.takeUnless { isLanguageWarning }?.let {
             BannerNotice(message = it.removePrefix("CHAT_PERMANENTLY_BANNED:").removePrefix("DEVICE_POLICY_BANNED:").trim(), isError = true)
+            Spacer(Modifier.height(8.dp))
+        }
+        thread.status?.let {
+            BannerNotice(message = it, isError = false)
             Spacer(Modifier.height(8.dp))
         }
         if (isOwner && isPermanentChatBan && onResetLanguageBan != null) {
@@ -213,6 +223,83 @@ fun ChatThreadCard(
         }
 
         if (accepted) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isOwner) {
+                    OutlinedButton(
+                        onClick = { showChatBlockConfirmation = true },
+                        enabled = !thread.isBusy && onBlockChat != null,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Close Chat") }
+                    TextButton(
+                        onClick = { onReopenChat?.invoke() },
+                        enabled = !thread.isBusy && onReopenChat != null,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Reopen Chat") }
+                } else {
+                    OutlinedButton(
+                        onClick = { showChatBlockConfirmation = true },
+                        enabled = !thread.isBusy && onBlockChat != null,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Block Chat") }
+                    TextButton(
+                        onClick = { showChatReportDialog = true },
+                        enabled = !thread.isBusy && onReportChat != null,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Report") }
+                }
+            }
+            if (showChatBlockConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showChatBlockConfirmation = false },
+                    title = { Text(if (isOwner) "Close this chat?" else "Block this chat?") },
+                    text = {
+                        Text(
+                            if (isOwner) "Closing this chat stops further messages for this grant. The PDF grant and protected document access remain unchanged. You can reopen the chat later."
+                            else "Blocking closes this grant's chat and notifies the Owner. It does not revoke or change your PDF access.",
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showChatBlockConfirmation = false
+                                onBlockChat?.invoke()
+                            },
+                        ) { Text(if (isOwner) "Close Chat" else "Block Chat", color = MaterialTheme.colorScheme.error) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showChatBlockConfirmation = false }) { Text("Cancel") }
+                    },
+                )
+            }
+            if (showChatReportDialog) {
+                AlertDialog(
+                    onDismissRequest = { showChatReportDialog = false },
+                    title = { Text("Report this chat") },
+                    text = {
+                        OutlinedTextField(
+                            value = reportReason,
+                            onValueChange = { reportReason = it.take(500) },
+                            label = { Text("Reason (5–500 characters)") },
+                            minLines = 3,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showChatReportDialog = false
+                                onReportChat?.invoke(reportReason.trim())
+                                reportReason = ""
+                            },
+                            enabled = reportReason.trim().length >= 5 && onReportChat != null,
+                        ) { Text("Send Report") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showChatReportDialog = false }) { Text("Cancel") }
+                    },
+                )
+            }
             Spacer(Modifier.height(10.dp))
             HorizontalDivider()
             Spacer(Modifier.height(10.dp))
