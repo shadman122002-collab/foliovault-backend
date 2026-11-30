@@ -1051,6 +1051,17 @@ async def upload_document(
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+    duplicate_document = db.scalar(
+        select(Document.id).where(Document.plaintext_sha256 == envelope.plaintext_sha256)
+    )
+    if duplicate_document is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "DUPLICATE_PDF",
+                "message": "This exact PDF is already stored. Use the existing document to organize it or create another recipient grant instead of uploading a duplicate.",
+            },
+        )
 
     blob_store = get_blob_store(settings)
     blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
