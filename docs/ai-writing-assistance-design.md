@@ -32,7 +32,7 @@ Status: **not enabled**. No chat drafts or message content are currently sent to
 ## Security and moderation interaction
 
 - AI writing assistance is not a way to bypass FolioVault language policy. Outgoing text still passes through the same server-side moderation rules.
-- A flagged message is not sent. The current warning explains that the third Recipient strike blocks the registered key across FolioVault Recipient access until Owner review/reset.
+- A flagged message is not sent. The current warning explains that the second Recipient violation blocks the registered key across FolioVault Recipient access until Owner review/reset.
 - The AI feature must not generate explicit sexual content or encourage unsafe behavior. Keep it focused on neutral writing assistance and normal conversation.
 - No audio generation, audio transcription or audio messages are included.
 
