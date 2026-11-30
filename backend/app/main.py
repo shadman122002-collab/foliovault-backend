@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import hashlib
 import secrets
 import uuid
 
@@ -639,40 +640,54 @@ async def upload_document(
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
 
-    folder = db.get(Folder, folder_id) if folder_id else None
+    folder = (
+        db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+        if folder_id
+        else None
+    )
     if folder_id and folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
-    if folder is not None and folder.expected_document_count is not None:
-        current_count = db.scalar(
-            select(func.count(Document.id)).where(Document.folder_id == folder.id)
-        ) or 0
-        if current_count >= folder.expected_document_count:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "FOLDER_UPLOAD_COUNT_EXCEEDED",
-                    "message": "This Folder has already received its expected number of PDFs.",
-                },
+
+    if folder is not None:
+        plaintext_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        # Treat a repeated upload of the same content as an idempotent success.
+        # This safely recovers when the server committed the first request but
+        # the mobile client lost the response and retries the same PDF.
+        duplicate_document = db.scalar(
+            select(Document).where(
+                Document.folder_id == folder.id,
+                Document.plaintext_sha256 == plaintext_sha256,
             )
+        )
+        if duplicate_document is not None:
+            return OwnerDocumentUploadResponse(
+                document_id=duplicate_document.id,
+                folder_id=duplicate_document.folder_id,
+                folder_name=folder.name,
+                title=duplicate_document.title,
+                recipient_label=duplicate_document.recipient_label,
+                file_size_bytes=duplicate_document.file_size_bytes,
+                page_count=duplicate_document.page_count,
+                is_enabled=duplicate_document.is_enabled,
+                created_at=ensure_utc(duplicate_document.created_at),
+            )
+
+        if folder.expected_document_count is not None:
+            current_count = db.scalar(
+                select(func.count(Document.id)).where(Document.folder_id == folder.id)
+            ) or 0
+            if current_count >= folder.expected_document_count:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "FOLDER_UPLOAD_COUNT_EXCEEDED",
+                        "message": "This Folder has already received its expected number of PDFs.",
+                    },
+                )
 
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
-    if folder is not None:
-        duplicate_document = db.scalar(
-            select(Document.id).where(
-                Document.folder_id == folder.id,
-                Document.plaintext_sha256 == envelope.plaintext_sha256,
-            )
-        )
-        if duplicate_document is not None:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "DUPLICATE_FOLDER_PDF",
-                    "message": "An identical PDF is already registered in this Folder. Refresh the Folder instead of uploading it again.",
-                },
-            )
 
     blob_store = get_blob_store(settings)
     blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
