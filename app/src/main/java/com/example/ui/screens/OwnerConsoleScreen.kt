@@ -83,6 +83,10 @@ fun OwnerConsoleScreen(
     onUploadFolder: (String, List<FolderUploadFile>) -> Unit,
     onRetryFailedFolderUploads: () -> Unit = {},
     onAssignFolder: (String, String) -> Unit,
+    onRenameFolder: (String, String) -> Unit = { _, _ -> },
+    onDeleteFolder: (String) -> Unit = {},
+    onAddDocumentToFolder: (String, String) -> Unit = { _, _ -> },
+    onRemoveDocumentFromFolder: (String, String) -> Unit = { _, _ -> },
     onDecideRenewal: (String, Boolean) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onGenerateCode: (String) -> Unit,
@@ -177,7 +181,16 @@ fun OwnerConsoleScreen(
                 if (uiState.folders.isNotEmpty()) {
                     Text("Folders • ${uiState.folders.size}", style = MaterialTheme.typography.titleLarge)
                     uiState.folders.forEach { folder ->
-                        OwnerFolderCard(folder = folder, isBusy = uiState.isBusy, onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" })
+                        OwnerFolderCard(
+                            folder = folder,
+                            availableDocuments = uiState.documents.filter { it.folderId != folder.folderId },
+                            isBusy = uiState.isBusy,
+                            onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" },
+                            onRename = { name -> onRenameFolder(folder.folderId, name) },
+                            onDelete = { onDeleteFolder(folder.folderId) },
+                            onAddExisting = { documentId -> onAddDocumentToFolder(folder.folderId, documentId) },
+                            onRemoveDocument = { documentId -> onRemoveDocumentFromFolder(folder.folderId, documentId) },
+                        )
                     }
                 }
                 uiState.notifications?.let { notificationState ->
@@ -1320,20 +1333,174 @@ private fun OwnerDocumentCard(
 
 
 @Composable
-private fun OwnerFolderCard(folder: com.example.data.OwnerFolderItemDto, isBusy: Boolean, onAssign: () -> Unit) {
+private fun OwnerFolderCard(
+    folder: com.example.data.OwnerFolderItemDto,
+    availableDocuments: List<OwnerDocumentItemDto>,
+    isBusy: Boolean,
+    onAssign: () -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit,
+    onAddExisting: (String) -> Unit,
+    onRemoveDocument: (String) -> Unit,
+) {
+    var showRenameDialog by remember(folder.folderId) { mutableStateOf(false) }
+    var showDeleteDialog by remember(folder.folderId) { mutableStateOf(false) }
+    var showAddDialog by remember(folder.folderId) { mutableStateOf(false) }
+    var pendingRemoval by remember(folder.folderId) { mutableStateOf<OwnerDocumentItemDto?>(null) }
+    var proposedName by remember(folder.folderId, folder.name) { mutableStateOf(folder.name) }
+    val expectedCount = folder.expectedPdfCount
+    val uploadComplete = expectedCount == null || folder.documents.size == expectedCount
+    val canAddExisting = expectedCount == null || folder.documents.size < expectedCount
+
     EditorialCard {
         Text(folder.name, style = MaterialTheme.typography.titleMedium)
-        Text("${folder.documents.size} PDF(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (expectedCount == null) "${folder.documents.size} PDF(s)" else "${folder.documents.size} / ${expectedCount} PDFs uploaded",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!uploadComplete) {
+            Text(
+                "Upload all expected PDFs before assigning this Folder.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         folder.documents.forEach { doc ->
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(doc.title, style = MaterialTheme.typography.bodyMedium)
-                if (doc.assignedRecipients.isNotEmpty()) Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
-                if (doc.assignedDevices.isNotEmpty()) Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                if (doc.assignedRecipients.isNotEmpty()) {
+                    Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                }
+                if (doc.assignedDevices.isNotEmpty()) {
+                    Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(
+                    onClick = { pendingRemoval = availableDocuments.firstOrNull { it.documentId == doc.documentId } ?: OwnerDocumentItemDto(
+                        documentId = doc.documentId,
+                        title = doc.title,
+                        recipientLabel = doc.recipientLabel,
+                        ownerNote = "",
+                        fileSizeBytes = doc.fileSizeBytes,
+                        pageCount = doc.pageCount,
+                        isEnabled = doc.isEnabled,
+                        createdAt = doc.createdAt,
+                    ) },
+                    enabled = !isBusy,
+                ) { Text("Remove from Folder", color = MaterialTheme.colorScheme.error) }
             }
         }
-        OutlinedButton(onClick = onAssign, enabled = !isBusy && folder.documents.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Assign Folder to Recipient") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { proposedName = folder.name; showRenameDialog = true }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                Text("Rename")
+            }
+            OutlinedButton(onClick = { showAddDialog = true }, enabled = !isBusy && canAddExisting, modifier = Modifier.weight(1f)) {
+                Text("Add existing PDF")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onAssign, enabled = !isBusy && folder.documents.isNotEmpty() && uploadComplete && folder.documents.all { it.isEnabled }, modifier = Modifier.weight(1f)) {
+                Text("Assign Folder")
+            }
+            TextButton(onClick = { showDeleteDialog = true }, enabled = !isBusy) {
+                Text("Delete Folder", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            title = { Text("Rename Folder") },
+            text = {
+                OutlinedTextField(
+                    value = proposedName,
+                    onValueChange = { proposedName = it.take(180) },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRenameDialog = false
+                        onRename(proposedName.trim())
+                    },
+                    enabled = proposedName.isNotBlank() && proposedName.trim() != folder.name && !isBusy,
+                ) { Text("Save name") }
+            },
+            dismissButton = { TextButton(onClick = { showRenameDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Add an existing PDF") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (availableDocuments.isEmpty()) {
+                        Text("No other uploaded PDFs are available to add.")
+                    } else {
+                        availableDocuments.forEach { doc ->
+                            OutlinedButton(
+                                onClick = {
+                                    showAddDialog = false
+                                    onAddExisting(doc.documentId)
+                                },
+                                enabled = !isBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(doc.title, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAddDialog = false }) { Text("Close") } },
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete Folder?") },
+            text = { Text("This removes the Folder organization only. Its PDFs, encrypted storage objects and existing Recipient access grants will be preserved.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    },
+                    enabled = !isBusy,
+                ) { Text("Delete Folder", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    pendingRemoval?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text("Remove PDF from Folder?") },
+            text = { Text("${doc.title} will be removed from this Folder. Its PDF record and existing access grants will remain.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingRemoval = null
+                        onRemoveDocument(doc.documentId)
+                    },
+                    enabled = !isBusy,
+                ) { Text("Remove PDF") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancel") } },
+        )
     }
 }
+
 
 @Composable
 private fun UploadPdfMetadataDialog(
