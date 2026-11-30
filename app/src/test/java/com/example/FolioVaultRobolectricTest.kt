@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
 import com.example.data.OwnerDocumentItemDto
@@ -357,6 +358,7 @@ class FolioVaultRobolectricTest {
         var revokedGrant: String? = null
         var revokedDevice: String? = null
         var toggledDocument: Boolean? = null
+        var reissuedGrant: String? = null
         val device = DeviceSummaryDto(
             deviceId = "device-confirm",
             activationRef = "REF-CONFIRM",
@@ -401,7 +403,7 @@ class FolioVaultRobolectricTest {
                     onUploadPdf = { _, _, _, _, _ -> },
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
-                    onReissueGrantCode = {},
+                    onReissueGrantCode = { reissuedGrant = it },
                     onRevokeRecipientGrant = { revokedGrant = it },
                     onDismissGeneratedCode = {},
                     onToggleDocumentAccess = { _, enabled -> toggledDocument = enabled },
@@ -432,6 +434,12 @@ class FolioVaultRobolectricTest {
         assertNull(toggledDocument)
         composeRule.onNodeWithText("Disable document").performClick()
         assertEquals(false, toggledDocument)
+
+        composeRule.onNodeWithText("New Code").performScrollTo().performClick()
+        composeRule.onNodeWithText("Issue a replacement activation code?").assertIsDisplayed()
+        assertNull(reissuedGrant)
+        composeRule.onNodeWithText("Issue new code").performClick()
+        assertEquals("grant-confirm", reissuedGrant)
     }
 
     @Test
@@ -511,10 +519,51 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("unlink_device_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
-        composeRule.onNodeWithText("server-side grant").assertIsDisplayed()
+        composeRule.onNodeWithText("server-side grant", substring = true).assertIsDisplayed()
         assertFalse(unlinkCalled)
         composeRule.onNodeWithText("Remove locally").performClick()
         assertTrue(unlinkCalled)
+    }
+
+    @Test
+    fun `owner credential rotation requires a final confirmation`() {
+        var rotationCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> rotationCalled = true },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
+        composeRule.onNodeWithText("Current Passphrase").performTextInput("current-owner-secret")
+        composeRule.onNodeWithText("New Passphrase (14+ chars)").performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithText("Rotate Secret").performClick()
+        composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
+        assertFalse(rotationCalled)
+        composeRule.onNodeWithText("Rotate credential").performClick()
+        assertTrue(rotationCalled)
     }
 
 }
