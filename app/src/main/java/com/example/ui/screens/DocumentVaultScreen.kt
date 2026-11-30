@@ -185,7 +185,7 @@ fun DocumentVaultScreen(
                         binding = screen.binding,
                         isRevoked = false,
                         onRetry = { onOpenDocument(screen.binding) },
-                        onUnlinkDevice = { onUnlinkDevice(screen.binding) },
+                        onUnlinkDevice = { pendingUnlinkBinding = screen.binding },
                         modifier = Modifier.testTag("disabled_state_card"),
                     )
                 }
