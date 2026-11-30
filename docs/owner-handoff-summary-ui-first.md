@@ -130,3 +130,12 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Main sections crossfade; FolioVault brand mark has restrained entrance motion. Compose animation dependency was added.
 - Added tests for offline banner, chat error visibility, request CTA, Owner panel duplicate-card removal, composer visibility and draft retention.
 - Android validation for the latest app/test commit still fails before runner allocation (runner_id 0, no steps, logs unavailable). No build/test pass is claimed.
+
+
+## Final recorded code additions in this continuation — 2026-12-01
+
+- Main app sections crossfade and Recipient request CTA animates; brand mark entrance motion is restrained.
+- Chat message history auto-scrolls. Draft text remains until server-returned messages/review queue confirm a send; request draft clears only after server confirms pending/accepted state.
+- Added a unit test for newest request selection by timestamp and accepted conversation ID.
+- Removed unused screenshot-detection permission. `FLAG_SECURE` remains app-wide; Android 15+ screen-recording visibility permission/callback remains.
+- All code remains unverified because the GitHub Android job fails before runner allocation with no steps/log output.
