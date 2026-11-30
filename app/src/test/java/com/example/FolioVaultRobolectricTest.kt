@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
@@ -368,7 +369,8 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
-        composeRule.onNodeWithTag("protected_page_2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
+        composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
@@ -539,7 +541,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Revoke All Active Sessions").performClick()
+        composeRule.onNodeWithText("Revoke All Active Sessions").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
         assertFalse(revokeAllCalled)
         composeRule.onNodeWithText("Revoke all sessions").performClick()
@@ -625,8 +627,8 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithText("Current Passphrase").performTextInput("current-owner-secret")
-        composeRule.onNodeWithText("New Passphrase (14+ chars)").performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithText("Current Passphrase").performScrollTo().performTextInput("current-owner-secret")
+        composeRule.onNodeWithText("New Passphrase (14+ chars)").performScrollTo().performTextInput("A-new-owner-secret-2026")
         composeRule.onNodeWithText("Rotate Secret").performClick()
         composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
         assertFalse(rotationCalled)
@@ -705,8 +707,8 @@ class FolioVaultRobolectricTest {
         )
         val message = ChatMessageDto(
             messageId = "message-1",
-            senderRole = "recipient",
-            senderLabel = "Recipient",
+            senderRole = "owner",
+            senderLabel = "FolioVault Owner",
             body = "Hello from Owner",
             moderationStatus = "approved",
             createdAt = "2026-11-30T07:22:00Z",
