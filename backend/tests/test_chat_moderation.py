@@ -19,3 +19,45 @@ def test_filter_does_not_match_substrings_in_normal_words():
 
 def test_filter_is_case_insensitive_and_unicode_normalized():
     assert has_prohibited_language("PORN") is True
+
+
+def test_first_two_language_violations_warn_and_third_bans_chat_only():
+    from fastapi import HTTPException
+    from app.chat_models import ChatModerationState
+    from app.main import _enforce_chat_language
+
+    class FakeDb:
+        def __init__(self):
+            self.state = None
+        def scalar(self, _statement):
+            return self.state
+        def add(self, value):
+            self.state = value
+        def flush(self):
+            if self.state.violation_count is None:
+                self.state.violation_count = 0
+        def commit(self):
+            pass
+
+    db = FakeDb()
+    for expected_count in (1, 2):
+        try:
+            _enforce_chat_language(db, "grant-test", "recipient", "sh1t")
+        except HTTPException as exc:
+            assert exc.status_code == 422
+            assert exc.detail["code"] == "CHAT_LANGUAGE_WARNING"
+            assert f"CHAT_LANGUAGE_WARNING:{expected_count}:" in exc.detail["message"]
+        else:
+            raise AssertionError("A prohibited message should be blocked")
+        assert db.state.violation_count == expected_count
+        assert db.state.permanently_banned is False
+
+    try:
+        _enforce_chat_language(db, "grant-test", "recipient", "sh1t")
+    except HTTPException as exc:
+        assert exc.status_code == 403
+        assert exc.detail["code"] == "CHAT_PERMANENTLY_BANNED"
+    else:
+        raise AssertionError("The third violation should permanently ban chat")
+    assert db.state.violation_count == 3
+    assert db.state.permanently_banned is True
