@@ -75,6 +75,7 @@ fun ChatThreadCard(
     val messageListState = remember(thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
+    val myRole = if (isOwner) "owner" else "recipient"
     LaunchedEffect(latest?.requestId, latest?.status) {
         if (latest?.status == "pending" || latest?.status == "accepted") openingDraft = ""
     }
@@ -101,7 +102,6 @@ fun ChatThreadCard(
     } else {
         thread.presence?.ownerOnline == true
     }
-    val myRole = if (isOwner) "owner" else "recipient"
 
     EditorialCard(modifier = modifier, fillHeight = true) {
         Row(
