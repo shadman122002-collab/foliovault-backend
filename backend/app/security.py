@@ -21,7 +21,7 @@ from app.crypto import (
     verify_ecdsa_p256_signature,
 )
 from app.database import get_db
-from app.chat_models import ChatModerationState
+from app.chat_models import ChatModerationState, DevicePolicyState
 from app.models import (
     DeviceBinding,
     Document,
@@ -52,13 +52,19 @@ class AuthorizedOwnerContext:
 
 def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
     """Reject recipient API access for a key fingerprint with an active FolioVault ban."""
-    banned = db.scalar(
+    global_ban = db.scalar(
+        select(DevicePolicyState.id).where(
+            DevicePolicyState.key_fingerprint == key_fingerprint,
+            DevicePolicyState.permanently_banned.is_(True),
+        ).limit(1)
+    )
+    legacy_ban = db.scalar(
         select(ChatModerationState.id).where(
             ChatModerationState.device_key_fingerprint == key_fingerprint,
             ChatModerationState.permanently_banned.is_(True),
         ).limit(1)
     )
-    if banned is not None:
+    if global_ban is not None or legacy_ban is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
