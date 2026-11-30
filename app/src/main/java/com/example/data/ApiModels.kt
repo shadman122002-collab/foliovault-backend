@@ -432,7 +432,15 @@ data class ChatMessageDto(
     @Json(name = "moderation_status") val moderationStatus: String,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "edited_at") val editedAt: String? = null,
+    @Json(name = "delivered_at") val deliveredAt: String? = null,
     @Json(name = "read_at") val readAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatSeenResponseDto(
+    val status: String,
+    @Json(name = "updated_count") val updatedCount: Int,
+    @Json(name = "seen_at") val seenAt: String,
 )
 
 @JsonClass(generateAdapter = true)
