@@ -28,12 +28,12 @@ FolioVault provides **practical, best-effort PDF sharing protection** for one ow
 - Android's local “Remove” action only deletes local binding metadata and its RAM token. It does not revoke the server record; the owner must revoke the document's device grant in the Owner Console.
 - `recipient_label` is owner-supplied display/watermark metadata, not proof of a real-world identity. The system does not validate that a code recipient is the named person.
 
-## 2. Hosting-Platform Enforcement Limits (Render / Fly.io Free Tiers)
+## 2. Current Render Free Hosting Limitations
 
-When deploying the stateless FastAPI backend to Render Free or Fly.io Free:
-1. **No Kernel Network-Namespace / `seccomp` Sandboxing**: Unprivileged PaaS containers typically prohibit `unshare(CLONE_NEWNET)` and custom `seccomp` profiles (`CAP_SYS_ADMIN` unavailable). While the rendering worker runs in a separate child process with `RLIMIT_AS`, `RLIMIT_CPU`, closed file descriptors, and zero env secrets, kernel-enforced network-namespace isolation of the child process cannot be guaranteed on Render Free.
-2. **No Confidential Computing / Host RAM Enclave**: Free PaaS VMs do not provide hardware memory encryption (Nitro Enclaves / SEV-SNP); the cloud host hypervisor has technical access to server memory during the brief window a PDF is decrypted and rendered.
-3. **Ephemeral In-Memory Rate Limits & Cold Starts**: Render Free spins down after 15m idle (~50–60s cold start) and clears container RAM, resetting `slowapi` in-memory rate-limit counters. Neon Free suspends compute after 5m idle.
+For the currently configured Render Free service:
+1. **Worker isolation is process-level, not a container boundary**: The PDF worker runs in a separate child process with a sanitized environment, closed file descriptors, `RLIMIT_AS`, `RLIMIT_CPU`, a timeout, and a concurrency semaphore. A dedicated network namespace, custom seccomp profile, or confidential-computing enclave is not configured or claimed.
+2. **Host trust**: PDF plaintext exists briefly in server memory during decrypt/render. This design does not claim protection from a compromised hosting provider or host administrator.
+3. **Ephemeral in-memory rate limits and cold starts**: Render Free spins down after 15 minutes without inbound traffic and loses local filesystem changes on restart/spin-down. In-memory `slowapi` counters reset with the process. Neon compute can also suspend while idle.
 
 ---
 
@@ -47,3 +47,15 @@ When deploying the stateless FastAPI backend to Render Free or Fly.io Free:
 
 - **Hardware Backing**: `StrongBox` is attempted on Android 9+ (`API 28+`), falling back to `TEE` or `SOFTWARE` Keystore. FolioVault inspects `KeyInfo` and reports the exact observed `key_security_level` (`STRONGBOX`, `TEE`, `SOFTWARE`, `UNKNOWN`) rather than claiming hardware protection unconditionally.
 - **24-Hour Tokens & Revocation**: Every protected page-image request checks `device.is_revoked` and `document.is_enabled` in real time. However, neither 24-hour token expiry nor instant device revocation can retrieve or delete page images, screenshots, or camera photos already captured from a compromised device prior to revocation.
+
+
+## 4. Initial Release Scope and Policy Decisions
+
+- **Supported client:** Android only for the initial recipient app. No Windows viewer or desktop client is included or claimed.
+- **Network allowlist:** the API remains publicly reachable because recipients can use changing mobile/cellular IP addresses. Protected routes still require a valid grant token and signed proof-of-possession request. Do not mistake a public HTTPS API for anonymous document access.
+- **Rooted devices:** FolioVault does not claim to reliably detect or block every rooted/instrumented device. File-name/process-name heuristics are not a dependable security boundary. `FLAG_SECURE` and key use are best-effort controls; hardware-backed attestation is the stronger future path.
+- **Registered-key ban:** the global language-policy ban is keyed by the full SHA-256 fingerprint of the registered EC P-256 public key. A different newly enrolled key is a different identity; this is not an immutable hardware ID and does not lock the Android operating system.
+- **Android Key Attestation:** not yet implemented. A production verifier must validate the certificate chain against trusted Google roots, check certificate revocation status, bind a fresh server challenge to the requested key, and inspect attested security/boot properties on the server. Do not trust a client-reported StrongBox/TEE value as server proof.
+- **AI and message privacy:** no third-party AI provider receives chat messages. Writing assistance stays disabled until an age-appropriate provider or local model, data handling and explicit opt-in design are reviewed.
+- **Backups:** Neon Free currently provides a six-hour Instant Restore history. No manual snapshot schedule or independent encrypted off-site database backup is configured; longer-term recovery requires an approved destination and retention/cost policy.
+- **Production hosting:** the currently configured Render Free service is suitable for testing/hobby use, not a production availability guarantee. Do not deploy the PR as production on that plan.
