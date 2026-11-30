@@ -823,6 +823,9 @@ private fun OwnerDocumentCard(
 ) {
     var showAddRecipientDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showToggleConfirmation by remember { mutableStateOf(false) }
+    var pendingGrantRevocation by remember { mutableStateOf<String?>(null) }
+    var pendingDeviceRevocation by remember { mutableStateOf<String?>(null) }
     var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
@@ -916,7 +919,7 @@ private fun OwnerDocumentCard(
                             enabled = !isBusy && !grant.isRevoked && doc.isEnabled,
                         ) { Text("New Code") }
                         TextButton(
-                            onClick = { onRevokeRecipientGrant(grant.grantId) },
+                            onClick = { pendingGrantRevocation = grant.grantId },
                             enabled = !isBusy && !grant.isRevoked,
                         ) { Text("Revoke Recipient", color = MaterialTheme.colorScheme.error) }
                     }
@@ -949,6 +952,85 @@ private fun OwnerDocumentCard(
                 },
                 dismissButton = {
                     TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+                },
+            )
+        }
+
+        pendingGrantRevocation?.let { grantId ->
+            AlertDialog(
+                onDismissRequest = { pendingGrantRevocation = null },
+                title = { Text("Revoke recipient access?") },
+                text = {
+                    Text("This revokes only this recipient grant and its linked device authorization. The PDF and other recipients' grants remain unchanged. A fresh one-time code is required to grant access again.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingGrantRevocation = null
+                            onRevokeRecipientGrant(grantId)
+                        },
+                        enabled = !isBusy,
+                    ) { Text("Revoke recipient", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingGrantRevocation = null }) { Text("Cancel") }
+                },
+            )
+        }
+
+        pendingDeviceRevocation?.let { deviceId ->
+            AlertDialog(
+                onDismissRequest = { pendingDeviceRevocation = null },
+                title = { Text("Revoke this device binding?") },
+                text = {
+                    Text("This blocks the registered device key for this grant immediately. Its consumed activation code cannot be reused; a replacement device needs a fresh one-time code from the Owner.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingDeviceRevocation = null
+                            onRevokeDevice(deviceId)
+                        },
+                        enabled = !isBusy,
+                    ) { Text("Revoke device", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDeviceRevocation = null }) { Text("Cancel") }
+                },
+            )
+        }
+
+        if (showToggleConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showToggleConfirmation = false },
+                title = {
+                    Text(if (doc.isEnabled) "Disable recipient access?" else "Enable document access?")
+                },
+                text = {
+                    Text(
+                        if (doc.isEnabled) {
+                            "All active recipient grants for this PDF will be blocked while the document is disabled. Their existing revoked status will not change."
+                        } else {
+                            "Re-enabling restores access only for grants and device bindings that are still active. Previously revoked grants or devices remain revoked."
+                        },
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showToggleConfirmation = false
+                            onToggleEnabled()
+                        },
+                        enabled = !isBusy,
+                    ) {
+                        Text(
+                            if (doc.isEnabled) "Disable document" else "Enable document",
+                            color = if (doc.isEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showToggleConfirmation = false }) { Text("Cancel") }
                 },
             )
         }
@@ -996,7 +1078,7 @@ private fun OwnerDocumentCard(
                 Text("1x Code")
             }
             OutlinedButton(
-                onClick = onToggleEnabled,
+                onClick = { showToggleConfirmation = true },
                 enabled = !isBusy,
                 modifier = Modifier
                     .weight(1f)
@@ -1045,7 +1127,7 @@ private fun OwnerDocumentCard(
                         SecurityStatusPill(label = "Revoked", tone = PillTone.CRIMSON)
                     } else {
                         TextButton(
-                            onClick = { onRevokeDevice(dev.deviceId) },
+                            onClick = { pendingDeviceRevocation = dev.deviceId },
                             enabled = !isBusy,
                             modifier = Modifier
                                 .height(48.dp)
@@ -1118,6 +1200,7 @@ private fun OwnerSecurityDialog(
 ) {
     var currentPass by remember { mutableStateOf("") }
     var newPass by remember { mutableStateOf("") }
+    var showRevokeAllConfirmation by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1143,7 +1226,7 @@ private fun OwnerSecurityDialog(
                     singleLine = true,
                 )
                 OutlinedButton(
-                    onClick = onRevokeAll,
+                    onClick = { showRevokeAllConfirmation = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Revoke All Active Sessions", color = MaterialTheme.colorScheme.error)
@@ -1162,4 +1245,26 @@ private fun OwnerSecurityDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
+}
+
+    if (showRevokeAllConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showRevokeAllConfirmation = false },
+            title = { Text("Revoke all Owner sessions?") },
+            text = {
+                Text("Every active Owner session, including this one, will be invalidated. You will need to sign in again. Recipient PDF and chat access are not changed.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRevokeAllConfirmation = false
+                        onRevokeAll()
+                    },
+                ) { Text("Revoke all sessions", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRevokeAllConfirmation = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
