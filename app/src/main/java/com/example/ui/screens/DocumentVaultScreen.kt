@@ -66,7 +66,7 @@ fun DocumentVaultScreen(
     onMarkRecipientNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
-    onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
+    onStartChatRequest: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
@@ -192,8 +192,8 @@ fun DocumentVaultScreen(
                             thread = thread,
                             isOwner = false,
                             onRefresh = { onRefreshChats(binding) },
-                            onDecideRequest = { requestId, accept ->
-                                onDecideChatRequest(binding, requestId, accept)
+                            onStartRequest = { message ->
+                                onStartChatRequest(binding, message)
                             },
                             onSendMessage = { message ->
                                 thread.conversationId?.let { onSendChatMessage(binding, it, message) }
