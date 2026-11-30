@@ -140,13 +140,23 @@ fun ChatThreadCard(
 
         when {
             latest == null && isOwner -> {
-                Text("Start a secure text-chat request for this recipient.", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "No chat request from the Recipient yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            latest == null -> {
+                Text(
+                    "Send a private chat request to FolioVault Owner for this document.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = openingDraft,
                     onValueChange = { openingDraft = it.take(2000) },
                     label = { Text("Opening message") },
-                    modifier = Modifier.fillMaxWidth().testTag("owner_chat_opening_message"),
+                    modifier = Modifier.fillMaxWidth().testTag("recipient_chat_opening_message"),
                     minLines = 2,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -157,13 +167,10 @@ fun ChatThreadCard(
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Send Chat Request") }
+                ) { Text("Request Private Chat") }
             }
-            latest == null -> {
-                Text("No chat request from the Owner yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            latest.status == "pending" && !isOwner -> {
-                SecurityStatusPill(label = "Chat Request", tone = PillTone.COBALT)
+            latest.status == "pending" && isOwner -> {
+                SecurityStatusPill(label = "Recipient Chat Request", tone = PillTone.COBALT)
                 Spacer(Modifier.height(6.dp))
                 Text(latest.initialMessage, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
@@ -172,7 +179,7 @@ fun ChatThreadCard(
                         onClick = { onDecideRequest?.invoke(latest.requestId, true) },
                         enabled = !thread.isBusy && onDecideRequest != null,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Accept") }
+                    ) { Text("Approve") }
                     OutlinedButton(
                         onClick = { onDecideRequest?.invoke(latest.requestId, false) },
                         enabled = !thread.isBusy && onDecideRequest != null,
@@ -180,14 +187,20 @@ fun ChatThreadCard(
                     ) { Text("Reject") }
                 }
             }
-            latest.status == "pending" && isOwner -> {
-                SecurityStatusPill(label = "Waiting for Recipient", tone = PillTone.AMBER)
+            latest.status == "pending" -> {
+                SecurityStatusPill(label = "Waiting for Owner Approval", tone = PillTone.AMBER)
                 Spacer(Modifier.height(6.dp))
                 Text(latest.initialMessage, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Your request is pending. Chat access starts only after Owner approval.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            latest.status == "rejected" && !accepted && isOwner -> {
-                SecurityStatusPill(label = "Request Declined", tone = PillTone.CRIMSON)
-                Text("The Recipient declined this chat request.", style = MaterialTheme.typography.bodySmall)
+            latest.status == "rejected" && !accepted && !isOwner -> {
+                SecurityStatusPill(label = "Request Rejected", tone = PillTone.CRIMSON)
+                Text("The Owner did not approve this chat request.", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = openingDraft,
@@ -204,10 +217,11 @@ fun ChatThreadCard(
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Send New Request") }
+                ) { Text("Request Again") }
             }
             latest.status == "rejected" && !accepted -> {
-                SecurityStatusPill(label = "Request Declined", tone = PillTone.CRIMSON)
+                SecurityStatusPill(label = "Request Rejected", tone = PillTone.CRIMSON)
+                Text("The Recipient's request was rejected.", style = MaterialTheme.typography.bodySmall)
             }
         }
 
