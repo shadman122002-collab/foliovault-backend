@@ -1476,7 +1476,7 @@ def test_owner_folder_revoke_closes_all_pdf_grants_without_deleting_documents():
             uploaded = client.post(
                 "/api/v1/owner/documents",
                 headers=owner_headers,
-                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(1), "application/pdf")},
+                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(index + 1), "application/pdf")},
                 data={
                     "title": f"Research Paper {index}",
                     "recipient_label": "Folder placeholder",
