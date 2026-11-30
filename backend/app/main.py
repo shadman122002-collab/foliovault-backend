@@ -658,6 +658,21 @@ async def upload_document(
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+    if folder is not None:
+        duplicate_document = db.scalar(
+            select(Document.id).where(
+                Document.folder_id == folder.id,
+                Document.plaintext_sha256 == envelope.plaintext_sha256,
+            )
+        )
+        if duplicate_document is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "DUPLICATE_FOLDER_PDF",
+                    "message": "An identical PDF is already registered in this Folder. Refresh the Folder instead of uploading it again.",
+                },
+            )
 
     blob_store = get_blob_store(settings)
     blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
@@ -963,6 +978,23 @@ def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequ
     if any(not doc.is_enabled for doc in docs):
         raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
     recipient_label = body.recipient_label.strip()
+    document_ids = [doc.id for doc in docs]
+    existing_grants = db.scalars(
+        select(RecipientGrant).where(
+            RecipientGrant.document_id.in_(document_ids),
+            func.lower(RecipientGrant.recipient_label) == recipient_label.lower(),
+            RecipientGrant.is_revoked.is_(False),
+        )
+    ).all()
+    if existing_grants:
+        existing_document_ids = {grant.document_id for grant in existing_grants}
+        code = "FOLDER_ALREADY_ASSIGNED" if existing_document_ids == set(document_ids) else "FOLDER_ASSIGNMENT_CONFLICT"
+        message = (
+            "This Folder already has an active assignment for this Recipient. Refresh the Folder inventory instead of assigning it again."
+            if code == "FOLDER_ALREADY_ASSIGNED"
+            else "Some PDFs already have active grants for this Recipient. Reconcile the existing assignment before continuing."
+        )
+        raise HTTPException(status_code=409, detail={"code": code, "message": message})
     now = datetime.now(timezone.utc)
     expiry = now + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
     codes = []
