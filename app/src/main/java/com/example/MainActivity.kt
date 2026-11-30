@@ -71,7 +71,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.util.function.Consumer
 import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
@@ -183,8 +182,7 @@ class MainActivity : ComponentActivity() {
                 val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
                 val captureWarningMessage by captureWarning.collectAsStateWithLifecycle()
 
-                // Apply FLAG_SECURE synchronously after composition, before the next frame is drawn.
-                // A coroutine-backed LaunchedEffect could leave a frame-sized window before the flag is set.
+                // Apply app-wide FLAG_SECURE synchronously in composition, before the next frame is drawn.
                 SideEffect {
                     // Secure the entire app surface: PDFs, chats, Owner/Admin and AI chat.
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
