@@ -257,11 +257,11 @@ def restore_backup(backup_path: Path) -> str:
                 "WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') "
                 "AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')"
             )
+            relation_count = int(cursor.fetchone()[0])
             cursor.execute(
                 "SELECT COUNT(*) FROM pg_catalog.pg_namespace "
                 "WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast', 'public')"
             )
-            relation_count = int(cursor.fetchone()[0])
             schema_count = int(cursor.fetchone()[0])
     if relation_count or schema_count:
         raise RuntimeError(
