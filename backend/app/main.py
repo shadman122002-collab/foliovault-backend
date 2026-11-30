@@ -629,10 +629,23 @@ async def upload_document(
     folder = db.get(Folder, folder_id) if folder_id else None
     if folder_id and folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    if folder is not None and folder.expected_pdf_count is not None:
+        existing_folder_documents = db.scalars(select(Document.id).where(Document.folder_id == folder.id)).all()
+        if len(existing_folder_documents) >= folder.expected_pdf_count:
+            raise HTTPException(status_code=409, detail={"code": "FOLDER_FULL", "message": "This Folder already contains its expected number of PDFs."})
 
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+    if folder is not None:
+        duplicate_document_id = db.scalar(
+            select(Document.id).where(
+                Document.folder_id == folder.id,
+                Document.plaintext_sha256 == envelope.plaintext_sha256,
+            )
+        )
+        if duplicate_document_id is not None:
+            raise HTTPException(status_code=409, detail={"code": "DUPLICATE_FOLDER_PDF", "message": "This PDF is already present in the Folder; duplicate upload was blocked."})
 
     blob_store = get_blob_store(settings)
     blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
