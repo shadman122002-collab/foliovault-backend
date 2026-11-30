@@ -155,3 +155,22 @@ def test_folder_assignment_issues_separate_activation_grants_for_each_pdf():
         assert {item["document_id"] for item in payload["pdfs"]} == {first_id, second_id}
         assert all(item["activation_code"] for item in payload["pdfs"])
         assert len({item["grant_id"] for item in payload["pdfs"]}) == 2
+
+
+def test_removing_pdf_from_folder_preserves_document_and_grant():
+    with TestClient(app) as client:
+        headers = owner_headers(client)
+        folder = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Organized"})
+        assert folder.status_code == 201
+        document_id, grant_id = make_document(folder.json()["folder_id"])
+
+        removed = client.delete(
+            f"/api/v1/owner/folders/{folder.json()['folder_id']}/documents/{document_id}",
+            headers=headers,
+        )
+        assert removed.status_code == 200
+        with SessionLocal() as db:
+            doc = db.get(Document, document_id)
+            grant = db.get(RecipientGrant, grant_id)
+            assert doc is not None and doc.folder_id is None
+            assert grant is not None and grant.is_revoked is False
