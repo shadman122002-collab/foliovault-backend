@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.data.ChatReportDto
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
@@ -35,8 +36,14 @@ fun ChatInboxScreen(
     onSendOwnerMessage: (String, String, String) -> Unit,
     onReviewOwnerMessage: (String, String, Boolean) -> Unit,
     onResetOwnerLanguageBan: (String) -> Unit,
+    ownerReports: List<ChatReportDto> = emptyList(),
+    ownerReportError: String? = null,
+    onRefreshOwnerReports: () -> Unit = {},
+    onDecideOwnerReport: (String, Boolean) -> Unit = { _, _ -> },
+    onReportRecipientChat: (PersistedDeviceBinding, String, String, String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    var pendingBlockReportId by remember { mutableStateOf<String?>(null) }
     val guardianPresences = recipientBindings.asSequence()
         .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
         .toList()
@@ -73,6 +80,47 @@ fun ChatInboxScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        if (isOwner && isOwnerAuthenticated) {
+            ownerReportError?.let { BannerNotice(message = it, isError = true) }
+            EditorialCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Chat reports • ${ownerReports.count { it.status == "OPEN" }} open", style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.material3.TextButton(onClick = onRefreshOwnerReports) { Text("Refresh") }
+                }
+                if (ownerReports.isEmpty()) {
+                    Text("No chat reports are waiting for review.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    ownerReports.forEach { report ->
+                        androidx.compose.material3.HorizontalDivider()
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                            Text(report.documentTitle, style = MaterialTheme.typography.titleSmall)
+                            Text("Recipient: ${report.recipientLabel} • ${report.reason}", style = MaterialTheme.typography.labelSmall)
+                            report.details?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text("Status: ${report.status}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (report.status == "OPEN") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.material3.OutlinedButton(
+                                        onClick = { onDecideOwnerReport(report.reportId, false) },
+                                        modifier = Modifier.weight(1f),
+                                    ) { Text("Dismiss") }
+                                    androidx.compose.material3.Button(
+                                        onClick = { pendingBlockReportId = report.reportId },
+                                        modifier = Modifier.weight(1f),
+                                    ) { Text("Block chat") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         when {
@@ -138,11 +186,37 @@ fun ChatInboxScreen(
                         onReviewMessage = { messageId, approve ->
                             onReviewRecipientMessage(binding, messageId, approve)
                         },
+                        onReportChat = { reason, details ->
+                            thread.conversationId?.let { conversationId ->
+                                onReportRecipientChat(binding, conversationId, reason, details)
+                            }
+                        },
                     )
                 }
             }
         }
 
         Spacer(Modifier.height(8.dp))
+    }
+
+    pendingBlockReportId?.let { reportId ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingBlockReportId = null },
+            title = { Text("Block this chat?") },
+            text = {
+                Text("This permanently closes this private chat conversation. The Recipient's PDF grant and approved device access remain unchanged.")
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        pendingBlockReportId = null
+                        onDecideOwnerReport(reportId, true)
+                    },
+                ) { Text("Block chat", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingBlockReportId = null }) { Text("Cancel") }
+            },
+        )
     }
 }
