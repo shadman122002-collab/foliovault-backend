@@ -371,6 +371,40 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `protected PDF viewer presents pages in one continuous vertical list without navigation controls`() {
+        val pageOne = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        val pageTwo = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Continuous PDF",
+                    activationRef = "REF-CONTINUOUS",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 2,
+                        pageBitmaps = mapOf(1 to pageOne, 2 to pageTwo),
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_page_2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("viewer_prev_page_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("viewer_next_page_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("viewer_page_jump_input").assertDoesNotExist()
+
+        composeRule.setContent {}
+        pageOne.recycle()
+        pageTwo.recycle()
+    }
+
+    @Test
     fun `viewer state controls FLAG_SECURE requirement cleanly`() {
         val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
         val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
