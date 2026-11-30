@@ -86,9 +86,11 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Created docs/google-ai-studio-ui-redesign-brief.md with product direction, Owner/Recipient screen requirements, branding/splash/motion and security-preserving acceptance criteria.
 - [x] Started the in-app implementation: vector brand, adaptive launcher integration, native/fallback splash, branded header and entry screens, live Owner metrics and document-first Recipient home.
 - [x] Added an original vector FolioVault mark and applied it to the adaptive launcher foreground and in-app wordmark.
+- [x] Replaced the obsolete Cloudflare R2 empty-state copy with provider-neutral private object-storage wording.
 - [x] Added a brief native Android 12+ splash experience with a compatible pre-Android 12 fallback theme.
 - [~] Applied brand lockup to the global header, activation and Owner sign-in; redesigned Recipient home to prioritize assigned PDFs; added live Owner workspace summary tiles (actual object/storage counts, grants and bound devices).
 - [~] Full premium-screen acceptance remains: motion/reduced-motion review, 360/600 dp and large-font visual review, expanded security/activity sections and Google AI Studio sign-off. No physical-device test has been performed.
+- [x] Added Android unit tests asserting that legacy STRONGBOX/TEE values are never treated as server-verified hardware security.
 
 ### Optional managed-device deployment
 - [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
@@ -171,3 +173,15 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - Android GitHub Actions run 46340011989: attempt 1 failed only because Maven Central returned HTTP 429 while fetching org.robolectric:nativeruntime-dist-compat:1.0.18; not a source compilation or test assertion failure. Attempt 2 was manually retried and remained in progress at last check.
 - pypdfium2 is pinned to 5.15.2 to avoid the yanked 4.30.1 release; its PDF rendering/watermark tests passed in the current successful backend run.
 - No production database migration, backup/restore, Render deployment, merge, or physical-device test was run.
+
+
+## Latest pre-device work — 2026-11-30
+- [x] Original vector FolioVault mark, adaptive launcher foreground, native Android 12+ splash and pre-12 fallback theme.
+- [x] Applied the branded wordmark to the global app bar and activation/Owner sign-in screens.
+- [x] Recipient home now prioritizes its assigned PDFs and puts per-grant private chats in a separate section.
+- [x] Owner workspace overview reads actual object inventory size/count, active grant count and distinct active bound devices; quota text remains a reference/estimate.
+- [x] Removed obsolete Cloudflare R2 copy from the Owner empty state; current storage implementation is private object storage.
+- [x] Backend activation ignores client-supplied TEE/StrongBox labels and stores UNKNOWN until server-side Key Attestation exists.
+- [x] Legacy client-reported hardware values are presented in Android as reported/not server-verified; regression tests added.
+- [x] Encrypted backup/recovery tested end-to-end in disposable PostgreSQL 18 CI: 55 pytest tests passed, dependency audit and Bandit passed, Alembic SQLite upgrade through 0013 passed on code head 638506eec551d1ef59a84395927993b8dbc232cf.
+- [~] Current Android test/debug APK build must finish successfully on the final code head after the latest key-label test and UI polish; no physical APK test has been run.
