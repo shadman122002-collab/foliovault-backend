@@ -58,8 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.KeySecurityLevel
-import com.example.ui.theme.CrimsonAlert
-import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.MonoCode
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
@@ -320,7 +318,7 @@ fun OwnerConsoleScreen(
                         onDeleteOrphanStorageObject(blobKey)
                     },
                     enabled = !uiState.isBusy,
-                ) { Text("Delete permanently", color = CrimsonAlert) }
+                ) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingOrphanDeleteKey = null }) { Text("Cancel") }
@@ -342,7 +340,7 @@ fun OwnerConsoleScreen(
                         onClearHistory()
                     },
                     enabled = !uiState.isBusy,
-                ) { Text("Clear history", color = CrimsonAlert) }
+                ) { Text("Clear history", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearHistoryConfirmation = false }) { Text("Cancel") }
@@ -409,7 +407,7 @@ private fun AccessHistoryCard(
             )
             Spacer(Modifier.height(6.dp))
             history.events.forEach { event ->
-                HorizontalDivider(color = HairlineBorder)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     val readableType = when (event.eventType) {
                         "device_activated" -> "Device activated"
@@ -441,7 +439,7 @@ private fun AccessHistoryCard(
             enabled = !isBusy && (history?.totalCount ?: 0) > 0,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Clear Access History", color = CrimsonAlert)
+            Text("Clear Access History", color = MaterialTheme.colorScheme.error)
         }
         Text(
             "Clearing this list does not revoke or remove any recipient access.",
@@ -507,7 +505,7 @@ private fun StorageInventoryCard(
             } else {
                 Spacer(Modifier.height(8.dp))
                 inventory.files.forEach { file ->
-                    HorizontalDivider(color = HairlineBorder)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                         Text(
                             file.title,
@@ -533,7 +531,7 @@ private fun StorageInventoryCard(
                                 enabled = !isBusy,
                                 modifier = Modifier.testTag("delete_orphan_storage_object"),
                             ) {
-                                Text("Delete untracked file", color = CrimsonAlert)
+                                Text("Delete untracked file", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -771,12 +769,12 @@ private fun OwnerDocumentCard(
                 .height(46.dp)
                 .testTag("owner_delete_document_button"),
         ) {
-            Text("Delete PDF from Server", color = CrimsonAlert)
+            Text("Delete PDF from Server", color = MaterialTheme.colorScheme.error)
         }
 
         if (doc.grants.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = HairlineBorder)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(8.dp))
             Text("Recipient Access", style = MaterialTheme.typography.titleMedium)
             doc.grants.forEach { grant ->
@@ -807,7 +805,7 @@ private fun OwnerDocumentCard(
                         TextButton(
                             onClick = { onRevokeRecipientGrant(grant.grantId) },
                             enabled = !isBusy && !grant.isRevoked,
-                        ) { Text("Revoke Recipient", color = CrimsonAlert) }
+                        ) { Text("Revoke Recipient", color = MaterialTheme.colorScheme.error) }
                     }
                     grant.boundDevices.forEach { device ->
                         Text(
@@ -834,7 +832,7 @@ private fun OwnerDocumentCard(
                             onDeleteDocument()
                         },
                         enabled = !isBusy,
-                    ) { Text("Delete permanently", color = CrimsonAlert) }
+                    ) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
@@ -898,7 +896,7 @@ private fun OwnerDocumentCard(
 
         if (doc.boundDevices.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = HairlineBorder)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(10.dp))
             Text("Bound Devices", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))
@@ -940,7 +938,7 @@ private fun OwnerDocumentCard(
                                 .height(48.dp)
                                 .testTag("revoke_device_button"),
                         ) {
-                            Text("Revoke", color = CrimsonAlert)
+                            Text("Revoke", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -1035,7 +1033,7 @@ private fun OwnerSecurityDialog(
                     onClick = onRevokeAll,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Revoke All Active Sessions", color = CrimsonAlert)
+                    Text("Revoke All Active Sessions", color = MaterialTheme.colorScheme.error)
                 }
             }
         },
