@@ -335,10 +335,12 @@ private fun MessageLine(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     val status = when {
-                        isMine && message.readAt != null -> "Seen"
+                        !isMine -> null
                         message.moderationStatus == "pending_review" -> "Pending review"
                         message.moderationStatus == "rejected" -> "Rejected"
-                        else -> null
+                        message.readAt != null -> "Seen"
+                        message.deliveredAt != null -> "Delivered"
+                        else -> "Sent"
                     }
                     Text(
                         listOfNotNull(formatChatTimestamp(message.createdAt), status).joinToString("  •  "),
