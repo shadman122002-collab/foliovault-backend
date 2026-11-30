@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import com.example.data.ChatMessageDto
 import com.example.ui.viewmodel.ChatThreadUiState
@@ -68,8 +70,32 @@ fun ChatThreadCard(
     var showChatBlockConfirmation by remember(title) { mutableStateOf(false) }
     var showChatReportDialog by remember(title) { mutableStateOf(false) }
     var reportReason by remember(title) { mutableStateOf("") }
+    var pendingSentDraft by remember(title) { mutableStateOf<String?>(null) }
+    var pendingSentMessageIds by remember(title) { mutableStateOf<Set<String>>(emptySet()) }
+    val messageListState = remember(thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
+    LaunchedEffect(latest?.requestId, latest?.status) {
+        if (latest?.status == "pending" || latest?.status == "accepted") openingDraft = ""
+    }
+    LaunchedEffect(thread.messages) {
+        val pending = pendingSentDraft ?: return@LaunchedEffect
+        val delivered = thread.messages.any { message ->
+            message.messageId !in pendingSentMessageIds &&
+                message.senderRole == myRole &&
+                message.body == pending
+        }
+        if (delivered) {
+            messageDraft = ""
+            pendingSentDraft = null
+            pendingSentMessageIds = emptySet()
+        }
+    }
+    LaunchedEffect(thread.messages.size) {
+        if (thread.messages.isNotEmpty()) {
+            messageListState.animateScrollToItem(thread.messages.lastIndex)
+        }
+    }
     val otherOnline = if (isOwner) {
         thread.presence?.recipientOnline == true
     } else {
@@ -168,7 +194,6 @@ fun ChatThreadCard(
                 Button(
                     onClick = {
                         onStartRequest?.invoke(openingDraft.trim())
-                        openingDraft = ""
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -358,6 +383,7 @@ fun ChatThreadCard(
                     )
                 } else {
                     LazyColumn(
+                        state = messageListState,
                         modifier = Modifier.fillMaxSize().testTag("chat_message_history"),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
@@ -395,8 +421,10 @@ fun ChatThreadCard(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        onSendMessage.invoke(messageDraft.trim())
-                        messageDraft = ""
+                        val submitted = messageDraft.trim()
+                        pendingSentDraft = submitted
+                        pendingSentMessageIds = thread.messages.map { it.messageId }.toSet()
+                        onSendMessage.invoke(submitted)
                     },
                     enabled = !thread.isBusy && messageDraft.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().testTag("chat_send_message_button"),
