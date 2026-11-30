@@ -36,8 +36,6 @@ data class PersistedDeviceBinding(
     val serverUrl: String,
     val deviceId: String,
     val documentId: String,
-    val folderId: String? = null,
-    val folderName: String? = null,
     val activationRef: String,
     val recipientLabel: String,
     val documentTitle: String,
@@ -46,6 +44,8 @@ data class PersistedDeviceBinding(
     val keyFingerprint: String,
     val keySecurityLevel: String,
     val keyAlias: String,
+    val folderId: String? = null,
+    val folderName: String? = null,
 )
 
 interface BindingCipher {
