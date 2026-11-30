@@ -14,7 +14,6 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [ERROR] Expected Folder PDF-count guard wired through schema, model, creation and assignment.
 - [ ] [ERROR/BLOCKED] Owner Folder rename/add/remove/delete ViewModel and UI integration.
 - [ ] [PENDING] Folder delete confirmation UI.
-- [ ] [PARTIAL] Verify the new per-Folder object-storage reconciliation against live staging and ensure inventory refresh after add/remove operations.
 - [ ] [PENDING] Verify duplicate upload/assignment idempotency.
 
 ## Section 3 — Recipient Folder & Viewer
@@ -22,7 +21,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [PARTIAL] Verify empty, revoked, disabled and unavailable document states end-to-end.
 
 ## Section 4 — Owner Folder Dashboard
-- [ ] [PARTIAL] Complete per-Folder object-store reconciliation and refresh after add/remove operations.
+- [ ] [PARTIAL] Verify the new per-Folder object-size/missing-object display against live staging and refresh inventory after add/remove operations once the related Owner Folder CRUD wiring is available.
 
 ## Section 5 — 24-Hour Renewal
 - [ ] [PARTIAL] End-to-end consistency for expired, pending, rejected and failed renewal states.
