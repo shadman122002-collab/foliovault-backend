@@ -29,6 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
+from app.chat_models import ChatMessage  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1097,3 +1098,215 @@ def test_expired_access_renewal_requires_original_device_key_and_owner_approval(
         assert rejected_retry.status_code == 403
         assert rejected_retry.json()["detail"]["code"] == "RENEWAL_REJECTED"
         assert client.get("/api/v1/owner/renewal-requests", headers=owner_headers).json() == []
+
+
+def test_chat_request_is_recipient_initiated_and_owner_decided_with_notifications():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        recipient_private, recipient_public = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": recipient_public,
+                "device_label": "Recipient approved device",
+            },
+        )
+        assert activated.status_code == 200
+        device_id = activated.json()["device_id"]
+        access_token = activated.json()["access_token"]
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            grant_id = device.grant_id
+
+        create_path = "/api/v1/chat/requests"
+        create_headers = _sign_pop_headers(
+            recipient_private, device_id, access_token, "POST", create_path
+        )
+        created = client.post(
+            create_path,
+            headers=create_headers,
+            json={"initial_message": "Hello, I would like to discuss this document."},
+        )
+        assert created.status_code == 201
+        request_id = created.json()["request_id"]
+        assert created.json()["status"] == "pending"
+
+        duplicate_headers = _sign_pop_headers(
+            recipient_private, device_id, access_token, "POST", create_path
+        )
+        duplicate = client.post(
+            create_path,
+            headers=duplicate_headers,
+            json={"initial_message": "A duplicate request must be blocked."},
+        )
+        assert duplicate.status_code == 409
+        assert duplicate.json()["detail"]["code"] == "REQUEST_PENDING"
+
+        owner_notices = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert owner_notices.status_code == 200
+        assert any(
+            notice["notification_type"] == "CHAT_REQUEST_RECEIVED"
+            and notice["related_id"] == request_id
+            for notice in owner_notices.json()["notifications"]
+        )
+
+        owner_requests = client.get(
+            f"/api/v1/owner/chat/grants/{grant_id}/requests",
+            headers=owner_headers,
+        )
+        assert owner_requests.status_code == 200
+        assert owner_requests.json()[0]["request_id"] == request_id
+        with SessionLocal() as db:
+            opening = db.scalar(
+                select(ChatMessage).where(ChatMessage.message_request_id == request_id)
+            )
+            assert opening.sender_role == "recipient"
+            assert opening.read_at is not None
+
+        decision_path = f"/api/v1/owner/chat/requests/{request_id}/decision"
+        accepted = client.post(
+            decision_path,
+            headers=owner_headers,
+            json={"accept": True},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["status"] == "accepted"
+
+        recipient_notice_path = "/api/v1/recipient/notifications"
+        recipient_notice_headers = _sign_pop_headers(
+            recipient_private, device_id, access_token, "GET", recipient_notice_path
+        )
+        recipient_notices = client.get(
+            recipient_notice_path,
+            headers=recipient_notice_headers,
+        )
+        assert recipient_notices.status_code == 200
+        assert any(
+            notice["notification_type"] == "CHAT_REQUEST_APPROVED"
+            and notice["related_id"] == request_id
+            for notice in recipient_notices.json()["notifications"]
+        )
+
+        # The previous inverted request/decision routes are no longer exposed.
+        legacy_owner_create = client.post(
+            "/api/v1/owner/chat/requests",
+            headers=owner_headers,
+            json={"grant_id": grant_id, "initial_message": "Legacy direction"},
+        )
+        assert legacy_owner_create.status_code == 404
+        legacy_recipient_decision = client.post(
+            f"/api/v1/chat/requests/{request_id}/decision",
+            headers=_sign_pop_headers(
+                recipient_private,
+                device_id,
+                access_token,
+                "POST",
+                f"/api/v1/chat/requests/{request_id}/decision",
+            ),
+            json={"accept": False},
+        )
+        assert legacy_recipient_decision.status_code == 404
+
+
+def test_owner_rejection_notifies_only_the_bound_recipient_device():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        recipient_private, recipient_public = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": recipient_public,
+                "device_label": "Recipient approved device",
+            },
+        )
+        assert activated.status_code == 200
+        device_id = activated.json()["device_id"]
+        access_token = activated.json()["access_token"]
+        create_path = "/api/v1/chat/requests"
+        created = client.post(
+            create_path,
+            headers=_sign_pop_headers(
+                recipient_private, device_id, access_token, "POST", create_path
+            ),
+            json={"initial_message": "Please enable private chat for this document."},
+        )
+        assert created.status_code == 201
+        request_id = created.json()["request_id"]
+
+        rejected = client.post(
+            f"/api/v1/owner/chat/requests/{request_id}/decision",
+            headers=owner_headers,
+            json={"accept": False},
+        )
+        assert rejected.status_code == 200
+        assert rejected.json()["status"] == "rejected"
+
+        with SessionLocal() as db:
+            notice = db.scalar(
+                select(AppNotification).where(
+                    AppNotification.recipient_role == "recipient",
+                    AppNotification.recipient_id == device_id,
+                    AppNotification.notification_type == "CHAT_REQUEST_REJECTED",
+                    AppNotification.related_id == request_id,
+                )
+            )
+            assert notice is not None
+            opening = db.scalar(
+                select(ChatMessage).where(ChatMessage.message_request_id == request_id)
+            )
+            assert opening.moderation_status == "rejected"
+            assert opening.moderation_reason == "request_declined"
+
+
+
+def test_owner_can_remove_pdf_from_folder_without_deleting_pdf_record():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Research Papers"},
+        )
+        assert folder.status_code == 201
+        folder_id = folder.json()["folder_id"]
+
+        uploaded = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("paper.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Research Paper",
+                "recipient_label": "Folder placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert uploaded.status_code == 201
+        document_id = uploaded.json()["document_id"]
+
+        detached = client.delete(
+            f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+            headers=headers,
+        )
+        assert detached.status_code == 200
+        assert detached.json()["status"] == "document_removed_from_folder"
+
+        folder_list = client.get("/api/v1/owner/folders", headers=headers)
+        item = next(row for row in folder_list.json() if row["folder_id"] == folder_id)
+        assert item["documents"] == []
+
+        documents = client.get("/api/v1/owner/documents", headers=headers)
+        assert any(row["document_id"] == document_id for row in documents.json())
+
+        with SessionLocal() as db:
+            document = db.get(Document, document_id)
+            assert document is not None
+            assert document.folder_id is None
+
