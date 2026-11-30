@@ -56,11 +56,11 @@ fun DocumentVaultScreen(
     onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onAddDocument: () -> Unit,
-    chatUiState: ChatUiState,
-    onRefreshChats: (PersistedDeviceBinding) -> Unit,
-    onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit,
-    onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit,
-    onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit,
+    chatUiState: ChatUiState = ChatUiState(),
+    onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
+    onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = {},
+    onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = {},
+    onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
