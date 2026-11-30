@@ -84,6 +84,7 @@ fun OwnerConsoleScreen(
     onAssignFolder: (String, String) -> Unit,
     onDecideRenewal: (String, Boolean) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
+    onOpenNotification: (String, String, String?) -> Unit = { _, _, _ -> },
     onGenerateCode: (String) -> Unit,
     onCreateRecipientGrant: (String, String) -> Unit,
     onReissueGrantCode: (String) -> Unit,
@@ -187,7 +188,20 @@ fun OwnerConsoleScreen(
                                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                     Text(notification.title, style = MaterialTheme.typography.bodyMedium)
                                     Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (!notification.isRead) TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark read") }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(
+                                            onClick = {
+                                                onOpenNotification(
+                                                    notification.notificationId,
+                                                    notification.notificationType,
+                                                    notification.relatedId,
+                                                )
+                                            },
+                                        ) { Text("Open") }
+                                        if (!notification.isRead) {
+                                            TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark read") }
+                                        }
+                                    }
                                 }
                             }
                         }
