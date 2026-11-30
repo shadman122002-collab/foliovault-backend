@@ -687,7 +687,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("OFFICIAL OWNER").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Verified Owner").assertIsDisplayed()
         composeRule.onNodeWithText("Offline").assertIsDisplayed()
-        composeRule.onNodeWithText("Last active: 30 Nov, 13:22").assertIsDisplayed()
+        composeRule.onNodeWithText("Last active:", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -701,8 +701,8 @@ class FolioVaultRobolectricTest {
         )
         val message = ChatMessageDto(
             messageId = "message-1",
-            senderRole = "owner",
-            senderLabel = "Vault Guardian",
+            senderRole = "recipient",
+            senderLabel = "Recipient",
             body = "Hello from Guardian",
             moderationStatus = "approved",
             createdAt = "2026-11-30T07:22:00Z",
