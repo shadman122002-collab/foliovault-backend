@@ -192,3 +192,14 @@ https://github.com/SH55052/foliovault-backend/pull/5
 6. No production migration, production deploy, production data/object deletion, or PR merge.
 
 Remaining pre-existing Sections 1–11 cleanup tasks are intentionally not started in this batch.
+
+## Feature-batch verification update — 30 Nov 2026
+
+- Recipient renewal notifications are now wired through the device-proof authenticated API into the Recipient Vault notification card list, including unread count and Mark read; the Recipient tab refreshes them on its 45-second foreground polling cycle.
+- Android unit-test compilation and execution succeeded far enough to run Robolectric tests on commit `6c22b6b12574aadca9583c6cc1bd8c688507838f`. The only four failures reported are pre-existing Section 1–11 cleanup items: Owner revoke-all confirmation, Owner credential-rotation confirmation, continuous PDF viewer test, and chat Seen-state test. These were deliberately not changed in this new-feature batch, per the user's sequencing instruction.
+- Backend CI run `46396354572` passed.
+- Android CI run `46396354555`: unit tests failed only on the four above; separate APK assemble/verify/upload job was still running at this update.
+- Android workflow now separates unit tests from APK assembly so an existing test failure does not prevent the debug APK job from building and uploading independently.
+- Notifications implemented here are in-app notifications with foreground polling. OS push/FCM is not configured and requires Firebase project/app configuration; no push delivery is claimed.
+- Folder assignment currently produces a separate activation code for each PDF; all PDFs in a Folder/Recipient assignment are enforced to the same device key. A single shared Folder activation code remains out of scope for this implementation.
+- Physical-device acceptance and final APK artifact/checksum verification remain pending. No production deployment/migration or PR merge.

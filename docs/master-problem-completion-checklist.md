@@ -243,3 +243,14 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - [ ] Physical-device Folder, upload progress, same-device binding, renewal approval, font/layout and viewer acceptance.
 - [ ] Render staging deployment and Neon integration verification.
 - [ ] Continue remaining original Sections 1–11 fixes only after this new-feature batch is reviewed and its blockers are resolved.
+
+## Feature-batch verification update — 30 Nov 2026
+
+- [x] Recipient renewal notifications are now connected to the signed device-proof API, displayed in Recipient Vault with unread count and Mark read, and refreshed during foreground polling.
+- [x] Android workflow split into independent unit-test and APK assemble/verify/upload jobs.
+- [x] Backend CI run 46396354572 passed.
+- [~] Android run 46396354555 compiled/executed Robolectric; only four known pre-existing Section 1–11 failures remain (Owner revoke-all confirmation, credential-rotation confirmation, continuous PDF viewer, chat Seen state). Do not fix them in this feature batch.
+- [~] APK assemble/verify/upload job was still running at the latest check; final artifact/checksum not yet confirmed.
+- [ ] OS push/FCM: requires Firebase project/app configuration; current notification system is in-app foreground polling only.
+- [ ] Single shared Folder activation code: current Folder assignment issues one code per PDF, while enforcing same device key across all PDFs.
+- [ ] Physical-device acceptance.
