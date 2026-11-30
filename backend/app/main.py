@@ -85,7 +85,7 @@ from app.schemas import (
     TokenExchangeRequest,
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
-    OwnerChatRequestCreate,
+    RecipientChatRequestCreate,
     ChatRequestDecision,
     ChatRequestItem,
     ChatMessageCreate,
@@ -1800,21 +1800,36 @@ def _reject_chat_request_opening_message(
 @limiter.limit("10/hour")
 def owner_create_chat_request(
     request: Request,
-    body: OwnerChatRequestCreate,
+    body: RecipientChatRequestCreate,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    """Owner opens a text-only chat request for one specific recipient grant."""
+    """Owner cannot initiate chat; the Recipient must request it first."""
+    raise HTTPException(
+        status_code=403,
+        detail={"code": "RECIPIENT_INITIATES_CHAT", "message": "Recipient must initiate a chat request."},
+    )
+
+
+@app.post("/api/v1/chat/requests", response_model=ChatRequestItem, status_code=201)
+@limiter.limit("10/hour")
+def recipient_create_chat_request(
+    request: Request,
+    body: RecipientChatRequestCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Recipient initiates a text-only chat request from their grant-bound device."""
     initial_message = body.initial_message.strip()
     if not initial_message:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
-    grant = db.get(RecipientGrant, body.grant_id)
+    grant = db.get(RecipientGrant, auth.grant.id)
     if grant is None or grant.is_revoked:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Active recipient grant not found."})
     document = db.get(Document, grant.document_id)
     if document is None or not document.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "The document is not active."})
-    _enforce_chat_language(db, grant.id, "owner", initial_message)
+    _enforce_chat_language(db, grant.id, "recipient", initial_message, auth.device.key_fingerprint)
     conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant.id))
     if conversation is None:
         conversation = ChatConversation(grant_id=grant.id, is_closed=False)
@@ -1829,9 +1844,9 @@ def owner_create_chat_request(
         )
     )
     if pending is not None:
-        raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A message request is already pending."})
+        raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A chat request is already pending."})
     now = datetime.now(timezone.utc)
-    _touch_chat_presence(conversation, "owner", now)
+    _touch_chat_presence(conversation, "recipient", now)
     message_request = ChatMessageRequest(
         conversation_id=conversation.id,
         grant_id=grant.id,
@@ -1839,21 +1854,11 @@ def owner_create_chat_request(
         initial_message=initial_message,
     )
     db.add(message_request)
-    db.flush()
-    # Held for moderation; not delivered to the recipient until a moderation workflow approves it.
-    db.add(ChatMessage(
-        conversation_id=conversation.id,
-        message_request_id=message_request.id,
-        sender_role="owner",
-        sender_label="FolioVault Owner",
-        body=initial_message,
-        moderation_status="pending_review",
-    ))
     db.commit()
     db.refresh(message_request)
     return ChatRequestItem(
         request_id=message_request.id,
-        conversation_id=conversation.id,
+        conversation_id=message_request.conversation_id,
         status=message_request.status,
         initial_message=message_request.initial_message,
         created_at=message_request.created_at,
@@ -1906,7 +1911,7 @@ def recipient_list_chat_requests(
 
 
 @app.post("/api/v1/chat/requests/{request_id}/decision", response_model=ChatRequestItem)
-@limiter.limit("10/minute")
+@limiter.limit("10/hour")
 def recipient_decide_chat_request(
     request: Request,
     request_id: str,
@@ -1914,21 +1919,51 @@ def recipient_decide_chat_request(
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
-    """Recipient accepts or rejects a request only from their grant-bound device."""
+    """Recipient cannot approve their own chat request."""
+    raise HTTPException(
+        status_code=403,
+        detail={"code": "OWNER_DECISION_REQUIRED", "message": "The Owner must accept or reject this chat request."},
+    )
+
+
+@app.post("/api/v1/owner/chat/requests/{request_id}/decision", response_model=ChatRequestItem)
+@limiter.limit("10/hour")
+def owner_decide_chat_request(
+    request: Request,
+    request_id: str,
+    body: ChatRequestDecision,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
     row = db.get(ChatMessageRequest, request_id)
-    if row is None or row.grant_id != auth.grant.id:
+    if row is None:
         raise HTTPException(status_code=404, detail={"code": "CHAT_REQUEST_NOT_FOUND", "message": "Chat request not found."})
     if row.status != "pending":
         raise HTTPException(status_code=409, detail={"code": "CHAT_REQUEST_ALREADY_DECIDED", "message": "This request has already been decided."})
+    grant = db.get(RecipientGrant, row.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
     conversation = db.get(ChatConversation, row.conversation_id)
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "This recipient grant is inactive."})
     if conversation is None or conversation.is_closed:
         raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat is unavailable."})
+    now = datetime.now(timezone.utc)
     row.status = "accepted" if body.accept else "rejected"
-    row.decided_at = datetime.now(timezone.utc)
-    if not body.accept:
-        _reject_chat_request_opening_message(db, row, row.decided_at)
-    conversation.updated_at = row.decided_at
-    _touch_chat_presence(conversation, "recipient", row.decided_at)
+    row.decided_at = now
+    if body.accept:
+        db.add(ChatMessage(
+            conversation_id=conversation.id,
+            message_request_id=row.id,
+            sender_role="recipient",
+            sender_label=grant.recipient_label,
+            body=row.initial_message,
+            moderation_status="approved",
+            read_at=now,
+        ))
+    else:
+        _reject_chat_request_opening_message(db, row, now)
+    conversation.updated_at = now
+    _touch_chat_presence(conversation, "owner", now)
     db.commit()
     db.refresh(row)
     return ChatRequestItem(
