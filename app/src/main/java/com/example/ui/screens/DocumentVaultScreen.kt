@@ -207,10 +207,8 @@ private fun BoundDocumentCard(
     onUnlinkDevice: () -> Unit,
 ) {
     val secLevel = KeySecurityLevel.fromApi(binding.keySecurityLevel)
-    val secTone = when (secLevel) {
-        KeySecurityLevel.STRONGBOX, KeySecurityLevel.TEE -> PillTone.EMERALD
-        KeySecurityLevel.SOFTWARE, KeySecurityLevel.UNKNOWN -> PillTone.AMBER
-    }
+    // Legacy TEE/StrongBox labels originated on the client and were never server-attested.
+    val secTone = PillTone.AMBER
 
     EditorialCard {
         Row(
