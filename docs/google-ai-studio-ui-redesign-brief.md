@@ -137,3 +137,11 @@ The Owner has explicitly reprioritized product work: finish and polish the user-
 - The Chats screen has been changed on the UI-first branch to show an inbox list and open one selected thread at a time. Android compilation, UI tests and physical-device acceptance are still pending.
 - Owner identity already exists as a shared static identity card; a complete discoverable profile panel/page remains to be built and tested.
 - Upload percentage code exists from the earlier branch; accuracy and physical-device behavior remain unverified.
+
+
+## Visual identity and interaction continuation — 2026-12-01
+
+- Replace the previous lock/document pictogram with the original FolioVault shield + open-folio vector. Use midnight navy for splash/adaptive launcher background and a restrained cobalt gradient container for the mark.
+- Use subtle logo entrance motion and a short crossfade between Recipient, Owner and Chats sections. Keep motion restrained, avoid fake progress/forced splash delay, and verify reduced-motion/accessibility behavior.
+- Chats selected-thread view should fill available height: message history flexes/scrolls independently, composer remains after history and above the IME. Preserve unsent text until server-confirmed success; errors must not erase the draft.
+- These UI changes are code-level and await Android compilation, Robolectric tests and device review.
