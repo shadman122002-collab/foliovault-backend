@@ -1314,17 +1314,42 @@ private fun OwnerDocumentCard(
 
 @Composable
 private fun OwnerFolderCard(folder: com.example.data.OwnerFolderItemDto, isBusy: Boolean, onAssign: () -> Unit) {
+    val totalBytes = folder.documents.sumOf { it.fileSizeBytes.toLong().coerceAtLeast(0L) }
+    val storageLabel = when {
+        totalBytes >= 1_000_000_000L -> "${"%.2f".format(totalBytes / 1_000_000_000.0)} GB"
+        totalBytes >= 1_000_000L -> "${"%.1f".format(totalBytes / 1_000_000.0)} MB"
+        totalBytes >= 1_000L -> "${"%.1f".format(totalBytes / 1_000.0)} KB"
+        else -> "$totalBytes bytes"
+    }
+    val canAssign = folder.documents.isNotEmpty() && folder.documents.all { it.isEnabled }
     EditorialCard {
         Text(folder.name, style = MaterialTheme.typography.titleMedium)
-        Text("${folder.documents.size} PDF(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "${folder.documents.size} PDF(s) • $storageLabel",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         folder.documents.forEach { doc ->
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text(doc.title, style = MaterialTheme.typography.bodyMedium)
-                if (doc.assignedRecipients.isNotEmpty()) Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
-                if (doc.assignedDevices.isNotEmpty()) Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(doc.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                Text(
+                    if (doc.isEnabled) "Enabled • ${doc.fileSizeBytes} bytes" else "Disabled • ${doc.fileSizeBytes} bytes",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (doc.isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
+                if (doc.assignedRecipients.isNotEmpty()) {
+                    Text("Assigned: ${doc.assignedRecipients.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                }
+                if (doc.assignedDevices.isNotEmpty()) {
+                    Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
-        OutlinedButton(onClick = onAssign, enabled = !isBusy && folder.documents.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Assign Folder to Recipient") }
+        OutlinedButton(
+            onClick = onAssign,
+            enabled = !isBusy && canAssign,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Assign Folder to Recipient") }
     }
 }
 
