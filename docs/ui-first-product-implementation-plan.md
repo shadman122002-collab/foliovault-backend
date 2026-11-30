@@ -14,7 +14,8 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
 - [x] Auto-scroll the message history to the latest item and preserve a draft until the sent message is echoed by server state; a failed/unconfirmed send no longer clears it.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
-- [ ] Add useful inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
+- [ ] Add useful chat inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
+- [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
 - [x] Add an Android 15+ screen-recording visibility callback and warning dialog; it is informational only until server-backed strike/ban enforcement is implemented.
 - [ ] Add server-backed first-warning / second-temporary-ban / post-expiry-permanent-key-ban policy and share it across PDFs, normal chat and AI chat.
@@ -105,3 +106,11 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Changed the overview metric from a bucket-derived “PDF FILES” count to **REGISTERED PDFS**, sourced from `uiState.documents.size` and labeled as Owner library records. This avoids presenting bucket objects as registered library documents.
 - Android compile/Robolectric and physical-device checks remain pending; the UI change is code-level only.
+
+
+## Recipient empty-library state — 2026-12-01
+
+- Added a clear empty state when a bound device has zero assigned PDFs, with an Add document action that uses the existing activation flow.
+- Added a Compose regression test for the empty-state explanation and CTA callback.
+- Added the Owner overview correction and test assertion: Registered PDFs is sourced from Owner document records, not bucket file inventory.
+- No Android workflow run was returned for the newest code commit; compile and test execution remain unverified.
