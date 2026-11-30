@@ -25,6 +25,13 @@ import java.util.concurrent.ConcurrentHashMap
 private val Context.folioVaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "foliovault_encrypted_prefs")
 
 @Serializable
+data class PersistedOwnerSession(
+    val token: String,
+    val expiresAtEpochSec: Long,
+    val credentialVersion: Int,
+)
+
+@Serializable
 data class PersistedDeviceBinding(
     val serverUrl: String,
     val deviceId: String,
@@ -113,6 +120,7 @@ class SecureBindingStore(
     private val encryptedBindingsKey = stringPreferencesKey("encrypted_device_bindings_v2")
     private val legacyEncryptedBindingKey = stringPreferencesKey("encrypted_device_binding_v1")
     private val lastServerUrlKey = stringPreferencesKey("last_server_url_v1")
+    private val encryptedOwnerSessionKey = stringPreferencesKey("encrypted_owner_session_v1")
 
     suspend fun saveBinding(binding: PersistedDeviceBinding) {
         context.folioVaultDataStore.edit { prefs ->
@@ -221,6 +229,45 @@ class SecureBindingStore(
             json.decodeFromString<List<PersistedDeviceBinding>>(plaintext.toString(StandardCharsets.UTF_8))
         } finally {
             plaintext.fill(0)
+        }
+    }
+
+    suspend fun saveOwnerSession(token: String, expiresAtEpochSec: Long, credentialVersion: Int) {
+        val serialized = json.encodeToString(
+            PersistedOwnerSession(token, expiresAtEpochSec, credentialVersion),
+        ).toByteArray(StandardCharsets.UTF_8)
+        val encrypted = try {
+            cipher.encrypt(serialized)
+        } finally {
+            serialized.fill(0)
+        }
+        context.folioVaultDataStore.edit { prefs ->
+            prefs[encryptedOwnerSessionKey] = encrypted
+        }
+    }
+
+    suspend fun loadOwnerSession(): PersistedOwnerSession? {
+        val payload = context.folioVaultDataStore.data
+            .map { it[encryptedOwnerSessionKey] }
+            .first() ?: return null
+        return try {
+            val plaintext = cipher.decrypt(payload)
+            try {
+                json.decodeFromString<PersistedOwnerSession>(
+                    plaintext.toString(StandardCharsets.UTF_8),
+                )
+            } finally {
+                plaintext.fill(0)
+            }
+        } catch (_: Exception) {
+            clearOwnerSession()
+            null
+        }
+    }
+
+    suspend fun clearOwnerSession() {
+        context.folioVaultDataStore.edit { prefs ->
+            prefs.remove(encryptedOwnerSessionKey)
         }
     }
 
