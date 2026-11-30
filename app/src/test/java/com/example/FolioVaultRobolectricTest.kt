@@ -31,6 +31,7 @@ import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.ChatThreadCard
+import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.theme.FolioVaultTheme
@@ -38,6 +39,7 @@ import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ChatThreadUiState
+import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import java.security.SecureRandom
@@ -728,6 +730,63 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Hello from Guardian").assertIsDisplayed()
         composeRule.onNodeWithText("Seen").assertIsDisplayed()
         composeRule.onNodeWithText("Online").assertDoesNotExist()
+    }
+
+
+    @Test
+    fun `recipient Chat tab explains how private conversations become available`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = emptyList(),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onDecideRecipientRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Private Messages").assertIsDisplayed()
+        composeRule.onNodeWithText("Vault Guardian").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Activate an assigned document on this device to access its private conversation.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Owner Chat tab requires an authenticated Owner session`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = emptyList(),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onDecideRecipientRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Sign in from the Owner tab to access and manage private conversations.").assertIsDisplayed()
     }
 
 }
