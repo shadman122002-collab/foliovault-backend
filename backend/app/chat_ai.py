@@ -151,9 +151,11 @@ async def generate_chat_ai_suggestions(
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(
                 url,
-                params={"key": api_key},
                 json=request_body,
-                headers={"Content-Type": "application/json"},
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
             )
     except httpx.TimeoutException as exc:
         raise ChatAiError(504, "AI_PROVIDER_TIMEOUT", "The AI provider took too long to respond.") from exc
