@@ -491,6 +491,8 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
+        composeRule.onNodeWithText("REGISTERED PDFS").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner library records").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
         composeRule.onNodeWithText("Authenticated").assertIsDisplayed()
         composeRule.onNodeWithText("AI auto-reply").assertIsDisplayed()
