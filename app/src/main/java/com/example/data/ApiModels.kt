@@ -154,6 +154,14 @@ data class FolderAssignmentResponseDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class FolderRevokeResponseDto(
+    val status: String,
+    @Json(name = "revoked_grants") val revokedGrants: Int,
+    @Json(name = "revoked_devices") val revokedDevices: Int,
+    @Json(name = "invalidated_codes") val invalidatedCodes: Int,
+)
+
+@JsonClass(generateAdapter = true)
 data class OwnerRenewalRequestItemDto(
     @Json(name = "request_id") val requestId: String,
     @Json(name = "document_id") val documentId: String,
