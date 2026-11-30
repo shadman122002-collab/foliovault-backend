@@ -175,6 +175,8 @@ class OwnerStorageObject(BaseModel):
     size_bytes: int
     last_modified: datetime | None = None
     document_id: str | None = None
+    folder_id: str | None = None
+    folder_name: str | None = None
     title: str
     recipient_label: str | None = None
     is_registered: bool
