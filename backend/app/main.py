@@ -2445,6 +2445,193 @@ def recipient_review_owner_message(
     return _chat_message_item(row)
 
 
+@app.post(
+    "/api/v1/chat/conversations/{conversation_id}/reports",
+    response_model=ChatReportItem,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("5/hour")
+def recipient_create_chat_report(
+    request: Request,
+    conversation_id: str,
+    body: ChatReportCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Allow the bound Recipient device to report its own active chat."""
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Only an approved chat can be reported."})
+
+    message = None
+    if body.message_id:
+        message = db.get(ChatMessage, body.message_id)
+        if message is None or message.conversation_id != conversation.id:
+            raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Reported message not found in this chat."})
+
+    grant = auth.grant
+    document = auth.document
+    now = datetime.now(timezone.utc)
+    report = ChatReport(
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=message.id if message else None,
+        reporter_role="recipient",
+        reason=body.reason,
+        details=body.details.strip() if body.details and body.details.strip() else None,
+        status="OPEN",
+        created_at=now,
+    )
+    db.add(report)
+    db.add(AppNotification(
+        recipient_role="owner",
+        recipient_id=None,
+        notification_type="CHAT_REPORT_RECEIVED",
+        title="Chat report received",
+        body=f"{grant.recipient_label} reported the chat for {document.title}.",
+        related_id=report.id,
+        is_read=False,
+        created_at=now,
+    ))
+    db.commit()
+    db.refresh(report)
+    return ChatReportItem(
+        report_id=report.id,
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=report.message_id,
+        reporter_role=report.reporter_role,
+        recipient_label=grant.recipient_label,
+        document_title=document.title,
+        reason=report.reason,
+        details=report.details,
+        status=report.status,
+        review_action=report.review_action,
+        created_at=ensure_utc(report.created_at),
+        reviewed_at=report.reviewed_at,
+    )
+
+
+@app.get(
+    "/api/v1/owner/chat/reports",
+    response_model=list[ChatReportItem],
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("30/minute")
+def owner_list_chat_reports(request: Request, db: Session = Depends(get_db)):
+    reports = db.scalars(
+        select(ChatReport).order_by(ChatReport.created_at.desc()).limit(100)
+    ).all()
+    result = []
+    for report in reports:
+        grant = db.get(RecipientGrant, report.grant_id)
+        conversation = db.get(ChatConversation, report.conversation_id)
+        document = db.get(Document, grant.document_id) if grant else None
+        if grant is None or document is None or conversation is None:
+            continue
+        result.append(ChatReportItem(
+            report_id=report.id,
+            conversation_id=conversation.id,
+            grant_id=grant.id,
+            message_id=report.message_id,
+            reporter_role=report.reporter_role,
+            recipient_label=grant.recipient_label,
+            document_title=document.title,
+            reason=report.reason,
+            details=report.details,
+            status=report.status,
+            review_action=report.review_action,
+            created_at=ensure_utc(report.created_at),
+            reviewed_at=ensure_utc(report.reviewed_at) if report.reviewed_at else None,
+        ))
+    return result
+
+
+@app.post(
+    "/api/v1/owner/chat/reports/{report_id}/decision",
+    response_model=ChatReportItem,
+)
+@limiter.limit("20/hour")
+def owner_decide_chat_report(
+    request: Request,
+    report_id: str,
+    body: ChatReportDecision,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    report = db.get(ChatReport, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_REPORT_NOT_FOUND", "message": "Chat report not found."})
+    if report.status != "OPEN":
+        raise HTTPException(status_code=409, detail={"code": "CHAT_REPORT_ALREADY_REVIEWED", "message": "This report has already been reviewed."})
+
+    grant = db.get(RecipientGrant, report.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    conversation = db.get(ChatConversation, report.conversation_id)
+    if grant is None or document is None or conversation is None:
+        raise HTTPException(status_code=409, detail={"code": "CHAT_REPORT_CONTEXT_MISSING", "message": "The report's chat or grant is no longer available."})
+
+    now = datetime.now(timezone.utc)
+    if body.action == "block_chat":
+        # Block only this chat conversation. PDF access and the Recipient's device grant are unchanged.
+        conversation.is_closed = True
+        conversation.updated_at = now
+        report.status = "ACTIONED"
+        report.review_action = "BLOCK_CHAT"
+    else:
+        report.status = "DISMISSED"
+        report.review_action = "DISMISSED"
+    report.reviewed_at = now
+    report.reviewed_by = "FolioVault Owner"
+
+    active_device = db.scalar(
+        select(DeviceBinding).where(
+            DeviceBinding.grant_id == grant.id,
+            DeviceBinding.is_revoked.is_(False),
+        ).order_by(DeviceBinding.created_at.desc()).limit(1)
+    )
+    if active_device is not None:
+        db.add(AppNotification(
+            recipient_role="recipient",
+            recipient_id=active_device.id,
+            notification_type="CHAT_BLOCKED" if body.action == "block_chat" else "CHAT_REPORT_REVIEWED",
+            title="Chat access blocked" if body.action == "block_chat" else "Chat report reviewed",
+            body=(
+                "FolioVault Owner closed this chat for this document. Your PDF access is unchanged."
+                if body.action == "block_chat"
+                else "FolioVault Owner reviewed your chat report."
+            ),
+            related_id=report.id,
+            is_read=False,
+            created_at=now,
+        ))
+    db.commit()
+    db.refresh(report)
+    return ChatReportItem(
+        report_id=report.id,
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=report.message_id,
+        reporter_role=report.reporter_role,
+        recipient_label=grant.recipient_label,
+        document_title=document.title,
+        reason=report.reason,
+        details=report.details,
+        status=report.status,
+        review_action=report.review_action,
+        created_at=ensure_utc(report.created_at),
+        reviewed_at=ensure_utc(report.reviewed_at),
+    )
+
+
 @app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
 @limiter.limit("10/hour")
 def owner_reset_chat_language_ban(
