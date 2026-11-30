@@ -84,13 +84,13 @@ After the new UI and backend work, return to the previous unfinished Sections 1â
 ## Current implementation / verification notes
 
 - PR #7 has Messenger inbox/thread navigation, Owner profile identity panel, AI status card (not live), upload progress UI and hidden-by-default raw storage object names from earlier commits.
-- Global validated-network monitor and offline banner are present in `MainActivity.kt`; Owner and Recipient ViewModels already surface operation errors, and chat errors are now prioritized in inbox previews.
-- The previously failed UI-edit batch was reopened by the Owner. Recipient Chats now has a per-grant **Request message** / **Request again** action; duplicate private-chat cards and chat callbacks were removed from Owner/Admin. Regression tests were added for the Recipient CTA and Owner panel.
-- Latest request selection now uses the server timestamp, rather than assuming the first item in the API response is newest.
+- Global validated-network monitor and offline banner are present in `MainActivity.kt`; Owner and Recipient ViewModels surface operation errors, and chat errors are prioritized in inbox previews.
+- The earlier failed UI edit was reopened by the Owner. Recipient Chats now has a per-grant **Request message** / **Request again** action; duplicate private-chat cards and chat callbacks were removed from Owner/Admin. Regression tests were added for the Recipient CTA, visible network errors, and the Owner panel.
+- Latest request selection now uses the server timestamp rather than assuming the first API item is newest.
 - App-wide `FLAG_SECURE` covers all app surfaces. Android 15+ screen-recording visibility triggers a warning popup. The locally persisted counter is UI-only and does not enforce bans.
 - Original FolioVault shield/open-folio vector logo and midnight-navy splash/adaptive launcher treatment were committed.
-- Screenshot limitation: Android screenshot callbacks are not invoked when `FLAG_SECURE` is active; screenshots are blocked, but a warning cannot be shown for the blocked screenshot attempt. Screen-recording visibility is detectable on Android 15+ with permission. External cameras are not detectable.
-- Latest Android validation failed; job step listing was empty and log retrieval returned `BlobNotFound`, so the exact cause is unavailable. Do not claim the code compiled.
+- Screenshot limitation: Android screenshot callbacks are not invoked when `FLAG_SECURE` is active; screenshots are blocked, but a warning cannot be shown for a blocked screenshot attempt. Screen-recording visibility is detectable on Android 15+ with permission. External cameras are not detectable.
+- Latest observed Android validation failed; job step listing was empty and log retrieval returned `BlobNotFound`, so the exact cause is unavailable. Do not claim the code compiled.
 - No PR merge, production migration/deployment, or storage deletion has occurred.
 
 ## Owner's latest explicit priority
@@ -102,5 +102,13 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 
 - Receiver request CTA, Owner duplicate-card removal, regression tests, latest-request ordering and visible chat-error previews are committed.
 - App-wide capture protection, Android 15+ screen-recording warning UI, original shield/open-folio logo, and midnight splash/adaptive icon branding are committed.
+- The first-warning / temporary-ban / post-expiry permanent-key-ban sequence and shared enforcement across protected PDFs, normal chat and AI chat remain server/backend work after premium UI verification.
+- PR #7 remains Draft and unmerged. Production operations remain unapproved.
+
+
+## Continuation update â€” 2026-12-01
+
+- Receiver request CTA, Owner duplicate-card removal, regression tests, latest-request ordering and visible chat-error previews are committed.
+- App-wide capture protection, Android 15+ screen-recording warning UI, original shield/open-folio logo, and midnight splash/adaptive launcher branding are committed.
 - The first-warning / temporary-ban / post-expiry permanent-key-ban sequence and shared enforcement across protected PDFs, normal chat and AI chat remain server/backend work after premium UI verification.
 - PR #7 remains Draft and unmerged. Production operations remain unapproved.
