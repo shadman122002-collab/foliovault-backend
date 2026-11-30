@@ -73,6 +73,8 @@ from app.schemas import (
     FolderRenameRequest,
     OwnerFolderItem,
     FolderDocumentItem,
+    FolderDeviceAssignment,
+    FolderGrantAssignment,
     FolderAssignRequest,
     FolderAssignmentCode,
     FolderAssignmentResponse,
@@ -735,6 +737,49 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     return items
 
 
+def _owner_folder_document_item(db: Session, doc: Document) -> FolderDocumentItem:
+    grants = db.scalars(
+        select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)
+    ).all()
+    assignments = []
+    for grant in grants:
+        devices = db.scalars(
+            select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())
+        ).all()
+        assignments.append(FolderGrantAssignment(
+            grant_id=grant.id,
+            recipient_label=grant.recipient_label,
+            is_revoked=grant.is_revoked,
+            devices=[
+                FolderDeviceAssignment(
+                    device_id=device.id,
+                    device_label=device.device_label,
+                    is_revoked=device.is_revoked,
+                    access_expires_at=ensure_utc(device.access_expires_at),
+                )
+                for device in devices
+            ],
+        ))
+    active_devices = db.scalars(
+        select(DeviceBinding).where(
+            DeviceBinding.document_id == doc.id,
+            DeviceBinding.is_revoked.is_(False),
+        )
+    ).all()
+    return FolderDocumentItem(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+        assigned_recipients=sorted({grant.recipient_label for grant in grants if not grant.is_revoked}),
+        assigned_devices=sorted({device.device_label for device in active_devices}),
+        assignments=assignments,
+    )
+
+
 @app.post("/api/v1/owner/folders", response_model=OwnerFolderItem, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
@@ -754,10 +799,7 @@ def owner_list_folders(request: Request, db: Session = Depends(get_db)):
         docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
         items = []
         for doc in docs:
-            grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
-            assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
-            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
-            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned, assigned_devices=sorted({d.device_label for d in devices})))
+            items.append(_owner_folder_document_item(db, doc))
         result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
     return result
 
@@ -774,9 +816,7 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
     items = []
     for doc in docs:
-        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
-        devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
-        items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=sorted({g.recipient_label for g in grants if not g.is_revoked}), assigned_devices=sorted({d.device_label for d in devices})))
+        items.append(_owner_folder_document_item(db, doc))
     return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
 
 
