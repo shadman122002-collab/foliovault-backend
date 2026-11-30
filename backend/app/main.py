@@ -621,6 +621,7 @@ def owner_list_notifications(request: Request, limit: int = 30, db: Session = De
     return [
         AppNotificationItem(
             notification_id=item.id,
+            recipient_id=item.recipient_id,
             notification_type=item.notification_type,
             title=item.title,
             body=item.body,
