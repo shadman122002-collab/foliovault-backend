@@ -6,6 +6,7 @@ import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -328,4 +329,148 @@ class FolioVaultRobolectricTest {
             controller.pause().stop().destroy()
         }
     }
+    @Test
+    fun `chat ban reset requires an explicit owner confirmation`() {
+        var resetCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Recipient",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(error = "DEVICE_POLICY_BANNED: access blocked"),
+                    isOwner = true,
+                    onRefresh = {},
+                    onResetLanguageBan = { resetCalled = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Review and restore chat access").performClick()
+        composeRule.onNodeWithText("Review FolioVault device ban?").assertIsDisplayed()
+        assertFalse(resetCalled)
+        composeRule.onNodeWithText("Restore FolioVault access").performClick()
+        assertTrue(resetCalled)
+    }
+
+    @Test
+    fun `owner revoke grant device and disable actions require confirmation`() {
+        var revokedGrant: String? = null
+        var revokedDevice: String? = null
+        var toggledDocument: Boolean? = null
+        val device = DeviceSummaryDto(
+            deviceId = "device-confirm",
+            activationRef = "REF-CONFIRM",
+            keyFingerprint = "AABBCC",
+            keyAlgorithm = "EC_P256",
+            keySecurityLevel = "UNKNOWN",
+            deviceLabel = "Test handset",
+            isRevoked = false,
+            createdAt = "2026-11-30T00:00:00Z",
+        )
+        val document = OwnerDocumentItemDto(
+            documentId = "doc-confirm",
+            title = "Confidential PDF",
+            recipientLabel = "Primary recipient",
+            ownerNote = "",
+            fileSizeBytes = 4096,
+            pageCount = 3,
+            isEnabled = true,
+            createdAt = "2026-11-30T00:00:00Z",
+            boundDevices = listOf(device),
+            grants = listOf(
+                OwnerGrantItemDto(
+                    grantId = "grant-confirm",
+                    recipientLabel = "Recipient A",
+                    isRevoked = false,
+                    boundDevices = listOf(device),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true, documents = listOf(document)),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = { revokedGrant = it },
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, enabled -> toggledDocument = enabled },
+                    onDeleteDocument = {},
+                    onRevokeDevice = { revokedDevice = it },
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
+        composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
+        assertNull(revokedGrant)
+        composeRule.onNodeWithText("Revoke recipient").performClick()
+        assertEquals("grant-confirm", revokedGrant)
+
+        composeRule.onNodeWithTag("revoke_device_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Revoke this device binding?").assertIsDisplayed()
+        assertNull(revokedDevice)
+        composeRule.onNodeWithText("Revoke device").performClick()
+        assertEquals("device-confirm", revokedDevice)
+
+        composeRule.onNodeWithTag("toggle_doc_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Disable recipient access?").assertIsDisplayed()
+        assertNull(toggledDocument)
+        composeRule.onNodeWithText("Disable document").performClick()
+        assertEquals(false, toggledDocument)
+    }
+
+    @Test
+    fun `revoking all owner sessions requires a second confirmation`() {
+        var revokeAllCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = { revokeAllCalled = true },
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
+        composeRule.onNodeWithText("Revoke All Active Sessions").performClick()
+        composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
+        assertFalse(revokeAllCalled)
+        composeRule.onNodeWithText("Revoke all sessions").performClick()
+        assertTrue(revokeAllCalled)
+    }
+
 }
