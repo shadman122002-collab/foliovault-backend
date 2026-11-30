@@ -1,5 +1,18 @@
 # FolioVault — Sections 1–11 Execution Ledger
 
+## Further implementation checkpoint — 2026-12-01
+
+Code/test checkpoint before this documentation update: PR #4 head `5a9a5a43594a262f08e31f0d40999f8e7c8dae4a`.
+
+Additional code completed after the prior ledger note:
+- Recipient and Owner chat block/close/reopen controls, Recipient report form, persistent Owner report notification, and Owner reopen route.
+- Sequential multi-PDF picker with one-file-at-a-time memory use, byte-counted per-file upload and overall batch progress; batch stops on first failure and does not retry automatically.
+- Exact-content duplicate upload rejection before encrypted object storage write, with backend regression test.
+- Recipient notification read UI and grant-scoped read endpoint; Owner renewal/chat notifications are shown in the Owner inbox.
+- Updated backend integration/regression tests for renewal approval, report/block/reopen, notifications, and duplicate uploads.
+
+No current-head CI checks or workflow runs were returned by GitHub status/run queries. The test changes are authored but **not verified as passing**. No APK artifact is verified and no direct APK build was initiated. Known SQLite 0014 and Render staging blockers remain skipped without retry; physical-device testing, FCM push, and release gates remain unresolved.
+
 ## Execution update — 2026-12-01 (code added; verification pending)
 
 Current PR #4 head: `1fac744b55ae7e580b5299708e96b1c35869f6ed`. PR remains Draft/open/unmerged.
