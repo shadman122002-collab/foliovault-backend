@@ -41,8 +41,8 @@ def normalize_chat_text(value: str) -> str:
 def has_prohibited_language(value: str) -> bool:
     normalized = normalize_chat_text(value)
     # Catch spaced-out spelling without matching ordinary substrings.
-    normalized = re.sub(r"\\bf\\s+u\\s+c\\s+k\\b", "fuck", normalized)
-    normalized = re.sub(r"\\bs\\s+h\\s+i\\s+t\\b", "shit", normalized)
+    normalized = re.sub(r"\bf\s+u\s+c\s+k\b", "fuck", normalized)
+    normalized = re.sub(r"\bs\s+h\s+i\s+t\b", "shit", normalized)
     tokens = set(normalized.split())
     if tokens & _BLOCKED_TOKENS:
         return True
