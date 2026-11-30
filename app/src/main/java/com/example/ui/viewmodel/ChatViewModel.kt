@@ -117,7 +117,7 @@ class ChatViewModel(
                         if (accepted != null) {
                             when (val result = repository.ownerListChatMessages(serverUrl, target.grantId)) {
                                 is VaultResult.Success -> messages = result.data
-                                is VaultResult.Failure -> error = result.message
+                                is VaultResult.Failure -> error = formatChatError(result)
                             }
                             when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId)) {
                                 is VaultResult.Success -> reviewQueue = result.data
