@@ -84,3 +84,11 @@ Every message includes `read_at` (nullable UTC timestamp). It is set when the ot
 ## AI writing assistance
 
 AI writing assistance is intentionally not enabled in this build. FolioVault does not send chat drafts or conversation messages to a third-party AI provider. A provider may be considered only after its current terms, age requirements, data handling, and suitability for the intended audience have been verified.
+
+
+## Language safety
+
+- A local deterministic filter checks outgoing Owner opening messages and Owner/Recipient chat messages. Message text is not sent to an external AI service.
+- The filter normalizes case, Unicode, and common punctuation/digit obfuscation and checks a maintained English/Bangla/Banglish term list. It is not exhaustive and may produce false positives; review the list and test cases before release.
+- A flagged message is not saved or delivered. The first two violations return a warning with a hadith reminder. On the third violation, chat is permanently disabled for that sender role on that specific recipient grant/device. This does not revoke the PDF grant or affect other grants.
+- This is a chat-only enforcement boundary; it is not a whole-app/device OS ban. A future Owner reset/review workflow should be added before public release to handle mistaken detections.
