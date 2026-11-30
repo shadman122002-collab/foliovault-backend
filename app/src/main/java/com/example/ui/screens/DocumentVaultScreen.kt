@@ -61,8 +61,6 @@ fun DocumentVaultScreen(
     onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
-    onChatAiAssist: (PersistedDeviceBinding, String, String, String, String?) -> Unit = { _, _, _, _, _ -> },
-    onClearChatAi: (PersistedDeviceBinding) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -107,15 +105,6 @@ fun DocumentVaultScreen(
                             onReviewMessage = { messageId, approve ->
                                 onReviewChatMessage(binding, messageId, approve)
                             },
-                            aiSuggestions = thread.aiSuggestions,
-                            isAiBusy = thread.isAiBusy,
-                            aiError = thread.aiError,
-                            onAiAssist = { operation, text, targetLanguage ->
-                                thread.conversationId?.let { conversationId ->
-                                    onChatAiAssist(binding, conversationId, operation, text, targetLanguage)
-                                }
-                            },
-                            onClearAi = { onClearChatAi(binding) },
                         )
                     }
                     screen.grants.bindings.forEachIndexed { index, binding ->
