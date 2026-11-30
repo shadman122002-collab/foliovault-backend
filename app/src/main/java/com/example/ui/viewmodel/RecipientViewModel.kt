@@ -194,7 +194,19 @@ class RecipientViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.renewAccessToken(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, res)
+                is VaultResult.Failure -> {
+                    if (res.code == "RENEWAL_REQUESTED") {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                errorBanner = null,
+                                statusBanner = "Renewal request sent to the Owner. Access will resume after approval; reopen this PDF afterward.",
+                            )
+                        }
+                    } else {
+                        handleVaultFailure(binding, res)
+                    }
+                }
                 is VaultResult.Success -> {
                     val bindings = repository.loadBindings()
                     _uiState.update {
