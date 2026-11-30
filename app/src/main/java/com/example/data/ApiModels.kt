@@ -297,6 +297,8 @@ data class OwnerStorageFileDto(
     @Json(name = "size_bytes") val sizeBytes: Long,
     @Json(name = "last_modified") val lastModified: String? = null,
     @Json(name = "document_id") val documentId: String? = null,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String? = null,
     @Json(name = "is_registered") val isRegistered: Boolean,
