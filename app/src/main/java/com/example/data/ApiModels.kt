@@ -244,3 +244,56 @@ data class OwnerAccessHistoryClearDto(
     val status: String,
     @Json(name = "deleted_count") val deletedCount: Int,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class OwnerChatRequestCreateDto(
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "initial_message") val initialMessage: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatRequestDecisionDto(
+    val accept: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatRequestDto(
+    @Json(name = "request_id") val requestId: String,
+    @Json(name = "conversation_id") val conversationId: String,
+    val status: String,
+    @Json(name = "initial_message") val initialMessage: String,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "decided_at") val decidedAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatMessageCreateDto(
+    val body: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatMessageDecisionDto(
+    val approve: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatMessageDto(
+    @Json(name = "message_id") val messageId: String,
+    @Json(name = "sender_role") val senderRole: String,
+    @Json(name = "sender_label") val senderLabel: String,
+    val body: String?,
+    @Json(name = "moderation_status") val moderationStatus: String,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "edited_at") val editedAt: String? = null,
+    @Json(name = "read_at") val readAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatPresenceDto(
+    @Json(name = "owner_online") val ownerOnline: Boolean,
+    @Json(name = "recipient_online") val recipientOnline: Boolean,
+    @Json(name = "owner_last_active_at") val ownerLastActiveAt: String? = null,
+    @Json(name = "recipient_last_active_at") val recipientLastActiveAt: String? = null,
+    @Json(name = "online_window_seconds") val onlineWindowSeconds: Int = 120,
+)
