@@ -988,10 +988,18 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         folder_id = created.json()["folder_id"]
         for n in range(2):
             response = client.post("/api/v1/owner/documents", headers=headers,
-                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(1), "application/pdf")},
+                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(n + 1), "application/pdf")},
                 data={"title": f"Notes {n}", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id})
             assert response.status_code == 201
             assert response.json()["folder_id"] == folder_id
+        duplicate = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("duplicate.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={"title": "Duplicate", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id},
+        )
+        assert duplicate.status_code == 409
+        assert duplicate.json()["detail"]["code"] == "DUPLICATE_FOLDER_PDF"
         folders = client.get("/api/v1/owner/folders", headers=headers)
         assert folders.status_code == 200
         item = next(x for x in folders.json() if x["folder_id"] == folder_id)
@@ -1016,7 +1024,7 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         final_pdf = client.post(
             "/api/v1/owner/documents",
             headers=headers,
-            files={"file": ("notes-final.pdf", _make_sample_pdf(1), "application/pdf")},
+            files={"file": ("notes-final.pdf", _make_sample_pdf(3), "application/pdf")},
             data={"title": "Notes final", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id},
         )
         assert final_pdf.status_code == 201
