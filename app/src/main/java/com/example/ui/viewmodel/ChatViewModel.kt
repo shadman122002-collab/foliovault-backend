@@ -50,7 +50,7 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>) {
+    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markSeen: Boolean = false) {
         if (bindings.isEmpty()) return
         viewModelScope.launch {
             for (binding in bindings) {
@@ -80,6 +80,24 @@ class ChatViewModel(
                                 is VaultResult.Success -> presence = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
                             }
+                            if (markSeen) {
+                                when (val result = repository.recipientMarkChatSeen(binding, accepted.conversationId)) {
+                                    is VaultResult.Success -> {
+                                        val seenAt = result.data.seenAt
+                                        messages = messages.map { message ->
+                                            if (message.senderRole == "owner" && message.deliveredAt != null && message.readAt == null) {
+                                                message.copy(readAt = seenAt)
+                                            } else message
+                                        }
+                                        reviewQueue = reviewQueue.map { message ->
+                                            if (message.senderRole == "owner" && message.deliveredAt != null && message.readAt == null) {
+                                                message.copy(readAt = seenAt)
+                                            } else message
+                                        }
+                                    }
+                                    is VaultResult.Failure -> if (error == null) error = result.message
+                                }
+                            }
                         }
                         setRecipientThread(
                             binding.deviceId,
@@ -97,7 +115,7 @@ class ChatViewModel(
         }
     }
 
-    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>) {
+    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>, markSeen: Boolean = false) {
         if (targets.isEmpty()) return
         viewModelScope.launch {
             for (target in targets) {
@@ -126,6 +144,24 @@ class ChatViewModel(
                             when (val result = repository.ownerChatPresence(serverUrl, accepted.conversationId)) {
                                 is VaultResult.Success -> presence = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
+                            }
+                            if (markSeen) {
+                                when (val result = repository.ownerMarkChatSeen(serverUrl, target.grantId)) {
+                                    is VaultResult.Success -> {
+                                        val seenAt = result.data.seenAt
+                                        messages = messages.map { message ->
+                                            if (message.senderRole == "recipient" && message.deliveredAt != null && message.readAt == null) {
+                                                message.copy(readAt = seenAt)
+                                            } else message
+                                        }
+                                        reviewQueue = reviewQueue.map { message ->
+                                            if (message.senderRole == "recipient" && message.deliveredAt != null && message.readAt == null) {
+                                                message.copy(readAt = seenAt)
+                                            } else message
+                                        }
+                                    }
+                                    is VaultResult.Failure -> if (error == null) error = result.message
+                                }
                             }
                         }
                         setOwnerThread(
