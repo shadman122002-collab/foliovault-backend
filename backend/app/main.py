@@ -369,6 +369,8 @@ def owner_storage_inventory(
                 size_bytes=obj.size_bytes,
                 last_modified=obj.last_modified,
                 document_id=doc.id if doc else None,
+                folder_id=doc.folder_id if doc else None,
+                folder_name=doc.folder.name if doc and doc.folder else None,
                 title=doc.title if doc else obj.key.rsplit("/", 1)[-1],
                 recipient_label=doc.recipient_label if doc else None,
                 is_registered=is_registered,
