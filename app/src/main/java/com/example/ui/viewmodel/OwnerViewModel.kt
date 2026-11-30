@@ -728,11 +728,15 @@ class OwnerViewModel(
             when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
+                    clearRetryableFolderFiles()
                     _uiState.update {
                         it.copy(
                             isBusy = false,
                             isAuthenticated = false,
                             documents = emptyList(),
+                            folders = emptyList(),
+                            renewalRequests = emptyList(),
+                            notifications = null,
                             storageInventory = null,
                             accessHistory = null,
                             latestGeneratedCode = null,
@@ -748,10 +752,14 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             repository.ownerLogout(serverUrl)
+            clearRetryableFolderFiles()
             _uiState.update {
                 it.copy(
                     isAuthenticated = false,
                     documents = emptyList(),
+                    folders = emptyList(),
+                    renewalRequests = emptyList(),
+                    notifications = null,
                     storageInventory = null,
                     accessHistory = null,
                     latestGeneratedCode = null,
@@ -768,7 +776,10 @@ class OwnerViewModel(
             "OWNER_SESSION_EXPIRED",
             "OWNER_CREDENTIAL_REVOKED",
         )
-        if (sessionExpired) repository.clearOwnerSession()
+        if (sessionExpired) {
+            repository.clearOwnerSession()
+            clearRetryableFolderFiles()
+        }
         _uiState.update {
             it.copy(
                 isBusy = false,
