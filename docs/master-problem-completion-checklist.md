@@ -15,7 +15,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Access token is RAM-only; encrypted binding metadata persists.
 - [x] 24-hour grant window and signed on-demand renewal using the original device key.
 - [~] User-reported repeated activation/token prompt: code path auto-renews on reopen/expiry, but must be reproduced on physical device after app background, process death and 24-hour expiry.
-- [~] Device key fingerprint is an app-key identity, not proof of an immutable physical handset. Key attestation/device enrollment is not yet verified end-to-end; a reinstall or new key may evade a fingerprint-only ban.
+- [x] Device identity is the full 256-bit SHA-256 digest of the registered EC P-256 public key, shared consistently by Android and server.
+- [~] This is still an app-key identity, not proof of an immutable physical handset. A reinstall/new key may evade a fingerprint-only ban.
 - [ ] Add and validate Android Key Attestation / stronger enrolled-device identity, and define supported-device policy (StrongBox/TEE requirements).
 - [ ] Test same handset, multiple grants, multiple key aliases, reinstall, backup/restore, key deletion and different handset.
 
@@ -69,10 +70,12 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Owner–Recipient text chat per grant, request accept/reject, Seen, presence and manual review.
 - [x] No audio message or audio storage.
 - [x] Rule-based English/Bangla/Banglish filter; first two warnings, third strike triggers device-key-bound FolioVault ban for Recipient.
-- [x] New server check rejects the banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears that key’s linked ban states.
+- [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
+- [x] Server rejects a banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears global and linked grant strike states and records an audit event.
 - [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
 - [x] Owner reset records a device-policy-ban reset event in access history.
-- [~] Test all endpoints and other grants on the same key; verify Owner reset and audit event on physical/deployed setup.
+- [x] Backend regression test verifies the first two warnings, third-strike ban across three separate grants, and Owner reset of the global key state.
+- [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
 - [ ] Review moderation list for false positives/missed transliterations and ensure warning text is accurate.
 
 ### Final visual polish (after backend/security)
@@ -96,8 +99,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ## Step 3 — Build, deployment and release verification
 - [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete.
 - [~] Render API configured; verify health, HTTPS, environment variables, production migrations and storage permissions.
-- [ ] Apply migration through 0012_device_policy_ban before deploying the updated API.
-- [ ] Latest Backend CI and Android CI must pass on current PR head; fix any failures.
+- [ ] Apply migrations through 0013_device_policy_state before deploying the updated API.
+- [~] Latest Backend CI and Android CI are running on the newest PR head; final results must be checked before release.
 - [ ] Build/install latest APK and run complete Owner + Recipient end-to-end tests on physical device.
 - [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
 - [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
@@ -109,4 +112,12 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - Server and Android page caches already exist. The Android cache-key correction prevents reuse of a page image across different grant/device/activation-reference contexts; next-page prefetch is implemented, but performance still needs physical-device benchmarking
 - The latest policy-ban implementation is key-fingerprint-bound. It must not be described as guaranteed physical-device/OS-wide blocking until attestation or managed-device enrollment is implemented.
 - Android Enterprise Device Owner/DPC is a separate opt-in managed-device deployment; an ordinary app cannot lock or control the whole Android OS.
-- This PR remains Draft, unmerged and undeployed.
+- PR #3 remains Draft, unmerged and undeployed. Live Neon production currently remains at migration 0005_device_access_expiry, and Render still points at the base branch with auto-deploy disabled; do not apply the new migrations or switch the service without explicit release approval.
+
+
+## Current non-device verification snapshot — 2026-11-30
+- Neon project FolioVault has a private uploads bucket. Read-only inventory showed the production Alembic revision is 0005_device_access_expiry; PR migrations through 0013_device_policy_state have not been applied there.
+- Render service foliovault-api is on the base branch feature/multi-recipient-grants, Free plan, region Oregon, and auto-deploy is off. The currently live deploy is from the base branch; the PR was not deployed.
+- The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API.
+- The PDF worker uses a separate subprocess, sanitized environment, CPU/address-space limits, parent timeout, and a bounded semaphore. These are code/configuration controls; actual PaaS enforcement and render latency still need deployment/benchmark evidence.
+- Current PR includes migration 0013_device_policy_state, which expands device fingerprint storage to the full 64-character SHA-256 hex digest and adds global per-key Recipient strike state.
