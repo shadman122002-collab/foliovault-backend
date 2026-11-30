@@ -253,7 +253,7 @@ fun OwnerConsoleScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            batchUploadLabel.orEmpty(),
+                            "${batchUploadLabel.orEmpty()} • ${(batchUploadProgress!!.coerceIn(0f, 1f) * 100).toInt()}%",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
