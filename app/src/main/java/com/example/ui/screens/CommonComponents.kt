@@ -26,17 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.AmberCaution
-import com.example.ui.theme.AmberContainer
-import com.example.ui.theme.CobaltContainer
-import com.example.ui.theme.CobaltOnContainer
-import com.example.ui.theme.CobaltPrimary
-import com.example.ui.theme.CrimsonAlert
-import com.example.ui.theme.CrimsonContainer
-import com.example.ui.theme.EmeraldContainer
-import com.example.ui.theme.EmeraldTrust
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.PaperWhite
 
 enum class PillTone { COBALT, EMERALD, AMBER, CRIMSON }
 
@@ -48,10 +37,10 @@ fun SecurityStatusPill(
     modifier: Modifier = Modifier,
 ) {
     val (bg, fg) = when (tone) {
-        PillTone.COBALT -> CobaltContainer to CobaltOnContainer
-        PillTone.EMERALD -> EmeraldContainer to EmeraldTrust
-        PillTone.AMBER -> AmberContainer to AmberCaution
-        PillTone.CRIMSON -> CrimsonContainer to CrimsonAlert
+        PillTone.COBALT -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        PillTone.EMERALD -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        PillTone.AMBER -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        PillTone.CRIMSON -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
     }
 
     Surface(
@@ -84,14 +73,14 @@ fun SecurityStatusPill(
 @Composable
 fun EditorialCard(
     modifier: Modifier = Modifier,
-    borderColor: Color = HairlineBorder,
-    containerColor: Color = PaperWhite,
+    borderColor: Color? = null,
+    containerColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        color = containerColor,
+        color = containerColor ?: MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -107,9 +96,9 @@ fun BannerNotice(
     isError: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val bg = if (isError) CrimsonContainer else CobaltContainer
-    val fg = if (isError) CrimsonAlert else CobaltOnContainer
-    val border = if (isError) CrimsonAlert.copy(alpha = 0.25f) else CobaltPrimary.copy(alpha = 0.25f)
+    val bg = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+    val fg = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    val border = if (isError) MaterialTheme.colorScheme.error.copy(alpha = 0.35f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
 
     Surface(
         color = bg,
@@ -150,7 +139,7 @@ fun HonestSecurityDisclosureCard(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Outlined.VerifiedUser,
                 contentDescription = null,
-                tint = CobaltPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
             Text(
