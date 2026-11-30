@@ -6,6 +6,7 @@ name: Backend validation
       - feature/multi-recipient-grants
       - feature/chat-ai-foundation
       - main
+      - fix/core-ux-owner-session-20261130
     paths:
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
