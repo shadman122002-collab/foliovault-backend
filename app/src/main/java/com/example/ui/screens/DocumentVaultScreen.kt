@@ -128,9 +128,11 @@ fun DocumentVaultScreen(
                         )
                     }
                     Spacer(Modifier.height(4.dp))
-                    val guardianPresence = screen.grants.bindings.mapNotNull { binding ->
+                    val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
                         chatUiState.recipientThreads[binding.deviceId]?.presence
-                    }.firstOrNull()
+                    }
+                    val guardianPresence = guardianPresences.firstOrNull { it.ownerOnline }
+                        ?: guardianPresences.maxByOrNull { it.ownerLastActiveAt.orEmpty() }
                     VaultGuardianIdentityCard(
                         isOnline = guardianPresence?.ownerOnline,
                         lastActiveAt = guardianPresence?.ownerLastActiveAt,
