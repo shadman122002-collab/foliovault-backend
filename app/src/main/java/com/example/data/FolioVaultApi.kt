@@ -175,6 +175,12 @@ interface FolioVaultApi {
         @Body body: ChatMessageDecisionDto,
     ): Response<ChatMessageDto>
 
+    @POST("api/v1/owner/chat/grants/{grantId}/language-ban/reset")
+    suspend fun ownerResetChatLanguageBan(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<OwnerActionResponseDto>
+
     @POST("api/v1/owner/chat/conversations/{conversationId}/presence")
     suspend fun ownerChatPresence(
         @Header("Authorization") authorization: String,
