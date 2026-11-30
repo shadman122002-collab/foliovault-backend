@@ -58,6 +58,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 
 - [x] Main app scaffold uses `WindowInsets.safeDrawing`; custom top bar applies `statusBarsPadding()`.
 - [x] Owner credential-rotation dialog now has bounded height and vertical scrolling on compact screens.
+- [x] Scaffold now applies IME insets so the chat and Owner input area moves above the soft keyboard.
 - [ ] Physical keyboard/input, bottom navigation and small-screen layout acceptance remains pending.
 - [ ] The Owner revoke-all confirmation test and credential-rotation confirmation test failed in Android run `46382641266`; details are in the unresolved list.
 
