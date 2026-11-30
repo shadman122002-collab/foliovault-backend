@@ -1554,3 +1554,73 @@ def test_upload_rejects_corrupt_pdf_with_valid_magic_header():
 
         assert response.status_code == 422
         assert response.json()["detail"]["code"] == "INVALID_OR_CORRUPT_PDF"
+
+
+def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upload():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        created = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Complete Batch", "expected_document_count": 2},
+        )
+        assert created.status_code == 201
+        folder_id = created.json()["folder_id"]
+        assert created.json()["expected_document_count"] == 2
+
+        first = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("first.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "First PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert first.status_code == 201
+
+        incomplete_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert incomplete_assignment.status_code == 409
+        assert incomplete_assignment.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+
+        second = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("second.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Second PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert second.status_code == 201
+
+        complete_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert complete_assignment.status_code == 200
+        assert len(complete_assignment.json()["files"]) == 2
+
+        third = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("third.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Unexpected Third PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert third.status_code == 409
+        assert third.json()["detail"]["code"] == "FOLDER_UPLOAD_COUNT_EXCEEDED"
