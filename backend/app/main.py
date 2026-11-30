@@ -1855,7 +1855,7 @@ def owner_send_chat_message(
     row = ChatMessage(
         conversation_id=conversation.id,
         sender_role="owner",
-        sender_label="Vault Guardian",
+        sender_label="FolioVault Owner",
         body=text_body,
         moderation_status="pending_review",
     )
