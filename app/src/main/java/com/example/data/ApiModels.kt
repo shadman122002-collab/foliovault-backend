@@ -297,3 +297,73 @@ data class ChatPresenceDto(
     @Json(name = "recipient_last_active_at") val recipientLastActiveAt: String? = null,
     @Json(name = "online_window_seconds") val onlineWindowSeconds: Int = 120,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class OwnerFolderDto(
+    @Json(name = "folder_id") val folderId: String,
+    val name: String,
+    @Json(name = "pdf_count") val pdfCount: Int,
+    @Json(name = "documents") val documents: List<FolderDocumentDto> = emptyList(),
+    @Json(name = "created_at") val createdAt: String? = null,
+    @Json(name = "updated_at") val updatedAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderDocumentDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    val grants: List<FolderGrantDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderGrantDto(
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    val devices: List<FolderDeviceDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderDeviceDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "device_label") val deviceLabel: String,
+    @Json(name = "is_revoked") val isRevoked: Boolean,
+    @Json(name = "access_expires_at") val accessExpiresAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderCreateRequestDto(val name: String)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignRecipientRequestDto(
+    @Json(name = "recipient_label") val recipientLabel: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignmentDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "grant_id") val grantId: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "activation_code") val activationCode: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignResponseDto(
+    @Json(name = "folder_id") val folderId: String,
+    @Json(name = "folder_name") val folderName: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "assigned_pdf_count") val assignedPdfCount: Int,
+    val pdfs: List<FolderAssignmentDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderActionResponseDto(
+    val status: String,
+    @Json(name = "unassigned_document_count") val unassignedDocumentCount: Int = 0,
+)
