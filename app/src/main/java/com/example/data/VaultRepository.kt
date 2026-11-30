@@ -768,6 +768,20 @@ class VaultRepository(
         VaultResult.Failure("TOKEN_REFRESH_FAILED", "Unable to refresh the device authorization token.")
     }
 
+    suspend fun recipientCreateChatRequest(
+        binding: PersistedDeviceBinding,
+        initialMessage: String,
+    ): VaultResult<ChatRequestDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/chat/requests",
+    ) { api, h ->
+        api.recipientCreateChatRequest(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            OwnerChatRequestCreateDto(binding.grantId, initialMessage.trim()),
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(
@@ -871,6 +885,23 @@ class VaultRepository(
             buildApi(normalizedUrl).ownerCreateChatRequest(
                 "Bearer $token",
                 OwnerChatRequestCreateDto(grantId, initialMessage.trim()),
+            )
+        }
+    }
+
+    suspend fun ownerDecideChatRequest(
+        serverUrl: String,
+        requestId: String,
+        accept: Boolean,
+    ): VaultResult<ChatRequestDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerDecideChatRequest(
+                "Bearer $token", requestId, ChatRequestDecisionDto(accept),
             )
         }
     }
