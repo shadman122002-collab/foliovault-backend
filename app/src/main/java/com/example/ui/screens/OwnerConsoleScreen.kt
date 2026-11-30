@@ -97,6 +97,11 @@ fun OwnerConsoleScreen(
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onSignOut: () -> Unit,
+    onRetryFailedFolderUploads: () -> Unit = {},
+    onRenameFolder: (String, String) -> Unit = { _, _ -> },
+    onDeleteFolder: (String) -> Unit = {},
+    onAddDocumentToFolder: (String, String) -> Unit = { _, _ -> },
+    onRemoveDocumentFromFolder: (String, String) -> Unit = { _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChat: (String) -> Unit = {},
     onDecideChatRequest: (String, String, Boolean) -> Unit = { _, _, _ -> },
@@ -116,6 +121,11 @@ fun OwnerConsoleScreen(
     var assignFolderId by remember { mutableStateOf<String?>(null) }
     var assignRecipientName by remember { mutableStateOf("") }
     var pendingFolderRevokeId by remember { mutableStateOf<String?>(null) }
+    var pendingFolderRenameId by remember { mutableStateOf<String?>(null) }
+    var folderRenameName by remember { mutableStateOf("") }
+    var pendingFolderDeleteId by remember { mutableStateOf<String?>(null) }
+    var pendingFolderAddId by remember { mutableStateOf<String?>(null) }
+    var pendingFolderRemove by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -184,9 +194,14 @@ fun OwnerConsoleScreen(
                         OwnerFolderCard(
                             folder = folder,
                             storageFiles = uiState.storageInventory?.files,
+                            availableDocuments = uiState.documents.filter { it.folderId == null },
                             isBusy = uiState.isBusy,
                             onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" },
                             onRevoke = { pendingFolderRevokeId = folder.folderId },
+                            onRename = { pendingFolderRenameId = folder.folderId; folderRenameName = folder.name },
+                            onDelete = { pendingFolderDeleteId = folder.folderId },
+                            onAddDocument = { pendingFolderAddId = folder.folderId },
+                            onRemoveDocument = { documentId -> pendingFolderRemove = folder.folderId to documentId },
                         )
                     }
                 }
@@ -268,7 +283,19 @@ fun OwnerConsoleScreen(
                                 file.failureMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
-                        if (progress.failedFiles.isNotEmpty()) Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Transferred ${formatStorageBytes(progress.uploadedBytes)} / ${formatStorageBytes(progress.totalBytes)}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        if (progress.failedFiles.isNotEmpty()) {
+                            Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            Button(
+                                onClick = onRetryFailedFolderUploads,
+                                enabled = !uiState.isBusy && uiState.failedFolderUploads.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Retry failed PDFs") }
+                        }
                     }
                 }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
@@ -429,6 +456,116 @@ fun OwnerConsoleScreen(
                 }, enabled = newFolderName.isNotBlank() && pendingFolderUris.isNotEmpty() && !uiState.isBusy) { Text("Upload Folder") }
             },
             dismissButton = { TextButton(onClick = { showFolderNameDialog = false; pendingFolderUris = emptyList() }) { Text("Cancel") } },
+        )
+    }
+
+    pendingFolderRenameId?.let { folderId ->
+        AlertDialog(
+            onDismissRequest = { pendingFolderRenameId = null },
+            title = { Text("Rename Folder") },
+            text = {
+                OutlinedTextField(
+                    value = folderRenameName,
+                    onValueChange = { folderRenameName = it.take(180) },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingFolderRenameId = null
+                        onRenameFolder(folderId, folderRenameName.trim())
+                    },
+                    enabled = folderRenameName.isNotBlank() && !uiState.isBusy,
+                ) { Text("Save name") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFolderRenameId = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    pendingFolderDeleteId?.let { folderId ->
+        AlertDialog(
+            onDismissRequest = { pendingFolderDeleteId = null },
+            title = { Text("Delete Folder?") },
+            text = {
+                Text("Only the Folder container will be deleted. Its PDF records, encrypted files, Recipient grants and device bindings will be preserved.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingFolderDeleteId = null
+                        onDeleteFolder(folderId)
+                    },
+                    enabled = !uiState.isBusy,
+                ) { Text("Delete Folder", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFolderDeleteId = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    pendingFolderAddId?.let { folderId ->
+        val available = uiState.documents.filter { it.folderId == null }
+        AlertDialog(
+            onDismissRequest = { pendingFolderAddId = null },
+            title = { Text("Add an existing PDF") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (available.isEmpty()) {
+                        Text("There are no unassigned PDFs to add.")
+                    } else {
+                        available.forEach { document ->
+                            TextButton(
+                                onClick = {
+                                    pendingFolderAddId = null
+                                    onAddDocumentToFolder(folderId, document.documentId)
+                                },
+                                enabled = !uiState.isBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(document.title, maxLines = 2)
+                                    Text(formatStorageBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pendingFolderAddId = null }) { Text("Close") }
+            },
+        )
+    }
+
+    pendingFolderRemove?.let { (folderId, documentId) ->
+        val documentTitle = uiState.folders.firstOrNull { it.folderId == folderId }
+            ?.documents?.firstOrNull { it.documentId == documentId }?.title ?: "this PDF"
+        AlertDialog(
+            onDismissRequest = { pendingFolderRemove = null },
+            title = { Text("Remove PDF from Folder?") },
+            text = {
+                Text("Remove $documentTitle from this Folder only? Its encrypted object, document record and existing Recipient access will be preserved.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingFolderRemove = null
+                        onRemoveDocumentFromFolder(folderId, documentId)
+                    },
+                    enabled = !uiState.isBusy,
+                ) { Text("Remove from Folder") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFolderRemove = null }) { Text("Cancel") }
+            },
         )
     }
 
@@ -1368,9 +1505,14 @@ private fun OwnerDocumentCard(
 private fun OwnerFolderCard(
     folder: com.example.data.OwnerFolderItemDto,
     storageFiles: List<com.example.data.OwnerStorageFileDto>?,
+    availableDocuments: List<OwnerDocumentItemDto>,
     isBusy: Boolean,
     onAssign: () -> Unit,
     onRevoke: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onAddDocument: () -> Unit,
+    onRemoveDocument: (String) -> Unit,
 ) {
     val totalBytes = folder.documents.sumOf { it.fileSizeBytes.toLong().coerceAtLeast(0L) }
     val folderObjects = storageFiles
@@ -1387,11 +1529,15 @@ private fun OwnerFolderCard(
         totalBytes >= 1_000L -> "${"%.1f".format(totalBytes / 1_000.0)} KB"
         else -> "$totalBytes bytes"
     }
-    val canAssign = folder.documents.isNotEmpty() && folder.documents.all { it.isEnabled }
+    val expectedCount = folder.expectedDocumentCount
+    val countMatches = expectedCount == null || folder.documents.size == expectedCount
+    val canAssign = folder.documents.isNotEmpty() && countMatches && folder.documents.all { it.isEnabled }
     EditorialCard {
         Text(folder.name, style = MaterialTheme.typography.titleMedium)
         Text(
-            "${folder.documents.size} PDF(s) • Registered source size $storageLabel",
+            if (expectedCount == null) "${folder.documents.size} PDF(s) • Registered source size $storageLabel"
+            else "${folder.documents.size}/$expectedCount expected PDF(s) • Registered source size $storageLabel",
+
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1465,6 +1611,21 @@ private fun OwnerFolderCard(
                     }
                 }
             }
+        }
+        if (expectedCount != null && folder.documents.size != expectedCount) {
+            Text(
+                "Upload incomplete. Assignment unlocks when all expected PDFs are present.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TextButton(onClick = onRename, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text("Rename") }
+            TextButton(onClick = onAddDocument, enabled = !isBusy && availableDocuments.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Add PDF") }
+            TextButton(onClick = onDelete, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text("Delete") }
         }
         OutlinedButton(
             onClick = onAssign,
