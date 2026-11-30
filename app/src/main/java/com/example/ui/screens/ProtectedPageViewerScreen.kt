@@ -232,7 +232,10 @@ fun ProtectedPageViewerScreen(
                             BannerNotice(message = viewer.pageErrors.getValue(pageNumber), isError = true)
                             Spacer(Modifier.height(10.dp))
                             Button(
-                                onClick = { onNavigatePage(pageNumber) },
+                                onClick = {
+                                    if (pageNumber == viewer.currentPage) onRetryPage()
+                                    else onNavigatePage(pageNumber)
+                                },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                             ) {
                                 Icon(Icons.Outlined.Refresh, contentDescription = null)
