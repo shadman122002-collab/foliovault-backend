@@ -492,6 +492,10 @@ fun FolioVaultAppShell(
                             onRemoveDocumentFromFolder = ownerViewModel::removeDocumentFromFolder,
                             onAssignFolderToRecipient = ownerViewModel::assignFolderToRecipient,
                             onDismissFolderAssignment = ownerViewModel::dismissFolderAssignment,
+                            onRefreshRenewalRequests = ownerViewModel::refreshOwnerRenewalRequests,
+                            onDecideRenewalRequest = ownerViewModel::decideRenewalRequest,
+                            onRefreshNotifications = ownerViewModel::refreshOwnerNotifications,
+                            onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
