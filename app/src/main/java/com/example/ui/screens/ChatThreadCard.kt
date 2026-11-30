@@ -51,7 +51,7 @@ fun ChatThreadCard(
     var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
     val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true 
     val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
-    val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true
+    val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true || thread.error?.startsWith("DEVICE_POLICY_BANNED:") == true
     var showResetConfirmation by remember(title) { mutableStateOf(false) }
     var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
@@ -90,7 +90,7 @@ fun ChatThreadCard(
             Spacer(Modifier.height(8.dp))
         }
         thread.error?.takeUnless { isLanguageWarning }?.let {
-            BannerNotice(message = it.removePrefix("CHAT_PERMANENTLY_BANNED:").trim(), isError = true)
+            BannerNotice(message = it.removePrefix("CHAT_PERMANENTLY_BANNED:").removePrefix("DEVICE_POLICY_BANNED:").trim(), isError = true)
             Spacer(Modifier.height(8.dp))
         }
         if (isOwner && isPermanentChatBan && onResetLanguageBan != null) {
@@ -102,13 +102,13 @@ fun ChatThreadCard(
         if (showResetConfirmation) {
             AlertDialog(
                 onDismissRequest = { showResetConfirmation = false },
-                title = { Text("Reset chat language ban?") },
-                text = { Text("This clears language-filter strikes and restores chat for this recipient grant. Review the case first. PDF access is not changed.") },
+                title = { Text("Review FolioVault device ban?") },
+                text = { Text("This clears the registered device-key ban and linked language-filter strikes. Recipient PDF and chat access using this key can be restored across grants. Review the case first.") },
                 confirmButton = {
                     Button(onClick = {
                         showResetConfirmation = false
                         onResetLanguageBan?.invoke()
-                    }) { Text("Reset chat ban") }
+                    }) { Text("Restore FolioVault access") }
                 },
                 dismissButton = {
                     TextButton(onClick = { showResetConfirmation = false }) { Text("Cancel") }
