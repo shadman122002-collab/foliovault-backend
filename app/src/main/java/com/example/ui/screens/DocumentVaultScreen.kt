@@ -205,7 +205,11 @@ fun DocumentVaultScreen(
             onDismissRequest = { pendingUnlinkBinding = null },
             title = { Text("Remove this document from this app?") },
             text = {
-                Text("This removes only the local grant details and in-memory session. It does not revoke the server-side grant or stop the Owner from authorizing this registered key. Ask the Owner to revoke the grant if access should end; restoring a removed binding may require a fresh one-time activation code.")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Only this app's local grant details and in-memory session will be removed.")
+                    Text("The server-side grant remains active. The Owner must revoke it to end access.")
+                    Text("Adding it again later may require a fresh one-time activation code.")
+                }
             },
             confirmButton = {
                 TextButton(
