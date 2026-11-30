@@ -104,6 +104,12 @@ interface FolioVaultApi {
     @POST("api/v1/owner/folders/{folderId}/assign")
     suspend fun ownerAssignFolder(@Header("Authorization") authorization: String, @Path("folderId") folderId: String, @Body body: FolderAssignRequestDto): Response<FolderAssignmentResponseDto>
 
+    @POST("api/v1/owner/folders/{folderId}/revoke")
+    suspend fun ownerRevokeFolderAccess(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+    ): Response<FolderRevokeResponseDto>
+
     @GET("api/v1/owner/renewal-requests")
     suspend fun ownerListRenewalRequests(@Header("Authorization") authorization: String): Response<List<OwnerRenewalRequestItemDto>>
 
