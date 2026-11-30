@@ -119,3 +119,7 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Latest UI code commit: `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff`.
 - No workflow run was returned for that commit. The earlier Android workflow failure before runner allocation remains the last observed failure; no build/test pass is claimed.
+
+## Latest Android CI observation — 2026-12-01
+
+- Android validation run `46541288842` (run 526) completed with failure. Its `android` job returned `steps: null` and no job log URL; no compiler or test output is available. This is recorded as an infrastructure/diagnostic blocker, not a code-level test failure. Do not retry under the current no-retry workflow.
