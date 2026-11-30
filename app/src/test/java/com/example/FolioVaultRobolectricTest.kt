@@ -519,7 +519,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("unlink_device_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
-        composeRule.onNodeWithText("The server-side grant remains active.").assertIsDisplayed()
+        composeRule.onNodeWithText("server grant stays active", substring = true).assertIsDisplayed()
         assertFalse(unlinkCalled)
         composeRule.onNodeWithText("Remove locally").performClick()
         assertTrue(unlinkCalled)
