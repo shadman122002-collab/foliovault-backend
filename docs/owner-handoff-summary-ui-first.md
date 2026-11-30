@@ -121,3 +121,12 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - App-wide capture protection, Android 15+ screen-recording warning UI, original shield/open-folio logo, and midnight splash/adaptive launcher branding are committed.
 - The first-warning / temporary-ban / post-expiry permanent-key-ban sequence and shared enforcement across protected PDFs, normal chat and AI chat remain server/backend work after premium UI verification.
 - PR #7 remains Draft and unmerged. Production operations remain unapproved.
+
+
+## Latest UI continuation — 2026-12-01
+
+- Selected chat now has flexible history and a composer after the history; the history auto-scrolls to the latest message.
+- Recipient request drafts clear only when server state confirms a pending/accepted request; message drafts clear only after the sent message is returned in thread state. Failed/unconfirmed sends retain the draft.
+- Main sections crossfade; FolioVault brand mark has restrained entrance motion. Compose animation dependency was added.
+- Added tests for offline banner, chat error visibility, request CTA, Owner panel duplicate-card removal, composer visibility and draft retention.
+- Android validation for the latest app/test commit still fails before runner allocation (runner_id 0, no steps, logs unavailable). No build/test pass is claimed.
