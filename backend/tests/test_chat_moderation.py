@@ -33,7 +33,7 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
     from app.main import _enforce_chat_language, _reset_device_policy_states
     from app.security import ensure_device_not_banned
 
-    fingerprint = "A1B2C3D4E5F60718"
+    fingerprint = "A1B2C3D4E5F60718293A4B5C6D7E8F90123456789ABCDEF0123456789ABCDEF0"
     engine = create_engine("sqlite+pysqlite:///:memory:")
     ChatModerationState.__table__.create(engine)
     DevicePolicyState.__table__.create(engine)
@@ -99,7 +99,7 @@ def test_device_policy_ban_dependency_rejects_banned_fingerprint():
             return "ban-row"
 
     try:
-        ensure_device_not_banned(FakeDb(), "A1B2C3D4E5F60718293A4B5C6D7E8F90")
+        ensure_device_not_banned(FakeDb(), "A1B2C3D4E5F60718293A4B5C6D7E8F90123456789ABCDEF0123456789ABCDEF0")
     except HTTPException as exc:
         assert exc.status_code == 403
         assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
