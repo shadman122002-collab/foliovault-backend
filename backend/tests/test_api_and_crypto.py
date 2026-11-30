@@ -1263,3 +1263,50 @@ def test_owner_rejection_notifies_only_the_bound_recipient_device():
             assert opening.moderation_status == "rejected"
             assert opening.moderation_reason == "request_declined"
 
+
+
+def test_owner_can_remove_pdf_from_folder_without_deleting_pdf_record():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Research Papers"},
+        )
+        assert folder.status_code == 201
+        folder_id = folder.json()["folder_id"]
+
+        uploaded = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("paper.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Research Paper",
+                "recipient_label": "Folder placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert uploaded.status_code == 201
+        document_id = uploaded.json()["document_id"]
+
+        detached = client.delete(
+            f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+            headers=headers,
+        )
+        assert detached.status_code == 200
+        assert detached.json()["status"] == "document_removed_from_folder"
+
+        folder_list = client.get("/api/v1/owner/folders", headers=headers)
+        item = next(row for row in folder_list.json() if row["folder_id"] == folder_id)
+        assert item["documents"] == []
+
+        documents = client.get("/api/v1/owner/documents", headers=headers)
+        assert any(row["document_id"] == document_id for row in documents.json())
+
+        with SessionLocal() as db:
+            document = db.get(Document, document_id)
+            assert document is not None
+            assert document.folder_id is None
+
