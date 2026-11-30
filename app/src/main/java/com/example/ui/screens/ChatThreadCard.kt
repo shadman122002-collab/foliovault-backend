@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,7 +77,7 @@ fun ChatThreadCard(
     }
     val myRole = if (isOwner) "owner" else "recipient"
 
-    EditorialCard(modifier = modifier) {
+    EditorialCard(modifier = modifier, fillHeight = true) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,6 +228,26 @@ fun ChatThreadCard(
         }
 
         if (accepted) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("FolioVault AI", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "Off • not configured",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    SecurityStatusPill(label = "Unavailable", tone = PillTone.AMBER)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isOwner) {
@@ -319,20 +341,29 @@ fun ChatThreadCard(
                 )
             }
 
-            if (thread.messages.isEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Text("No approved messages yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 120.dp, max = 360.dp)
-                        .testTag("chat_message_history"),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    items(thread.messages, key = { it.messageId }) { message ->
-                        MessageLine(message = message, myRole = myRole)
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .heightIn(min = 120.dp)
+                    .testTag("chat_message_area"),
+            ) {
+                if (thread.messages.isEmpty()) {
+                    Text(
+                        "No approved messages yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().testTag("chat_message_history"),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(thread.messages, key = { it.messageId }) { message ->
+                            MessageLine(message = message, myRole = myRole)
+                        }
                     }
                 }
             }
@@ -372,26 +403,7 @@ fun ChatThreadCard(
                 ) { Text("Send Message") }
             }
 
-            EditorialCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("FolioVault AI", style = MaterialTheme.typography.titleSmall)
-                    SecurityStatusPill(label = "Not configured", tone = PillTone.AMBER)
-                }
-                Text(
-                    "Planned chat assistant: বাংলা, English and Banglish; general questions, FolioVault help and approved simple tasks.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    "AI auto-reply is off. It will only be enabled after a provider or on-device model passes the app's age, privacy and safety review.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+
 
         }
     }
