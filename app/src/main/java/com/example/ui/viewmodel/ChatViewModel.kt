@@ -144,15 +144,16 @@ class ChatViewModel(
         }
     }
 
-    fun decideOwnerChatRequest(serverUrl: String, grantId: String, requestId: String, accept: Boolean) {
+    fun startOwnerChat(serverUrl: String, grantId: String, initialMessage: String) {
+        val clean = initialMessage.trim()
+        if (clean.isEmpty()) {
+            setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(error = "Write an opening message first."))
+            return
+        }
         viewModelScope.launch {
-            val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
-            setOwnerThread(grantId, current.copy(isBusy = true, error = null))
-            when (val result = repository.ownerDecideChatRequest(serverUrl, requestId, accept)) {
-                is VaultResult.Failure -> setOwnerThread(
-                    grantId,
-                    current.copy(isBusy = false, error = formatChatError(result)),
-                )
+            setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
+            when (val result = repository.ownerCreateChatRequest(serverUrl, grantId, clean)) {
+                is VaultResult.Failure -> setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = formatChatError(result)))
                 is VaultResult.Success -> refreshOwnerChats(
                     serverUrl,
                     listOf(OwnerChatTarget(grantId, "", "")),
@@ -161,23 +162,12 @@ class ChatViewModel(
         }
     }
 
-    fun startRecipientChat(binding: PersistedDeviceBinding, initialMessage: String) {
-        val clean = initialMessage.trim()
-        if (clean.isEmpty()) {
-            setRecipientThread(
-                binding.deviceId,
-                (_uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()).copy(error = "Write an opening message first."),
-            )
-            return
-        }
+    fun decideRecipientRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
         viewModelScope.launch {
             val current = _uiState.value.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
             setRecipientThread(binding.deviceId, current.copy(isBusy = true, error = null))
-            when (val result = repository.recipientCreateChatRequest(binding, clean)) {
-                is VaultResult.Failure -> setRecipientThread(
-                    binding.deviceId,
-                    current.copy(isBusy = false, error = formatChatError(result)),
-                )
+            when (val result = repository.recipientDecideChatRequest(binding, requestId, accept)) {
+                is VaultResult.Failure -> setRecipientThread(binding.deviceId, current.copy(isBusy = false, error = result.message))
                 is VaultResult.Success -> refreshRecipientChats(listOf(binding))
             }
         }
