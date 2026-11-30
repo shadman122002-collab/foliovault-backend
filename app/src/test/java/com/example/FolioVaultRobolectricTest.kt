@@ -326,6 +326,37 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `empty recipient vault explains missing assignments and offers activation`() {
+        var addDocumentCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = emptyList(),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = { addDocumentCalled = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No PDFs assigned yet").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "When the Owner shares a document with this device, it will appear in your private library here.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("empty_vault_add_document_button").performClick()
+        assertTrue(addDocumentCalled)
+    }
+
+    @Test
     fun `protected viewer hides content behind privacy veil when backgrounded`() {
         val bmp = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
         composeRule.setContent {
