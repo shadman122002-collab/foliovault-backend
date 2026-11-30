@@ -442,6 +442,10 @@ fun FolioVaultAppShell(
                                             chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                                         },
                                         onMarkNotificationRead = recipientViewModel::markRecipientNotificationRead,
+                                        onBlockRecipientChat = chatViewModel::blockRecipientChat,
+                                        onReportRecipientChat = { binding, conversationId, reason ->
+                                            chatViewModel.reportRecipientChat(binding, conversationId, reason)
+                                        },
                                     )
                                 }
                             }
@@ -497,6 +501,9 @@ fun FolioVaultAppShell(
                             onDecideRenewalRequest = ownerViewModel::decideRenewalRequest,
                             onRefreshNotifications = ownerViewModel::refreshOwnerNotifications,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
+                            onSetOwnerChatBlocked = { grantId, conversationId, blocked ->
+                                chatViewModel.setOwnerChatBlocked(ownerState.serverUrl, grantId, conversationId, blocked)
+                            },
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
