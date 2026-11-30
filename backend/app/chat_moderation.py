@@ -13,7 +13,7 @@ import unicodedata
 _BLOCKED_TOKENS = frozenset({
     "fuck", "fucking", "fucked", "fucker", "fck", "fuk", "wtf", "shit", "shitty", "sh1t", "bitch", "bitches", "b1tch", "ass", "asshole",
     "arsehole", "bastard", "dick", "d1ck", "pussy", "cock", "cunt",
-    "motherfucker", "whore", "slut", "porn", "porno", "nude", "nudes", "horny", "erotic",
+    "motherfucker", "whore", "slut", "porn", "pornography", "porno", "nude", "nudes", "horny", "erotic", "adult", "nsfw", "hentai", "naked", "sexual", "sexually", "intimate", "aroused", "dildo", "vibrator", "fetish", "kink", "damn", "hell", "crap",
     "boobs", "tits", "penis", "vagina", "orgasm", "masturbate",
     "masturbation", "blowjob", "handjob", "sexting", "xxx",
     "chuda", "chudi", "chudsi", "chudlam", "chudbo", "chudte", "chod", "choda", "chodna", "chodao", "chodai", "chodachudi",
