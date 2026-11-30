@@ -225,6 +225,14 @@ class RecipientViewModel(
                                 statusBanner = "Renewal request sent to the Owner. Access will resume after approval; reopen this PDF afterward.",
                             )
                         }
+                    } else if (res.code == "RENEWAL_REJECTED") {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                errorBanner = null,
+                                statusBanner = "The Owner declined the last renewal request. Contact the Owner before requesting access again.",
+                            )
+                        }
                     } else {
                         handleVaultFailure(binding, res)
                     }
