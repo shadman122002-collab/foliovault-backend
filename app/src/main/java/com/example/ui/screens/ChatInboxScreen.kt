@@ -63,8 +63,8 @@ fun ChatInboxScreen(
             .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
             .maxByOrNull { it.ownerLastActiveAt.orEmpty() }
 
-    val selectedOwnerTarget = ownerTargets.firstOrNull { it.grantId == selectedThreadKey }
-    val selectedRecipientBinding = recipientBindings.firstOrNull { it.deviceId == selectedThreadKey }
+    val selectedOwnerTarget = if (isOwner) ownerTargets.firstOrNull { it.grantId == selectedThreadKey } else null
+    val selectedRecipientBinding = if (!isOwner) recipientBindings.firstOrNull { it.deviceId == selectedThreadKey } else null
 
     Column(
         modifier = modifier
