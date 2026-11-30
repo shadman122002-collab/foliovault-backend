@@ -45,7 +45,7 @@ def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_globa
                     db,
                     f"grant-{grant_number}",
                     "recipient",
-                    "blocked language",
+                    "sh1t",
                     fingerprint,
                 )
             except HTTPException as exc:
