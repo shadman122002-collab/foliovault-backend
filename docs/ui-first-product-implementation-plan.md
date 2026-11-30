@@ -114,3 +114,8 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Added a Compose regression test for the empty-state explanation and CTA callback.
 - Added the Owner overview correction and test assertion: Registered PDFs is sourced from Owner document records, not bucket file inventory.
 - No Android workflow run was returned for the newest code commit; compile and test execution remain unverified.
+
+## Latest code checkpoint — 2026-12-01
+
+- Latest UI code commit: `ea1b03fc6adcbd3218849e8cdcc303c77ce689ff`.
+- No workflow run was returned for that commit. The earlier Android workflow failure before runner allocation remains the last observed failure; no build/test pass is claimed.
