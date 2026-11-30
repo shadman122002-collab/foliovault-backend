@@ -1468,6 +1468,17 @@ def exchange_signed_challenge_for_token(
 
     renewal_code_issued = False
     if ensure_utc(device.access_expires_at) <= now:
+        latest_request = db.scalar(
+            select(RenewalRequest).where(
+                RenewalRequest.device_id == device.id,
+            ).order_by(RenewalRequest.requested_at.desc())
+        )
+        if latest_request is not None and latest_request.status == "REJECTED":
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "RENEWAL_REJECTED", "message": "The Owner rejected this access renewal. Contact the Owner to discuss access before submitting another request."},
+            )
         pending = db.scalar(
             select(RenewalRequest).where(
                 RenewalRequest.device_id == device.id,
