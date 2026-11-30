@@ -174,3 +174,23 @@ def test_removing_pdf_from_folder_preserves_document_and_grant():
             grant = db.get(RecipientGrant, grant_id)
             assert doc is not None and doc.folder_id is None
             assert grant is not None and grant.is_revoked is False
+
+
+def test_recipient_folder_list_requires_device_bound_authorization():
+    with TestClient(app) as client:
+        response = client.get("/api/v1/recipient/folders")
+        assert response.status_code in (401, 403)
+
+
+def test_empty_folder_cannot_be_assigned_to_recipient():
+    with TestClient(app) as client:
+        headers = owner_headers(client)
+        folder = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Empty Pack"})
+        assert folder.status_code == 201
+        response = client.post(
+            f"/api/v1/owner/folders/{folder.json()['folder_id']}/assign-recipient",
+            headers=headers,
+            json={"recipient_label": "Recipient"},
+        )
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "FOLDER_EMPTY"
