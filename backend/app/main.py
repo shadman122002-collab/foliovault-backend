@@ -2037,6 +2037,26 @@ def owner_reset_chat_language_ban(
         state.permanently_banned = False
         state.device_key_fingerprint = None
         state.updated_at = now
+
+    document = db.get(Document, grant.document_id)
+    device = None
+    if fingerprints:
+        device = db.scalar(
+            select(DeviceBinding)
+            .where(
+                DeviceBinding.grant_id == grant.id,
+                DeviceBinding.key_fingerprint.in_(fingerprints),
+            )
+            .order_by(DeviceBinding.created_at.desc())
+        )
+    if document is not None:
+        _record_access_event(
+            db,
+            "device_policy_ban_reset" if fingerprints else "chat_language_ban_reset",
+            document,
+            grant,
+            device,
+        )
     db.commit()
     return OwnerActionResponse(status="device_policy_ban_reset")
 
