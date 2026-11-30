@@ -91,6 +91,7 @@ from app.schemas import (
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
     RecipientChatRequestCreate,
+    ChatReportRequest,
     ChatRequestDecision,
     ChatRequestItem,
     ChatMessageCreate,
@@ -2233,6 +2234,113 @@ def _chat_presence_response(conversation: ChatConversation, now: datetime) -> Ch
         recipient_last_active_at=recipient_seen,
         online_window_seconds=120,
     )
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/block")
+@limiter.limit("10/hour")
+def recipient_block_chat(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat not found for this grant."})
+    conversation.is_closed = True
+    conversation.updated_at = datetime.now(timezone.utc)
+    db.add(AppNotification(
+        recipient_role="OWNER",
+        recipient_id=None,
+        notification_type="CHAT_BLOCKED_BY_RECIPIENT",
+        title="Recipient blocked this chat",
+        body=f"Recipient {auth.grant.recipient_label} blocked chat for grant {auth.grant.id}.",
+        related_id=conversation.id,
+    ))
+    db.commit()
+    return {"status": "chat_blocked"}
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/report")
+@limiter.limit("5/hour")
+def recipient_report_chat(
+    request: Request,
+    conversation_id: str,
+    body: ChatReportRequest,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat not found for this grant."})
+    reason = body.reason.strip()
+    if len(reason) < 5:
+        raise HTTPException(status_code=422, detail={"code": "REPORT_REASON_REQUIRED", "message": "Provide a short report reason."})
+    db.add(AppNotification(
+        recipient_role="OWNER",
+        recipient_id=None,
+        notification_type="CHAT_REPORT",
+        title="Recipient reported a chat",
+        body=f"Recipient {auth.grant.recipient_label} reported grant {auth.grant.id}: {reason}"[:500],
+        related_id=conversation.id,
+    ))
+    db.commit()
+    return {"status": "report_submitted"}
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/block")
+@limiter.limit("30/hour")
+def owner_block_chat(
+    request: Request,
+    conversation_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat not found."})
+    conversation.is_closed = True
+    conversation.updated_at = datetime.now(timezone.utc)
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    if grant is not None:
+        db.add(AppNotification(
+            recipient_role="RECIPIENT",
+            recipient_id=grant.id,
+            notification_type="CHAT_BLOCKED_BY_OWNER",
+            title="Owner paused this chat",
+            body="The Owner has paused this conversation. PDF access is managed separately.",
+            related_id=conversation.id,
+        ))
+    db.commit()
+    return {"status": "chat_blocked"}
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/unblock")
+@limiter.limit("30/hour")
+def owner_unblock_chat(
+    request: Request,
+    conversation_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    if grant is None or grant.is_revoked:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Recipient grant is inactive."})
+    conversation.is_closed = False
+    conversation.updated_at = datetime.now(timezone.utc)
+    db.add(AppNotification(
+        recipient_role="RECIPIENT",
+        recipient_id=grant.id,
+        notification_type="CHAT_REOPENED",
+        title="Owner reopened this chat",
+        body="The Owner reopened the conversation.",
+        related_id=conversation.id,
+    ))
+    db.commit()
+    return {"status": "chat_reopened"}
 
 
 @app.post("/api/v1/owner/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
