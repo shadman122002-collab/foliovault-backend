@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0018_chat_reports"
-down_revision: Union[str, None] = "0017_folder_expected_document_count"
+down_revision: Union[str, None] = "0017_folder_expected_count"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
