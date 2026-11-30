@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,8 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,7 +94,16 @@ class MainActivity : ComponentActivity() {
         val themePreferences = getSharedPreferences("foliovault_preferences", MODE_PRIVATE)
 
         setContent {
-            var isDarkTheme by rememberSaveable { mutableStateOf(themePreferences.getBoolean("dark_theme", false)) }
+            var themeMode by rememberSaveable {
+                mutableStateOf(themePreferences.getString("theme_mode", "system")?.takeIf {
+                    it == "system" || it == "light" || it == "dark"
+                } ?: "system")
+            }
+            val isDarkTheme = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
             FolioVaultTheme(darkTheme = isDarkTheme) {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
@@ -140,9 +152,10 @@ class MainActivity : ComponentActivity() {
                     ownerViewModel = ownerViewModel,
                     chatViewModel = chatViewModel,
                     darkTheme = isDarkTheme,
-                    onToggleTheme = {
-                        isDarkTheme = !isDarkTheme
-                        themePreferences.edit().putBoolean("dark_theme", isDarkTheme).apply()
+                    themeMode = themeMode,
+                    onThemeModeChange = { selectedMode ->
+                        themeMode = selectedMode
+                        themePreferences.edit().putString("theme_mode", selectedMode).apply()
                     },
                 )
             }
@@ -168,9 +181,11 @@ fun FolioVaultAppShell(
     ownerViewModel: OwnerViewModel,
     chatViewModel: ChatViewModel,
     darkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(activeTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
@@ -239,10 +254,39 @@ fun FolioVaultAppShell(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(Modifier.weight(1f))
-                            IconButton(onClick = onToggleTheme, modifier = Modifier.testTag("theme_toggle")) {
+                            IconButton(
+                                onClick = { isThemeMenuExpanded = true },
+                                modifier = Modifier.testTag("theme_toggle"),
+                            ) {
                                 Icon(
                                     imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                                    contentDescription = if (darkTheme) "Switch to light mode" else "Switch to dark mode",
+                                    contentDescription = "Choose appearance",
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isThemeMenuExpanded,
+                                onDismissRequest = { isThemeMenuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("System") },
+                                    onClick = {
+                                        onThemeModeChange("system")
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Light") },
+                                    onClick = {
+                                        onThemeModeChange("light")
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Dark") },
+                                    onClick = {
+                                        onThemeModeChange("dark")
+                                        isThemeMenuExpanded = false
+                                    },
                                 )
                             }
                         }
