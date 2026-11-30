@@ -1088,9 +1088,9 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OwnerMetricTile(
-                label = "PDF FILES",
-                value = inventory?.fileCount?.toString() ?: "—",
-                detail = "Objects in bucket",
+                label = "REGISTERED PDFS",
+                value = uiState.documents.size.toString(),
+                detail = "Owner library records",
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricTile(
