@@ -1641,7 +1641,7 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
         third = client.post(
             "/api/v1/owner/documents",
             headers=headers,
-            files={"file": ("third.pdf", _make_sample_pdf(1), "application/pdf")},
+            files={"file": ("third.pdf", _make_sample_pdf(3), "application/pdf")},
             data={
                 "title": "Unexpected Third PDF",
                 "recipient_label": "Batch placeholder",
