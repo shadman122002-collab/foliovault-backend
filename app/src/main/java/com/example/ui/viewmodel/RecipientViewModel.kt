@@ -309,9 +309,11 @@ class RecipientViewModel(
                 is VaultResult.Failure -> Unit
                 is VaultResult.Success -> {
                     val viewer = _uiState.value.viewer
+                    val openBinding = viewer.documentBinding
                     val stillViewingSameGrant = viewer.isOpen &&
-                        viewer.documentBinding?.deviceId == binding.deviceId &&
-                        viewer.documentBinding?.activationRef == binding.activationRef
+                        openBinding != null &&
+                        openBinding.deviceId == binding.deviceId &&
+                        openBinding.activationRef == binding.activationRef
                     if (stillViewingSameGrant) {
                         cacheBitmapInMemory(cacheKey, result.data)
                     } else if (!result.data.isRecycled) {
