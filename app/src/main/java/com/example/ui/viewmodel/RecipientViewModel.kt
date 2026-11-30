@@ -265,6 +265,7 @@ class RecipientViewModel(
                         currentBitmap = if (it.viewer.currentPage == pageNumber) cached else it.viewer.currentBitmap,
                         pageBitmaps = it.viewer.pageBitmaps + (pageNumber to cached),
                         loadingPages = it.viewer.loadingPages - pageNumber,
+                        isLoadingPage = (it.viewer.loadingPages - pageNumber).isNotEmpty(),
                         pageErrors = it.viewer.pageErrors - pageNumber,
                     ),
                 )
@@ -298,6 +299,7 @@ class RecipientViewModel(
                                 it.copy(
                                     viewer = it.viewer.copy(
                                         loadingPages = it.viewer.loadingPages - pageNumber,
+                                        isLoadingPage = (it.viewer.loadingPages - pageNumber).isNotEmpty(),
                                         pageErrors = it.viewer.pageErrors + (pageNumber to result.message),
                                     ),
                                 )
@@ -318,6 +320,7 @@ class RecipientViewModel(
                                     },
                                     pageBitmaps = pages,
                                     loadingPages = it.viewer.loadingPages - pageNumber,
+                                    isLoadingPage = (it.viewer.loadingPages - pageNumber).isNotEmpty(),
                                     pageErrors = it.viewer.pageErrors - pageNumber,
                                 ),
                             )
