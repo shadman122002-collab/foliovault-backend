@@ -99,7 +99,7 @@ fun ChatInboxScreen(
                 TextButton(
                     onClick = {
                         if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId) }
-                        else onRefreshRecipientChat(recipientBindings.firstOrNull() ?: return@TextButton)
+                        else recipientBindings.forEach(onRefreshRecipientChat)
                     },
                     enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
                 ) { Text("Refresh") }
