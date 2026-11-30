@@ -81,28 +81,6 @@ Every message includes `read_at` (nullable UTC timestamp). It is set when the ot
 - Use server timestamps for last-active and Seen indicators; do not infer them from the device clock.
 
 
-## Multilingual AI writing assistance (optional)
+## AI writing assistance
 
-AI assistance is user-invoked and stays off until a server administrator configures `GEMINI_API_KEY`. The optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. The API key is kept only in the backend environment; it is never sent to the Android app.
-
-Owner and Recipient endpoints:
-
-- Recipient: `POST /api/v1/chat/conversations/{conversation_id}/ai-assist`
-- Owner: `POST /api/v1/owner/chat/conversations/{conversation_id}/ai-assist`
-
-Request example:
-
-```json
-{
-  "operation": "correct",
-  "text": "ami kalke asbo na karon amar class ase",
-  "target_language": null,
-  "consent_to_google_processing": true
-}
-```
-
-Supported operations: `correct`, `improve`, `translate`, and `suggest_reply`. Corrections and improvements preserve the language/script where practical, including Banglish. Translation accepts a target language such as `English` or `Bengali`. Reply suggestions use only the last 8 approved messages and return drafts; the app never sends an AI suggestion automatically.
-
-Every AI request requires explicit `consent_to_google_processing=true`. For correction/improvement/translation, only the selected draft is sent. For reply suggestions, up to 8 approved message texts are sent. Pending and rejected messages, PDFs, audio, and activation/device secrets are not sent. Prompts and AI responses are not stored by FolioVault.
-
-**Privacy notice:** Google states that content submitted on its Gemini API free tier may be used to improve its products. Do not send passwords, confidential document details, or sensitive personal information to this optional feature. The user must review every generated suggestion before sending. The app displays this notice at each AI action. See the official [Gemini API pricing and data-use details](https://ai.google.dev/gemini-api/docs/pricing).
+AI writing assistance is intentionally not enabled in this build. FolioVault does not send chat drafts or conversation messages to a third-party AI provider. A provider may be considered only after its current terms, age requirements, data handling, and suitability for the intended audience have been verified.
