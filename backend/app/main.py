@@ -1233,6 +1233,95 @@ def create_auth_challenge(
     )
 
 
+
+
+@app.get("/api/v1/owner/renewal-requests", response_model=list[OwnerRenewalRequestItem], dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_list_renewal_requests(request: Request, db: Session = Depends(get_db)):
+    requests = db.scalars(select(RenewalRequest).where(RenewalRequest.status == "PENDING").order_by(RenewalRequest.requested_at)).all()
+    result = []
+    for item in requests:
+        grant = db.get(RecipientGrant, item.grant_id)
+        device = db.get(DeviceBinding, item.device_id)
+        doc = db.get(Document, grant.document_id) if grant else None
+        if grant is None or device is None or doc is None or grant.is_revoked or device.is_revoked:
+            continue
+        folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
+        result.append(OwnerRenewalRequestItem(request_id=item.id, document_id=doc.id, document_title=doc.title, folder_id=folder.id if folder else None, folder_name=folder.name if folder else None, recipient_label=grant.recipient_label, device_id=device.id, device_label=device.device_label, status=item.status, requested_at=ensure_utc(item.requested_at)))
+    return result
+
+
+@app.post("/api/v1/owner/renewal-requests/{request_id}/decision", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("30/minute")
+def owner_decide_renewal(request: Request, request_id: str, body: RenewalDecisionRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    renewal = db.scalar(select(RenewalRequest).where(RenewalRequest.id == request_id).with_for_update())
+    if renewal is None:
+        raise HTTPException(status_code=404, detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request not found."})
+    if renewal.status != "PENDING":
+        raise HTTPException(status_code=409, detail={"code": "RENEWAL_ALREADY_DECIDED", "message": "This renewal request has already been decided."})
+    grant = db.get(RecipientGrant, renewal.grant_id)
+    device = db.get(DeviceBinding, renewal.device_id)
+    doc = db.get(Document, grant.document_id) if grant else None
+    if grant is None or device is None or doc is None or grant.is_revoked or device.is_revoked or not doc.is_enabled:
+        renewal.status = "CANCELLED"
+        renewal.decided_at = datetime.now(timezone.utc)
+        renewal.decided_by = "owner"
+        db.commit()
+        raise HTTPException(status_code=409, detail={"code": "RENEWAL_ACCESS_INVALID", "message": "The associated Folder/PDF grant or device is no longer active."})
+    now = datetime.now(timezone.utc)
+    renewal.status = "APPROVED" if body.approve else "REJECTED"
+    renewal.decided_at = now
+    renewal.decided_by = "owner"
+    if body.approve:
+        new_expiry = now + timedelta(hours=24)
+        new_ref = generate_activation_ref()
+        code = ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(generate_activation_code(), settings.activation_pepper_bytes), activation_ref=new_ref, is_consumed=True, is_invalidated=False, consumed_at=now, expires_at=new_expiry, created_at=now)
+        db.add(code)
+        db.flush()
+        device.activation_code_id = code.id
+        device.activation_ref = new_ref
+        device.access_expires_at = new_expiry
+        _record_access_event(db, "access_renewed_owner_approved", doc, grant, device)
+        ntype, title, message = "RENEWAL_APPROVED", "Access renewal approved", f"Your access to {doc.title} was renewed for 24 hours."
+    else:
+        ntype, title, message = "RENEWAL_REJECTED", "Access renewal rejected", f"Your renewal request for {doc.title} was rejected by the Owner."
+    db.add(AppNotification(recipient_role="recipient", recipient_id=device.id, notification_type=ntype, title=title, body=message, related_id=renewal.id, is_read=False, created_at=now))
+    db.commit()
+    return OwnerActionResponse(status=renewal.status.lower())
+
+
+@app.get("/api/v1/owner/notifications", response_model=NotificationListResponse, dependencies=[Depends(require_owner_session)])
+@limiter.limit("60/minute")
+def owner_notifications(request: Request, db: Session = Depends(get_db)):
+    items = db.scalars(select(AppNotification).where(AppNotification.recipient_role == "owner").order_by(AppNotification.created_at.desc()).limit(100)).all()
+    return NotificationListResponse(unread_count=sum(not n.is_read for n in items), notifications=[NotificationItem(notification_id=n.id, notification_type=n.notification_type, title=n.title, body=n.body, related_id=n.related_id, is_read=n.is_read, created_at=ensure_utc(n.created_at)) for n in items])
+
+
+@app.get("/api/v1/recipient/notifications", response_model=NotificationListResponse)
+@limiter.limit("60/minute")
+def recipient_notifications(request: Request, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    items = db.scalars(select(AppNotification).where(AppNotification.recipient_role == "recipient", AppNotification.recipient_id == auth.device.id).order_by(AppNotification.created_at.desc()).limit(100)).all()
+    return NotificationListResponse(unread_count=sum(not n.is_read for n in items), notifications=[NotificationItem(notification_id=n.id, notification_type=n.notification_type, title=n.title, body=n.body, related_id=n.related_id, is_read=n.is_read, created_at=ensure_utc(n.created_at)) for n in items])
+
+
+@app.patch("/api/v1/notifications/{notification_id}", response_model=OwnerActionResponse)
+@limiter.limit("60/minute")
+def mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, owner: AuthorizedOwnerContext | None = Depends(require_owner_session), db: Session = Depends(get_db)):
+    item = db.get(AppNotification, notification_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Notification not found."})
+    if owner is not None:
+        allowed = item.recipient_role == "owner"
+    else:
+        # Recipient access must use a device-bound access token; owner dependency is optional only for role dispatch.
+        allowed = False
+    if not allowed:
+        raise HTTPException(status_code=403, detail={"code": "NOTIFICATION_FORBIDDEN", "message": "Notification is not assigned to this session."})
+    item.is_read = body.is_read
+    db.commit()
+    return OwnerActionResponse(status="updated")
+
+
 @app.post("/api/v1/auth/token", response_model=TokenExchangeResponse)
 @limiter.limit("30/minute")
 def exchange_signed_challenge_for_token(
@@ -1337,27 +1426,31 @@ def exchange_signed_challenge_for_token(
 
     renewal_code_issued = False
     if ensure_utc(device.access_expires_at) <= now:
-        renewal_code = generate_activation_code()
-        renewal_ref = generate_activation_ref()
-        renewed_access_expires_at = now + timedelta(hours=24)
-        renewal_activation = ActivationCode(
-            document_id=doc.id,
-            grant_id=grant.id,
-            code_hash=hash_activation_code(renewal_code, settings.activation_pepper_bytes),
-            activation_ref=renewal_ref,
-            is_consumed=True,
-            is_invalidated=False,
-            consumed_at=now,
-            expires_at=renewed_access_expires_at,
-            created_at=now,
+        pending = db.scalar(
+            select(RenewalRequest).where(
+                RenewalRequest.device_id == device.id,
+                RenewalRequest.status == "PENDING",
+            ).order_by(RenewalRequest.requested_at.desc())
         )
-        db.add(renewal_activation)
-        db.flush()
-        device.activation_code_id = renewal_activation.id
-        device.activation_ref = renewal_ref
-        device.access_expires_at = renewed_access_expires_at
-        _record_access_event(db, "access_renewed", doc, grant, device)
-        renewal_code_issued = True
+        if pending is None:
+            pending = RenewalRequest(grant_id=grant.id, device_id=device.id, status="PENDING", requested_at=now)
+            db.add(pending)
+            db.flush()
+            db.add(AppNotification(
+                recipient_role="owner",
+                recipient_id=None,
+                notification_type="RENEWAL_APPROVAL_REQUIRED",
+                title="Access renewal approval required",
+                body=f"{grant.recipient_label} requested renewal for {doc.title}.",
+                related_id=pending.id,
+                is_read=False,
+                created_at=now,
+            ))
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "RENEWAL_PENDING", "message": "Access expired. Your renewal request is waiting for Owner approval."},
+        )
 
     device.last_seen_at = now
     remaining_access_seconds = max(1, int((ensure_utc(device.access_expires_at) - now).total_seconds()))
