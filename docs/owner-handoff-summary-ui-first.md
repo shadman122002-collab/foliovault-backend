@@ -8,7 +8,7 @@ This file preserves the Owner's current priorities and execution order for futur
 - UI-first branch: `ui-first-messenger-profile-20261201`
 - Draft PR: https://github.com/SH55052/foliovault-backend/pull/7
 - PR #7 is stacked on Draft PR #4 and remains unmerged.
-- Latest confirmed UI-first commit: `d74f4e6a402c5879a9138215cc212be502edd291`
+- Current UI-first branch head must be checked from PR #7 before continuing; recent commits include Receiver request UI, app-wide capture protection, logo and splash updates.
 - No production deploy, migration, merge, or destructive storage cleanup is authorized by this handoff.
 - Code changes are not verified until Android compilation/tests and required device checks pass.
 
@@ -83,12 +83,24 @@ After the new UI and backend work, return to the previous unfinished Sections 1â
 
 ## Current implementation / verification notes
 
-- PR #7 currently has Messenger inbox/thread navigation, Owner profile identity panel, AI status card (not live), upload progress UI and hidden-by-default raw storage object names from earlier commits.
-- A global offline status banner and validated connectivity monitor were committed in `d74f4e6`. Android build/test verification is pending.
-- A subsequent bulk edit intended to remove duplicate Owner chat cards, add Recipient inbox request CTA, and update UI policy docs failed at script parsing with `SyntaxError: Unexpected identifier 'FLAG_SECURE'` before execution. No edits from that batch were applied. Per the Owner's no-retry workflow, that failed batch was not retried; the missing UI correction remains outstanding.
-- Latest workflow run for `d74f4e6` failed. Job step listing was empty and log retrieval returned `BlobNotFound`; exact CI cause is unavailable. Do not claim the code compiled.
+- PR #7 has Messenger inbox/thread navigation, Owner profile identity panel, AI status card (not live), upload progress UI and hidden-by-default raw storage object names from earlier commits.
+- Global validated-network monitor and offline banner are present in `MainActivity.kt`; Owner and Recipient ViewModels already surface operation errors, and chat errors are now prioritized in inbox previews.
+- The previously failed UI-edit batch was reopened by the Owner. Recipient Chats now has a per-grant **Request message** / **Request again** action; duplicate private-chat cards and chat callbacks were removed from Owner/Admin. Regression tests were added for the Recipient CTA and Owner panel.
+- Latest request selection now uses the server timestamp, rather than assuming the first item in the API response is newest.
+- App-wide `FLAG_SECURE` covers all app surfaces. Android 15+ screen-recording visibility triggers a warning popup. The locally persisted counter is UI-only and does not enforce bans.
+- Original FolioVault shield/open-folio vector logo and midnight-navy splash/adaptive launcher treatment were committed.
+- Screenshot limitation: Android screenshot callbacks are not invoked when `FLAG_SECURE` is active; screenshots are blocked, but a warning cannot be shown for the blocked screenshot attempt. Screen-recording visibility is detectable on Android 15+ with permission. External cameras are not detectable.
+- Latest Android validation failed; job step listing was empty and log retrieval returned `BlobNotFound`, so the exact cause is unavailable. Do not claim the code compiled.
 - No PR merge, production migration/deployment, or storage deletion has occurred.
 
 ## Owner's latest explicit priority
 
 Do not jump straight to backend/server work. Complete the Receiver Message Request placement, offline/error handling and capture-policy UI correction first; then premium branding/UI redesign and verification; then backend/server; then the old Sections 1â€“11 backlog.
+
+
+## Continued work after Owner reopened implementation (2026-12-01)
+
+- Receiver request CTA, Owner duplicate-card removal, regression tests, latest-request ordering and visible chat-error previews are committed.
+- App-wide capture protection, Android 15+ screen-recording warning UI, original shield/open-folio logo, and midnight splash/adaptive icon branding are committed.
+- The first-warning / temporary-ban / post-expiry permanent-key-ban sequence and shared enforcement across protected PDFs, normal chat and AI chat remain server/backend work after premium UI verification.
+- PR #7 remains Draft and unmerged. Production operations remain unapproved.
