@@ -1880,9 +1880,14 @@ def owner_list_chat_messages(
         )
     )
     if banned_state is not None:
+        if banned_state.device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "A FolioVault Recipient device-key ban is active. Review and reset it to restore access across grants using this key."},
+            )
         raise HTTPException(
             status_code=403,
-            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "A language-filter ban is active for this grant. Review and reset it to restore chat; PDF access is unchanged."},
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "A chat language-filter ban is active for this grant. Review and reset it to restore chat."},
         )
     rows = db.scalars(
         select(ChatMessage)
