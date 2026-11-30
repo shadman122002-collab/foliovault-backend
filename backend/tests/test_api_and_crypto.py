@@ -1194,3 +1194,78 @@ def test_expired_access_renewal_requires_the_original_device_key():
         history = client.get("/api/v1/owner/access-history", headers=owner_headers)
         assert history.status_code == 200
         assert len([e for e in history.json()["events"] if e["event_type"] == "access_renewed"]) == 1
+
+
+
+def test_recipient_initiates_chat_and_owner_approves_or_rejects():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        doc_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Chat Recipient",
+            },
+        )
+        assert activated.status_code == 200, activated.text
+        activation = activated.json()
+        with SessionLocal() as db:
+            grant_id = db.get(DeviceBinding, activation["device_id"]).grant_id
+
+        request_path = "/api/v1/chat/requests"
+        request_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", request_path
+        )
+        created = client.post(
+            request_path,
+            headers=request_headers,
+            json={"grant_id": grant_id, "initial_message": "Hello, I would like to chat."},
+        )
+        assert created.status_code == 201, created.text
+        request_item = created.json()
+        assert request_item["status"] == "pending"
+
+        # The recipient cannot self-approve, and the Owner cannot initiate instead.
+        self_decision_path = f"/api/v1/chat/requests/{request_item['request_id']}/decision"
+        self_decision_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", self_decision_path
+        )
+        self_decision = client.post(self_decision_path, headers=self_decision_headers, json={"accept": True})
+        assert self_decision.status_code == 403
+        owner_initiation = client.post(
+            "/api/v1/owner/chat/requests",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"grant_id": grant_id, "initial_message": "Owner cannot initiate."},
+        )
+        assert owner_initiation.status_code == 403
+
+        owner_decision_path = f"/api/v1/owner/chat/requests/{request_item['request_id']}/decision"
+        owner_decision = client.post(
+            owner_decision_path,
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"accept": True},
+        )
+        assert owner_decision.status_code == 200, owner_decision.text
+        assert owner_decision.json()["status"] == "accepted"
+
+        list_path = "/api/v1/chat/requests"
+        list_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "GET", list_path
+        )
+        listed = client.get(list_path, headers=list_headers)
+        assert listed.status_code == 200
+        assert listed.json()[0]["status"] == "accepted"
+
+        messages_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages"
+        messages_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "GET", messages_path
+        )
+        messages = client.get(messages_path, headers=messages_headers)
+        assert messages.status_code == 200
+        assert messages.json()[0]["sender_role"] == "recipient"
+        assert messages.json()[0]["body"] == "Hello, I would like to chat."
+        assert messages.json()[0]["moderation_status"] == "approved"
