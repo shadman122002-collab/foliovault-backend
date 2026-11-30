@@ -5,10 +5,10 @@ import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -368,9 +368,9 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_page_2").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("viewer_prev_page_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("viewer_next_page_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("viewer_page_jump_input").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
 
         composeRule.setContent {}
         pageOne.recycle()
