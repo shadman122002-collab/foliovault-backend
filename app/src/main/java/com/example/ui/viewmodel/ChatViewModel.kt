@@ -227,6 +227,7 @@ class ChatViewModel(
         when (failure.code) {
             "CHAT_LANGUAGE_WARNING" -> "CHAT_LANGUAGE_WARNING:${failure.message.removePrefix("CHAT_LANGUAGE_WARNING:").trim()}"
             "CHAT_PERMANENTLY_BANNED" -> "CHAT_PERMANENTLY_BANNED:${failure.message}"
+            "DEVICE_POLICY_BANNED" -> "DEVICE_POLICY_BANNED:${failure.message}"
             else -> failure.message
         }
 
