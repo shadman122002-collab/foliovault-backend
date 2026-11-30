@@ -120,6 +120,16 @@ fun DocumentVaultScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    if (screen.grants.bindings.isEmpty()) {
+                        EditorialCard {
+                            Text("No Folders or PDFs assigned yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "When FolioVault Owner assigns a Folder or document to this approved device, it will appear here.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     val recipientNotifications = screen.grants.bindings.flatMap { binding ->
                         recipientNotificationsByDevice[binding.deviceId]?.notifications.orEmpty().map { binding to it }
                     }
