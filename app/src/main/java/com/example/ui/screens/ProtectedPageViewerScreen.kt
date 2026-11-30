@@ -186,7 +186,7 @@ fun ProtectedPageViewerScreen(
                         viewer.currentBitmap.asImageBitmap()
                     }
                     Surface(
-                        color = PaperWhite,
+                        color = MaterialTheme.colorScheme.surface,
                         shape = MaterialTheme.shapes.medium,
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
@@ -236,11 +236,11 @@ fun ProtectedPageViewerScreen(
 
         // Bottom Page Controls
         Surface(
-            color = PaperWhite,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
-                HorizontalDivider(color = HairlineBorder)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -334,7 +334,7 @@ private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.onBackground),
+            .background(MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -344,7 +344,7 @@ private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = PaperWhite,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(40.dp),
             )
             Text(
