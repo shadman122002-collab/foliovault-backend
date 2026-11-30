@@ -19,10 +19,12 @@ FolioVault does **not** require every user to be 18+. The Owner's requirement is
 - Spelling and grammar correction.
 - Rewrite / improve clarity, tone and structure.
 - Translate between Bangla and English.
-- Draft-only reply suggestions (including suggested reply ideas), not automatic sending.
+- Draft-only reply suggestions for the writing-assistance tools. The separately requested optional auto-reply mode is specified below and remains disabled until all release gates pass.
 - Preserve the original message and let the user compare/edit the suggestion before sending.
 
-## Required interaction
+## Required interaction — draft-writing tools
+
+The following preview/edit/send flow applies to **Correct**, **Improve**, **Translate** and **Suggest reply** tools. It does not define the separate optional auto-reply mode, which has its own Owner opt-in and provider/safety gates below.
 
 1. The user explicitly selects text and taps **Correct**, **Improve**, **Translate** or **Suggest reply**.
 2. Show a preview; never silently replace the draft or auto-send.
