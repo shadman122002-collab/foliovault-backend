@@ -143,13 +143,21 @@ fun ChatInboxScreen(
                 else -> {
                     recipientBindings.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+                        val requestActionLabel = when {
+                            thread.hasAcceptedRequest -> null
+                            thread.latestRequest?.status == "pending" -> null
+                            thread.latestRequest?.status == "rejected" -> "Request again"
+                            thread.latestRequest?.status == "accepted" -> null
+                            else -> "Request message"
+                        }
                         ConversationListRow(
                             title = "FolioVault Owner",
                             subtitle = binding.documentTitle,
-                            preview = conversationPreview(thread),
+                            preview = conversationPreview(thread, isRecipient = true),
                             status = conversationStatus(thread),
                             initials = "FV",
                             isOwnerIdentity = true,
+                            actionLabel = requestActionLabel,
                             onClick = {
                                 selectedThreadKey = binding.deviceId
                                 onRefreshRecipientChat(binding)
@@ -232,6 +240,7 @@ private fun ConversationListRow(
     status: String,
     initials: String,
     isOwnerIdentity: Boolean = false,
+    actionLabel: String? = null,
     onClick: () -> Unit,
 ) {
     Card(
@@ -258,6 +267,15 @@ private fun ConversationListRow(
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (actionLabel != null) {
+                    TextButton(
+                        onClick = onClick,
+                        modifier = Modifier.testTag("recipient_request_message"),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    ) {
+                        Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
             Spacer(Modifier.width(8.dp))
             Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
@@ -265,8 +283,11 @@ private fun ConversationListRow(
     }
 }
 
-private fun conversationPreview(thread: ChatThreadUiState): String {
+private fun conversationPreview(thread: ChatThreadUiState, isRecipient: Boolean = false): String {
     thread.messages.lastOrNull()?.let { return it.body.orEmpty().ifBlank { "Message" } }
+    if (isRecipient && thread.latestRequest == null && !thread.hasAcceptedRequest) {
+        return "Request a message from FolioVault Owner"
+    }
     thread.latestRequest?.let {
         return when (it.status) {
             "pending" -> if (it.initialMessage.isBlank()) "Chat request pending" else it.initialMessage
