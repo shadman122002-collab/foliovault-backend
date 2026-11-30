@@ -92,6 +92,7 @@ from app.security import (
     ensure_owner_bootstrap_if_empty,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
 )
 from app.storage import get_blob_store
 
@@ -1404,7 +1405,7 @@ _CHAT_LANGUAGE_WARNING = (
 )
 
 
-def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_body: str) -> None:
+def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_body: str, device_key_fingerprint: str | None = None) -> None:
     state = db.scalar(
         select(ChatModerationState).where(
             ChatModerationState.grant_id == grant_id,
@@ -1424,6 +1425,8 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
         db.add(state)
         db.flush()
     state.violation_count += 1
+    if device_key_fingerprint is not None:
+        state.device_key_fingerprint = device_key_fingerprint
     state.last_violation_at = now
     state.updated_at = now
     if state.violation_count >= 3:
@@ -1718,7 +1721,7 @@ def recipient_send_chat_message(
     text_body = body.body.strip()
     if not text_body:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
-    _enforce_chat_language(db, auth.grant.id, "recipient", text_body)
+    _enforce_chat_language(db, auth.grant.id, "recipient", text_body, auth.device.key_fingerprint)
     row = ChatMessage(
         conversation_id=conversation.id,
         sender_role="recipient",
@@ -1996,16 +1999,29 @@ def owner_reset_chat_language_ban(
     grant = db.get(RecipientGrant, grant_id)
     if grant is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
-    states = db.scalars(
+    grant_states = db.scalars(
         select(ChatModerationState).where(ChatModerationState.grant_id == grant.id)
     ).all()
+    fingerprints = {
+        state.device_key_fingerprint
+        for state in grant_states
+        if state.device_key_fingerprint is not None
+    }
+    states = grant_states
+    if fingerprints:
+        states = db.scalars(
+            select(ChatModerationState).where(
+                ChatModerationState.device_key_fingerprint.in_(fingerprints)
+            )
+        ).all()
     now = datetime.now(timezone.utc)
     for state in states:
         state.violation_count = 0
         state.permanently_banned = False
+        state.device_key_fingerprint = None
         state.updated_at = now
     db.commit()
-    return OwnerActionResponse(status="language_ban_reset")
+    return OwnerActionResponse(status="device_policy_ban_reset")
 
 
 @app.post("/api/v1/owner/chat/messages/{message_id}/review", response_model=ChatMessageItem)
