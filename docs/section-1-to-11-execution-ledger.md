@@ -144,7 +144,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [x] Changed Android CI concurrency to be commit-scoped so an old stuck build cannot block validation of a newer commit.
 - [x] `backend/.env.example` now documents the actual 24-hour Owner session default (`86400` seconds).
 - [x] `backend/render.yaml` now aligns PDF worker memory with the reviewed 320 MB Free-plan-safe default rather than 512 MB.
-- [ ] Android run `46386450225` (code head `654360a6bf15ab95298da54746f0e23bb19bad9b`) remained stuck in `assembleDebug` after its unit-test step was cancelled. Run `46387424387` for the keyboard-inset change at code head `27056aec349ddabd42ccb143344f90e3231f890b` was also queued behind it. Commit-scoped concurrency has now been configured; a new run is expected to validate the latest commit independently. No APK artifact has yet been verified.
+- [ ] Android run `46386450225` (code head `654360a6bf15ab95298da54746f0e23bb19bad9b`) remained stuck in `assembleDebug` after its unit-test step was cancelled. Run `46387424387` for the keyboard-inset change at code head `27056aec349ddabd42ccb143344f90e3231f890b` was also queued behind it. Commit-scoped concurrency has now been configured. Fresh run `46387746094` started independently on workflow head `9481b71f0a4668297009a69aac7b53e59ae39098`; Android SDK setup was in progress at the last check. No APK artifact has yet been verified.
 
 ## Unresolved issues to revisit after independent work is complete
 
