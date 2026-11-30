@@ -1732,6 +1732,36 @@ def recipient_list_chat_messages(
     return [_chat_message_item(row) for row in visible_rows]
 
 
+@app.get("/api/v1/owner/chat/grants/{grant_id}/requests", response_model=list[ChatRequestItem])
+@limiter.limit("30/minute")
+def owner_list_chat_requests(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    rows = db.scalars(
+        select(ChatMessageRequest)
+        .where(ChatMessageRequest.conversation_id == conversation.id)
+        .order_by(ChatMessageRequest.created_at.desc())
+        .limit(50)
+    ).all()
+    return [
+        ChatRequestItem(
+            request_id=row.id,
+            conversation_id=row.conversation_id,
+            status=row.status,
+            initial_message=row.initial_message,
+            created_at=row.created_at,
+            decided_at=row.decided_at,
+        )
+        for row in rows
+    ]
+
+
 @app.get("/api/v1/owner/chat/grants/{grant_id}/messages", response_model=list[ChatMessageItem])
 @limiter.limit("30/minute")
 def owner_list_chat_messages(
