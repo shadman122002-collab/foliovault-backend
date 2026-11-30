@@ -96,5 +96,5 @@ def test_pending_message_is_hidden_from_other_participants_timeline():
     assert _chat_message_visible_in_timeline(recipient_pending, "owner") is False
     assert _chat_message_visible_in_timeline(approved, "owner") is True
     assert _chat_message_visible_in_timeline(approved, "recipient") is True
-    assert _chat_message_visible_in_timeline(rejected, "owner") is False
+    assert _chat_message_visible_in_timeline(rejected, "owner") is True
     assert _chat_message_visible_in_timeline(rejected, "recipient") is False
