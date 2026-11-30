@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
+import com.example.data.NotificationItemDto
+import com.example.data.NotificationListDto
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
@@ -60,6 +62,8 @@ fun DocumentVaultScreen(
     onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onAddDocument: () -> Unit,
+    recipientNotificationsByDevice: Map<String, NotificationListDto> = emptyMap(),
+    onMarkRecipientNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
     onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
@@ -114,6 +118,25 @@ fun DocumentVaultScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                    }
+                    val recipientNotifications = screen.grants.bindings.flatMap { binding ->
+                        recipientNotificationsByDevice[binding.deviceId]?.notifications.orEmpty().map { binding to it }
+                    }
+                    if (recipientNotifications.isNotEmpty()) {
+                        EditorialCard {
+                            Text("Notifications • ${recipientNotifications.count { !it.second.isRead }} unread", style = MaterialTheme.typography.titleMedium)
+                            recipientNotifications.forEach { (binding, notification) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(notification.title, style = MaterialTheme.typography.bodyMedium)
+                                    Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (!notification.isRead) {
+                                        TextButton(onClick = { onMarkRecipientNotificationRead(binding, notification.notificationId) }) {
+                                            Text("Mark read")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     screen.grants.bindings.groupBy { it.folderId ?: "individual" }.forEach { (folderKey, folderBindings) ->
                         val isFolder = folderKey != "individual"

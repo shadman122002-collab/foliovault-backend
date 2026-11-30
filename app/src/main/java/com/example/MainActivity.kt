@@ -214,6 +214,7 @@ fun FolioVaultAppShell(
                         val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
                             ?.grants?.bindings.orEmpty()
                         chatViewModel.refreshRecipientChats(bindings)
+                        recipientViewModel.refreshRecipientNotifications(bindings)
                     }
                     AppRoleTab.OWNER, AppRoleTab.CHAT -> {
                         if (lastRoleTab == AppRoleTab.OWNER && ownerState.isAuthenticated) {
@@ -433,6 +434,8 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
+                                        recipientNotificationsByDevice = recipientState.recipientNotificationsByDevice,
+                                        onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
                                         chatUiState = chatState,
                                         onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onDecideChatRequest = { binding, requestId, accept ->

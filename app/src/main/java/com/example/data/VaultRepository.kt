@@ -823,6 +823,31 @@ class VaultRepository(
         VaultResult.Failure("TOKEN_REFRESH_FAILED", "Unable to refresh the device authorization token.")
     }
 
+
+    suspend fun recipientListNotifications(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<NotificationListDto> = recipientChatCall(
+        binding = binding,
+        method = "GET",
+        path = "/api/v1/recipient/notifications",
+    ) { api, h ->
+        api.recipientNotifications(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature)
+    }
+
+    suspend fun recipientMarkNotificationRead(
+        binding: PersistedDeviceBinding,
+        notificationId: String,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "PATCH",
+        path = "/api/v1/recipient/notifications/$notificationId",
+    ) { api, h ->
+        api.recipientMarkNotificationRead(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            notificationId, NotificationReadRequestDto(true),
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(

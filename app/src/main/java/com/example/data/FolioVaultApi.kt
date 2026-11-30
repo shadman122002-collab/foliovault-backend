@@ -281,4 +281,25 @@ interface FolioVaultApi {
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
     ): Response<ChatPresenceDto>
+
+    @GET("api/v1/recipient/notifications")
+    suspend fun recipientNotifications(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<NotificationListDto>
+
+    @PATCH("api/v1/recipient/notifications/{notificationId}")
+    suspend fun recipientMarkNotificationRead(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("notificationId") notificationId: String,
+        @Body body: NotificationReadRequestDto,
+    ): Response<OwnerActionResponseDto>
+
 }
