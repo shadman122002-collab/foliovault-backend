@@ -154,6 +154,7 @@ def test_device_policy_state_is_global_per_key_fingerprint():
 
 
 def test_owner_message_history_uses_canonical_owner_display_name():
+    from datetime import datetime, timezone
     from types import SimpleNamespace
     from app.main import _chat_message_item
 
