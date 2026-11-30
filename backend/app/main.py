@@ -2180,10 +2180,12 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
 
 def _mark_chat_messages_delivered(
     rows: list[ChatMessage],
+    viewer_role: str,
     now: datetime,
 ) -> None:
+    other_role = "owner" if viewer_role == "recipient" else "recipient"
     for row in rows:
-        if row.delivered_at is None:
+        if row.sender_role == other_role and row.delivered_at is None:
             row.delivered_at = now
 
 
@@ -2399,7 +2401,7 @@ def recipient_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    _mark_chat_messages_delivered(visible_rows, now)
+    _mark_chat_messages_delivered(visible_rows, "recipient", now)
     if visible_rows or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2432,7 +2434,7 @@ def owner_list_chat_requests(
                 ChatMessage.is_deleted.is_(False),
             )
         ).all()
-        _mark_chat_messages_delivered(opening_messages, now)
+        _mark_chat_messages_delivered(opening_messages, "owner", now)
         _touch_chat_presence(conversation, "owner", now)
         db.commit()
     return [
@@ -2485,7 +2487,7 @@ def owner_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    _mark_chat_messages_delivered(visible_rows, now)
+    _mark_chat_messages_delivered(visible_rows, "owner", now)
     if visible_rows or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2522,7 +2524,7 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    _mark_chat_messages_delivered(rows, now)
+    _mark_chat_messages_delivered(rows, "recipient", now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2552,7 +2554,7 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    _mark_chat_messages_delivered(rows, now)
+    _mark_chat_messages_delivered(rows, "owner", now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
