@@ -996,6 +996,14 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert folders.status_code == 200
         item = next(x for x in folders.json() if x["folder_id"] == folder_id)
         assert item["name"] == "Semester Notes" and len(item["documents"]) == 2
+
+        # Folder uploads remain unassigned until the Owner chooses a Recipient.
+        with SessionLocal() as db:
+            uploaded_ids = [doc.document_id for doc in item["documents"]]
+            assert db.scalar(
+                select(RecipientGrant.id).where(RecipientGrant.document_id.in_(uploaded_ids))
+            ) is None
+
         assigned = client.post(f"/api/v1/owner/folders/{folder_id}/assign", headers=headers, json={"recipient_label": "Sam"})
         assert assigned.status_code == 200
         assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
