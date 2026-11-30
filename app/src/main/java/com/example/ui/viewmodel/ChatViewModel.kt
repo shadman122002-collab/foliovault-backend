@@ -91,6 +91,9 @@ class ChatViewModel(
                                 messages = messages,
                                 reviewQueue = reviewQueue,
                                 presence = presence,
+                                aiSuggestions = previous.aiSuggestions,
+                                isAiBusy = previous.isAiBusy,
+                                aiError = previous.aiError,
                                 error = error,
                             ),
                         )
