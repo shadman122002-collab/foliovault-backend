@@ -11,15 +11,15 @@ import unicodedata
 # Tokens are matched after normalization; substrings inside unrelated words do
 # not trigger. This cannot cover every spelling or context.
 _BLOCKED_TOKENS = frozenset({
-    "fuck", "fck", "fuk", "shit", "sh1t", "bitch", "b1tch", "asshole",
+    "fuck", "fucking", "fucked", "fucker", "fck", "fuk", "wtf", "shit", "shitty", "sh1t", "bitch", "bitches", "b1tch", "ass", "asshole",
     "arsehole", "bastard", "dick", "d1ck", "pussy", "cock", "cunt",
-    "motherfucker", "whore", "slut", "porn", "porno", "nude", "nudes",
+    "motherfucker", "whore", "slut", "porn", "porno", "nude", "nudes", "horny", "erotic",
     "boobs", "tits", "penis", "vagina", "orgasm", "masturbate",
     "masturbation", "blowjob", "handjob", "sexting", "xxx",
-    "chuda", "chudi", "chod", "chodna", "chodao", "chodai", "chodachudi",
+    "chuda", "chudi", "chudsi", "chudlam", "chudbo", "chudte", "chod", "choda", "chodna", "chodao", "chodai", "chodachudi",
     "boka", "bokachoda", "madarchod", "bal", "baler", "khanki", "magibaji",
     "haramjada", "haramzada", "gandu", "gaand", "gand", "randi", "putki",
-    "mal", "nude", "nudes", "sex", "sexy",
+    "mal", "nude", "nudes", "sex", "sexy", "চোদ", "চুদ", "চোদা", "চুদি", "বোকাচোদা", "মাদারচোদ", "খানকি", "মাগী", "রান্ডি", "গান্ডু", "গাঁড়", "বাল", "হারামজাদা", "পুটকি", "নুনু", "ল্যাওড়া", "ধোন", "নগ্ন", "পর্ন", "সেক্স", "সেক্সি",
 })
 _BLOCKED_PHRASES = (
     "send nudes",
