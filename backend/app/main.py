@@ -1397,7 +1397,7 @@ async def get_watermarked_page_image(
 
 
 _CHAT_LANGUAGE_WARNING = (
-    "CHAT_LANGUAGE_WARNING: This message contains language that FolioVault does not allow. "
+    "This message contains language that FolioVault does not allow. "
     "The message was not sent. Please use respectful language. "
     "Hadith: “Whoever believes in Allah and the Last Day should speak good or remain silent.” "
     "(Sahih al-Bukhari 6018; Sahih Muslim 47)."
@@ -1436,7 +1436,7 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
     db.commit()
     raise HTTPException(
         status_code=422,
-        detail={"code": "CHAT_LANGUAGE_WARNING", "message": _CHAT_LANGUAGE_WARNING},
+        detail={"code": "CHAT_LANGUAGE_WARNING", "message": f"CHAT_LANGUAGE_WARNING:{state.violation_count}: {_CHAT_LANGUAGE_WARNING}"},
     )
 
 
