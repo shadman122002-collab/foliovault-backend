@@ -122,6 +122,30 @@ interface FolioVaultApi {
         @Body body: FolderAssignRecipientRequestDto,
     ): Response<FolderAssignResponseDto>
 
+    @GET("api/v1/owner/renewal-requests")
+    suspend fun ownerListRenewalRequests(
+        @Header("Authorization") authorization: String,
+    ): Response<List<OwnerRenewalRequestDto>>
+
+    @POST("api/v1/owner/renewal-requests/{requestId}/decision")
+    suspend fun ownerDecideRenewalRequest(
+        @Header("Authorization") authorization: String,
+        @Path("requestId") requestId: String,
+        @Body body: RenewalDecisionRequestDto,
+    ): Response<OwnerActionResponseDto>
+
+    @GET("api/v1/owner/notifications")
+    suspend fun ownerListNotifications(
+        @Header("Authorization") authorization: String,
+        @Query("limit") limit: Int = 30,
+    ): Response<List<AppNotificationDto>>
+
+    @POST("api/v1/owner/notifications/{notificationId}/read")
+    suspend fun ownerMarkNotificationRead(
+        @Header("Authorization") authorization: String,
+        @Path("notificationId") notificationId: String,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/owner/storage")
     suspend fun ownerStorageInventory(
         @Header("Authorization") authorization: String,
