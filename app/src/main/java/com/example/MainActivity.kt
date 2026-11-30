@@ -436,8 +436,8 @@ fun FolioVaultAppShell(
                                         onAddDocument = recipientViewModel::addAnotherDocument,
                                         recipientNotificationsByDevice = recipientState.recipientNotificationsByDevice,
                                         onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
-                                        onOpenRecipientNotification = { binding, type, _ ->
-                                            recipientViewModel.markRecipientNotificationRead(binding, type)
+                                        onOpenRecipientNotification = { binding, notificationId, type, _ ->
+                                            recipientViewModel.markRecipientNotificationRead(binding, notificationId)
                                             if (type.startsWith("CHAT_REQUEST")) {
                                                 lastRoleTab = AppRoleTab.RECIPIENT
                                                 activeTab = AppRoleTab.CHAT
