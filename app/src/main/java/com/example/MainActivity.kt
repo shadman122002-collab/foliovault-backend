@@ -336,12 +336,6 @@ fun FolioVaultAppShell(
                                         onReviewChatMessage = { binding, messageId, approve ->
                                             chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                                         },
-                                        onChatAiAssist = { binding, conversationId, operation, text, targetLanguage ->
-                                            chatViewModel.requestRecipientAi(binding, conversationId, operation, text, targetLanguage)
-                                        },
-                                        onClearChatAi = { binding ->
-                                            chatViewModel.clearAiSuggestionsForRecipient(binding.deviceId)
-                                        },
                                     )
                                 }
                             }
@@ -361,12 +355,6 @@ fun FolioVaultAppShell(
                             },
                             onReviewChatMessage = { grantId, messageId, approve ->
                                 chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
-                            },
-                            onChatAiAssist = { grantId, conversationId, operation, text, targetLanguage ->
-                                chatViewModel.requestOwnerAi(ownerState.serverUrl, grantId, conversationId, operation, text, targetLanguage)
-                            },
-                            onClearChatAi = { grantId ->
-                                chatViewModel.clearAiSuggestionsForOwner(grantId)
                             },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
