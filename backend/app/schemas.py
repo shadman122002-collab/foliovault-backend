@@ -309,7 +309,8 @@ class NotificationReadRequest(BaseModel):
     is_read: bool = True
 
 
-class RecipientChatRequestCreate(BaseModel):
+class OwnerChatRequestCreate(BaseModel):
+    grant_id: str = Field(..., min_length=10, max_length=64)
     initial_message: str = Field(..., min_length=1, max_length=2000)
 
 
@@ -322,7 +323,6 @@ class ChatRequestItem(BaseModel):
     conversation_id: str
     status: str
     initial_message: str
-    created_by_role: str = "owner"
     created_at: datetime
     decided_at: datetime | None = None
 
