@@ -1,5 +1,9 @@
 # FolioVault Master Problem & Completion Checklist
 
+## Additional code checkpoint — 2026-12-01
+
+The implementation checkpoint `5a9a5a43594a262f08e31f0d40999f8e7c8dae4a` adds Recipient/Owner chat block-report-close-reopen actions, grant-scoped in-app notifications/read receipts, sequential multi-PDF upload with byte-level per-file and overall progress, and server-side sequential duplicate-PDF rejection. Tests were authored/updated for these flows, but no current-head CI status or workflow run was returned; passing tests are not claimed. FCM push, concurrent duplicate race-safety, manual retry UX, staging API verification, physical-device acceptance and APK artifact verification remain pending. The SQLite migration 0014 and Render staging configuration errors were skipped without retry.
+
 ## Current implementation continuation — 2026-12-01
 
 PR #4 head `d6440be10614b6c7789813d71628900cd4da52aa` now includes Android Owner folder management and batch upload progress, Recipient folder grouping, Owner-approved renewal requests, Owner/Recipient in-app notifications, chat block/report/close/reopen controls, and sequential duplicate-PDF rejection. Backend and Android tests were added/updated for renewal approval, chat safety/notifications and duplicate upload prevention.
