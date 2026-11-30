@@ -824,6 +824,51 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `recipient inbox keeps network errors visible beside request action`() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "recipient-device-offline-ui",
+            documentId = "recipient-document-offline-ui",
+            activationRef = "OFFLINE-UI-REF",
+            recipientLabel = "Recipient",
+            documentTitle = "Shared Notes.pdf",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "OFFLINE-UI-FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = listOf(binding),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(
+                        recipientThreads = mapOf(
+                            binding.deviceId to ChatThreadUiState(error = "Network unavailable. Try again when online."),
+                        ),
+                    ),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Network unavailable. Try again when online.").assertIsDisplayed()
+        composeRule.onNodeWithText("Request message").assertIsDisplayed()
+    }
+
+    @Test
     fun `Owner Chat tab requires an authenticated Owner session`() {
         composeRule.setContent {
             FolioVaultTheme {
