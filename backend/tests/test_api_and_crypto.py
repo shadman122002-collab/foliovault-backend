@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
+from app.models import ActivationCode, AppNotification, DeviceBinding, Document, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
 from app.chat_models import ChatMessage, ChatReport  # noqa: E402
 
 
@@ -988,7 +988,7 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         folder_id = created.json()["folder_id"]
         for n in range(2):
             response = client.post("/api/v1/owner/documents", headers=headers,
-                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(1), "application/pdf")},
+                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(n + 1), "application/pdf")},
                 data={"title": f"Notes {n}", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id})
             assert response.status_code == 201
             assert response.json()["folder_id"] == folder_id
@@ -1000,6 +1000,16 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert assigned.status_code == 200
         assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
         assert all(x["activation_code"] for x in assigned.json()["files"])
+
+        # Retrying an already committed assignment must never create duplicate grants.
+        duplicate_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Sam"},
+        )
+        assert duplicate_assignment.status_code == 409
+        assert duplicate_assignment.json()["detail"]["code"] == "FOLDER_ALREADY_ASSIGNED"
+
         first_code, second_code = assigned.json()["files"]
         same_private, same_public = _generate_ec_keypair()
         first_activation = client.post("/api/v1/activate", json={"activation_code": first_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
@@ -1164,6 +1174,18 @@ def test_chat_request_is_recipient_initiated_and_owner_decided_with_notification
                 select(ChatMessage).where(ChatMessage.message_request_id == request_id)
             )
             assert opening.sender_role == "recipient"
+            assert opening.delivered_at is not None
+            assert opening.read_at is None
+
+        # Merely polling requests proves delivery, not that the Owner opened Chat.
+        owner_seen_path = f"/api/v1/owner/chat/grants/{grant_id}/seen"
+        owner_seen = client.post(owner_seen_path, headers=owner_headers)
+        assert owner_seen.status_code == 200
+        assert owner_seen.json()["updated_count"] == 1
+        with SessionLocal() as db:
+            opening = db.scalar(
+                select(ChatMessage).where(ChatMessage.message_request_id == request_id)
+            )
             assert opening.read_at is not None
 
         decision_path = f"/api/v1/owner/chat/requests/{request_id}/decision"
@@ -1174,6 +1196,43 @@ def test_chat_request_is_recipient_initiated_and_owner_decided_with_notification
         )
         assert accepted.status_code == 200
         assert accepted.json()["status"] == "accepted"
+        conversation_id = accepted.json()["conversation_id"]
+
+        # Background message fetch must mark Delivered, while the dedicated
+        # Seen action is the only operation that marks the recipient as having read it.
+        owner_message_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_message = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "Here is a reply for the Recipient."},
+        )
+        assert owner_message.status_code == 200
+        review_queue_path = f"/api/v1/chat/conversations/{conversation_id}/review-queue"
+        queued = client.get(
+            review_queue_path,
+            headers=_sign_pop_headers(
+                recipient_private, device_id, access_token, "GET", review_queue_path
+            ),
+        )
+        assert queued.status_code == 200 and len(queued.json()) == 1
+        owner_message_id = owner_message.json()["message_id"]
+        with SessionLocal() as db:
+            stored_message = db.get(ChatMessage, owner_message_id)
+            assert stored_message.delivered_at is not None
+            assert stored_message.read_at is None
+
+        recipient_seen_path = f"/api/v1/chat/conversations/{conversation_id}/seen"
+        recipient_seen = client.post(
+            recipient_seen_path,
+            headers=_sign_pop_headers(
+                recipient_private, device_id, access_token, "POST", recipient_seen_path
+            ),
+        )
+        assert recipient_seen.status_code == 200
+        assert recipient_seen.json()["updated_count"] == 1
+        with SessionLocal() as db:
+            stored_message = db.get(ChatMessage, owner_message_id)
+            assert stored_message.read_at is not None
 
         recipient_notice_path = "/api/v1/recipient/notifications"
         recipient_notice_headers = _sign_pop_headers(
@@ -1399,3 +1458,196 @@ def test_recipient_can_report_chat_and_owner_can_block_only_that_chat():
             device = db.get(DeviceBinding, device_id)
             assert device is not None and device.is_revoked is False
 
+
+
+def test_owner_folder_revoke_closes_all_pdf_grants_without_deleting_documents():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        created = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Shared Research"},
+        )
+        assert created.status_code == 201
+        folder_id = created.json()["folder_id"]
+
+        for index in range(2):
+            uploaded = client.post(
+                "/api/v1/owner/documents",
+                headers=owner_headers,
+                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(1), "application/pdf")},
+                data={
+                    "title": f"Research Paper {index}",
+                    "recipient_label": "Folder placeholder",
+                    "owner_note": "",
+                    "folder_id": folder_id,
+                },
+            )
+            assert uploaded.status_code == 201
+
+        assigned = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=owner_headers,
+            json={"recipient_label": "Research Recipient"},
+        )
+        assert assigned.status_code == 200
+        first_code, second_code = assigned.json()["files"]
+
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": first_code["activation_code"],
+                "public_key_spki_b64": public_key,
+                "device_label": "Approved research device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        revoked = client.post(
+            f"/api/v1/owner/folders/{folder_id}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200
+        assert revoked.json() == {
+            "status": "folder_access_revoked",
+            "revoked_grants": 2,
+            "revoked_devices": 1,
+            "invalidated_codes": 1,
+        }
+
+        inventory = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert inventory.status_code == 200
+        assert sum(1 for item in inventory.json() if item["folder_id"] == folder_id) == 2
+
+        with SessionLocal() as db:
+            grants = db.scalars(select(RecipientGrant)).all()
+            folder_grants = [grant for grant in grants if grant.recipient_label == "Research Recipient"]
+            assert len(folder_grants) == 2
+            assert all(grant.is_revoked for grant in folder_grants)
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None and device.is_revoked is True
+
+        second_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": second_code["activation_code"],
+                "public_key_spki_b64": public_key,
+                "device_label": "Approved research device",
+            },
+        )
+        assert second_activation.status_code == 409
+        assert second_activation.json()["detail"]["code"] == "CODE_SUPERSEDED"
+
+
+def test_upload_rejects_corrupt_pdf_with_valid_magic_header():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={
+                "file": (
+                    "corrupt.pdf",
+                    b"%PDF-1.7\\nThis has a PDF signature but no valid objects or cross-reference data.",
+                    "application/pdf",
+                )
+            },
+            data={
+                "title": "Corrupt PDF",
+                "recipient_label": "Test Recipient",
+                "owner_note": "",
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "INVALID_OR_CORRUPT_PDF"
+
+
+def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upload():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        created = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Complete Batch", "expected_document_count": 2},
+        )
+        assert created.status_code == 201
+        folder_id = created.json()["folder_id"]
+        assert created.json()["expected_document_count"] == 2
+
+        first_pdf_bytes = _make_sample_pdf(1)
+        first = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("first.pdf", first_pdf_bytes, "application/pdf")},
+            data={
+                "title": "First PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert first.status_code == 201
+
+        incomplete_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert incomplete_assignment.status_code == 409
+        assert incomplete_assignment.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+
+        second = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("second.pdf", _make_sample_pdf(2), "application/pdf")},
+            data={
+                "title": "Second PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert second.status_code == 201
+
+        # A retry after the expected count is reached is still an idempotent
+        # success when the original upload committed but its response was lost.
+        retry_first = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("first-retry.pdf", first_pdf_bytes, "application/pdf")},
+            data={
+                "title": "First PDF retry",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert retry_first.status_code == 201
+        assert retry_first.json()["document_id"] == first.json()["document_id"]
+
+        complete_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert complete_assignment.status_code == 200
+        assert len(complete_assignment.json()["files"]) == 2
+
+        third = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("third.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Unexpected Third PDF",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert third.status_code == 409
+        assert third.json()["detail"]["code"] == "FOLDER_UPLOAD_COUNT_EXCEEDED"
