@@ -500,7 +500,11 @@ fun FolioVaultAppShell(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    if (activeTab == AppRoleTab.RECIPIENT) {
+                    Crossfade(
+                        targetState = activeTab,
+                        label = "app-tab-transition",
+                    ) { tab ->
+                    if (tab == AppRoleTab.RECIPIENT) {
                         when (recipientState.screenState) {
                             RecipientScreenState.Bootstrapping -> {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -550,7 +554,7 @@ fun FolioVaultAppShell(
                                 }
                             }
                         }
-                    } else if (activeTab == AppRoleTab.OWNER) {
+                    } else if (tab == AppRoleTab.OWNER) {
                         OwnerConsoleScreen(
                             uiState = ownerState,
                             onServerUrlChange = ownerViewModel::updateServerUrl,
@@ -629,6 +633,7 @@ fun FolioVaultAppShell(
                                 chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
                             },
                         )
+                    }
                     }
                 }
             }
