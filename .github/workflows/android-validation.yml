@@ -23,7 +23,7 @@ name: Android validation
       - ".github/workflows/android-validation.yml"
 
 concurrency:
-  group: android-${{ github.head_ref || github.ref_name }}
+  group: android-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
