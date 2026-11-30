@@ -32,7 +32,7 @@ The interface should feel like a polished, calm, modern privacy product—not a 
    - No share, print, export, download or screenshot controls.
    - Loading, retry, network, expired session and device-ban states must explain the next safe action.
 3. **Private Chat**
-   - Separate thread per grant, clear Owner label “Vault Guardian”, accepted/pending/rejected states, online/offline, review queue and Seen.
+   - Separate thread per grant, clear Owner label “FolioVault Owner” with role “FOUNDER & SOLE OWNER”, accepted/pending/rejected states, online/offline, review queue and Seen.
    - Keep moderation warnings accurate: second Recipient violation blocks that registered key across FolioVault Recipient access, including PDFs and chats, until the Owner reviews/resets it.
    - No audio controls. No automatic send.
 
