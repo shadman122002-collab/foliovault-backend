@@ -17,7 +17,7 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.add_column(
         "chat_moderation_states",
-        sa.Column("device_key_fingerprint", sa.String(length=32), nullable=True),
+        sa.Column("device_key_fingerprint", sa.String(length=64), nullable=True),
     )
     op.create_index(
         "ix_chat_moderation_device_ban",
