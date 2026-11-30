@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.VaultRepository
 import com.example.data.RecipientFolderDto
+import com.example.data.AppNotificationDto
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
@@ -58,6 +59,7 @@ data class RecipientUiState(
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val recipientFolders: List<RecipientFolderDto> = emptyList(),
+    val notifications: List<AppNotificationDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
 ) {
     val shouldEnforceFlagSecure: Boolean
@@ -103,6 +105,26 @@ class RecipientViewModel(
             is VaultResult.Success -> _uiState.update { it.copy(recipientFolders = result.data) }
             is VaultResult.Failure -> {
                 // Folder grouping is supplemental; preserve the protected document list if unavailable.
+            }
+        }
+        refreshRecipientNotifications(binding)
+    }
+
+    private suspend fun refreshRecipientNotifications(binding: PersistedDeviceBinding) {
+        if (!repository.hasValidRecipientTokenInMemory(binding)) return
+        when (val result = repository.recipientListNotifications(binding)) {
+            is VaultResult.Success -> _uiState.update { it.copy(notifications = result.data) }
+            is VaultResult.Failure -> {
+                // Notifications are supplemental and must not block PDF access.
+            }
+        }
+    }
+
+    fun markRecipientNotificationRead(binding: PersistedDeviceBinding, notificationId: String) {
+        viewModelScope.launch {
+            when (repository.recipientMarkNotificationRead(binding, notificationId)) {
+                is VaultResult.Success -> refreshRecipientNotifications(binding)
+                is VaultResult.Failure -> Unit
             }
         }
     }
