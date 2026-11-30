@@ -58,9 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.R
-import com.example.ui.theme.AlabasterCanvas
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.ObsidianInk
 import com.example.ui.theme.PaperWhite
 import com.example.ui.viewmodel.ViewerState
 
@@ -88,13 +85,13 @@ fun ProtectedPageViewerScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AlabasterCanvas)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         // Minimal Protected Viewer Top Bar: NO Share, NO Print, NO Export, NO FLAG_SECURE toggle
         Surface(
-            color = PaperWhite,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -139,7 +136,7 @@ fun ProtectedPageViewerScreen(
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 }
-                HorizontalDivider(color = HairlineBorder)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
 
@@ -191,7 +188,7 @@ fun ProtectedPageViewerScreen(
                     Surface(
                         color = PaperWhite,
                         shape = MaterialTheme.shapes.medium,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(viewer.currentPage) {
@@ -337,7 +334,7 @@ private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianInk),
+            .background(MaterialTheme.colorScheme.onBackground),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
