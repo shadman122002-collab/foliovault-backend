@@ -494,7 +494,7 @@ class OwnerViewModel(
                     it.copy(
                         folderUploadProgress = existingProgress.copy(
                             currentFile = file.fileName,
-                            currentIndex = completedFiles + index + 1,
+                            currentIndex = (existingProgress.completedFiles + index + 1).coerceAtMost(existingProgress.totalFiles),
                             filePercent = currentFilePercent,
                             overallPercent = overallPercent,
                             completedFiles = completedFiles,
@@ -795,11 +795,17 @@ class OwnerViewModel(
             when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
+                    clearFailedFolderUploads()
                     _uiState.update {
                         it.copy(
                             isBusy = false,
                             isAuthenticated = false,
                             documents = emptyList(),
+                            folders = emptyList(),
+                            renewalRequests = emptyList(),
+                            notifications = null,
+                            folderUploadProgress = null,
+                            latestFolderAssignment = null,
                             storageInventory = null,
                             accessHistory = null,
                             latestGeneratedCode = null,
@@ -815,10 +821,17 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             repository.ownerLogout(serverUrl)
+            clearFailedFolderUploads()
             _uiState.update {
                 it.copy(
+                    isBusy = false,
                     isAuthenticated = false,
                     documents = emptyList(),
+                    folders = emptyList(),
+                    renewalRequests = emptyList(),
+                    notifications = null,
+                    folderUploadProgress = null,
+                    latestFolderAssignment = null,
                     storageInventory = null,
                     accessHistory = null,
                     latestGeneratedCode = null,
