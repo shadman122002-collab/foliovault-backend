@@ -1973,6 +1973,30 @@ def recipient_review_owner_message(
     return _chat_message_item(row)
 
 
+@app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
+@limiter.limit("10/hour")
+def owner_reset_chat_language_ban(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Owner explicitly restores chat after reviewing a language-filter ban."""
+    grant = db.get(RecipientGrant, grant_id)
+    if grant is None:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+    states = db.scalars(
+        select(ChatModerationState).where(ChatModerationState.grant_id == grant.id)
+    ).all()
+    now = datetime.now(timezone.utc)
+    for state in states:
+        state.violation_count = 0
+        state.permanently_banned = False
+        state.updated_at = now
+    db.commit()
+    return OwnerActionResponse(status="language_ban_reset")
+
+
 @app.post("/api/v1/owner/chat/messages/{message_id}/review", response_model=ChatMessageItem)
 @limiter.limit("30/minute")
 def owner_review_recipient_message(
