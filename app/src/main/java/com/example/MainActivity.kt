@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,6 +68,7 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
+import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
@@ -79,7 +81,7 @@ import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
 
-enum class AppRoleTab { RECIPIENT, OWNER }
+enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
@@ -196,10 +198,11 @@ fun FolioVaultAppShell(
     onThemeModeChange: (String) -> Unit,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(activeTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
+    LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -209,14 +212,18 @@ fun FolioVaultAppShell(
                             ?.grants?.bindings.orEmpty()
                         chatViewModel.refreshRecipientChats(bindings)
                     }
-                    AppRoleTab.OWNER -> {
-                        if (ownerState.isAuthenticated) {
+                    AppRoleTab.OWNER, AppRoleTab.CHAT -> {
+                        if (lastRoleTab == AppRoleTab.OWNER && ownerState.isAuthenticated) {
                             val targets = ownerState.documents.flatMap { doc ->
                                 doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
                                     OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
                                 }
                             }
                             chatViewModel.refreshOwnerChats(ownerState.serverUrl, targets)
+                        } else if (lastRoleTab == AppRoleTab.RECIPIENT) {
+                            val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                                ?.grants?.bindings.orEmpty()
+                            chatViewModel.refreshRecipientChats(bindings)
                         }
                     }
                 }
@@ -259,10 +266,10 @@ fun FolioVaultAppShell(
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                         ) {
                             FolioVaultWordmark(
-                                contextLabel = if (activeTab == AppRoleTab.RECIPIENT) {
-                                    "RECIPIENT  •  PRIVATE LIBRARY"
-                                } else {
-                                    "OWNER  •  VAULT WORKSPACE"
+                                contextLabel = when (activeTab) {
+                                    AppRoleTab.RECIPIENT -> "RECIPIENT  •  PRIVATE LIBRARY"
+                                    AppRoleTab.CHAT -> "PRIVATE  •  MESSAGES"
+                                    AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
                                 },
                             )
                             Spacer(Modifier.weight(1f))
@@ -311,7 +318,7 @@ fun FolioVaultAppShell(
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NavigationBarItem(
                             selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
+                            onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
                             icon = {
                                 Icon(
                                     imageVector = if (activeTab == AppRoleTab.RECIPIENT) {
@@ -326,8 +333,20 @@ fun FolioVaultAppShell(
                             modifier = Modifier.testTag("nav_recipient_tab"),
                         )
                         NavigationBarItem(
+                            selected = activeTab == AppRoleTab.CHAT,
+                            onClick = { activeTab = AppRoleTab.CHAT },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text("Chats") },
+                            modifier = Modifier.testTag("nav_chat_tab"),
+                        )
+                        NavigationBarItem(
                             selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
+                            onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
                             icon = {
                                 Icon(
                                     imageVector = if (activeTab == AppRoleTab.OWNER) {
@@ -360,8 +379,15 @@ fun FolioVaultAppShell(
                             modifier = Modifier.testTag("rail_recipient_tab"),
                         )
                         NavigationRailItem(
+                            selected = activeTab == AppRoleTab.CHAT,
+                            onClick = { activeTab = AppRoleTab.CHAT },
+                            icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                            label = { Text("Chats") },
+                            modifier = Modifier.testTag("rail_chat_tab"),
+                        )
+                        NavigationRailItem(
                             selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
+                            onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
                             icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
                             label = { Text(stringResource(R.string.mode_owner)) },
                             modifier = Modifier.testTag("rail_owner_tab"),
@@ -416,7 +442,7 @@ fun FolioVaultAppShell(
                                 }
                             }
                         }
-                    } else {
+                    } else if (activeTab == AppRoleTab.OWNER) {
                         OwnerConsoleScreen(
                             uiState = ownerState,
                             chatUiState = chatState,
@@ -455,6 +481,46 @@ fun FolioVaultAppShell(
                             onRotateCredential = ownerViewModel::rotateCredential,
                             onRevokeAllSessions = ownerViewModel::revokeAllSessions,
                             onSignOut = ownerViewModel::signOut,
+                        )
+                    } else {
+                        val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                            ?.grants?.bindings.orEmpty()
+                        val ownerTargets = ownerState.documents.flatMap { doc ->
+                            doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
+                                OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
+                            }
+                        }
+                        ChatInboxScreen(
+                            isOwner = lastRoleTab == AppRoleTab.OWNER,
+                            isOwnerAuthenticated = ownerState.isAuthenticated,
+                            recipientBindings = recipientBindings,
+                            ownerTargets = ownerTargets,
+                            chatUiState = chatState,
+                            onRefreshRecipientChat = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                            onDecideRecipientRequest = { binding, requestId, accept ->
+                                chatViewModel.decideRecipientRequest(binding, requestId, accept)
+                            },
+                            onSendRecipientMessage = { binding, conversationId, message ->
+                                chatViewModel.sendRecipientMessage(binding, conversationId, message)
+                            },
+                            onReviewRecipientMessage = { binding, messageId, approve ->
+                                chatViewModel.reviewRecipientMessage(binding, messageId, approve)
+                            },
+                            onRefreshOwnerChat = { grantId ->
+                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                            },
+                            onStartOwnerChat = { grantId, message ->
+                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
+                            },
+                            onSendOwnerMessage = { grantId, conversationId, message ->
+                                chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
+                            },
+                            onReviewOwnerMessage = { grantId, messageId, approve ->
+                                chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
+                            },
+                            onResetOwnerLanguageBan = { grantId ->
+                                chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
+                            },
                         )
                     }
                 }
