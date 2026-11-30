@@ -318,7 +318,18 @@ fun FolioVaultAppShell(
         }
     }
 
-    // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
+    captureWarningMessage?.let { warning ->
+        AlertDialog(
+            onDismissRequest = onDismissCaptureWarning,
+            title = { Text("Screen capture detected") },
+            text = { Text(warning) },
+            confirmButton = {
+                TextButton(onClick = onDismissCaptureWarning) { Text("Understood") }
+            },
+        )
+    }
+
+    // Protected viewer and all other app surfaces are covered by app-wide FLAG_SECURE.
     if (recipientState.viewer.isOpen) {
         val bound = recipientState.viewer.documentBinding
         ProtectedPageViewerScreen(
@@ -464,16 +475,6 @@ fun FolioVaultAppShell(
                 }
             },
         ) { innerPadding ->
-            captureWarningMessage?.let { warning ->
-                AlertDialog(
-                    onDismissRequest = onDismissCaptureWarning,
-                    title = { Text("Screen capture detected") },
-                    text = { Text(warning) },
-                    confirmButton = {
-                        TextButton(onClick = onDismissCaptureWarning) { Text("Understood") }
-                    },
-                )
-            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
