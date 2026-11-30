@@ -1,6 +1,6 @@
 # FolioVault Master Problem & Completion Checklist
 
-Last consolidated: 2026-11-30. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
+Last consolidated: 2026-12-01. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
 
 ## Active execution record — 2026-11-30
 
@@ -86,7 +86,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Static review found no hard-coded light/dark screen colors outside the theme palette; status and navigation bar icon brightness follows the selected theme. [~] Pixel-level review still needs the user-excluded device test.
 
 ### Chat / language policy
-- [~] Owner–Recipient text chat per grant, Seen, presence and manual review are implemented. Request direction is currently reversed: Owner initiates and Recipient accepts/rejects; the requested workflow is Recipient initiates and Owner accepts/rejects.
+- [~] Owner–Recipient text chat per grant, Seen, presence and manual review are implemented. PR #4 now changes request direction to Recipient initiates and Owner accepts/rejects across backend API, Android repository/ViewModel/UI, and regression coverage; latest CI is pending, and physical-device verification remains required.
 - [x] No audio message or audio storage.
 - [x] Rule-based English/Bangla/Banglish filter blocks flagged outgoing text; first Recipient violation displays a Bangla/English warning with the Sahih al-Bukhari 6018 reminder; second strike triggers a global registered-key FolioVault Recipient ban across grants.
 - [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
