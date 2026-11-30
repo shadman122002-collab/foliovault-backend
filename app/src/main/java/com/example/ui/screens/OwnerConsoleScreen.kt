@@ -978,7 +978,9 @@ private fun OwnerDashboardHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column {
+            Column(
+                modifier = Modifier.weight(1f).widthIn(min = 0.dp),
+            ) {
                 SecurityStatusPill(
                     label = "Owner Session • Cred v${uiState.credentialVersion}",
                     tone = PillTone.EMERALD,
