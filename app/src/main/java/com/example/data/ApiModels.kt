@@ -108,6 +108,9 @@ data class OwnerDocumentUploadResponseDto(
 
 
 @JsonClass(generateAdapter = true)
+data class FolderRenameRequestDto(val name: String)
+
+@JsonClass(generateAdapter = true)
 data class FolderCreateRequestDto(
     val name: String,
     @Json(name = "expected_pdf_count") val expectedPdfCount: Int? = null,
