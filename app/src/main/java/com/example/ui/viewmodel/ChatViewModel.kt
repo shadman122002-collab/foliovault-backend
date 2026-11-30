@@ -213,11 +213,21 @@ class ChatViewModel(
         }
     }
 
+    fun resetOwnerLanguageBan(serverUrl: String, grantId: String) {
+        viewModelScope.launch {
+            setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
+            when (val result = repository.ownerResetChatLanguageBan(serverUrl, grantId)) {
+                is VaultResult.Failure -> setOwnerError(grantId, result.message)
+                is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+            }
+        }
+    }
+
     private fun formatChatError(failure: VaultResult.Failure): String =
-        if (failure.code == "CHAT_LANGUAGE_WARNING") {
-            "CHAT_LANGUAGE_WARNING:${failure.message.removePrefix("CHAT_LANGUAGE_WARNING:").trim()}"
-        } else {
-            failure.message
+        when (failure.code) {
+            "CHAT_LANGUAGE_WARNING" -> "CHAT_LANGUAGE_WARNING:${failure.message.removePrefix("CHAT_LANGUAGE_WARNING:").trim()}"
+            "CHAT_PERMANENTLY_BANNED" -> "CHAT_PERMANENTLY_BANNED:${failure.message}"
+            else -> failure.message
         }
 
     private fun setRecipientThread(deviceId: String, thread: ChatThreadUiState) {
