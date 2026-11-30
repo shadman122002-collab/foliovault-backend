@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Create and restore passphrase-encrypted PostgreSQL custom-format backups.
+
+The backup file contains only encrypted pg_dump bytes. The restore command
+requires RESTORE_DATABASE_URL and refuses to restore into a non-empty database.
+It never prints connection strings or passphrases.
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+from typing import BinaryIO
+from urllib.parse import parse_qs, unquote, urlsplit
+
+import psycopg
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+
+
+MAGIC = b"FVDB1"
+SALT_BYTES = 16
+NONCE_BYTES = 12
+TAG_BYTES = 16
+CHUNK_BYTES = 1024 * 1024
+MIN_PASSPHRASE_LENGTH = 16
+
+
+def _derive_key(passphrase: str, salt: bytes) -> bytes:
+    if len(passphrase) < MIN_PASSPHRASE_LENGTH:
+        raise ValueError(f"Backup passphrase must be at least {MIN_PASSPHRASE_LENGTH} characters.")
+    return Scrypt(salt=salt, length=32, n=2**15, r=8, p=1).derive(passphrase.encode("utf-8"))
+
+
+def encrypt_stream(source: BinaryIO, destination: BinaryIO, passphrase: str) -> None:
+    """Encrypt a binary stream with AES-256-GCM without loading it all into RAM."""
+    import secrets
+
+    salt = secrets.token_bytes(SALT_BYTES)
+    nonce = secrets.token_bytes(NONCE_BYTES)
+    key = _derive_key(passphrase, salt)
+    encryptor = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor()
+
+    destination.write(MAGIC)
+    destination.write(salt)
+    destination.write(nonce)
+    while True:
+        chunk = source.read(CHUNK_BYTES)
+        if not chunk:
+            break
+        destination.write(encryptor.update(chunk))
+    destination.write(encryptor.finalize())
+    destination.write(encryptor.tag)
+    destination.flush()
+
+
+def decrypt_stream(source: BinaryIO, destination: BinaryIO, passphrase: str) -> None:
+    """Authenticate and decrypt a backup stream; failure is raised before caller uses it."""
+    source.seek(0, os.SEEK_END)
+    total_size = source.tell()
+    header_size = len(MAGIC) + SALT_BYTES + NONCE_BYTES
+    minimum_size = header_size + TAG_BYTES
+    if total_size < minimum_size:
+        raise ValueError("Backup file is truncated or invalid.")
+
+    source.seek(0)
+    if source.read(len(MAGIC)) != MAGIC:
+        raise ValueError("Unsupported or invalid FolioVault backup file.")
+    salt = source.read(SALT_BYTES)
+    nonce = source.read(NONCE_BYTES)
+    ciphertext_length = total_size - minimum_size
+    source.seek(total_size - TAG_BYTES)
+    tag = source.read(TAG_BYTES)
+    source.seek(header_size)
+
+    key = _derive_key(passphrase, salt)
+    decryptor = Cipher(algorithms.AES(key), modes.GCM(nonce, tag)).decryptor()
+    remaining = ciphertext_length
+    while remaining:
+        chunk = source.read(min(CHUNK_BYTES, remaining))
+        if not chunk:
+            raise ValueError("Backup file ended unexpectedly.")
+        remaining -= len(chunk)
+        destination.write(decryptor.update(chunk))
+    destination.write(decryptor.finalize())
+    destination.flush()
+
+
+def _connection_settings(database_url: str) -> dict[str, str]:
+    parsed = urlsplit(database_url)
+    if parsed.scheme not in {"postgresql", "postgres", "postgresql+psycopg"}:
+        raise ValueError("Only PostgreSQL DATABASE_URL values are supported.")
+    if not parsed.hostname or not parsed.path.strip("/"):
+        raise ValueError("DATABASE_URL must include a PostgreSQL host and database name.")
+
+    query = parse_qs(parsed.query)
+    return {
+        "host": parsed.hostname,
+        "port": str(parsed.port or 5432),
+        "user": unquote(parsed.username or ""),
+        "password": unquote(parsed.password or ""),
+        "dbname": unquote(parsed.path.lstrip("/")),
+        "sslmode": query.get("sslmode", ["require"])[0],
+    }
+
+
+def _pg_env(settings: dict[str, str]) -> dict[str, str]:
+    env = os.environ.copy()
+    env.update({
+        "PGHOST": settings["host"],
+        "PGPORT": settings["port"],
+        "PGUSER": settings["user"],
+        "PGPASSWORD": settings["password"],
+        "PGDATABASE": settings["dbname"],
+        "PGSSLMODE": settings["sslmode"],
+        "PGCONNECT_TIMEOUT": "15",
+    })
+    return env
+
+
+def _prompt_passphrase() -> str:
+    passphrase = getpass.getpass("Backup passphrase (minimum 16 characters): ")
+    if len(passphrase) < MIN_PASSPHRASE_LENGTH:
+        raise ValueError(f"Passphrase must be at least {MIN_PASSPHRASE_LENGTH} characters.")
+    return passphrase
+
+
+def create_backup(output_dir: Path) -> Path:
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise ValueError("Set DATABASE_URL in the shell before creating a backup.")
+    pg_dump = shutil.which("pg_dump")
+    if not pg_dump:
+        raise RuntimeError("pg_dump is not installed. Install PostgreSQL client tools first.")
+
+    settings = _connection_settings(database_url)
+    passphrase = _prompt_passphrase()
+    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(output_dir, 0o700)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    output_path = output_dir / f"foliovault-db-{stamp}.fvdb"
+
+    command = [
+        pg_dump,
+        "--format=custom",
+        "--no-owner",
+        "--no-acl",
+        "--host", settings["host"],
+        "--port", settings["port"],
+        "--username", settings["user"],
+        "--dbname", settings["dbname"],
+    ]
+
+    temp_path: Path | None = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="foliovault-backup-") as temp_dir:
+            os.chmod(temp_dir, 0o700)
+            temp_path = Path(temp_dir) / "backup.fvdb.partial"
+            with tempfile.TemporaryFile(mode="w+b") as stderr_file:
+                process = subprocess.Popen(
+                    command,
+                    stdout=subprocess.PIPE,
+                    stderr=stderr_file,
+                    env=_pg_env(settings),
+                )
+                assert process.stdout is not None
+                with temp_path.open("wb") as encrypted_file:
+                    os.chmod(temp_path, 0o600)
+                    encrypt_stream(process.stdout, encrypted_file, passphrase)
+                return_code = process.wait()
+                if return_code != 0:
+                    stderr_file.seek(0)
+                    error_text = stderr_file.read(4096).decode("utf-8", errors="replace")
+                    raise RuntimeError(f"pg_dump failed with exit code {return_code}: {error_text[:1000]}")
+            os.replace(temp_path, output_path)
+            os.chmod(output_path, 0o600)
+    finally:
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink(missing_ok=True)
+
+    return output_path
+
+
+def restore_backup(backup_path: Path) -> str:
+    database_url = os.environ.get("RESTORE_DATABASE_URL")
+    if not database_url:
+        raise ValueError(
+            "Set RESTORE_DATABASE_URL to a new, empty PostgreSQL database. "
+            "The script never falls back to DATABASE_URL."
+        )
+    pg_restore = shutil.which("pg_restore")
+    if not pg_restore:
+        raise RuntimeError("pg_restore is not installed. Install PostgreSQL client tools first.")
+    if not backup_path.is_file():
+        raise FileNotFoundError(f"Backup file not found: {backup_path}")
+
+    settings = _connection_settings(database_url)
+    confirm = input(f"Type RESTORE {settings['dbname']} to confirm the target database: ")
+    if confirm != f"RESTORE {settings['dbname']}":
+        raise RuntimeError("Restore cancelled because the target confirmation did not match.")
+
+    with psycopg.connect(
+        host=settings["host"],
+        port=int(settings["port"]),
+        dbname=settings["dbname"],
+        user=settings["user"],
+        password=settings["password"],
+        sslmode=settings["sslmode"],
+        connect_timeout=15,
+    ) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT COUNT(*) FROM pg_catalog.pg_tables "
+                "WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+            )
+            table_count = int(cursor.fetchone()[0])
+    if table_count:
+        raise RuntimeError(
+            "Restore refused: target database is not empty. Create a fresh empty database and retry."
+        )
+
+    passphrase = _prompt_passphrase()
+    with tempfile.TemporaryDirectory(prefix="foliovault-restore-") as temp_dir:
+        os.chmod(temp_dir, 0o700)
+        archive_path = Path(temp_dir) / "restore.dump"
+        with backup_path.open("rb") as encrypted_file, archive_path.open("wb") as archive_file:
+            os.chmod(archive_path, 0o600)
+            decrypt_stream(encrypted_file, archive_file, passphrase)
+
+        command = [
+            pg_restore,
+            "--exit-on-error",
+            "--single-transaction",
+            "--no-owner",
+            "--no-acl",
+            "--host", settings["host"],
+            "--port", settings["port"],
+            "--username", settings["user"],
+            "--dbname", settings["dbname"],
+            str(archive_path),
+        ]
+        result = subprocess.run(
+            command,
+            env=_pg_env(settings),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode != 0:
+            error_text = result.stderr.decode("utf-8", errors="replace")
+            raise RuntimeError(
+                "pg_restore failed; its single transaction was rolled back. "
+                f"Details: {error_text[:1000]}"
+            )
+
+    return settings["dbname"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="FolioVault encrypted PostgreSQL backup utility")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    backup_parser = subparsers.add_parser("backup", help="Create an encrypted custom-format backup")
+    backup_parser.add_argument("--output-dir", type=Path, default=Path("backups"))
+
+    restore_parser = subparsers.add_parser("restore", help="Restore into a new empty PostgreSQL database")
+    restore_parser.add_argument("backup_file", type=Path)
+
+    args = parser.parse_args()
+    try:
+        if args.command == "backup":
+            result = create_backup(args.output_dir)
+            print(f"Encrypted backup created: {result}")
+        else:
+            target_db = restore_backup(args.backup_file)
+            print(f"Backup restored to the confirmed empty database: {target_db}")
+    except Exception as exc:
+        print(f"Backup utility error: {exc}", file=__import__("sys").stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
