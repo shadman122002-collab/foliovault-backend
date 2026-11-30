@@ -484,6 +484,14 @@ private fun StorageInventoryCard(
                 "${formatStorageBytes(inventory.totalSizeBytes)}$quotaText used",
                 style = MaterialTheme.typography.headlineSmall,
             )
+            inventory.quotaBytes?.let { quota ->
+                val remainingBytes = (quota - inventory.totalSizeBytes).coerceAtLeast(0L)
+                Text(
+                    "${formatStorageBytes(remainingBytes)} estimated available",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             inventory.quotaLabel?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
