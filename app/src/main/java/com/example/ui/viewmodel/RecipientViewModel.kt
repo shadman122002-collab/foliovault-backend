@@ -435,6 +435,7 @@ class RecipientViewModel(
 
     override fun onCleared() {
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         purgeMemoryPageCache()
         super.onCleared()
     }
