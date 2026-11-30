@@ -257,6 +257,11 @@ class OwnerChatRequestCreate(BaseModel):
     initial_message: str = Field(..., min_length=1, max_length=2000)
 
 
+class RecipientChatRequestCreate(BaseModel):
+    grant_id: str = Field(..., min_length=10, max_length=64)
+    initial_message: str = Field(..., min_length=1, max_length=2000)
+
+
 class ChatRequestDecision(BaseModel):
     accept: bool
 
