@@ -65,6 +65,8 @@ fun DocumentVaultScreen(
     onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     onMarkNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
+    onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
+    onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
@@ -231,6 +233,10 @@ fun DocumentVaultScreen(
                             },
                             onReviewMessage = { messageId, approve ->
                                 onReviewChatMessage(binding, messageId, approve)
+                            },
+                            onBlockChat = { onBlockRecipientChat(binding) },
+                            onReportChat = { reason ->
+                                thread.conversationId?.let { onReportRecipientChat(binding, it, reason) }
                             },
                         )
                     }
