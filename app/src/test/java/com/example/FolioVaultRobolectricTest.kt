@@ -566,4 +566,44 @@ class FolioVaultRobolectricTest {
         assertTrue(rotationCalled)
     }
 
+    @Test
+    fun `disabled recipient document local unlink also requires confirmation`() {
+        var unlinkCalled = false
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-disabled-remove",
+            documentId = "document-disabled-remove",
+            activationRef = "REF-DISABLED",
+            recipientLabel = "Recipient",
+            documentTitle = "Disabled document",
+            ownerNote = "",
+            pageCount = 1,
+            keyFingerprint = "FINGERPRINT-DISABLED",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.Disabled(
+                            binding = binding,
+                            reason = "The Owner has paused this document.",
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = { unlinkCalled = true },
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("terminal_unlink_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
+        assertFalse(unlinkCalled)
+        composeRule.onNodeWithText("Remove locally").performClick()
+        assertTrue(unlinkCalled)
+    }
+
 }
