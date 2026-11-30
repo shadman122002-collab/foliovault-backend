@@ -511,7 +511,9 @@ def owner_login(
 
 
 @app.post("/api/v1/owner/auth/logout", response_model=OwnerActionResponse)
+@limiter.limit("10/minute")
 def owner_logout(
+    request: Request,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -521,7 +523,9 @@ def owner_logout(
 
 
 @app.post("/api/v1/owner/auth/revoke-sessions", response_model=OwnerActionResponse)
+@limiter.limit("5/hour")
 def owner_revoke_all_sessions(
+    request: Request,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
