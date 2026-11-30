@@ -6,7 +6,7 @@ Authorization is enforced by API dependencies; these rows do not grant document 
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -45,6 +45,13 @@ class ChatMessageRequest(Base):
     __tablename__ = "chat_message_requests"
     __table_args__ = (
         Index("ix_chat_message_requests_grant_status", "grant_id", "status"),
+        Index(
+            "uq_chat_message_requests_one_pending_per_grant",
+            "grant_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+            sqlite_where=text("status = 'pending'"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
