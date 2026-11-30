@@ -126,8 +126,9 @@ class MainActivity : ComponentActivity() {
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
                 val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
 
-                // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
-                LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
+                // Apply FLAG_SECURE synchronously after composition, before the next frame is drawn.
+                // A coroutine-backed LaunchedEffect could leave a frame-sized window before the flag is set.
+                SideEffect {
                     if (recipientState.shouldEnforceFlagSecure) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     } else {
