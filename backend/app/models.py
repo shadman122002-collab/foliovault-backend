@@ -222,7 +222,7 @@ class AccessEvent(Base):
 class RenewalRequest(Base):
     __tablename__ = "renewal_requests"
     __table_args__ = (
-        Index("ix_renewal_requests_status_created", "status", "created_at"),
+        Index("ix_renewal_requests_status_created", "status", "requested_at"),
         Index("uq_renewal_requests_one_pending_device", "device_id", unique=True, postgresql_where=text("status = 'PENDING'"), sqlite_where=text("status = 'PENDING'")),
     )
 
