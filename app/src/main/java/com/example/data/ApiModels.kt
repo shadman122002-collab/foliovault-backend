@@ -80,8 +80,6 @@ data class OwnerDocumentItemDto(
     @Json(name = "document_id") val documentId: String,
     @Json(name = "folder_id") val folderId: String? = null,
     @Json(name = "folder_name") val folderName: String? = null,
-    @Json(name = "folder_id") val folderId: String? = null,
-    @Json(name = "folder_name") val folderName: String? = null,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
     @Json(name = "owner_note") val ownerNote: String,
@@ -227,6 +225,8 @@ data class DocumentMetaResponseDto(
     @Json(name = "is_enabled") val isEnabled: Boolean,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "server_epoch_seconds") val serverEpochSeconds: Long? = null,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
