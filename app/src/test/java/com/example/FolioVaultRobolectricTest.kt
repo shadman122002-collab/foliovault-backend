@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
+import com.example.data.ChatMessageDto
+import com.example.data.ChatRequestDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerGrantItemDto
 import com.example.data.VaultRepository
@@ -29,6 +31,7 @@ import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.ChatThreadCard
+import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
@@ -666,6 +669,65 @@ class FolioVaultRobolectricTest {
         assertFalse(unlinkCalled)
         composeRule.onNodeWithText("Remove locally").performClick()
         assertTrue(unlinkCalled)
+    }
+
+
+    @Test
+    fun `Vault Guardian profile shows verified Owner identity and live presence`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                VaultGuardianIdentityCard(
+                    isOnline = false,
+                    lastActiveAt = "2026-11-30T07:22:00Z",
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Vault Guardian").assertIsDisplayed()
+        composeRule.onNodeWithText("OFFICIAL OWNER").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Verified Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("Offline").assertIsDisplayed()
+        composeRule.onNodeWithText("Last active: 30 Nov, 13:22").assertIsDisplayed()
+    }
+
+    @Test
+    fun `private chat renders aligned message content and seen state`() {
+        val request = ChatRequestDto(
+            requestId = "request-1",
+            conversationId = "conversation-1",
+            status = "accepted",
+            initialMessage = "Hello",
+            createdAt = "2026-11-30T07:20:00Z",
+        )
+        val message = ChatMessageDto(
+            messageId = "message-1",
+            senderRole = "owner",
+            senderLabel = "Vault Guardian",
+            body = "Hello from Guardian",
+            moderationStatus = "approved",
+            createdAt = "2026-11-30T07:22:00Z",
+            readAt = "2026-11-30T07:23:00Z",
+        )
+
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Vault Guardian • Document",
+                    subtitle = "Private conversation",
+                    thread = ChatThreadUiState(
+                        requests = listOf(request),
+                        messages = listOf(message),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Hello from Guardian").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen").assertIsDisplayed()
+        composeRule.onNodeWithText("Online").assertDoesNotExist()
     }
 
 }
