@@ -111,7 +111,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 - [x] All 3 staging device fingerprints are 64-character hexadecimal SHA-256 values; no malformed fingerprints were found.
 - [x] Staging `device_policy_states` currently contains 0 rows (no recorded global strikes/bans in this cloned snapshot).
 - [x] Production branch was read-only checked: revision remains `0005_device_access_expiry`; 0 documents, 0 grants and 0 device bindings were present at this inspection.
-- [x] Storage objects were inventoried read-only; no objects were deleted.
+- [x] Storage objects were inventoried read-only: 12 total (3 match the 3 registered document blob keys; 8 unregistered `documents/*.enc` objects and 1 storage-test text object are untracked/orphan candidates). No object was deleted; each candidate needs Owner review before cleanup.
 - [ ] Render staging service `foliovault-staging-api` cannot build. Build logs show `failed to read dockerfile: open Dockerfile: no such file or directory`. Its service configuration has an empty root directory, Docker context `backend`, and Dockerfile path `Dockerfile`; the service-level setting mismatch cannot be changed with the available Render controls. The repository Blueprint defines `rootDir: backend` and `dockerfilePath: ./Dockerfile`, but no Blueprint sync was applied.
 - [ ] Staging API health and actual Render-to-Neon connection cannot be verified until that service configuration is corrected.
 - [ ] Render secret presence cannot be inspected through the available read-only service response; no secret values were printed or changed.
