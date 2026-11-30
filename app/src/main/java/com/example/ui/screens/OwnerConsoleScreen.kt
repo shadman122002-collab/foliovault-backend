@@ -1029,7 +1029,7 @@ private fun OwnerDocumentCard(
                             Text(dev.deviceLabel, style = MaterialTheme.typography.labelLarge)
                         }
                         Text(
-                            text = "${dev.activationRef} • ${secLevel.apiValue} • ${dev.keyFingerprint}",
+                            text = "${dev.activationRef} • ${secLevel.displayLabel} • ${dev.keyFingerprint}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
