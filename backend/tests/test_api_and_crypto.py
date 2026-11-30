@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, AppNotification, DeviceBinding, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
+from app.models import ActivationCode, AppNotification, DeviceBinding, Document, OwnerCredential, RecipientGrant, Folder, RenewalRequest  # noqa: E402
 from app.chat_models import ChatMessage, ChatReport  # noqa: E402
 
 
@@ -988,7 +988,7 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         folder_id = created.json()["folder_id"]
         for n in range(2):
             response = client.post("/api/v1/owner/documents", headers=headers,
-                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(1), "application/pdf")},
+                files={"file": (f"notes-{n}.pdf", _make_sample_pdf(n + 1), "application/pdf")},
                 data={"title": f"Notes {n}", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id})
             assert response.status_code == 201
             assert response.json()["folder_id"] == folder_id
@@ -1579,10 +1579,11 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
         folder_id = created.json()["folder_id"]
         assert created.json()["expected_document_count"] == 2
 
+        first_pdf_bytes = _make_sample_pdf(1)
         first = client.post(
             "/api/v1/owner/documents",
             headers=headers,
-            files={"file": ("first.pdf", _make_sample_pdf(1), "application/pdf")},
+            files={"file": ("first.pdf", first_pdf_bytes, "application/pdf")},
             data={
                 "title": "First PDF",
                 "recipient_label": "Batch placeholder",
@@ -1603,7 +1604,7 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
         second = client.post(
             "/api/v1/owner/documents",
             headers=headers,
-            files={"file": ("second.pdf", _make_sample_pdf(1), "application/pdf")},
+            files={"file": ("second.pdf", _make_sample_pdf(2), "application/pdf")},
             data={
                 "title": "Second PDF",
                 "recipient_label": "Batch placeholder",
@@ -1612,6 +1613,22 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
             },
         )
         assert second.status_code == 201
+
+        # A retry after the expected count is reached is still an idempotent
+        # success when the original upload committed but its response was lost.
+        retry_first = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("first-retry.pdf", first_pdf_bytes, "application/pdf")},
+            data={
+                "title": "First PDF retry",
+                "recipient_label": "Batch placeholder",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert retry_first.status_code == 201
+        assert retry_first.json()["document_id"] == first.json()["document_id"]
 
         complete_assignment = client.post(
             f"/api/v1/owner/folders/{folder_id}/assign",
