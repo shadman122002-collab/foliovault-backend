@@ -133,3 +133,25 @@ def test_deleting_folder_preserves_pdf_and_recipient_grant():
             assert doc.folder_id is None
             assert grant is not None
             assert grant.is_revoked is False
+
+
+def test_folder_assignment_issues_separate_activation_grants_for_each_pdf():
+    with TestClient(app) as client:
+        headers = owner_headers(client)
+        folder = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Recipient Pack"})
+        assert folder.status_code == 201
+        folder_id = folder.json()["folder_id"]
+        first_id, _ = make_document(folder_id)
+        second_id, _ = make_document(folder_id)
+
+        assigned = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign-recipient",
+            headers=headers,
+            json={"recipient_label": "Approved Recipient"},
+        )
+        assert assigned.status_code == 201, assigned.text
+        payload = assigned.json()
+        assert payload["assigned_pdf_count"] == 2
+        assert {item["document_id"] for item in payload["pdfs"]} == {first_id, second_id}
+        assert all(item["activation_code"] for item in payload["pdfs"])
+        assert len({item["grant_id"] for item in payload["pdfs"]}) == 2
