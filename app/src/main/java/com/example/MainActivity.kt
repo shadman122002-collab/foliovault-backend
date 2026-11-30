@@ -479,6 +479,7 @@ fun FolioVaultAppShell(
                             onUploadFolder = ownerViewModel::uploadFolder,
                             onAssignFolder = ownerViewModel::assignFolder,
                             onDecideRenewal = ownerViewModel::decideRenewal,
+                            onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                             onGenerateCode = ownerViewModel::generateActivationCode,
                             onCreateRecipientGrant = ownerViewModel::createRecipientGrant,
                             onReissueGrantCode = ownerViewModel::reissueGrantCode,
