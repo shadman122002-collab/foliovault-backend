@@ -57,10 +57,15 @@ jobs:
       - name: Create temporary debug signing keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
-      - name: Validate Android unit tests and debug APK
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Validate Android unit tests
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Assemble debug APK
+        if: always()
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK for device testing
+        if: always() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         uses: actions/upload-artifact@v7
         with:
           name: foliovault-debug-apk
