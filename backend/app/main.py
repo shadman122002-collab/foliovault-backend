@@ -32,7 +32,7 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport, DevicePolicyState
 from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
@@ -102,6 +102,9 @@ from app.schemas import (
     ChatMessageCreate,
     ChatMessageDecision,
     ChatMessageItem,
+    ChatReportCreate,
+    ChatReportDecision,
+    ChatReportItem,
     ChatPresenceResponse,
 )
 from app.security import (
