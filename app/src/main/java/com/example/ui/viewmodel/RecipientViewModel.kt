@@ -66,6 +66,7 @@ class RecipientViewModel(
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private var activeFetchJob: Job? = null
+    private var prefetchJob: Job? = null
 
     init {
         initialize()
@@ -231,6 +232,8 @@ class RecipientViewModel(
     }
 
     private fun loadViewerPage(binding: PersistedDeviceBinding, pageNumber: Int) {
+        activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         val cacheKey = "${binding.serverUrl}:${binding.documentId}:${binding.deviceId}:${binding.activationRef}" to pageNumber
         val cached = memoryPageCache[cacheKey]
         if (cached != null && !cached.isRecycled) {
@@ -244,10 +247,10 @@ class RecipientViewModel(
                     ),
                 )
             }
+            prefetchNextPage(binding, pageNumber, _uiState.value.viewer.totalPages)
             return
         }
 
-        activeFetchJob?.cancel()
         activeFetchJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -288,6 +291,32 @@ class RecipientViewModel(
                             ),
                         )
                     }
+                    prefetchNextPage(binding, pageNumber, _uiState.value.viewer.totalPages)
+                }
+            }
+        }
+    }
+
+    private fun prefetchNextPage(binding: PersistedDeviceBinding, currentPage: Int, totalPages: Int) {
+        val nextPage = currentPage + 1
+        if (nextPage > totalPages) return
+        val cacheKey = "${binding.serverUrl}:${binding.documentId}:${binding.deviceId}:${binding.activationRef}" to nextPage
+        val cached = memoryPageCache[cacheKey]
+        if (cached != null && !cached.isRecycled) return
+
+        prefetchJob = viewModelScope.launch {
+            when (val result = repository.fetchProtectedPageBitmap(binding, nextPage)) {
+                is VaultResult.Failure -> Unit
+                is VaultResult.Success -> {
+                    val viewer = _uiState.value.viewer
+                    val stillViewingSameGrant = viewer.isOpen &&
+                        viewer.documentBinding?.deviceId == binding.deviceId &&
+                        viewer.documentBinding?.activationRef == binding.activationRef
+                    if (stillViewingSameGrant) {
+                        cacheBitmapInMemory(cacheKey, result.data)
+                    } else if (!result.data.isRecycled) {
+                        result.data.recycle()
+                    }
                 }
             }
         }
@@ -308,6 +337,7 @@ class RecipientViewModel(
     fun onViewerPausedOrBackgrounded() {
         if (!_uiState.value.viewer.isOpen) return
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
@@ -334,6 +364,7 @@ class RecipientViewModel(
 
     fun closeProtectedViewer() {
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
         }
