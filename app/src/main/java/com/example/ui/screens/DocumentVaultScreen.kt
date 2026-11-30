@@ -42,6 +42,8 @@ import com.example.security.PersistedDeviceBinding
 import com.example.ui.theme.CrimsonAlert
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.ChatThreadUiState
+import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.RecipientUiState
 import java.time.Instant
 import java.time.ZoneId
@@ -54,6 +56,11 @@ fun DocumentVaultScreen(
     onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onAddDocument: () -> Unit,
+    chatUiState: ChatUiState,
+    onRefreshChats: (PersistedDeviceBinding) -> Unit,
+    onDecideChatRequest: (PersistedDeviceBinding, String, Boolean) -> Unit,
+    onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit,
+    onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -80,6 +87,26 @@ fun DocumentVaultScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text("Private Chats", style = MaterialTheme.typography.titleLarge)
+                    screen.grants.bindings.forEach { binding ->
+                        val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+                        ChatThreadCard(
+                            title = "Vault Guardian • ${binding.documentTitle}",
+                            subtitle = "Recipient: ${binding.recipientLabel}",
+                            thread = thread,
+                            isOwner = false,
+                            onRefresh = { onRefreshChats(binding) },
+                            onDecideRequest = { requestId, accept ->
+                                onDecideChatRequest(binding, requestId, accept)
+                            },
+                            onSendMessage = { message ->
+                                thread.conversationId?.let { onSendChatMessage(binding, it, message) }
+                            },
+                            onReviewMessage = { messageId, approve ->
+                                onReviewChatMessage(binding, messageId, approve)
+                            },
+                        )
+                    }
                     screen.grants.bindings.forEachIndexed { index, binding ->
                         BoundDocumentCard(
                             binding = binding,
