@@ -659,6 +659,8 @@ private fun OwnerDashboardHeader(
                     icon = Icons.Outlined.AdminPanelSettings,
                 )
                 Spacer(Modifier.height(8.dp))
+                VaultGuardianIdentityCard(showPresence = false)
+                Spacer(Modifier.height(8.dp))
                 Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
             }
             Row {
