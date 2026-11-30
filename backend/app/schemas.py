@@ -334,6 +334,32 @@ class ChatMessageDecision(BaseModel):
     approve: bool
 
 
+class ChatReportCreate(BaseModel):
+    reason: Literal["SPAM", "HARASSMENT", "INAPPROPRIATE_CONTENT", "OTHER"]
+    details: str | None = Field(default=None, max_length=500)
+    message_id: str | None = Field(default=None, min_length=10, max_length=64)
+
+
+class ChatReportDecision(BaseModel):
+    action: Literal["dismiss", "block_chat"]
+
+
+class ChatReportItem(BaseModel):
+    report_id: str
+    conversation_id: str
+    grant_id: str
+    message_id: str | None = None
+    reporter_role: str
+    recipient_label: str
+    document_title: str
+    reason: str
+    details: str | None = None
+    status: str
+    review_action: str | None = None
+    created_at: datetime
+    reviewed_at: datetime | None = None
+
+
 class ChatMessageItem(BaseModel):
     message_id: str
     sender_role: str
