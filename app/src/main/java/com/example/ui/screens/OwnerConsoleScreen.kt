@@ -221,7 +221,17 @@ fun OwnerConsoleScreen(
                         Text("${progress.currentIndex}/${progress.totalFiles} • ${progress.currentFile}", style = MaterialTheme.typography.bodySmall)
                         LinearProgressIndicator(progress.overallPercent / 100f, modifier = Modifier.fillMaxWidth())
                         Text("Folder progress ${progress.overallPercent}% • Current PDF ${progress.filePercent}%", style = MaterialTheme.typography.labelSmall)
-                        if (progress.failedFiles.isNotEmpty()) Text(progress.failedFiles.joinToString("\n"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        progress.fileStates.forEach { file ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                    Text(file.fileName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Text(file.status + if (file.status == "Uploading") " • ${file.percent}%" else "", style = MaterialTheme.typography.labelSmall, color = if (file.status == "Failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (file.status == "Uploading") LinearProgressIndicator(file.percent / 100f, modifier = Modifier.fillMaxWidth())
+                                file.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                        if (progress.failedFiles.isNotEmpty()) Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
