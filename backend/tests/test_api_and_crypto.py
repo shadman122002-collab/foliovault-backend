@@ -236,7 +236,9 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
 
 
 
-def test_owner_session_default_ttl_is_24_hours():
+def test_owner_session_default_ttl_is_24_hours(monkeypatch):
+    monkeypatch.delenv("OWNER_SESSION_TTL_SECONDS", raising=False)
+    get_settings.cache_clear()
     assert get_settings().OWNER_SESSION_TTL_SECONDS == 86_400
 
 
