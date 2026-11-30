@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun VaultGuardianIdentityCard(
     isOnline: Boolean? = null,
+    lastActiveAt: String? = null,
     showPresence: Boolean = true,
 ) {
     EditorialCard {
@@ -75,8 +76,25 @@ fun VaultGuardianIdentityCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (!isOnline && !lastActiveAt.isNullOrBlank()) {
+                        Text(
+                            "Last active: ${formatGuardianLastActive(lastActiveAt)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+private fun formatGuardianLastActive(raw: String): String {
+    return try {
+        java.time.Instant.parse(raw)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM, HH:mm"))
+    } catch (_: Exception) {
+        raw.take(16)
     }
 }
