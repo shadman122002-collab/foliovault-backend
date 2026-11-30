@@ -1164,6 +1164,18 @@ def test_chat_request_is_recipient_initiated_and_owner_decided_with_notification
                 select(ChatMessage).where(ChatMessage.message_request_id == request_id)
             )
             assert opening.sender_role == "recipient"
+            assert opening.delivered_at is not None
+            assert opening.read_at is None
+
+        # Merely polling requests proves delivery, not that the Owner opened Chat.
+        owner_seen_path = f"/api/v1/owner/chat/grants/{grant_id}/seen"
+        owner_seen = client.post(owner_seen_path, headers=owner_headers)
+        assert owner_seen.status_code == 200
+        assert owner_seen.json()["updated_count"] == 1
+        with SessionLocal() as db:
+            opening = db.scalar(
+                select(ChatMessage).where(ChatMessage.message_request_id == request_id)
+            )
             assert opening.read_at is not None
 
         decision_path = f"/api/v1/owner/chat/requests/{request_id}/decision"
@@ -1174,6 +1186,43 @@ def test_chat_request_is_recipient_initiated_and_owner_decided_with_notification
         )
         assert accepted.status_code == 200
         assert accepted.json()["status"] == "accepted"
+        conversation_id = accepted.json()["conversation_id"]
+
+        # Background message fetch must mark Delivered, while the dedicated
+        # Seen action is the only operation that marks the recipient as having read it.
+        owner_message_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_message = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "Here is a reply for the Recipient."},
+        )
+        assert owner_message.status_code == 200
+        review_queue_path = f"/api/v1/chat/conversations/{conversation_id}/review-queue"
+        queued = client.get(
+            review_queue_path,
+            headers=_sign_pop_headers(
+                recipient_private, device_id, access_token, "GET", review_queue_path
+            ),
+        )
+        assert queued.status_code == 200 and len(queued.json()) == 1
+        owner_message_id = owner_message.json()["message_id"]
+        with SessionLocal() as db:
+            stored_message = db.get(ChatMessage, owner_message_id)
+            assert stored_message.delivered_at is not None
+            assert stored_message.read_at is None
+
+        recipient_seen_path = f"/api/v1/chat/conversations/{conversation_id}/seen"
+        recipient_seen = client.post(
+            recipient_seen_path,
+            headers=_sign_pop_headers(
+                recipient_private, device_id, access_token, "POST", recipient_seen_path
+            ),
+        )
+        assert recipient_seen.status_code == 200
+        assert recipient_seen.json()["updated_count"] == 1
+        with SessionLocal() as db:
+            stored_message = db.get(ChatMessage, owner_message_id)
+            assert stored_message.read_at is not None
 
         recipient_notice_path = "/api/v1/recipient/notifications"
         recipient_notice_headers = _sign_pop_headers(
