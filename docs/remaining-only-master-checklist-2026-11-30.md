@@ -1,94 +1,67 @@
-# FolioVault — Remaining-Only Master Checklist
+# FolioVault — Remaining Master Checklist
 
 Updated: 30 November 2026  
-Branch: `work/nonerror-batch-20261130`
+Working branch: `work/nonerror-batch-20261130`
 
-This is the filtered checklist only. Completed items are intentionally omitted. Use the detailed execution ledger for implementation context. Do not retry recorded ERROR items during this pass. Stop before APK build.
+Completed code-level work is intentionally omitted. This list retains only work that still needs an external dependency, physical acceptance, independent review, or a recorded error-resolution phase. Do not start APK assembly, production deployment, production migration, merge, or destructive storage cleanup without explicit Owner approval.
 
 ## Section 1 — Owner Profile & Identity
-- [ ] [PENDING] Physical-device identity-card, accessibility and compact-screen acceptance.
+- [ ] [PENDING] Physical-device profile-card, accessibility, TalkBack and compact-screen acceptance.
 
 ## Section 2 — Folder Management & Upload
-- [ ] [ERROR] Byte-weighted overall Folder upload percentage.
-- [ ] [ERROR] Failed-PDF retry/resume.
-- [ ] [ERROR] Expected Folder PDF-count guard wired through schema, model, creation and assignment.
-- [ ] [ERROR/BLOCKED] Owner Folder rename/add/remove/delete ViewModel and UI integration.
-- [ ] [PENDING] Folder delete confirmation UI.
-- [ ] [PENDING] Define and implement request-level idempotency for upload/Folder assignment; current Folder assignment creates fresh grants on each invocation, so a repeated request is not proven safe.
+- [ ] [ERROR] If the Owner session expires during an active Folder batch, the upload loop still treats the returned auth failure as an ordinary retryable PDF failure. A dedicated update script did not match its source anchor and was not retried; inspect and resolve this in the Error-only phase.
+- [ ] [PENDING] Physical acceptance of Folder create/rename/add/remove/delete, byte-weighted progress and failed-PDF retry.
+- [ ] [PENDING] Validate the Folder reconciliation UI against a staging dataset containing actual Folder-assigned PDFs.
 
 ## Section 3 — Recipient Folder & Viewer
-- [ ] [PENDING] Physical-device Folder expand/collapse, PDF navigation and return-to-list acceptance.
-- [ ] [PARTIAL] Verify empty, revoked, disabled and unavailable document states end-to-end.
+- [ ] [PENDING] Physical-device expand/collapse, PDF selection, back navigation and return-to-list acceptance.
+- [ ] [PENDING] Verify empty, disabled, revoked and unavailable document states end-to-end.
 
-## Section 4 — Owner Folder Dashboard
-- [ ] [PARTIAL] Verify the new per-Folder object-size/missing-object display against live staging and refresh inventory after add/remove operations once the related Owner Folder CRUD wiring is available.
+## Section 4 — Owner Folder Dashboard & Storage
+- [ ] [PENDING] Staging Folder-to-object size/missing-object reconciliation; the current staging `folders` table is empty and its three registered PDFs are all unassigned.
+- [ ] [PENDING] Owner review of eight encrypted bucket objects with no matching Document record and the separate storage-test marker. They are untracked candidates, not confirmed orphans; do not delete without review.
 
 ## Section 5 — 24-Hour Renewal
-- [ ] [PARTIAL] End-to-end consistency for expired, pending, rejected and failed renewal states.
-- [ ] [PENDING] Physical-device Recipient request → Owner approve/reject → device-bound refresh acceptance.
+- [ ] [PENDING] Physical-device Recipient request → Owner approve/reject → same approved device token refresh/rejection acceptance.
 
 ## Section 6 — Notifications
-- [ ] [BLOCKED] Configure Firebase/FCM; Firebase configuration and `google-services.json` are unavailable.
+- [ ] [BLOCKED] Configure Firebase/FCM using Owner-supplied Firebase project settings and `google-services.json`.
 - [ ] [PENDING] Android notification permission and closed-app push acceptance.
-- [ ] [PARTIAL] Dedicated Chat report-review inbox/action navigation.
 
 ## Section 7 — Chat
-- [ ] [ERROR/BLOCKED] Android Repository, ViewModel and UI integration for report/block.
-- [ ] [ERROR] Sent/Delivered/Seen integration: backend/schema/API/migration and Android API/repository/UI receipt changes were committed, but the ChatViewModel source update produced a duplicate mid-file `package` declaration. This blocks Android compilation; do not retry this task in this phase.
-- [ ] [PARTIAL] Review moderation rules for false positives and missed cases.
-- [ ] [PENDING] Physical-device reconnect and Recipient-start/Owner decision/messaging acceptance.
+- [ ] [PENDING] Physical-device Recipient-start/Owner-decision, messaging, report/review/block, reconnect and Sent/Delivered/Seen acceptance. Backend/API/Android integration is present; Owner-job cancellation on sign-out is implemented, with current-branch CI coverage pending.
 
 ## Section 8 — UI, Fonts & Text Layout
-- [ ] [PENDING] Full-screen text-overlap audit.
-- [ ] [PENDING] Bangla, English and Banglish rendering acceptance.
-- [ ] [PENDING] Large-font/dynamic-font acceptance.
-- [ ] [PENDING] 360dp compact-screen acceptance.
-- [ ] [PENDING] Dark-theme acceptance for Folder, Upload and Notification screens.
-- [ ] [PENDING] Physical keyboard, IME and bottom-navigation acceptance.
+- [ ] [PENDING] Physical acceptance for Bangla, English and Banglish; large fonts; 360dp; dark theme; keyboard/IME; bottom navigation; TalkBack and text-overlap checks.
 
 ## Section 9 — Protected PDF Viewer
-- [ ] [ERROR] Continuous-viewer regression test failure.
-- [ ] [PENDING] Long-PDF fast-scroll and multiple-PDF physical-device tests.
-- [ ] [PENDING] Low-memory stability acceptance.
-- [ ] [PENDING] Physical viewer performance acceptance.
+- [ ] [PENDING] Long-PDF fast-scroll, multi-PDF navigation, low-memory, network interruption and physical-device performance acceptance. Continuous-viewer regression tests passed in the latest completed Android unit-test run.
 
 ## Section 10 — Owner Session & Access Security
-- [ ] [ERROR] Revoke-all confirmation test failure.
-- [ ] [ERROR] Credential-rotation confirmation test failure.
-- [ ] [PENDING] Physical process-death/restart, session expiry and device-bound access acceptance.
+- [ ] [PENDING] Physical process-death/restart, session expiry, sign-out and device-bound access acceptance. Owner revoke-all and credential-rotation confirmation tests passed in the latest completed Android unit-test run.
 
 ## Section 11 — Neon, Render & Storage
-- [ ] [ERROR] Neon staging migration; prior multi-statement prepared execution failed. No retry in this pass.
-- [ ] [BLOCKED] Render service/configuration; no Render workspace was selected.
-- [ ] [PENDING] Verify staging schema and live API integration.
-- [ ] [PENDING] Render staging Dockerfile/root-directory and health verification.
-- [ ] [PENDING] Verify Render-to-Neon PostgreSQL and private object-storage connectivity.
-- [ ] [PENDING] Live upload failure/retry verification.
+- [ ] [PENDING] Promote the already-validated schema from Neon staging to production only after independent backup/restore rehearsal and explicit Owner approval. Staging is at `0019_chat_message_delivery`; production remains at `0005_device_access_expiry`.
+- [ ] [BLOCKED] Repair/approve Render staging configuration. One staging service is live on an older feature branch with no health-check path; the other has a failed Dockerfile-path deployment. The working branch is not deployed to either service.
+- [ ] [PENDING] Deploy the exact approved SHA to a correctly configured staging service, then verify health, PostgreSQL connectivity, private object storage and live upload/view/revoke/renewal/chat flows.
 
 ## Section 12 — CI & APK Verification
-- [ ] [ERROR] Android CI run 46415288538: revoke-all confirmation, credential-rotation confirmation and continuous-viewer tests failed; not rerun.
-- [ ] [ERROR] Backend run 46451452940: Folder-detach test failed with `NameError: Document is not defined`; not rerun.
-- [ ] [PENDING] Verify current working-branch Android/backend CI after the separate error-resolution phase.
-- [ ] [PENDING] APK artifact, size/SHA-256, installability and final-commit match — do not start until explicitly reaching the APK-build phase.
+- [ ] [PENDING] Complete the latest current-branch run `46479125553` for SHA `41e6258363760057857fff4535ec353f7157dd3d`, including the new ORM identity-map freshness regression test.
+- [ ] [PENDING] After all error-resolution and staging/device gates, run the explicitly authorized APK build, then verify artifact SHA-256, size, installability and exact source commit. **Do not start APK assembly in this phase.**
 
 ## Section 13 — Physical Device Acceptance
-- [ ] [PENDING] Owner login/profile/session.
-- [ ] [PENDING] Folder create, multi-PDF upload, progress and retry.
-- [ ] [PENDING] Folder assignment, Recipient display and PDF selection.
-- [ ] [PENDING] Protected continuous viewer and return-to-list.
-- [ ] [PENDING] Individual and Folder-wide revoke.
-- [ ] [PENDING] Renewal request, Owner approval and rejection.
-- [ ] [PENDING] Notifications and chat.
-- [ ] [PENDING] Different-device rejection and approved-device continuity.
-- [ ] [PENDING] Compact screen, large fonts, keyboard, dark theme.
-- [ ] [PENDING] Network interruption, low-memory and process restart.
+- [ ] [PENDING] Complete the Owner, Recipient, Folder, protected viewer, device mismatch, renewal, notifications, chat, revoke, offline/reconnect, process-restart and accessibility scenarios on supported Android hardware.
 
-## Section 14 — Release Blockers
-- [ ] [PENDING] Android Key Attestation implementation and server-side validation policy.
-- [ ] [PENDING] Final release/security policy.
-- [ ] [ERROR] SECURITY.md still documents a 2-hour Owner-session TTL while the configured default is 24 hours; the attempted documentation correction did not match its source anchor and was not retried.
-- [ ] [PARTIAL] Source-level PDF review: bounded worker controls are documented; cancellation now kills the child process, and a corrupt-PDF upload regression test was added. Independent security review and test execution remain pending.
-- [ ] [PENDING] Independent security review.
-- [ ] [PENDING] Backup/recovery plan and approved restore rehearsal.
-- [ ] [PENDING] Verify rate-limit behavior through the deployed reverse proxy and confirm shared/distributed enforcement requirements.
-- [ ] [PENDING] Final review/merge decision for Draft PR #5 and #6; no merge without Owner approval.
+## Section 14 — Release & Security Blockers
+- [ ] [PENDING] Implement and independently validate Android Key Attestation on the server; do not trust client-reported StrongBox/TEE values.
+- [ ] [PENDING] Configure a shared/distributed rate-limit store and verify proxy/client-IP handling for multi-instance production.
+- [ ] [PENDING] Create an independently stored encrypted database backup and perform a restore rehearsal against a disposable PostgreSQL target.
+- [ ] [PENDING] Complete independent security review, hostile/malformed PDF review, release policy, incident/rollback and backup-retention decisions.
+- [ ] [PENDING] Review Draft PR #5 and #6 and approve an explicit merge/release SHA. Neither PR is to be merged without Owner approval.
+
+## Security invariants — already implemented in code
+- [x] Server-issued, Owner-approved, device-bound access renewal.
+- [x] Recipient cannot self-approve renewal.
+- [x] No raw API key is exposed to Recipient.
+- [x] Recipient PDF access is tied to the approved grant/device proof-of-possession.
+- [x] Folder-wide revoke preserves encrypted PDF objects while revoking grants/devices and invalidating unused activation codes.
