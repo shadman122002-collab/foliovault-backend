@@ -183,6 +183,7 @@ fun OwnerConsoleScreen(
                     uiState.folders.forEach { folder ->
                         OwnerFolderCard(
                             folder = folder,
+                            storageFiles = uiState.storageInventory?.files,
                             isBusy = uiState.isBusy,
                             onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" },
                             onRevoke = { pendingFolderRevokeId = folder.folderId },
@@ -1366,11 +1367,20 @@ private fun OwnerDocumentCard(
 @Composable
 private fun OwnerFolderCard(
     folder: com.example.data.OwnerFolderItemDto,
+    storageFiles: List<com.example.data.OwnerStorageFileDto>?,
     isBusy: Boolean,
     onAssign: () -> Unit,
     onRevoke: () -> Unit,
 ) {
     val totalBytes = folder.documents.sumOf { it.fileSizeBytes.toLong().coerceAtLeast(0L) }
+    val folderObjects = storageFiles
+        ?.filter { it.folderId == folder.folderId && it.isRegistered }
+        .orEmpty()
+    val storedObjectsByDocumentId = folderObjects.mapNotNull { file ->
+        file.documentId?.let { documentId -> documentId to file }
+    }.toMap()
+    val missingObjectCount = folder.documents.count { it.documentId !in storedObjectsByDocumentId }
+    val actualObjectBytes = folderObjects.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val storageLabel = when {
         totalBytes >= 1_000_000_000L -> "${"%.2f".format(totalBytes / 1_000_000_000.0)} GB"
         totalBytes >= 1_000_000L -> "${"%.1f".format(totalBytes / 1_000_000.0)} MB"
@@ -1381,18 +1391,47 @@ private fun OwnerFolderCard(
     EditorialCard {
         Text(folder.name, style = MaterialTheme.typography.titleMedium)
         Text(
-            "${folder.documents.size} PDF(s) • $storageLabel",
+            "${folder.documents.size} PDF(s) • Registered source size $storageLabel",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (storageFiles == null) {
+            Text(
+                "Object-store reconciliation is not loaded. Refresh the storage inventory to verify stored files.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(
+                "Object storage: ${formatStorageBytes(actualObjectBytes)} • ${folderObjects.size}/${folder.documents.size} registered object(s) matched",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (missingObjectCount > 0) {
+                Text(
+                    "$missingObjectCount registered PDF object(s) not found in the latest bucket inventory",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
         folder.documents.forEach { doc ->
+            val storedObject = storedObjectsByDocumentId[doc.documentId]
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(doc.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                 Text(
-                    if (doc.isEnabled) "Enabled • ${doc.fileSizeBytes} bytes" else "Disabled • ${doc.fileSizeBytes} bytes",
+                    if (doc.isEnabled) "Enabled • source file ${formatStorageBytes(doc.fileSizeBytes.toLong())}" else "Disabled • source file ${formatStorageBytes(doc.fileSizeBytes.toLong())}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (doc.isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
+                if (storageFiles != null) {
+                    Text(
+                        storedObject?.let { "Stored encrypted object • ${formatStorageBytes(it.sizeBytes)}" }
+                            ?: "Stored encrypted object not found",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (storedObject == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (doc.assignments.isNotEmpty()) {
                     doc.assignments.forEach { assignment ->
                         Column(
