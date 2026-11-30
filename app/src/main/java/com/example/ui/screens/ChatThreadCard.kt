@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
@@ -48,6 +50,7 @@ fun ChatThreadCard(
     onSendMessage: ((String) -> Unit)? = null,
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
     onResetLanguageBan: (() -> Unit)? = null,
+    onReportChat: ((String, String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
@@ -57,6 +60,9 @@ fun ChatThreadCard(
     var showResetConfirmation by remember(title) { mutableStateOf(false) }
     var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
+    var showReportDialog by remember(title) { mutableStateOf(false) }
+    var reportReason by remember(title) { mutableStateOf("SPAM") }
+    var reportDetails by remember(title) { mutableStateOf("") }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
     val otherOnline = if (isOwner) {
@@ -89,6 +95,10 @@ fun ChatThreadCard(
                 Spacer(Modifier.width(8.dp))
                 Text("Updating chat…", style = MaterialTheme.typography.labelSmall)
             }
+            Spacer(Modifier.height(8.dp))
+        }
+        thread.statusMessage?.let {
+            BannerNotice(message = it, isError = false)
             Spacer(Modifier.height(8.dp))
         }
         thread.error?.takeUnless { isLanguageWarning }?.let {
@@ -242,6 +252,15 @@ fun ChatThreadCard(
                 )
             }
 
+            if (!isOwner && onReportChat != null) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showReportDialog = true },
+                    enabled = !thread.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Report this chat") }
+            }
+
             if (thread.messages.isEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text("No approved messages yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,6 +308,58 @@ fun ChatThreadCard(
 
             Text("AI writing assistance is not enabled in this build.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        }
+
+        if (showReportDialog && !isOwner && onReportChat != null) {
+            AlertDialog(
+                onDismissRequest = { showReportDialog = false },
+                title = { Text("Report private chat") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(
+                            "SPAM" to "Spam",
+                            "HARASSMENT" to "Harassment",
+                            "INAPPROPRIATE_CONTENT" to "Inappropriate content",
+                            "OTHER" to "Other",
+                        ).forEach { (value, label) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { reportReason = value },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(
+                                    selected = reportReason == value,
+                                    onClick = { reportReason = value },
+                                )
+                                Text(label, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        OutlinedTextField(
+                            value = reportDetails,
+                            onValueChange = { reportDetails = it.take(500) },
+                            label = { Text("Additional details (optional)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                            maxLines = 4,
+                        )
+                        Text("The Owner can review this report and close this chat without changing your PDF access.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showReportDialog = false
+                            onReportChat(reportReason, reportDetails.trim())
+                            reportDetails = ""
+                        },
+                        enabled = !thread.isBusy,
+                    ) { Text("Submit report") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
+                },
+            )
         }
     }
 }
