@@ -82,6 +82,7 @@ fun OwnerConsoleScreen(
     onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
     onUploadFolder: (String, List<FolderUploadFile>) -> Unit,
     onAssignFolder: (String, String) -> Unit,
+    onRevokeFolderAccess: (String) -> Unit = {},
     onDecideRenewal: (String, Boolean) -> Unit,
     onMarkNotificationRead: (String) -> Unit,
     onOpenNotification: (String, String, String?) -> Unit = { _, _, _ -> },
@@ -114,6 +115,7 @@ fun OwnerConsoleScreen(
     var newFolderName by remember { mutableStateOf("") }
     var assignFolderId by remember { mutableStateOf<String?>(null) }
     var assignRecipientName by remember { mutableStateOf("") }
+    var pendingFolderRevokeId by remember { mutableStateOf<String?>(null) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -179,7 +181,12 @@ fun OwnerConsoleScreen(
                 if (uiState.folders.isNotEmpty()) {
                     Text("Folders • ${uiState.folders.size}", style = MaterialTheme.typography.titleLarge)
                     uiState.folders.forEach { folder ->
-                        OwnerFolderCard(folder = folder, isBusy = uiState.isBusy, onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" })
+                        OwnerFolderCard(
+                            folder = folder,
+                            isBusy = uiState.isBusy,
+                            onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" },
+                            onRevoke = { pendingFolderRevokeId = folder.folderId },
+                        )
                     }
                 }
                 uiState.notifications?.let { notificationState ->
@@ -428,6 +435,30 @@ fun OwnerConsoleScreen(
         AlertDialog(onDismissRequest = { assignFolderId = null }, title = { Text("Assign Folder") }, text = {
             OutlinedTextField(value = assignRecipientName, onValueChange = { assignRecipientName = it }, label = { Text("Recipient name") }, singleLine = true)
         }, confirmButton = { Button(onClick = { assignFolderId = null; onAssignFolder(folderId, assignRecipientName.trim()) }, enabled = assignRecipientName.isNotBlank() && !uiState.isBusy) { Text("Assign & Generate Codes") } }, dismissButton = { TextButton(onClick = { assignFolderId = null }) { Text("Cancel") } })
+    }
+
+    pendingFolderRevokeId?.let { folderId ->
+        AlertDialog(
+            onDismissRequest = { pendingFolderRevokeId = null },
+            title = { Text("Revoke Folder access?") },
+            text = {
+                Text(
+                    "This revokes every Recipient grant and approved device binding for PDFs in this Folder. PDF records and encrypted storage objects are preserved.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingFolderRevokeId = null
+                        onRevokeFolderAccess(folderId)
+                    },
+                    enabled = !uiState.isBusy,
+                ) { Text("Revoke Folder access", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFolderRevokeId = null }) { Text("Cancel") }
+            },
+        )
     }
 
     pendingPdfUri?.let { uri ->
@@ -1333,7 +1364,12 @@ private fun OwnerDocumentCard(
 
 
 @Composable
-private fun OwnerFolderCard(folder: com.example.data.OwnerFolderItemDto, isBusy: Boolean, onAssign: () -> Unit) {
+private fun OwnerFolderCard(
+    folder: com.example.data.OwnerFolderItemDto,
+    isBusy: Boolean,
+    onAssign: () -> Unit,
+    onRevoke: () -> Unit,
+) {
     val totalBytes = folder.documents.sumOf { it.fileSizeBytes.toLong().coerceAtLeast(0L) }
     val storageLabel = when {
         totalBytes >= 1_000_000_000L -> "${"%.2f".format(totalBytes / 1_000_000_000.0)} GB"
@@ -1370,6 +1406,15 @@ private fun OwnerFolderCard(folder: com.example.data.OwnerFolderItemDto, isBusy:
             enabled = !isBusy && canAssign,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Assign Folder to Recipient") }
+        if (folder.documents.any { it.assignedRecipients.isNotEmpty() }) {
+            TextButton(
+                onClick = onRevoke,
+                enabled = !isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Revoke Folder access", color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 
