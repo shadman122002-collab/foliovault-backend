@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -73,15 +69,7 @@ fun ActivationScreen(
                         Text("Back to My Documents")
                     }
                 }
-                Image(
-                    painter = painterResource(id = R.drawable.img_vault_seal_1795858882681),
-                    contentDescription = "FolioVault sealed manuscript emblem",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(156.dp)
-                        .clip(MaterialTheme.shapes.medium),
-                )
+                FolioVaultWordmark(contextLabel = "PRIVATE DOCUMENT ACCESS")
                 Spacer(Modifier.height(18.dp))
                 SecurityStatusPill(
                     label = "One-Time Device Binding",
