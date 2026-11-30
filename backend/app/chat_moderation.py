@@ -18,7 +18,7 @@ _BLOCKED_TOKENS = frozenset({
     "masturbation", "blowjob", "handjob", "sexting", "xxx",
     "chuda", "chudi", "chod", "chodna", "chodao", "chodai", "chodachudi",
     "boka", "bokachoda", "madarchod", "bal", "baler", "khanki", "magibaji",
-    "haramjada", "haramzादा", "gandu", "gaand", "gand", "randi", "putki",
+    "haramjada", "haramzada", "gandu", "gaand", "gand", "randi", "putki",
     "mal", "nude", "nudes", "sex", "sexy",
 })
 _BLOCKED_PHRASES = (
@@ -33,7 +33,7 @@ _TOKEN_RE = re.compile(r"[a-z]+|[\u0980-\u09FF]+", re.IGNORECASE)
 
 def normalize_chat_text(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold()
-    value = value.translate(str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}))
+    value = re.sub(r"(?<=[a-z])[._*\\-]+(?=[a-z])", "", value)\n    value = value.translate(str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}))
     return " ".join(_TOKEN_RE.findall(value))
 
 
