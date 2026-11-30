@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -523,7 +522,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag(
             "unlink_server_access_warning",
             useUnmergedTree = true,
-        ).assertExists()
+        ).assertIsDisplayed()
         assertFalse(unlinkCalled)
         composeRule.onNodeWithText("Remove locally").performClick()
         assertTrue(unlinkCalled)
