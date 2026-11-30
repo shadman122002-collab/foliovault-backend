@@ -10,6 +10,8 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy import select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -30,7 +32,7 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
 from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
@@ -1136,6 +1138,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -1407,6 +1410,66 @@ _CHAT_LANGUAGE_WARNING = (
 )
 
 
+def _increment_device_policy_strikes(db: Session, key_fingerprint: str, now: datetime) -> int:
+    """Atomically increment the Recipient strike counter shared by every grant for one key."""
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+    insert_fn = pg_insert if dialect_name == "postgresql" else sqlite_insert if dialect_name == "sqlite" else None
+    if insert_fn is None:
+        raise RuntimeError(f"Unsupported database dialect for policy-strike accounting: {dialect_name}")
+
+    statement = insert_fn(DevicePolicyState).values(
+        id=str(uuid.uuid4()),
+        key_fingerprint=key_fingerprint,
+        violation_count=1,
+        permanently_banned=False,
+        last_violation_at=now,
+        created_at=now,
+        updated_at=now,
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[DevicePolicyState.key_fingerprint],
+        set_={
+            "violation_count": DevicePolicyState.violation_count + 1,
+            "last_violation_at": now,
+            "updated_at": now,
+        },
+    ).returning(DevicePolicyState.violation_count)
+    count = int(db.execute(statement).scalar_one())
+    if count >= 3:
+        db.execute(
+            update(DevicePolicyState)
+            .where(DevicePolicyState.key_fingerprint == key_fingerprint)
+            .values(permanently_banned=True, updated_at=now)
+        )
+    return count
+
+
+def _reset_device_policy_states(db: Session, fingerprints: set[str], now: datetime) -> None:
+    """Clear app-wide ban state and linked per-grant strike rows after Owner review."""
+    if not fingerprints:
+        return
+    db.execute(
+        update(DevicePolicyState)
+        .where(DevicePolicyState.key_fingerprint.in_(fingerprints))
+        .values(
+            violation_count=0,
+            permanently_banned=False,
+            last_violation_at=None,
+            updated_at=now,
+        )
+    )
+    db.execute(
+        update(ChatModerationState)
+        .where(ChatModerationState.device_key_fingerprint.in_(fingerprints))
+        .values(
+            violation_count=0,
+            permanently_banned=False,
+            device_key_fingerprint=None,
+            updated_at=now,
+        )
+    )
+
+
 def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_body: str, device_key_fingerprint: str | None = None) -> None:
     state = db.scalar(
         select(ChatModerationState).where(
@@ -1426,32 +1489,40 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
         )
     if not has_prohibited_language(text_body):
         return
+
     now = datetime.now(timezone.utc)
     if state is None:
         state = ChatModerationState(grant_id=grant_id, sender_role=sender_role)
         db.add(state)
         db.flush()
-    state.violation_count += 1
-    if device_key_fingerprint is not None:
+
+    global_device_count: int | None = None
+    if sender_role == "recipient" and device_key_fingerprint is not None:
+        global_device_count = _increment_device_policy_strikes(db, device_key_fingerprint, now)
         state.device_key_fingerprint = device_key_fingerprint
+
+    state.violation_count += 1
     state.last_violation_at = now
     state.updated_at = now
-    if state.violation_count >= 3:
+    strike_count = global_device_count if global_device_count is not None else state.violation_count
+
+    if strike_count >= 3:
         state.permanently_banned = True
         db.commit()
-        if device_key_fingerprint is not None:
+        if sender_role == "recipient" and device_key_fingerprint is not None:
             raise HTTPException(
                 status_code=403,
-                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault Recipient access has been disabled for this registered device key after 3 language-filter violations. Contact the Owner for review."},
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault access has been disabled for this registered device key after 3 language-filter violations. Contact the Owner for review."},
             )
         raise HTTPException(
             status_code=403,
             detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant after 3 language-filter violations. Contact the Owner if this was a mistake."},
         )
+
     db.commit()
     raise HTTPException(
         status_code=422,
-        detail={"code": "CHAT_LANGUAGE_WARNING", "message": f"CHAT_LANGUAGE_WARNING:{state.violation_count}: {_CHAT_LANGUAGE_WARNING}"},
+        detail={"code": "CHAT_LANGUAGE_WARNING", "message": f"CHAT_LANGUAGE_WARNING:{strike_count}: {_CHAT_LANGUAGE_WARNING}"},
     )
 
 
@@ -2024,19 +2095,20 @@ def owner_reset_chat_language_ban(
         for state in grant_states
         if state.device_key_fingerprint is not None
     }
-    states = grant_states
+    now = datetime.now(timezone.utc)
     if fingerprints:
         states = db.scalars(
             select(ChatModerationState).where(
                 ChatModerationState.device_key_fingerprint.in_(fingerprints)
             )
         ).all()
-    now = datetime.now(timezone.utc)
-    for state in states:
-        state.violation_count = 0
-        state.permanently_banned = False
-        state.device_key_fingerprint = None
-        state.updated_at = now
+        _reset_device_policy_states(db, fingerprints, now)
+    else:
+        states = grant_states
+        for state in states:
+            state.violation_count = 0
+            state.permanently_banned = False
+            state.updated_at = now
 
     document = db.get(Document, grant.document_id)
     device = None
