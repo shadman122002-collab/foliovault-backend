@@ -1738,3 +1738,164 @@ def test_adding_existing_pdf_expands_expected_folder_count_without_revoking_old_
         )
         assert second_assignment.status_code == 200
         assert len(second_assignment.json()["files"]) == 2
+
+def test_removing_pdf_from_incomplete_folder_preserves_missing_upload_target():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Incomplete removal", "expected_document_count": 3},
+        ).json()
+        folder_id = folder["folder_id"]
+        uploaded = []
+        for index in range(2):
+            response = client.post(
+                "/api/v1/owner/documents",
+                headers=headers,
+                files={"file": (f"remove-{index}.pdf", _make_sample_pdf(index + 1), "application/pdf")},
+                data={
+                    "title": f"Remove {index}",
+                    "recipient_label": "Unassigned",
+                    "folder_id": folder_id,
+                },
+            )
+            assert response.status_code == 201
+            uploaded.append(response.json()["document_id"])
+
+        removed = client.delete(
+            f"/api/v1/owner/folders/{folder_id}/documents/{uploaded[0]}",
+            headers=headers,
+        )
+        assert removed.status_code == 200
+
+        current = client.get("/api/v1/owner/folders", headers=headers).json()
+        item = next(row for row in current if row["folder_id"] == folder_id)
+        assert item["expected_document_count"] == 2
+        assert len(item["documents"]) == 1
+
+        incomplete = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert incomplete.status_code == 409
+        assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+
+        final_upload = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("remove-final.pdf", _make_sample_pdf(3), "application/pdf")},
+            data={
+                "title": "Final expected PDF",
+                "recipient_label": "Unassigned",
+                "folder_id": folder_id,
+            },
+        )
+        assert final_upload.status_code == 201
+        assigned = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert assigned.status_code == 200
+        assert len(assigned.json()["files"]) == 2
+
+
+def test_moving_pdf_between_folders_adjusts_expected_targets_without_completing_batches():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        source = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Source batch", "expected_document_count": 3},
+        ).json()
+        target = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Target batch", "expected_document_count": 2},
+        ).json()
+        source_id = source["folder_id"]
+        target_id = target["folder_id"]
+
+        source_docs = []
+        for index in range(2):
+            response = client.post(
+                "/api/v1/owner/documents",
+                headers=headers,
+                files={"file": (f"source-{index}.pdf", _make_sample_pdf(index + 1), "application/pdf")},
+                data={"title": f"Source {index}", "recipient_label": "Unassigned", "folder_id": source_id},
+            )
+            assert response.status_code == 201
+            source_docs.append(response.json()["document_id"])
+
+        target_upload = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("target.pdf", _make_sample_pdf(3), "application/pdf")},
+            data={"title": "Target", "recipient_label": "Unassigned", "folder_id": target_id},
+        )
+        assert target_upload.status_code == 201
+
+        moved = client.post(
+            f"/api/v1/owner/folders/{target_id}/documents/{source_docs[0]}",
+            headers=headers,
+        )
+        assert moved.status_code == 200
+
+        folders = client.get("/api/v1/owner/folders", headers=headers).json()
+        source_item = next(row for row in folders if row["folder_id"] == source_id)
+        target_item = next(row for row in folders if row["folder_id"] == target_id)
+        assert source_item["expected_document_count"] == 2
+        assert len(source_item["documents"]) == 1
+        assert target_item["expected_document_count"] == 3
+        assert len(target_item["documents"]) == 2
+
+        for current_folder_id, label in ((source_id, "Source Recipient"), (target_id, "Target Recipient")):
+            incomplete = client.post(
+                f"/api/v1/owner/folders/{current_folder_id}/assign",
+                headers=headers,
+                json={"recipient_label": label},
+            )
+            assert incomplete.status_code == 409
+            assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+
+
+def test_deleting_pdf_from_incomplete_folder_decrements_expected_target_not_to_actual_count():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Delete incomplete", "expected_document_count": 3},
+        ).json()
+        folder_id = folder["folder_id"]
+        uploaded = []
+        for index in range(2):
+            response = client.post(
+                "/api/v1/owner/documents",
+                headers=headers,
+                files={"file": (f"delete-{index}.pdf", _make_sample_pdf(index + 1), "application/pdf")},
+                data={"title": f"Delete {index}", "recipient_label": "Unassigned", "folder_id": folder_id},
+            )
+            assert response.status_code == 201
+            uploaded.append(response.json()["document_id"])
+
+        deleted = client.delete(f"/api/v1/owner/documents/{uploaded[0]}", headers=headers)
+        assert deleted.status_code == 200
+
+        folders = client.get("/api/v1/owner/folders", headers=headers).json()
+        item = next(row for row in folders if row["folder_id"] == folder_id)
+        assert item["expected_document_count"] == 2
+        assert len(item["documents"]) == 1
+
+        incomplete = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Recipient A"},
+        )
+        assert incomplete.status_code == 409
+        assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
