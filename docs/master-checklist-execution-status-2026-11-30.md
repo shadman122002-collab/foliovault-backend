@@ -6,7 +6,7 @@ Scope: User's 14-section Master Incomplete Task Checklist, including Folder, rea
 ## Execution record
 
 - Working branch: `work/nonerror-batch-20261130`
-- Latest recorded branch head at this ledger update: `94fde5bd09d42e13367afadc7eccf0d9f9eac16a` (the two code changes are commits `b608584873302bb1722b1ae1a240e93b4aaf8b2f` and `59824151a74341cd66708d7392c0302df52b5271`).
+- Additional application-code commits from this A–Z follow-up: Folder object-storage reconciliation UI `b608584873302bb1722b1ae1a240e93b4aaf8b2f`; Owner logout/revoke-session rate limiting `59824151a74341cd66708d7392c0302df52b5271`. Later commits on this branch update the remaining-checklist and security documentation.
 - Existing feature PR #5: Draft / open / unmerged.
 - Backend-only validation PR #6: Draft / open / unmerged. It is not synced to the latest working-branch commits.
 - No production deployment, production migration, merge, destructive operation or new APK build was performed.
