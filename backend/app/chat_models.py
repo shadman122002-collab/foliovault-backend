@@ -89,6 +89,24 @@ class ChatMessage(Base):
     conversation: Mapped["ChatConversation"] = relationship(back_populates="messages")
 
 
+class DevicePolicyState(Base):
+    """Global Recipient language-policy strikes and app-wide ban keyed to one registered public key."""
+
+    __tablename__ = "device_policy_states"
+    __table_args__ = (
+        UniqueConstraint("key_fingerprint", name="uq_device_policy_key_fingerprint"),
+        Index("ix_device_policy_ban", "key_fingerprint", "permanently_banned"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False)
+    violation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    permanently_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_violation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+
+
 class ChatModerationState(Base):
     """Per-grant strikes; recipient violations can also establish a key-bound app ban."""
 
