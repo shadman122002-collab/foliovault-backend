@@ -124,6 +124,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 **Status: In Progress**
 
 - [x] Server-side PDF decryption/rendering, per-recipient watermarking, bounded subprocess/cache resources and authorization before page-cache access.
+- [x] Android OkHttp has no disk cache and no sensitive header/body logging; protected page requests force network. Manifest disables app backup and cleartext HTTP except explicit localhost/emulator development hosts.
 - [x] Android `FLAG_SECURE` enforcement is present in the app shell; the active-viewer flag is now applied synchronously via Compose `SideEffect` before the next frame rather than asynchronously via `LaunchedEffect`.
 - [x] Backend CI passed dependency audit, Bandit, pytest and PostgreSQL 18 + SQLite migration validation.
 - [ ] Hostile-PDF, low-memory, real storage roundtrip through the deployed API, rate-limit behavior under load and service stability need staging runtime verification.
