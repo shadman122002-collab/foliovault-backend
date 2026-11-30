@@ -121,8 +121,10 @@ fun OwnerConsoleScreen(
 
     val folderPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            if (uris.size > 5) localPickerError = "Select up to 5 PDFs per Folder upload batch."
-            else { pendingFolderUris = uris; newFolderName = ""; showFolderNameDialog = true; localPickerError = null }
+            pendingFolderUris = uris
+            newFolderName = ""
+            showFolderNameDialog = true
+            localPickerError = null
         }
     }
 
