@@ -120,7 +120,7 @@ fun ChatThreadCard(
                 title = { Text("ভাষা সতর্কতা / Language warning") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("আপনার মেসেজে অনুপযুক্ত ভাষা শনাক্ত হয়েছে। মেসেজটি পাঠানো হয়নি। প্রথম দুইবার সতর্কতা; তৃতীয়বার এই chat-এর জন্য grant/device স্থায়ীভাবে বন্ধ হবে। PDF access বন্ধ হবে না।")
+                        Text("আপনার মেসেজে অনুপযুক্ত ভাষা শনাক্ত হয়েছে। মেসেজটি পাঠানো হয়নি। প্রথম দুইবার সতর্কতা; তৃতীয়বার এই registered key-এর FolioVault Recipient access—PDF ও chat-সহ—Owner review/reset না করা পর্যন্ত বন্ধ হবে।")
                         Text("হাদিস: “যে আল্লাহ ও শেষ দিনের প্রতি ঈমান রাখে, সে যেন ভালো কথা বলে অথবা নীরব থাকে।” — সহিহ বুখারি ৬০১৮; সহিহ মুসলিম ৪৭")
                         Text(languageWarningText, style = MaterialTheme.typography.bodySmall)
                     }
