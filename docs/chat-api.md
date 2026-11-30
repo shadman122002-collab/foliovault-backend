@@ -7,7 +7,7 @@ This document describes the Owner–Recipient text-chat contract for Android int
 - Owner endpoints require a valid Owner session.
 - Recipient endpoints require the device-bound authorization context and proof-of-possession.
 - A Recipient conversation is scoped to the exact active recipient grant/device.
-- Owner identity is always server-labelled as **Vault Guardian**.
+- Owner identity is always server-labelled as **FolioVault Owner**.
 - Messages are text-only and limited to 2,000 characters. There are no audio upload fields or audio-object routes.
 
 ## Chat request
