@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
-import android.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -104,11 +103,15 @@ class RequestProofSignerTest {
         )
         assertEquals(
             KeySecurityLevel.UNKNOWN,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE),
+        )
+        assertEquals(
+            KeySecurityLevel.UNKNOWN,
             AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(-99),
         )
+        // Client-reported levels are not cryptographic attestation and must never be trusted as proof.
         assertFalse(KeySecurityLevel.SOFTWARE.isHardwareBacked)
-        assertTrue(KeySecurityLevel.STRONGBOX.isHardwareBacked)
-        assertTrue(KeySecurityLevel.TEE.isHardwareBacked)
-        assertEquals("0", Base64.encodeToString(byteArrayOf(0), Base64.NO_WRAP).take(0).ifEmpty { "0" })
+        assertFalse(KeySecurityLevel.STRONGBOX.isHardwareBacked)
+        assertFalse(KeySecurityLevel.TEE.isHardwareBacked)
     }
 }
