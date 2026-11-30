@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -310,7 +311,11 @@ class RecipientViewModel(
                                 .filterKeys { key -> key != evictedPage } + (pageNumber to result.data)
                             it.copy(
                                 viewer = it.viewer.copy(
-                                    currentBitmap = if (it.viewer.currentPage == pageNumber) result.data else it.viewer.currentBitmap,
+                                    currentBitmap = when (it.viewer.currentPage) {
+                                        pageNumber -> result.data
+                                        evictedPage -> null
+                                        else -> it.viewer.currentBitmap
+                                    },
                                     pageBitmaps = pages,
                                     loadingPages = it.viewer.loadingPages - pageNumber,
                                     pageErrors = it.viewer.pageErrors - pageNumber,
@@ -320,7 +325,9 @@ class RecipientViewModel(
                     }
                 }
             } finally {
-                pageFetchJobs.remove(pageNumber)
+                if (pageFetchJobs[pageNumber] === coroutineContext[Job]) {
+                    pageFetchJobs.remove(pageNumber)
+                }
             }
         }
     }
