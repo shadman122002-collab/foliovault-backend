@@ -1596,7 +1596,7 @@ def owner_create_chat_request(
         conversation_id=conversation.id,
         message_request_id=message_request.id,
         sender_role="owner",
-        sender_label="Vault Guardian",
+        sender_label="FolioVault Owner",
         body=initial_message,
         moderation_status="pending_review",
     ))
