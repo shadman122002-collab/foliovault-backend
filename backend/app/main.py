@@ -1663,27 +1663,40 @@ def exchange_signed_challenge_for_token(
 
     renewal_code_issued = False
     if ensure_utc(device.access_expires_at) <= now:
-        renewal_code = generate_activation_code()
-        renewal_ref = generate_activation_ref()
-        renewed_access_expires_at = now + timedelta(hours=24)
-        renewal_activation = ActivationCode(
-            document_id=doc.id,
-            grant_id=grant.id,
-            code_hash=hash_activation_code(renewal_code, settings.activation_pepper_bytes),
-            activation_ref=renewal_ref,
-            is_consumed=True,
-            is_invalidated=False,
-            consumed_at=now,
-            expires_at=renewed_access_expires_at,
-            created_at=now,
+        pending_request = db.scalar(
+            select(RenewalRequest).where(
+                RenewalRequest.device_id == device.id,
+                RenewalRequest.status == "PENDING",
+            )
         )
-        db.add(renewal_activation)
-        db.flush()
-        device.activation_code_id = renewal_activation.id
-        device.activation_ref = renewal_ref
-        device.access_expires_at = renewed_access_expires_at
-        _record_access_event(db, "access_renewed", doc, grant, device)
-        renewal_code_issued = True
+        if pending_request is None:
+            pending_request = RenewalRequest(
+                grant_id=grant.id,
+                device_id=device.id,
+                status="PENDING",
+                requested_at=now,
+            )
+            db.add(pending_request)
+            db.flush()
+            db.add(AppNotification(
+                recipient_role="OWNER",
+                recipient_id=None,
+                notification_type="RENEWAL_REQUEST",
+                title="Recipient access renewal requested",
+                body=f"{grant.recipient_label} requested 24-hour access renewal for '{doc.title}' on {device.device_label}.",
+                related_id=pending_request.id,
+                created_at=now,
+            ))
+        # Persist challenge consumption and the request before returning the expected
+        # approval-required response; the same challenge cannot be replayed.
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "RENEWAL_REQUESTED",
+                "message": "Your access has expired. A renewal request was sent to the Owner; wait for approval, then reopen this PDF.",
+            },
+        )
 
     device.last_seen_at = now
     remaining_access_seconds = max(1, int((ensure_utc(device.access_expires_at) - now).total_seconds()))
