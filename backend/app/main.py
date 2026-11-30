@@ -1438,7 +1438,7 @@ def _increment_device_policy_strikes(db: Session, key_fingerprint: str, now: dat
         },
     ).returning(DevicePolicyState.violation_count)
     count = int(db.execute(statement).scalar_one())
-    if count >= 3:
+    if count >= 2:
         db.execute(
             update(DevicePolicyState)
             .where(DevicePolicyState.key_fingerprint == key_fingerprint)
@@ -1509,17 +1509,17 @@ def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_bo
     state.updated_at = now
     strike_count = global_device_count if global_device_count is not None else state.violation_count
 
-    if strike_count >= 3:
+    if strike_count >= 2:
         state.permanently_banned = True
         db.commit()
         if sender_role == "recipient" and device_key_fingerprint is not None:
             raise HTTPException(
                 status_code=403,
-                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault access has been disabled for this registered device key after 3 language-filter violations. Contact the Owner for review."},
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault access has been disabled for this registered device key after 2 language-filter violations. Contact the Owner for review."},
             )
         raise HTTPException(
             status_code=403,
-            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant after 3 language-filter violations. Contact the Owner if this was a mistake."},
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant after 2 language-filter violations. Contact the Owner if this was a mistake."},
         )
 
     db.commit()
