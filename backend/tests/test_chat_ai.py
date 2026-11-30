@@ -1,4 +1,4 @@
-import pytest
+import asyncio
 
 from app.chat_ai import (
     ChatAiError,
@@ -55,15 +55,17 @@ def test_invalid_provider_output_fails_closed():
     assert exc.value.code == "AI_INVALID_RESPONSE"
 
 
-@pytest.mark.asyncio
-async def test_missing_api_key_does_not_attempt_external_request():
+def test_missing_api_key_does_not_attempt_external_request():
     settings = Settings(GEMINI_API_KEY=None)
-    with pytest.raises(ChatAiError) as exc:
-        await generate_chat_ai_suggestions(
+    async def call_without_key():
+        return await generate_chat_ai_suggestions(
             settings=settings,
             operation="correct",
             text="hello",
             context=[],
         )
+
+    with pytest.raises(ChatAiError) as exc:
+        asyncio.run(call_without_key())
     assert exc.value.status_code == 503
     assert exc.value.code == "AI_ASSIST_NOT_CONFIGURED"
