@@ -72,13 +72,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ### Chat / language policy
 - [x] Owner–Recipient text chat per grant, request accept/reject, Seen, presence and manual review.
 - [x] No audio message or audio storage.
-- [x] Rule-based English/Bangla/Banglish filter; first two warnings, third strike triggers device-key-bound FolioVault ban for Recipient.
+- [x] Rule-based English/Bangla/Banglish filter; first violation warns, second strike triggers device-key-bound FolioVault ban for Recipient.
 - [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
 - [x] Server rejects a banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears global and linked grant strike states and records an audit event.
 - [x] Regression tests require device proof-of-possession for every Recipient document/chat API, Owner sessions for every Owner API, and global ban checks for activation/challenge/token exchange.
 - [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
 - [x] Owner reset records a device-policy-ban reset event in access history.
-- [x] Backend regression test verifies the first two warnings, third-strike ban across three separate grants, and Owner reset of the global key state.
+- [x] Backend regression test verifies the first warning, second-strike ban across separate grants, and Owner reset of the global key state.
 - [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
 - [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not exhaustive, so false-positive/missed-transliteration review remains.
 
@@ -155,7 +155,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ## Latest non-device implementation additions — 2026-11-30
 - [x] Migration 0013 backfills legacy 16-hex device fingerprints to the full SHA-256 SPKI digest, merges per-grant Recipient strikes into one persistent per-key counter, and preserves legacy bans; migration tests cover this upgrade.
 - [x] Migration 0013 refuses destructive downgrade while device policy rows exist.
-- [x] Recipient moderation UI warning matches server semantics: third Recipient strike blocks that registered key across all FolioVault Recipient access, including PDFs and chats, until Owner review/reset.
+- [x] Recipient moderation UI warning matches server semantics: second Recipient strike blocks that registered key across all FolioVault Recipient access, including PDFs and chats, until Owner review/reset.
 - [x] Owner API route authentication and Recipient proof-of-possession route coverage have regression tests.
 - [x] Manual encrypted database backup helper preserves TLS/channel-binding/connection options, writes encrypted backup files only, and refuses non-private output folders. It has not been used against production.
 - [x] UI redesign, AI writing assistance, Android Key Attestation, database recovery and controlled production release guides are documented.
