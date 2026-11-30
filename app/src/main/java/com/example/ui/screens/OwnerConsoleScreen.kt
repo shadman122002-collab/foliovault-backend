@@ -105,6 +105,7 @@ fun OwnerConsoleScreen(
     onDecideRenewalRequest: (String, Boolean) -> Unit = { _, _ -> },
     onRefreshNotifications: () -> Unit = {},
     onMarkNotificationRead: (String) -> Unit = {},
+    onSetOwnerChatBlocked: (String, String, Boolean) -> Unit = { _, _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChat: (String) -> Unit = {},
     onStartChat: (String, String) -> Unit = { _, _ -> },
@@ -444,6 +445,12 @@ fun OwnerConsoleScreen(
                                 onReviewChatMessage(grant.grantId, messageId, approve)
                             },
                             onResetLanguageBan = { onResetChatLanguageBan(grant.grantId) },
+                            onBlockChat = {
+                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, true) }
+                            },
+                            onReopenChat = {
+                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, false) }
+                            },
                         )
                     }
                 }
