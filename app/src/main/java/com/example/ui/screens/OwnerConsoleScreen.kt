@@ -185,6 +185,7 @@ fun OwnerConsoleScreen(
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
                     onSignOut = onSignOut,
                 )
+                OwnerProfileCard(uiState = uiState)
                 OwnerOverviewCard(uiState = uiState)
 
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
@@ -1033,8 +1034,6 @@ private fun OwnerDashboardHeader(
                     icon = Icons.Outlined.AdminPanelSettings,
                 )
                 Spacer(Modifier.height(8.dp))
-                VaultGuardianIdentityCard(showPresence = false)
-                Spacer(Modifier.height(8.dp))
                 Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
             }
             Row {
@@ -1698,6 +1697,41 @@ private fun OwnerSecurityDialog(
             dismissButton = {
                 TextButton(onClick = { showRevokeAllConfirmation = false }) { Text("Cancel") }
             },
+        )
+    }
+}
+
+
+@Composable
+private fun OwnerProfileCard(uiState: OwnerUiState) {
+    EditorialCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Owner profile", style = MaterialTheme.typography.titleLarge)
+                Text("FolioVault Owner", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            SecurityStatusPill(
+                label = if (uiState.isAuthenticated) "Authenticated" else "Signed out",
+                tone = if (uiState.isAuthenticated) PillTone.EMERALD else PillTone.AMBER,
+                icon = Icons.Outlined.AdminPanelSettings,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        VaultGuardianIdentityCard(showPresence = false)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Owner controls are protected by an encrypted, time-limited session. Recipient access is bound to a registered cryptographic device key; this is not an Android-wide handset lock.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
