@@ -202,3 +202,22 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Legacy client-reported hardware values are presented in Android as reported/not server-verified; regression tests added.
 - [x] Encrypted backup/recovery tested end-to-end in disposable PostgreSQL 18 CI: 55 pytest tests passed, dependency audit and Bandit passed, Alembic SQLite upgrade through 0013 passed on code head 638506eec551d1ef59a84395927993b8dbc232cf.
 - [x] Final-head Android unit tests and debug APK build passed in run 46351331319; artifact 15346722282 is available for the later device-testing phase. [ ] Physical APK installation/acceptance is still intentionally deferred.
+
+## Focused core-UX and Owner-session correction — PR #4 (2026-11-30)
+
+Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/chat-ai-foundation`. No merge or deployment has occurred.
+
+- [x] Apply `statusBarsPadding()` to the custom app-shell top bar; the previous custom top bar did not consume the Android status-bar inset.
+- [x] Replace the one-bitmap-at-a-time protected viewer layout with a continuous vertical LazyColumn of individual watermarked page images. No Prev/Next or page-jump controls remain in the new viewer UI.
+- [x] Request visible/near-visible page images lazily from the existing server-side page-render endpoint; retain the bounded three-page RAM cache and grant/device/activation-scoped cache key. The original PDF and decryption key remain server-side.
+- [x] Add concurrent page-fetch limiting, per-page loading/error state, cache eviction handling, and privacy-background cache purge for the continuous viewer.
+- [x] Persist the Owner session token only as AES-GCM ciphertext encrypted by the Android Keystore-backed binding cipher; restore it after app process recreation, clear it on logout/revocation/expiry, and keep Recipient access tokens RAM-only.
+- [x] Change the default Owner session lifetime from 2 hours to 24 hours. Existing already-issued sessions retain their original server-side expiry; the new lifetime applies to sessions issued after the updated backend is deployed.
+- [x] Add Android regression tests for continuous page scrolling/no navigation controls and encrypted Owner-session restoration after recreating the store.
+- [x] Add backend regression coverage for the 24-hour default.
+- [~] CI on the latest PR head must complete successfully before these changes are considered build-verified. A prior PR head passed backend CI; the latest head is being revalidated.
+- [ ] Confirm whether the reported second activation used a replacement code for the same grant or a newly created grant. Same-grant duplicate active-device binding is rejected by the backend. Separate grants currently allow the same signing key/device, which is required by the existing multi-PDF-per-recipient model; enforcing one recipient identity across grants requires a stable recipient identity model.
+- [ ] Physical-device verification of status-bar layout, continuous fast scrolling, zoom, long PDFs, low-memory behavior, app process restart, Owner session restoration and 24-hour expiry.
+- [ ] Staging must be proven to use the Neon PostgreSQL branch and private Neon Object Storage before any staging API integration is called complete. A healthy HTTP endpoint alone is insufficient.
+- [ ] Physical-device ban remains a registered public-key/FolioVault identity ban, not a guaranteed physical-handset or Android OS ban. Server-side Android Key Attestation and managed-device enrollment are not implemented; ordinary apps cannot guarantee an OS-wide handset ban.
+- [ ] AI writing assistance remains disabled. Current chat moderation is rule-based English/Bangla/Banglish filtering, not an AI moderation model. A compliant on-device or provider option and age/privacy review remain release gates.
