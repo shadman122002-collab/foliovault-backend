@@ -67,7 +67,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [ ] Physical Owner Panel test for upload/remove/storage refresh/history clear and confirmation dialogs.
 
 ### Viewer / session UX
-- [x] Page number controls and page jump.
+- [x] Protected PDF pages render in one continuous vertical list; no Prev/Next or page-jump controls are shown.
 - [x] Token renewal flow is automatic through device-key challenge; tokens remain memory-only by design.
 - [x] Viewer bitmap cache is grant/device/watermark scoped.
 - [~] Reopen flow and token prompt bug need physical reproduction; never ask user to re-enter a consumed activation code for an already-bound device.
@@ -82,7 +82,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Static review found no hard-coded light/dark screen colors outside the theme palette; status and navigation bar icon brightness follows the selected theme. [~] Pixel-level review still needs the user-excluded device test.
 
 ### Chat / language policy
-- [x] Owner–Recipient text chat per grant, request accept/reject, Seen, presence and manual review.
+- [~] Owner–Recipient text chat per grant, Seen, presence and manual review are implemented. Request direction is currently reversed: Owner initiates and Recipient accepts/rejects; the requested workflow is Recipient initiates and Owner accepts/rejects.
 - [x] No audio message or audio storage.
 - [x] Rule-based English/Bangla/Banglish filter blocks flagged outgoing text; first Recipient violation displays a Bangla/English warning with the Sahih al-Bukhari 6018 reminder; second strike triggers a global registered-key FolioVault Recipient ban across grants.
 - [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
