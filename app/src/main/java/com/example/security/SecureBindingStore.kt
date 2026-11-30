@@ -106,8 +106,9 @@ class AndroidKeystoreAesGcmCipher(
 }
 
 /**
- * Persists only non-token device binding metadata encrypted via Android Keystore AES-256-GCM.
- * Recipient 24h access tokens and Owner session tokens are NEVER persisted here (RAM only).
+ * Encrypts device-binding metadata and the short-lived Owner session with Android Keystore AES-256-GCM.
+ * Recipient 24-hour access tokens remain RAM-only; the Owner token is persisted only as ciphertext
+ * so an app process restart does not force a fresh login before its server-issued expiry.
  */
 class SecureBindingStore(
     private val context: Context,
@@ -283,7 +284,8 @@ class SecureBindingStore(
 }
 
 /**
- * Strictly RAM-only holder for sensitive short-lived tokens (Recipient 24h token & Owner session token).
+ * In-memory token cache. Recipient tokens are RAM-only; Owner session is mirrored here after
+ * restoration from its Android-Keystore-encrypted DataStore record.
  */
 class InMemoryTokenVault {
     private data class RecipientTokenEntry(
