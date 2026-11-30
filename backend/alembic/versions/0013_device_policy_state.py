@@ -84,7 +84,7 @@ def _backfill_legacy_device_policy_fingerprints(bind) -> None:
 
     for fingerprint, state in aggregates.items():
         strike_count = int(state["violation_count"])
-        banned = bool(state["permanently_banned"]) or strike_count >= 3
+        banned = bool(state["permanently_banned"]) or strike_count >= 2
         bind.execute(
             sa.text(
                 "INSERT INTO device_policy_states "
