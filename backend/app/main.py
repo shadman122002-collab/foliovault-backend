@@ -750,7 +750,8 @@ def owner_list_folders(request: Request, db: Session = Depends(get_db)):
         for doc in docs:
             grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
             assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
-            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned))
+            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
+            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned, assigned_devices=sorted({d.device_label for d in devices})))
         result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
     return result
 
@@ -764,7 +765,13 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
     folder.name = body.name.strip()
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
-    return owner_list_folders(request, db)[0] if False else OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+    docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
+    items = []
+    for doc in docs:
+        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
+        devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
+        items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=sorted({g.recipient_label for g in grants if not g.is_revoked}), assigned_devices=sorted({d.device_label for d in devices})))
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
 
 
 @app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
@@ -1168,6 +1175,8 @@ def activate_device(
         access_expires_at=access_expires_at,
         document=DocumentMetaResponse(
             document_id=doc.id,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
             title=doc.title,
             recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
@@ -1304,19 +1313,23 @@ def recipient_notifications(request: Request, auth: AuthorizedDeviceContext = De
     return NotificationListResponse(unread_count=sum(not n.is_read for n in items), notifications=[NotificationItem(notification_id=n.id, notification_type=n.notification_type, title=n.title, body=n.body, related_id=n.related_id, is_read=n.is_read, created_at=ensure_utc(n.created_at)) for n in items])
 
 
-@app.patch("/api/v1/notifications/{notification_id}", response_model=OwnerActionResponse)
+@app.patch("/api/v1/owner/notifications/{notification_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
-def mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, owner: AuthorizedOwnerContext | None = Depends(require_owner_session), db: Session = Depends(get_db)):
+def owner_mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, db: Session = Depends(get_db)):
     item = db.get(AppNotification, notification_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Notification not found."})
-    if owner is not None:
-        allowed = item.recipient_role == "owner"
-    else:
-        # Recipient access must use a device-bound access token; owner dependency is optional only for role dispatch.
-        allowed = False
-    if not allowed:
-        raise HTTPException(status_code=403, detail={"code": "NOTIFICATION_FORBIDDEN", "message": "Notification is not assigned to this session."})
+    if item is None or item.recipient_role != "owner":
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Owner notification not found."})
+    item.is_read = body.is_read
+    db.commit()
+    return OwnerActionResponse(status="updated")
+
+
+@app.patch("/api/v1/recipient/notifications/{notification_id}", response_model=OwnerActionResponse)
+@limiter.limit("60/minute")
+def recipient_mark_notification_read(request: Request, notification_id: str, body: NotificationReadRequest, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    item = db.get(AppNotification, notification_id)
+    if item is None or item.recipient_role != "recipient" or item.recipient_id != auth.device.id:
+        raise HTTPException(status_code=404, detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Recipient notification not found."})
     item.is_read = body.is_read
     db.commit()
     return OwnerActionResponse(status="updated")
