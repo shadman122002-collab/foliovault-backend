@@ -982,8 +982,9 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         headers = {"Authorization": f"Bearer {owner_token}"}
-        created = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Semester Notes"})
+        created = client.post("/api/v1/owner/folders", headers=headers, json={"name": "Semester Notes", "expected_pdf_count": 3})
         assert created.status_code == 201
+        assert created.json()["expected_pdf_count"] == 3
         folder_id = created.json()["folder_id"]
         for n in range(2):
             response = client.post("/api/v1/owner/documents", headers=headers,
@@ -995,9 +996,19 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert folders.status_code == 200
         item = next(x for x in folders.json() if x["folder_id"] == folder_id)
         assert item["name"] == "Semester Notes" and len(item["documents"]) == 2
+        incomplete = client.post(f"/api/v1/owner/folders/{folder_id}/assign", headers=headers, json={"recipient_label": "Sam"})
+        assert incomplete.status_code == 409
+        assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
+        final_pdf = client.post(
+            "/api/v1/owner/documents",
+            headers=headers,
+            files={"file": ("notes-final.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={"title": "Notes final", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id},
+        )
+        assert final_pdf.status_code == 201
         assigned = client.post(f"/api/v1/owner/folders/{folder_id}/assign", headers=headers, json={"recipient_label": "Sam"})
         assert assigned.status_code == 200
-        assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
+        assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 3
         assert all(x["activation_code"] for x in assigned.json()["files"])
         first_code, second_code = assigned.json()["files"]
         same_private, same_public = _generate_ec_keypair()
