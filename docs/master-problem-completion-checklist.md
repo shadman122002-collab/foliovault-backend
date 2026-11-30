@@ -155,3 +155,10 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Manual encrypted database backup helper preserves TLS/channel-binding/connection options, writes encrypted backup files only, and refuses non-private output folders. It has not been used against production.
 - [x] UI redesign, AI writing assistance, Android Key Attestation, database recovery and controlled production release guides are documented.
 - [~] Latest backend/Android workflows must be checked against the current head after all these commits.
+
+
+## Validation update — 2026-11-30
+- Backend GitHub Actions run 46340011991, head 719d1d0e871469608e6eeeb261eed1967039a9c5: success. Dependency audit, Bandit, 54 pytest tests, and SQLite migration upgrade through 0013 all passed.
+- Android GitHub Actions run 46340011989: attempt 1 failed only because Maven Central returned HTTP 429 while fetching org.robolectric:nativeruntime-dist-compat:1.0.18; not a source compilation or test assertion failure. Attempt 2 was manually retried and remained in progress at last check.
+- pypdfium2 is pinned to 5.15.2 to avoid the yanked 4.30.1 release; its PDF rendering/watermark tests passed in the current successful backend run.
+- No production database migration, backup/restore, Render deployment, merge, or physical-device test was run.
