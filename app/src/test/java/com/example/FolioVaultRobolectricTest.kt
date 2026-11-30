@@ -39,6 +39,7 @@ import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.StorageInventoryCard
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
@@ -823,6 +824,20 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Request message").assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_request_message").performClick()
         composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offline banner is visible when internet validation is lost`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                OfflineConnectionBanner(isInternetAvailable = false)
+            }
+        }
+
+        composeRule.onNodeWithTag("offline_connection_banner").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "No internet connection. Some actions are unavailable; unsent changes have not been saved.",
+        ).assertIsDisplayed()
     }
 
     @Test
