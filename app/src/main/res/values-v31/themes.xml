@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FolioVault.Starting">
+    <style name="Theme.FolioVault.Starting" parent="Theme.FolioVault">
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_foliovault_mark</item>
         <item name="android:windowSplashScreenAnimationDuration">220</item>
