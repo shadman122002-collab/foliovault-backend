@@ -228,7 +228,7 @@ fun OwnerConsoleScreen(
                                     Text(file.status + if (file.status == "Uploading") " • ${file.percent}%" else "", style = MaterialTheme.typography.labelSmall, color = if (file.status == "Failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (file.status == "Uploading") LinearProgressIndicator(file.percent / 100f, modifier = Modifier.fillMaxWidth())
-                                file.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                                file.failureMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
                         if (progress.failedFiles.isNotEmpty()) Text("${progress.failedFiles.size} file(s) failed; successful uploads are retained.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
