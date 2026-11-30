@@ -23,49 +23,71 @@ def test_filter_is_case_insensitive_and_unicode_normalized():
     assert has_prohibited_language("PORN") is True
 
 
-def test_first_two_language_violations_warn_and_third_bans_device_key():
+def test_recipient_strikes_accumulate_across_grants_and_owner_reset_clears_global_ban():
+    from datetime import datetime, timezone
     from fastapi import HTTPException
-    from app.chat_models import ChatModerationState
-    from app.main import _enforce_chat_language
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
 
-    class FakeDb:
-        def __init__(self):
-            self.state = None
-        def scalar(self, _statement):
-            return self.state
-        def add(self, value):
-            self.state = value
-        def flush(self):
-            if self.state.violation_count is None:
-                self.state.violation_count = 0
-            if self.state.permanently_banned is None:
-                self.state.permanently_banned = False
-        def commit(self):
-            pass
+    from app.chat_models import ChatModerationState, DevicePolicyState
+    from app.main import _enforce_chat_language, _reset_device_policy_states
+    from app.security import ensure_device_not_banned
 
-    db = FakeDb()
-    for expected_count in (1, 2):
+    fingerprint = "A1B2C3D4E5F60718"
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    ChatModerationState.__table__.create(engine)
+    DevicePolicyState.__table__.create(engine)
+
+    with Session(engine) as db:
+        for grant_number in range(1, 4):
+            try:
+                _enforce_chat_language(
+                    db,
+                    f"grant-{grant_number}",
+                    "recipient",
+                    "blocked language",
+                    fingerprint,
+                )
+            except HTTPException as exc:
+                if grant_number < 3:
+                    assert exc.status_code == 422
+                    assert exc.detail["code"] == "CHAT_LANGUAGE_WARNING"
+                    assert f"CHAT_LANGUAGE_WARNING:{grant_number}:" in exc.detail["message"]
+                else:
+                    assert exc.status_code == 403
+                    assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
+            else:
+                raise AssertionError("Each prohibited message must be blocked")
+
+        policy = db.scalar(
+            select(DevicePolicyState).where(DevicePolicyState.key_fingerprint == fingerprint)
+        )
+        assert policy is not None
+        assert policy.violation_count == 3
+        assert policy.permanently_banned is True
+        assert len(db.scalars(select(ChatModerationState)).all()) == 3
+
         try:
-            _enforce_chat_language(db, "grant-test", "recipient", "sh1t", "A1B2C3D4E5F60718293A4B5C6D7E8F90")
+            ensure_device_not_banned(db, fingerprint)
         except HTTPException as exc:
-            assert exc.status_code == 422
-            assert exc.detail["code"] == "CHAT_LANGUAGE_WARNING"
-            assert f"CHAT_LANGUAGE_WARNING:{expected_count}:" in exc.detail["message"]
+            assert exc.status_code == 403
+            assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
         else:
-            raise AssertionError("A prohibited message should be blocked")
-        assert db.state.violation_count == expected_count
-        assert db.state.permanently_banned is False
+            raise AssertionError("A third strike on separate grants must ban the key globally")
 
-    try:
-        _enforce_chat_language(db, "grant-test", "recipient", "sh1t")
-    except HTTPException as exc:
-        assert exc.status_code == 403
-        assert exc.detail["code"] == "CHAT_PERMANENTLY_BANNED"
-    else:
-        raise AssertionError("The third violation should permanently ban chat")
-    assert db.state.violation_count == 3
-    assert db.state.permanently_banned is True
-    assert db.state.device_key_fingerprint == "A1B2C3D4E5F60718293A4B5C6D7E8F90"
+        _reset_device_policy_states(db, {fingerprint}, datetime.now(timezone.utc))
+        db.commit()
+
+        reset_policy = db.scalar(
+            select(DevicePolicyState).where(DevicePolicyState.key_fingerprint == fingerprint)
+        )
+        assert reset_policy.violation_count == 0
+        assert reset_policy.permanently_banned is False
+        assert all(
+            row.device_key_fingerprint is None and row.violation_count == 0
+            for row in db.scalars(select(ChatModerationState)).all()
+        )
+        ensure_device_not_banned(db, fingerprint)
 
 
 def test_device_policy_ban_dependency_rejects_banned_fingerprint():
