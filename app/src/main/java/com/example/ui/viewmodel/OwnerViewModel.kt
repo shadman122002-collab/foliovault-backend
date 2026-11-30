@@ -260,6 +260,18 @@ class OwnerViewModel(
         }
     }
 
+
+
+    fun markOwnerNotificationRead(notificationId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerMarkNotificationRead(serverUrl, notificationId)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> refreshOwnerNotifications()
+            }
+        }
+    }
+
     fun uploadFolder(folderName: String, files: List<FolderUploadFile>) {
         if (files.isEmpty()) return
         val serverUrl = _uiState.value.serverUrl
