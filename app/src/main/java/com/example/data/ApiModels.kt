@@ -338,8 +338,7 @@ data class OwnerAccessHistoryClearDto(
 
 
 @JsonClass(generateAdapter = true)
-data class OwnerChatRequestCreateDto(
-    @Json(name = "grant_id") val grantId: String,
+data class ChatRequestCreateDto(
     @Json(name = "initial_message") val initialMessage: String,
 )
 
