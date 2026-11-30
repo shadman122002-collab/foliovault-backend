@@ -30,7 +30,8 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
+from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
     ActivationCode,
@@ -1393,6 +1394,52 @@ async def get_watermarked_page_image(
     )
 
 
+
+
+_CHAT_LANGUAGE_WARNING = (
+    "CHAT_LANGUAGE_WARNING: This message contains language that FolioVault does not allow. "
+    "The message was not sent. Please use respectful language. "
+    "Hadith: “Whoever believes in Allah and the Last Day should speak good or remain silent.” "
+    "(Sahih al-Bukhari 6018; Sahih Muslim 47)."
+)
+
+
+def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_body: str) -> None:
+    state = db.scalar(
+        select(ChatModerationState).where(
+            ChatModerationState.grant_id == grant_id,
+            ChatModerationState.sender_role == sender_role,
+        )
+    )
+    if state is not None and state.permanently_banned:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access is permanently disabled for this grant/device after repeated language violations. PDF access is unchanged."},
+        )
+    if not has_prohibited_language(text_body):
+        return
+    now = datetime.now(timezone.utc)
+    if state is None:
+        state = ChatModerationState(grant_id=grant_id, sender_role=sender_role)
+        db.add(state)
+        db.flush()
+    state.violation_count += 1
+    state.last_violation_at = now
+    state.updated_at = now
+    if state.violation_count >= 3:
+        state.permanently_banned = True
+        db.commit()
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant/device after 3 language-filter violations. PDF access is unchanged. Contact the Owner if this was a mistake."},
+        )
+    db.commit()
+    raise HTTPException(
+        status_code=422,
+        detail={"code": "CHAT_LANGUAGE_WARNING", "message": _CHAT_LANGUAGE_WARNING},
+    )
+
+
 def _reject_chat_request_opening_message(
     db: Session,
     chat_request: ChatMessageRequest,
@@ -1429,6 +1476,7 @@ def owner_create_chat_request(
     document = db.get(Document, grant.document_id)
     if document is None or not document.is_enabled:
         raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "The document is not active."})
+    _enforce_chat_language(db, grant.id, "owner", initial_message)
     conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant.id))
     if conversation is None:
         conversation = ChatConversation(grant_id=grant.id, is_closed=False)
@@ -1670,6 +1718,7 @@ def recipient_send_chat_message(
     text_body = body.body.strip()
     if not text_body:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    _enforce_chat_language(db, auth.grant.id, "recipient", text_body)
     row = ChatMessage(
         conversation_id=conversation.id,
         sender_role="recipient",
@@ -1713,6 +1762,7 @@ def owner_send_chat_message(
     text_body = body.body.strip()
     if not text_body:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    _enforce_chat_language(db, grant.id, "owner", text_body)
     row = ChatMessage(
         conversation_id=conversation.id,
         sender_role="owner",
