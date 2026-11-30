@@ -76,6 +76,7 @@ from app.schemas import (
     FolderAssignRequest,
     FolderAssignmentCode,
     FolderAssignmentResponse,
+    FolderRevokeResponse,
     RenewalRequestResponse,
     OwnerRenewalRequestItem,
     RenewalDecisionRequest,
@@ -877,6 +878,92 @@ def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequ
         db.rollback()
         raise
     return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=recipient_label, files=codes)
+
+
+@app.post(
+    "/api/v1/owner/folders/{folder_id}/revoke",
+    response_model=FolderRevokeResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_revoke_folder_access(
+    request: Request,
+    folder_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    documents = db.scalars(select(Document).where(Document.folder_id == folder.id)).all()
+    document_by_id = {document.id: document for document in documents}
+    document_ids = list(document_by_id)
+    if not document_ids:
+        return FolderRevokeResponse(
+            status="folder_access_revoked",
+            revoked_grants=0,
+            revoked_devices=0,
+            invalidated_codes=0,
+        )
+
+    grants = db.scalars(
+        select(RecipientGrant).where(
+            RecipientGrant.document_id.in_(document_ids),
+            RecipientGrant.is_revoked.is_(False),
+        )
+    ).all()
+    now = datetime.now(timezone.utc)
+    revoked_devices = 0
+    invalidated_codes = 0
+    active_device_ids: list[str] = []
+    for grant in grants:
+        document = document_by_id.get(grant.document_id)
+        devices = db.scalars(
+            select(DeviceBinding).where(
+                DeviceBinding.grant_id == grant.id,
+                DeviceBinding.is_revoked.is_(False),
+            )
+        ).all()
+        if document is not None:
+            _record_access_event(db, "folder_access_revoked", document, grant)
+        grant.is_revoked = True
+        grant.revoked_at = now
+        for device in devices:
+            device.is_revoked = True
+            device.revoked_at = now
+            revoked_devices += 1
+            active_device_ids.append(device.id)
+            if document is not None:
+                _record_access_event(db, "folder_device_revoked", document, grant, device)
+        codes = db.scalars(
+            select(ActivationCode).where(
+                ActivationCode.grant_id == grant.id,
+                ActivationCode.is_consumed.is_(False),
+                ActivationCode.is_invalidated.is_(False),
+            )
+        ).all()
+        for code in codes:
+            code.is_invalidated = True
+            invalidated_codes += 1
+        purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
+
+    for device_id in active_device_ids:
+        db.add(AppNotification(
+            recipient_role="recipient",
+            recipient_id=device_id,
+            notification_type="FOLDER_ACCESS_REVOKED",
+            title="Folder access revoked",
+            body=f"FolioVault Owner revoked access to Folder '{folder.name}'.",
+            related_id=folder.id,
+            is_read=False,
+            created_at=now,
+        ))
+    db.commit()
+    return FolderRevokeResponse(
+        status="folder_access_revoked",
+        revoked_grants=len(grants),
+        revoked_devices=revoked_devices,
+        invalidated_codes=invalidated_codes,
+    )
 
 
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
