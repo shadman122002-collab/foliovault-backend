@@ -825,16 +825,27 @@ def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequ
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
     if not docs:
         raise HTTPException(status_code=409, detail={"code": "EMPTY_FOLDER", "message": "Add at least one PDF before assigning this Folder."})
+    if any(not doc.is_enabled for doc in docs):
+        raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
+    recipient_label = body.recipient_label.strip()
+    now = datetime.now(timezone.utc)
+    expiry = now + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
     codes = []
-    for doc in docs:
-        if not doc.is_enabled:
-            raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
-        grant = RecipientGrant(document_id=doc.id, recipient_label=body.recipient_label.strip())
-        db.add(grant)
-        db.flush()
-        generated = _create_activation_code(db, doc, grant, settings)
-        codes.append(FolderAssignmentCode(document_id=doc.id, document_title=doc.title, grant_id=generated.grant_id, activation_code=generated.activation_code, activation_ref=generated.activation_ref, expires_at=generated.expires_at))
-    return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=body.recipient_label.strip(), files=codes)
+    try:
+        for doc in docs:
+            grant = RecipientGrant(document_id=doc.id, recipient_label=recipient_label)
+            db.add(grant)
+            db.flush()
+            db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
+            code = generate_activation_code()
+            ref = generate_activation_ref()
+            db.add(ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(code, settings.activation_pepper_bytes), activation_ref=ref, is_consumed=False, is_invalidated=False, expires_at=expiry, created_at=now))
+            codes.append(FolderAssignmentCode(document_id=doc.id, document_title=doc.title, grant_id=grant.id, activation_code=code, activation_ref=ref, expires_at=expiry))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=recipient_label, files=codes)
 
 
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
