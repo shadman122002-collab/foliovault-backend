@@ -1402,6 +1402,9 @@ def owner_create_chat_request(
     db: Session = Depends(get_db),
 ):
     """Owner opens a text-only chat request for one specific recipient grant."""
+    initial_message = body.initial_message.strip()
+    if not initial_message:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
     grant = db.get(RecipientGrant, body.grant_id)
     if grant is None or grant.is_revoked:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Active recipient grant not found."})
@@ -1429,7 +1432,7 @@ def owner_create_chat_request(
         conversation_id=conversation.id,
         grant_id=grant.id,
         status="pending",
-        initial_message=body.initial_message.strip(),
+        initial_message=initial_message,
     )
     db.add(message_request)
     db.flush()
@@ -1438,7 +1441,7 @@ def owner_create_chat_request(
         conversation_id=conversation.id,
         sender_role="owner",
         sender_label="Vault Guardian",
-        body=body.initial_message.strip(),
+        body=initial_message,
         moderation_status="pending_review",
     ))
     db.commit()
