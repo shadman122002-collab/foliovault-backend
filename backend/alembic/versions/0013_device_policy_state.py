@@ -15,10 +15,18 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    with op.batch_alter_table("device_bindings") as batch_op:
+        batch_op.alter_column(
+            "key_fingerprint",
+            existing_type=sa.String(length=32),
+            type_=sa.String(length=64),
+            existing_nullable=False,
+        )
+
     op.create_table(
         "device_policy_states",
         sa.Column("id", sa.String(length=36), primary_key=True),
-        sa.Column("key_fingerprint", sa.String(length=32), nullable=False),
+        sa.Column("key_fingerprint", sa.String(length=64), nullable=False),
         sa.Column("violation_count", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("permanently_banned", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("last_violation_at", sa.DateTime(timezone=True), nullable=True),
