@@ -102,7 +102,7 @@ fun OwnerConsoleScreen(
     onSignOut: () -> Unit,
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChat: (String) -> Unit = {},
-    onStartChat: (String, String) -> Unit = { _, _ -> },
+    onDecideChatRequest: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onResetChatLanguageBan: (String) -> Unit = {},
@@ -372,7 +372,9 @@ fun OwnerConsoleScreen(
                             thread = thread,
                             isOwner = true,
                             onRefresh = { onRefreshChat(grant.grantId) },
-                            onStartRequest = { message -> onStartChat(grant.grantId, message) },
+                            onDecideRequest = { requestId, accept ->
+                                onDecideChatRequest(grant.grantId, requestId, accept)
+                            },
                             onSendMessage = { message ->
                                 thread.conversationId?.let { onSendChatMessage(grant.grantId, it, message) }
                             },
