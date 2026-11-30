@@ -184,3 +184,11 @@ def test_owner_message_history_uses_canonical_owner_display_name():
 
     assert _chat_message_item(owner_row).sender_label == "FolioVault Owner"
     assert _chat_message_item(recipient_row).sender_label == "Recipient"
+
+
+def test_chat_request_flow_is_recipient_initiated_and_owner_decided():
+    from app.main import app
+
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in app.routes}
+    assert ("/api/v1/chat/requests", ("POST",)) in routes
+    assert ("/api/v1/owner/chat/requests/{request_id}/decision", ("POST",)) in routes
