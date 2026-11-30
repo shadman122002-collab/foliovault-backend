@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -253,6 +254,7 @@ fun FolioVaultAppShell(
         val useNavigationRail = maxWidth >= 600.dp
 
         Scaffold(
+            modifier = Modifier.imePadding(),
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 Surface(
