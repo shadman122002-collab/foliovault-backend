@@ -27,11 +27,11 @@ fun ChatInboxScreen(
     ownerTargets: List<OwnerChatTarget>,
     chatUiState: ChatUiState,
     onRefreshRecipientChat: (PersistedDeviceBinding) -> Unit,
-    onStartRecipientChat: (PersistedDeviceBinding, String) -> Unit,
+    onDecideRecipientRequest: (PersistedDeviceBinding, String, Boolean) -> Unit,
     onSendRecipientMessage: (PersistedDeviceBinding, String, String) -> Unit,
     onReviewRecipientMessage: (PersistedDeviceBinding, String, Boolean) -> Unit,
     onRefreshOwnerChat: (String) -> Unit,
-    onDecideOwnerRequest: (String, String, Boolean) -> Unit,
+    onStartOwnerChat: (String, String) -> Unit,
     onSendOwnerMessage: (String, String, String) -> Unit,
     onReviewOwnerMessage: (String, String, Boolean) -> Unit,
     onResetOwnerLanguageBan: (String) -> Unit,
@@ -103,9 +103,7 @@ fun ChatInboxScreen(
                         thread = thread,
                         isOwner = true,
                         onRefresh = { onRefreshOwnerChat(target.grantId) },
-                        onDecideRequest = { requestId, accept ->
-                            onDecideOwnerRequest(target.grantId, requestId, accept)
-                        },
+                        onStartRequest = { message -> onStartOwnerChat(target.grantId, message) },
                         onSendMessage = { message ->
                             thread.conversationId?.let { conversationId ->
                                 onSendOwnerMessage(target.grantId, conversationId, message)
@@ -127,7 +125,9 @@ fun ChatInboxScreen(
                         thread = thread,
                         isOwner = false,
                         onRefresh = { onRefreshRecipientChat(binding) },
-                        onStartRequest = { message -> onStartRecipientChat(binding, message) },
+                        onDecideRequest = { requestId, accept ->
+                            onDecideRecipientRequest(binding, requestId, accept)
+                        },
                         onSendMessage = { message ->
                             thread.conversationId?.let { conversationId ->
                                 onSendRecipientMessage(binding, conversationId, message)
