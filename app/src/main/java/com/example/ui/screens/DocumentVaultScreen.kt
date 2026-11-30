@@ -334,7 +334,7 @@ private fun TerminalStateCard(
     modifier: Modifier = Modifier,
 ) {
     EditorialCard(
-        borderColor = if (isRevoked) MaterialTheme.colorScheme.error.copy(alpha = 0.4f) else HairlineBorder,
+        borderColor = if (isRevoked) MaterialTheme.colorScheme.error.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
         modifier = modifier,
     ) {
         SecurityStatusPill(
