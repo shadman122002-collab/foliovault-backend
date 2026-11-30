@@ -108,7 +108,10 @@ data class OwnerDocumentUploadResponseDto(
 
 
 @JsonClass(generateAdapter = true)
-data class FolderCreateRequestDto(val name: String)
+data class FolderCreateRequestDto(
+    val name: String,
+    @Json(name = "expected_document_count") val expectedDocumentCount: Int? = null,
+)
 
 @JsonClass(generateAdapter = true)
 data class FolderDeviceAssignmentDto(
@@ -144,6 +147,7 @@ data class FolderDocumentItemDto(
 data class OwnerFolderItemDto(
     @Json(name = "folder_id") val folderId: String,
     val name: String,
+    @Json(name = "expected_document_count") val expectedDocumentCount: Int? = null,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "updated_at") val updatedAt: String,
     val documents: List<FolderDocumentItemDto> = emptyList(),
