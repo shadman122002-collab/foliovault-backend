@@ -996,6 +996,20 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert folders.status_code == 200
         item = next(x for x in folders.json() if x["folder_id"] == folder_id)
         assert item["name"] == "Semester Notes" and len(item["documents"]) == 2
+        detached = client.delete(
+            f"/api/v1/owner/folders/{folder_id}/documents/{item['documents'][0]['document_id']}",
+            headers=headers,
+        )
+        assert detached.status_code == 200
+        refreshed = client.get("/api/v1/owner/folders", headers=headers)
+        refreshed_item = next(x for x in refreshed.json() if x["folder_id"] == folder_id)
+        assert len(refreshed_item["documents"]) == 1
+        # Reattach the PDF to restore the expected three-file Folder batch.
+        reattached = client.post(
+            f"/api/v1/owner/folders/{folder_id}/documents/{item['documents'][0]['document_id']}",
+            headers=headers,
+        )
+        assert reattached.status_code == 200
         incomplete = client.post(f"/api/v1/owner/folders/{folder_id}/assign", headers=headers, json={"recipient_label": "Sam"})
         assert incomplete.status_code == 409
         assert incomplete.json()["detail"]["code"] == "FOLDER_UPLOAD_INCOMPLETE"
