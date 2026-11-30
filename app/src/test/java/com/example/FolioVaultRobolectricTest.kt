@@ -130,7 +130,8 @@ class FolioVaultRobolectricTest {
     @Test
     fun `owner session is encrypted and survives a fresh in-memory token vault`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val store = SecureBindingStore(context, JvmTestAesGcmCipher())
+        val testCipher = JvmTestAesGcmCipher()
+        val store = SecureBindingStore(context, testCipher)
         store.clearOwnerSession()
 
         store.saveOwnerSession(
@@ -139,13 +140,14 @@ class FolioVaultRobolectricTest {
             credentialVersion = 4,
         )
 
-        val restored = store.loadOwnerSession()
+        val restartedStore = SecureBindingStore(context, testCipher)
+        val restored = restartedStore.loadOwnerSession()
         assertNotNull(restored)
         assertEquals("owner-session-secret", restored?.token)
         assertEquals(1_900_000_000L, restored?.expiresAtEpochSec)
         assertEquals(4, restored?.credentialVersion)
 
-        store.clearOwnerSession()
+        restartedStore.clearOwnerSession()
         assertNull(store.loadOwnerSession())
     }
 
