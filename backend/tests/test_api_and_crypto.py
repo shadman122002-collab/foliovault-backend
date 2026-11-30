@@ -1000,6 +1000,16 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
         assert assigned.status_code == 200
         assert assigned.json()["recipient_label"] == "Sam" and len(assigned.json()["files"]) == 2
         assert all(x["activation_code"] for x in assigned.json()["files"])
+
+        # Retrying an already committed assignment must never create duplicate grants.
+        duplicate_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=headers,
+            json={"recipient_label": "Sam"},
+        )
+        assert duplicate_assignment.status_code == 409
+        assert duplicate_assignment.json()["detail"]["code"] == "FOLDER_ALREADY_ASSIGNED"
+
         first_code, second_code = assigned.json()["files"]
         same_private, same_public = _generate_ec_keypair()
         first_activation = client.post("/api/v1/activate", json={"activation_code": first_code["activation_code"], "public_key_spki_b64": same_public, "device_label": "Approved phone"})
