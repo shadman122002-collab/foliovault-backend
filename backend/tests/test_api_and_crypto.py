@@ -1213,7 +1213,8 @@ def test_expired_access_renewal_requires_original_key_and_owner_approval():
         with SessionLocal() as db:
             device = db.get(DeviceBinding, device_id)
             assert device is not None
-            assert ensure_utc(device.access_expires_at) < datetime.now(timezone.utc)
+            stored_expiry = device.access_expires_at.replace(tzinfo=timezone.utc) if device.access_expires_at.tzinfo is None else device.access_expires_at
+            assert stored_expiry < datetime.now(timezone.utc)
             assert device.activation_code_id == original_code_id
             assert device.activation_ref == original_ref
 
