@@ -81,7 +81,7 @@ fun ChatThreadCard(
     }
     LaunchedEffect(thread.messages) {
         val pending = pendingSentDraft ?: return@LaunchedEffect
-        val delivered = thread.messages.any { message ->
+        val delivered = (thread.messages + thread.reviewQueue).any { message ->
             message.messageId !in pendingSentMessageIds &&
                 message.senderRole == myRole &&
                 message.body == pending
