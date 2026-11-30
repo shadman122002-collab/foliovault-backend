@@ -178,6 +178,19 @@ fun OwnerConsoleScreen(
                         OwnerFolderCard(folder = folder, isBusy = uiState.isBusy, onAssign = { assignFolderId = folder.folderId; assignRecipientName = "" })
                     }
                 }
+                uiState.notifications?.let { notificationState ->
+                    if (notificationState.notifications.isNotEmpty()) {
+                        EditorialCard {
+                            Text("Notifications • ${notificationState.unreadCount} unread", style = MaterialTheme.typography.titleMedium)
+                            notificationState.notifications.forEach { notification ->
+                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                    Text(notification.title, style = MaterialTheme.typography.bodyMedium)
+                                    Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (uiState.renewalRequests.isNotEmpty()) {
                     Text("Renewal approvals • ${uiState.renewalRequests.size}", style = MaterialTheme.typography.titleLarge)
                     uiState.renewalRequests.forEach { item ->
