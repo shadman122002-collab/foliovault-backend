@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -46,7 +47,7 @@ fun ChatThreadCard(
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var openingDraft by remember(title) { mutableStateOf("") }
+    var warningDismissed by remember(thread.error) { mutableStateOf(false) }\n    val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true\n    val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty()\n    var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
@@ -82,9 +83,25 @@ fun ChatThreadCard(
             }
             Spacer(Modifier.height(8.dp))
         }
-        thread.error?.let {
+        thread.error?.takeUnless { isLanguageWarning }?.let {
             BannerNotice(message = it, isError = true)
             Spacer(Modifier.height(8.dp))
+        }
+        if (isLanguageWarning && !warningDismissed) {
+            AlertDialog(
+                onDismissRequest = { warningDismissed = true },
+                title = { Text("ভাষা সতর্কতা / Language warning") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("আপনার মেসেজে অনুপযুক্ত ভাষা শনাক্ত হয়েছে। মেসেজটি পাঠানো হয়নি। প্রথম দুইবার সতর্কতা; তৃতীয়বার এই chat-এর জন্য grant/device স্থায়ীভাবে বন্ধ হবে। PDF access বন্ধ হবে না।")
+                        Text("হাদিস: “যে আল্লাহ ও শেষ দিনের প্রতি ঈমান রাখে, সে যেন ভালো কথা বলে অথবা নীরব থাকে।” — সহিহ বুখারি ৬০১৮; সহিহ মুসলিম ৪৭")
+                        Text(languageWarningText, style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { warningDismissed = true }) { Text("বুঝেছি / OK") }
+                },
+            )
         }
 
         when {
