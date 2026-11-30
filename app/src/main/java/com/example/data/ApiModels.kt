@@ -413,3 +413,6 @@ data class AppNotificationDto(
 
 @JsonClass(generateAdapter = true)
 data class RenewalDecisionRequestDto(val approve: Boolean)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportRequestDto(val reason: String)
