@@ -51,7 +51,9 @@ fun ChatThreadCard(
     var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
     val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true 
     val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
-    var openingDraft by remember(title) { mutableStateOf("") }
+    val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true
+    var showResetConfirmation by remember(title) { mutableStateOf(false) }
+    var openingDraft by remember(title) { mutableStateOf("")
     var messageDraft by remember(title) { mutableStateOf("") }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
