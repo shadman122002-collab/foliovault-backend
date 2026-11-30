@@ -328,7 +328,7 @@ class OwnerViewModel(
                         folderUploadProgress = FolderUploadProgress(folderName, "Creating folder", 0, files.size, 0, 0, 0),
                     )
                 }
-                when (val created = repository.ownerCreateFolder(serverUrl, folderName.trim())) {
+                when (val created = repository.ownerCreateFolder(serverUrl, folderName.trim(), expectedPdfCount = files.size)) {
                     is VaultResult.Failure -> {
                         files.forEach { it.bytes.fill(0) }
                         _uiState.update { it.copy(isBusy = false, errorBanner = created.message, folderUploadProgress = null) }
