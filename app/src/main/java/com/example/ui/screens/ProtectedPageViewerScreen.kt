@@ -236,7 +236,7 @@ fun ProtectedPageViewerScreen(
 
         // Bottom Page Controls
         Surface(
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -350,7 +350,7 @@ private fun PrivacyVeilOverlay(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.viewer_privacy_veil),
                 style = MaterialTheme.typography.titleLarge,
-                color = PaperWhite,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
