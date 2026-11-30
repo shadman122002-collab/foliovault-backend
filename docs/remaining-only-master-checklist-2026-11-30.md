@@ -63,7 +63,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [PENDING] Verify staging schema and live API integration.
 - [ ] [PENDING] Render staging Dockerfile/root-directory and health verification.
 - [ ] [PENDING] Verify Render-to-Neon PostgreSQL and private object-storage connectivity.
-- [ ] [PENDING] Live upload failure/retry and per-Folder object-size reconciliation.
+- [ ] [PENDING] Live upload failure/retry verification.
 
 ## Section 12 — CI & APK Verification
 - [ ] [ERROR] Android CI run 46415288538: revoke-all confirmation, credential-rotation confirmation and continuous-viewer tests failed; not rerun.
@@ -87,11 +87,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 - [ ] [PENDING] Android Key Attestation implementation and server-side validation policy.
 - [ ] [PENDING] Final release/security policy.
 - [ ] [PENDING] Hostile/malformed PDF review.
-- [ ] [PENDING] API rate-limiting and abuse-protection review.
 - [ ] [PENDING] Independent security review.
 - [ ] [PENDING] Backup/recovery plan and approved restore rehearsal.
 - [ ] [PENDING] Verify rate-limit behavior through the deployed reverse proxy and confirm shared/distributed enforcement requirements.
 - [ ] [PENDING] Final review/merge decision for Draft PR #5 and #6; no merge without Owner approval.
-
-## Security Acceptance
-- [x] Server-issued, Owner-approved, device-bound renewal and no raw API key exposure are already implemented in code; Recipient self-approval is blocked server-side. Physical/staging acceptance remains tracked in Sections 5, 10 and 13.
