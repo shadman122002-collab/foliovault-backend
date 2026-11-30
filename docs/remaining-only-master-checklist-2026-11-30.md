@@ -86,6 +86,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 ## Section 14 — Release Blockers
 - [ ] [PENDING] Android Key Attestation implementation and server-side validation policy.
 - [ ] [PENDING] Final release/security policy.
+- [ ] [ERROR] SECURITY.md still documents a 2-hour Owner-session TTL while the configured default is 24 hours; the attempted documentation correction did not match its source anchor and was not retried.
 - [ ] [PARTIAL] Source-level PDF review: bounded worker controls are documented; cancellation now kills the child process, and a corrupt-PDF upload regression test was added. Independent security review and test execution remain pending.
 - [ ] [PENDING] Independent security review.
 - [ ] [PENDING] Backup/recovery plan and approved restore rehearsal.
