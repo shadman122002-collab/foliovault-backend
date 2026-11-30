@@ -6,11 +6,12 @@ Scope: User's 14-section Master Incomplete Task Checklist, including Folder, rea
 ## Execution record
 
 - Working branch: `work/nonerror-batch-20261130`
-- Latest recorded commit: `6bde5bbd817317e8120de31096f90d740a3279e5`
+- Latest recorded branch head at this ledger update: `94fde5bd09d42e13367afadc7eccf0d9f9eac16a` (the two code changes are commits `b608584873302bb1722b1ae1a240e93b4aaf8b2f` and `59824151a74341cd66708d7392c0302df52b5271`).
 - Existing feature PR #5: Draft / open / unmerged.
 - Backend-only validation PR #6: Draft / open / unmerged. It is not synced to the latest working-branch commits.
 - No production deployment, production migration, merge, destructive operation or new APK build was performed.
 - Work was stopped before APK build.
+- After the filtered-list response, resumed the A–Z audit and committed two independent code changes: actual per-Folder bucket-object reconciliation in the Owner UI (`b608584`) and route-level rate limits for Owner logout/revoke-all (`5982415`). These changes have not been CI/build verified; the prior ERROR items were not retried.
 
 **Status meanings:** DONE = code-level implementation is present; PARTIAL = some work is present but integration or acceptance remains; ERROR = a task encountered an error and was not retried; BLOCKED = external configuration or access is missing; PENDING = not complete or requires physical-device/independent verification.
 
@@ -89,7 +90,8 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 - [x] Backend Folder inventory now returns explicit Recipient grant → device-binding relationships, rather than only separate flattened lists.
 - [x] Android DTO and Owner Dashboard display paired Recipient/device rows, including grant/device revoked status.
 - [x] Storage inventory API returns Folder ID and Folder name for each registered document object; Android shows the mapping.
-- [~] Folder cards total registered PDF file sizes and show PDF count; this is a document-record total, not an independent object-store reconciliation per Folder.
+- [x] Folder cards show registered source-file bytes separately from actual encrypted object-storage bytes, with the registered-object match count and missing-object warning derived from the latest bucket inventory.
+- [~] Live staging reconciliation and automatic refresh after add/remove operations remain unverified; add/remove UI wiring is still blocked by the previously recorded Owner Folder CRUD integration error.
 - [~] Inventory refresh is wired after Folder assignment/revocation; full refresh after add/remove operations awaits Owner Folder UI/ViewModel wiring.
 
 ## SECTION 5 — 24-HOUR ACCESS RENEWAL WITH OWNER APPROVAL
@@ -222,7 +224,8 @@ A code-level DONE is not equivalent to passing CI, physical-device acceptance or
 - [ERROR] Neon staging migration attempt failed; staging was not advanced.
 - [ ] Trusted Android Key Attestation remains unimplemented and requires release-policy decision.
 - [x] Enforcement is registered public-key identity-based; do not claim an immutable handset-level ban.
-- [ ] Hostile PDF, low-memory, rate-limit, deployed API security tests and independent security review.
+- [ ] Hostile PDF, low-memory, deployed API security tests and independent security review.
+- [~] Code-level API rate-limit audit completed: every API route except intentionally public health probes has a route limit; Owner logout (10/minute) and revoke-all sessions (5/hour) were added to the limited routes. Reverse-proxy client identity and shared/distributed limiter behavior still require deployment verification.
 - [ ] Final production backup/recovery plan and independent review.
 - [x] No production migration/deployment was applied.
 - [x] Draft PR #5 and backend-only Draft PR #6 remain unmerged.
