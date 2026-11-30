@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +22,8 @@ import com.example.data.ChatMessageDto
 import com.example.data.ChatRequestDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerGrantItemDto
+import com.example.data.OwnerStorageFileDto
+import com.example.data.OwnerStorageInventoryDto
 import com.example.data.VaultRepository
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
@@ -36,6 +39,7 @@ import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.StorageInventoryCard
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
@@ -835,6 +839,39 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("No chat request from this Recipient yet.").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_back_to_inbox").performClick()
         composeRule.onNodeWithText("Alex Recipient").assertIsDisplayed()
+    }
+
+    @Test
+    fun `storage inventory hides raw encrypted object keys until advanced details are opened`() {
+        val inventory = OwnerStorageInventoryDto(
+            objectCount = 2,
+            fileCount = 1,
+            untrackedFileCount = 1,
+            totalSizeBytes = 8192,
+            files = listOf(
+                OwnerStorageFileDto(
+                    blobKey = "documents/unregistered-secret.enc",
+                    sizeBytes = 4096,
+                    title = "Unregistered encrypted object",
+                    isRegistered = false,
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                StorageInventoryCard(
+                    inventory = inventory,
+                    isBusy = false,
+                    onRefresh = {},
+                    onDeleteOrphan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc").assertDoesNotExist()
+        composeRule.onNodeWithText("Show advanced object details").performClick()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc").assertIsDisplayed()
     }
 
 }
