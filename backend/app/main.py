@@ -1497,6 +1497,8 @@ def exchange_signed_challenge_for_token(
         renewal_code_issued=renewal_code_issued,
         document=DocumentMetaResponse(
             document_id=doc.id,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
             title=doc.title,
             recipient_label=grant.recipient_label,
             owner_note=doc.owner_note,
@@ -1529,6 +1531,8 @@ def get_document_meta(
     db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
         title=doc.title,
         recipient_label=auth.grant.recipient_label,
         owner_note=doc.owner_note,
