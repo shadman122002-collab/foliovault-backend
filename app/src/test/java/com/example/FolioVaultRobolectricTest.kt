@@ -709,6 +709,29 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `chat state selects newest request by timestamp and accepted conversation`() {
+        val olderRejected = ChatRequestDto(
+            requestId = "request-old",
+            conversationId = "conversation-old",
+            status = "rejected",
+            initialMessage = "Earlier request",
+            createdAt = "2026-11-30T07:20:00Z",
+        )
+        val newestAccepted = ChatRequestDto(
+            requestId = "request-new",
+            conversationId = "conversation-accepted",
+            status = "accepted",
+            initialMessage = "Latest request",
+            createdAt = "2026-11-30T07:25:00Z",
+        )
+        val state = ChatThreadUiState(requests = listOf(olderRejected, newestAccepted))
+
+        assertEquals("request-new", state.latestRequest?.requestId)
+        assertEquals("conversation-accepted", state.conversationId)
+        assertTrue(state.hasAcceptedRequest)
+    }
+
+    @Test
     fun `private chat renders aligned message content and seen state`() {
         val request = ChatRequestDto(
             requestId = "request-1",
