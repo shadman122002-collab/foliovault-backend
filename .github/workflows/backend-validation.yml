@@ -93,5 +93,5 @@ jobs:
         run: |
           rm -f migration-validation.db
           python -m alembic upgrade head
-          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0018_chat_reports', row; db.close()"
+          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0019_chat_message_delivery', row; db.close()"
           rm -f migration-validation.db
