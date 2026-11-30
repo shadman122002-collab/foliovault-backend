@@ -1610,6 +1610,11 @@ private fun OwnerFolderCard(
                         Text("Device: ${doc.assignedDevices.joinToString()}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
+                TextButton(
+                    onClick = { onRemoveDocument(doc.documentId) },
+                    enabled = !isBusy,
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Remove from Folder", color = MaterialTheme.colorScheme.error) }
             }
         }
         if (expectedCount != null && folder.documents.size != expectedCount) {
