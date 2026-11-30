@@ -205,7 +205,10 @@ fun DocumentVaultScreen(
             onDismissRequest = { pendingUnlinkBinding = null },
             title = { Text("Remove this document from this app?") },
             text = {
-                Text("Local removal only clears this app. The server grant stays active until the Owner revokes it.")
+                Text(
+                    text = "Local removal only clears this app. The server grant stays active until the Owner revokes it.",
+                    modifier = Modifier.testTag("unlink_server_access_warning"),
+                )
             },
             confirmButton = {
                 TextButton(
