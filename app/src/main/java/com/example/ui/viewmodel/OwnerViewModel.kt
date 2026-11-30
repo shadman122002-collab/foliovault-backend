@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class FolderUploadFile(val fileName: String, val title: String, val bytes: ByteArray)
+private data class RetryableFolderFile(val index: Int, val file: FolderUploadFile)
 
 data class FolderFileProgress(
     val fileName: String,
@@ -38,6 +39,7 @@ data class FolderUploadProgress(
     val failedFiles: List<String> = emptyList(),
     val isComplete: Boolean = false,
     val fileStates: List<FolderFileProgress> = emptyList(),
+    val canRetry: Boolean = false,
 )
 
 data class OwnerUiState(
@@ -66,6 +68,16 @@ class OwnerViewModel(
 
     private val _uiState = MutableStateFlow(OwnerUiState())
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
+
+    private val folderUploadLock = Any()
+    private var folderUploadInProgress = false
+    private var retryFolderId: String? = null
+    private var retryFolderName: String? = null
+    private var folderTotalBytes: Long = 0L
+    private var folderUploadedBytes: Long = 0L
+    private var folderTotalFiles: Int = 0
+    private val retryableFolderFiles = mutableListOf<RetryableFolderFile>()
+    private val folderFileStates = mutableListOf<FolderFileProgress>()
 
     init {
         viewModelScope.launch {
@@ -291,48 +303,249 @@ class OwnerViewModel(
     }
 
     fun uploadFolder(folderName: String, files: List<FolderUploadFile>) {
-        if (files.isEmpty()) return
-        val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null, folderUploadProgress = FolderUploadProgress(folderName, "Creating folder", 0, files.size, 0, 0, 0)) }
-            when (val created = repository.ownerCreateFolder(serverUrl, folderName)) {
-                is VaultResult.Failure -> {
-                    files.forEach { it.bytes.fill(0) }
-                    _uiState.update { it.copy(isBusy = false, errorBanner = created.message, folderUploadProgress = null) }
-                    return@launch
-                }
-                is VaultResult.Success -> {
-                    val folderId = created.data.folderId
-                    val failures = mutableListOf<String>()
-                    val fileStates = files.map { FolderFileProgress(it.fileName) }.toMutableList()
-                    var completed = 0
-                    files.forEachIndexed { index, file ->
-                        fileStates[index] = fileStates[index].copy(status = "Uploading")
-                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, 0, ((index.toFloat() / files.size) * 100).toInt(), completed, failures.toList(), fileStates = fileStates.toList())) }
-                        when (val uploaded = repository.ownerUploadPdf(serverUrl, file.bytes, file.fileName, file.title, folderName, "", folderId) { sent, total ->
-                            val percent = if (total > 0) ((sent * 100) / total).toInt().coerceIn(0, 100) else 0
-                            val overall = (((index + percent / 100f) / files.size) * 100).toInt().coerceIn(0, 100)
-                            fileStates[index] = fileStates[index].copy(percent = percent, status = "Uploading")
-                            _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
-                        }) {
-                            is VaultResult.Success -> {
-                                completed++
-                                fileStates[index] = fileStates[index].copy(percent = 100, status = "Completed")
-                            }
-                            is VaultResult.Failure -> {
-                                failures.add("${file.fileName}: ${uploaded.message}")
-                                fileStates[index] = fileStates[index].copy(status = "Failed", failureMessage = uploaded.message)
-                            }
-                        }
-                        if (file.bytes.isNotEmpty()) file.bytes.fill(0)
-                        val overall = (((index + 1f) / files.size) * 100).toInt()
-                        _uiState.update { it.copy(folderUploadProgress = FolderUploadProgress(folderName, file.fileName, index + 1, files.size, fileStates[index].percent, overall, completed, failures.toList(), fileStates = fileStates.toList())) }
-                    }
-                    _uiState.update { it.copy(isBusy = false, statusBanner = "Folder '${folderName}': ${completed}/${files.size} PDF(s) uploaded.", errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"), folderUploadProgress = FolderUploadProgress(folderName, "Finished", files.size, files.size, 100, 100, completed, failures.toList(), true, fileStates.toList())) }
-                    refreshDocuments()
-                }
+        if (files.isEmpty() || folderName.isBlank()) return
+        val acquired = synchronized(folderUploadLock) {
+            if (folderUploadInProgress || retryableFolderFiles.isNotEmpty()) {
+                false
+            } else {
+                folderUploadInProgress = true
+                true
             }
         }
+        if (!acquired) {
+            _uiState.update { it.copy(statusBanner = "Finish retrying the failed PDFs before starting another Folder upload.") }
+            return
+        }
+
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            try {
+                _uiState.update {
+                    it.copy(
+                        isBusy = true,
+                        errorBanner = null,
+                        statusBanner = null,
+                        folderUploadProgress = FolderUploadProgress(folderName, "Creating folder", 0, files.size, 0, 0, 0),
+                    )
+                }
+                when (val created = repository.ownerCreateFolder(serverUrl, folderName.trim())) {
+                    is VaultResult.Failure -> {
+                        files.forEach { it.bytes.fill(0) }
+                        _uiState.update { it.copy(isBusy = false, errorBanner = created.message, folderUploadProgress = null) }
+                    }
+                    is VaultResult.Success -> {
+                        retryFolderId = created.data.folderId
+                        retryFolderName = created.data.name
+                        folderTotalFiles = files.size
+                        folderTotalBytes = files.sumOf { it.bytes.size.toLong() }.coerceAtLeast(1L)
+                        folderUploadedBytes = 0L
+                        folderFileStates.clear()
+                        folderFileStates.addAll(files.map { FolderFileProgress(it.fileName) })
+                        retryableFolderFiles.clear()
+                        retryableFolderFiles.addAll(files.mapIndexed { index, file -> RetryableFolderFile(index, file) })
+                        uploadPendingFolderFiles(files.mapIndexed { index, file -> RetryableFolderFile(index, file) })
+                    }
+                }
+            } catch (ex: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = ex.message ?: "Folder upload stopped unexpectedly. Check the failed PDF status before retrying.",
+                    )
+                }
+            } finally {
+                synchronized(folderUploadLock) { folderUploadInProgress = false }
+            }
+        }
+    }
+
+    fun retryFailedFolderUploads() {
+        val acquired = synchronized(folderUploadLock) {
+            if (folderUploadInProgress || retryableFolderFiles.isEmpty()) {
+                false
+            } else {
+                folderUploadInProgress = true
+                true
+            }
+        }
+        if (!acquired) return
+
+        val folderId = retryFolderId
+        val folderName = retryFolderName
+        val failedFiles = synchronized(folderUploadLock) { retryableFolderFiles.toList() }
+        if (folderId.isNullOrBlank() || folderName.isNullOrBlank() || failedFiles.isEmpty()) {
+            synchronized(folderUploadLock) { folderUploadInProgress = false }
+            _uiState.update { it.copy(isBusy = false, errorBanner = "The failed upload state is no longer available. Do not assign this Folder.") }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = "Retrying failed PDF uploads…") }
+                uploadPendingFolderFiles(failedFiles)
+            } catch (ex: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = ex.message ?: "Retry stopped unexpectedly. Failed PDFs remain available for another attempt.",
+                    )
+                }
+            } finally {
+                synchronized(folderUploadLock) { folderUploadInProgress = false }
+            }
+        }
+    }
+
+    private suspend fun uploadPendingFolderFiles(files: List<RetryableFolderFile>) {
+        val folderId = retryFolderId ?: return
+        val folderName = retryFolderName ?: return
+        val totalBytes = folderTotalBytes.coerceAtLeast(1L)
+        val failures = mutableListOf<String>()
+
+        files.forEach { pending ->
+            val index = pending.index
+            val file = pending.file
+            folderFileStates[index] = folderFileStates[index].copy(status = "Uploading", failureMessage = null)
+            _uiState.update {
+                it.copy(
+                    folderUploadProgress = FolderUploadProgress(
+                        folderName,
+                        file.fileName,
+                        index + 1,
+                        folderTotalFiles,
+                        0,
+                        ((folderUploadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 99),
+                        folderFileStates.count { state -> state.status == "Completed" },
+                        failures.toList(),
+                        fileStates = folderFileStates.toList(),
+                        canRetry = true,
+                    ),
+                )
+            }
+
+            val result = repository.ownerUploadPdf(
+                serverUrl = _uiState.value.serverUrl,
+                pdfBytes = file.bytes.copyOf(),
+                fileName = file.fileName,
+                title = file.title,
+                recipientLabel = folderName,
+                ownerNote = "",
+                folderId = folderId,
+                onProgress = { sent, requestTotal ->
+                    val filePercent = if (requestTotal > 0L) {
+                        ((sent * 100L) / requestTotal).toInt().coerceIn(0, 100)
+                    } else 0
+                    val actualCurrentBytes = sent.coerceIn(0L, file.bytes.size.toLong())
+                    val overallPercent = (((folderUploadedBytes + actualCurrentBytes) * 100L) / totalBytes)
+                        .toInt().coerceIn(0, 99)
+                    folderFileStates[index] = folderFileStates[index].copy(percent = filePercent, status = "Uploading")
+                    _uiState.update {
+                        it.copy(
+                            folderUploadProgress = FolderUploadProgress(
+                                folderName,
+                                file.fileName,
+                                index + 1,
+                                folderTotalFiles,
+                                filePercent,
+                                overallPercent,
+                                folderFileStates.count { state -> state.status == "Completed" },
+                                failures.toList(),
+                                fileStates = folderFileStates.toList(),
+                                canRetry = true,
+                            ),
+                        )
+                    }
+                },
+            )
+
+            when (result) {
+                is VaultResult.Success -> {
+                    folderUploadedBytes = (folderUploadedBytes + file.bytes.size.toLong()).coerceAtMost(totalBytes)
+                    file.bytes.fill(0)
+                    retryableFolderFiles.removeAll { it.index == index }
+                    folderFileStates[index] = folderFileStates[index].copy(percent = 100, status = "Completed", failureMessage = null)
+                }
+                is VaultResult.Failure -> {
+                    failures.add(file.fileName + ": " + result.message)
+                    folderFileStates[index] = folderFileStates[index].copy(status = "Failed", failureMessage = result.message)
+                }
+            }
+            val completedCount = folderFileStates.count { it.status == "Completed" }
+            val hasFailures = retryableFolderFiles.isNotEmpty()
+            val overallPercent = if (!hasFailures && completedCount == folderTotalFiles) {
+                100
+            } else {
+                ((folderUploadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 99)
+            }
+            _uiState.update {
+                it.copy(
+                    folderUploadProgress = FolderUploadProgress(
+                        folderName,
+                        file.fileName,
+                        index + 1,
+                        folderTotalFiles,
+                        folderFileStates[index].percent,
+                        overallPercent,
+                        completedCount,
+                        failures.toList(),
+                        isComplete = !hasFailures && completedCount == folderTotalFiles,
+                        fileStates = folderFileStates.toList(),
+                        canRetry = hasFailures,
+                    ),
+                )
+            }
+        }
+
+        val completedCount = folderFileStates.count { it.status == "Completed" }
+        val allUploaded = retryableFolderFiles.isEmpty() && completedCount == folderTotalFiles
+        if (allUploaded) {
+            retryFolderId = null
+            retryFolderName = null
+            folderTotalBytes = folderUploadedBytes
+        }
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                statusBanner = if (allUploaded) {
+                    "Folder '" + folderName + "': all " + folderTotalFiles + " PDF(s) uploaded successfully."
+                } else {
+                    "Folder '" + folderName + "': " + completedCount + "/" + folderTotalFiles +
+                        " PDF(s) uploaded. Retry the failed PDF(s) before assigning this Folder."
+                },
+                errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+                folderUploadProgress = FolderUploadProgress(
+                    folderName,
+                    if (allUploaded) "Finished" else "Upload needs retry",
+                    folderTotalFiles,
+                    folderTotalFiles,
+                    if (allUploaded) 100 else 0,
+                    if (allUploaded) 100 else ((folderUploadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 99),
+                    completedCount,
+                    failures,
+                    isComplete = allUploaded,
+                    fileStates = folderFileStates.toList(),
+                    canRetry = !allUploaded,
+                ),
+            )
+        }
+        refreshDocuments()
+        refreshFolders()
+    }
+
+    private fun clearRetryableFolderFiles() {
+        retryableFolderFiles.forEach { it.file.bytes.fill(0) }
+        retryableFolderFiles.clear()
+        retryFolderId = null
+        retryFolderName = null
+        folderTotalBytes = 0L
+        folderUploadedBytes = 0L
+        folderTotalFiles = 0
+        folderFileStates.clear()
+    }
+
+    override fun onCleared() {
+        clearRetryableFolderFiles()
+        super.onCleared()
     }
 
     fun assignFolder(folderId: String, recipientLabel: String) {
