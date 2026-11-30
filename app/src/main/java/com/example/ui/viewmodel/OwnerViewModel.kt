@@ -400,7 +400,6 @@ class OwnerViewModel(
         val folderId = retryFolderId ?: return
         val folderName = retryFolderName ?: return
         val totalBytes = folderTotalBytes.coerceAtLeast(1L)
-        val failures = mutableListOf<String>()
 
         files.forEach { pending ->
             val index = pending.index
@@ -416,7 +415,7 @@ class OwnerViewModel(
                         0,
                         ((folderUploadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 99),
                         folderFileStates.count { state -> state.status == "Completed" },
-                        failures.toList(),
+                        failedFolderFileLabels(),
                         fileStates = folderFileStates.toList(),
                         canRetry = true,
                     ),
@@ -449,7 +448,7 @@ class OwnerViewModel(
                                 filePercent,
                                 overallPercent,
                                 folderFileStates.count { state -> state.status == "Completed" },
-                                failures.toList(),
+                                failedFolderFileLabels(),
                                 fileStates = folderFileStates.toList(),
                                 canRetry = true,
                             ),
@@ -466,7 +465,6 @@ class OwnerViewModel(
                     folderFileStates[index] = folderFileStates[index].copy(percent = 100, status = "Completed", failureMessage = null)
                 }
                 is VaultResult.Failure -> {
-                    failures.add(file.fileName + ": " + result.message)
                     folderFileStates[index] = folderFileStates[index].copy(status = "Failed", failureMessage = result.message)
                 }
             }
@@ -512,7 +510,7 @@ class OwnerViewModel(
                     "Folder '" + folderName + "': " + completedCount + "/" + folderTotalFiles +
                         " PDF(s) uploaded. Retry the failed PDF(s) before assigning this Folder."
                 },
-                errorBanner = failures.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+                errorBanner = failedFolderFileLabels().takeIf { it.isNotEmpty() }?.joinToString("\n"),
                 folderUploadProgress = FolderUploadProgress(
                     folderName,
                     if (allUploaded) "Finished" else "Upload needs retry",
@@ -531,6 +529,11 @@ class OwnerViewModel(
         refreshDocuments()
         refreshFolders()
     }
+
+    private fun failedFolderFileLabels(): List<String> =
+        folderFileStates
+            .filter { it.status == "Failed" }
+            .map { it.fileName + ": " + (it.failureMessage ?: "Upload failed") }
 
     private fun clearRetryableFolderFiles() {
         retryableFolderFiles.forEach { it.file.bytes.fill(0) }
