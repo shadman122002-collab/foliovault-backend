@@ -57,10 +57,10 @@ def test_first_two_language_violations_warn_and_third_bans_device_key():
         assert db.state.permanently_banned is False
 
     try:
-        _enforce_chat_language(db, "grant-test", "recipient", "sh1t")
+        _enforce_chat_language(db, "grant-test", "recipient", "sh1t", "A1B2C3D4E5F60718293A4B5C6D7E8F90")
     except HTTPException as exc:
         assert exc.status_code == 403
-        assert exc.detail["code"] == "CHAT_PERMANENTLY_BANNED"
+        assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
     else:
         raise AssertionError("The third violation should permanently ban chat")
     assert db.state.violation_count == 3
