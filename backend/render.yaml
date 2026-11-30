@@ -16,7 +16,7 @@ services:
       - key: RENDER_TIMEOUT_SECONDS
         value: "25"
       - key: RENDER_WORKER_MEMORY_MB
-        value: "512"
+        value: "320"
       - key: RENDER_WORKER_CPU_SECONDS
         value: "15"
       - key: OWNER_BOOTSTRAP_SECRET
