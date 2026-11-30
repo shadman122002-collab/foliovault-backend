@@ -523,7 +523,7 @@ private fun StorageInventoryCard(
                                 "Untracked encrypted object • safe to remove separately"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (file.isRegistered) MaterialTheme.colorScheme.onSurfaceVariant else CrimsonAlert,
+                            color = if (file.isRegistered) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                         )
                         if (!file.isRegistered) {
                             TextButton(
