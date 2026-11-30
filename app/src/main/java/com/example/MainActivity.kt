@@ -147,16 +147,22 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(connectivityManager) {
                     val callback = object : ConnectivityManager.NetworkCallback() {
                         override fun onAvailable(network: Network) {
-                            isInternetAvailable = hasValidatedInternet(connectivityManager, network)
+                            runOnUiThread {
+                                isInternetAvailable = hasValidatedInternet(connectivityManager, network)
+                            }
                         }
 
                         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                            isInternetAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                            runOnUiThread {
+                                isInternetAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                            }
                         }
 
                         override fun onLost(network: Network) {
-                            isInternetAvailable = hasValidatedInternet(connectivityManager)
+                            runOnUiThread {
+                                isInternetAvailable = hasValidatedInternet(connectivityManager)
+                            }
                         }
                     }
                     val registered = runCatching {
