@@ -42,7 +42,7 @@ FolioVault lets one owner assign separate PDFs to separate recipients. Each uplo
 ### 1. Android Build & Robolectric Tests
 The Android source uses Gradle 9.3.1 and the versions declared in `gradle/libs.versions.toml`. Open the project root in Android Studio or the intended AI Studio build environment, allow Gradle sync, and run the `FolioVault` configuration or `:app:testDebugUnitTest` task.
 
-**Archive note:** this source archive currently contains `gradle/wrapper/gradle-wrapper.properties` but not the `gradlew` / `gradlew.bat` scripts or `gradle-wrapper.jar`. The standard Gradle wrapper CLI therefore cannot be used from this archive until those wrapper files are restored. No APK build is part of the current backend-completion phase.
+**Archive note:** this source archive currently contains `gradle/wrapper/gradle-wrapper.properties` but not the `gradlew` / `gradlew.bat` scripts or `gradle-wrapper.jar`. The standard Gradle wrapper CLI therefore cannot be used from this archive until those wrapper files are restored. Android CI now runs `:app:testDebugUnitTest` and `assembleDebug`, then uploads a temporary debug APK artifact after both succeed. This confirms automated unit/build validation only; physical-device acceptance remains a separate step.
 
 For local emulator testing, point the server URL to `http://10.0.2.2:8000`; for a deployed backend, use its actual HTTPS URL.
 
