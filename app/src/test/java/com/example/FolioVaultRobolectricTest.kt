@@ -547,11 +547,20 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithTag("owner_revoke_all_sessions_button").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_security_dialog", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "owner_revoke_all_sessions_button",
+            useUnmergedTree = true,
+        ).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
         assertFalse(revokeAllCalled)
-        composeRule.onNodeWithTag("owner_confirm_revoke_sessions_button").performClick()
+        composeRule.onNodeWithTag(
+            "owner_confirm_revoke_sessions_button",
+            useUnmergedTree = true,
+        ).performClick()
         assertTrue(revokeAllCalled)
     }
 
@@ -637,13 +646,28 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
-        composeRule.onNodeWithTag("owner_current_passphrase_input").assertIsDisplayed().performTextInput("current-owner-secret")
-        composeRule.onNodeWithTag("owner_new_passphrase_input").assertIsDisplayed().performTextInput("A-new-owner-secret-2026")
-        composeRule.onNodeWithTag("owner_rotate_secret_button").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_security_dialog", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "owner_current_passphrase_input",
+            useUnmergedTree = true,
+        ).assertIsDisplayed().performTextInput("current-owner-secret")
+        composeRule.onNodeWithTag(
+            "owner_new_passphrase_input",
+            useUnmergedTree = true,
+        ).assertIsDisplayed().performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithTag(
+            "owner_rotate_secret_button",
+            useUnmergedTree = true,
+        ).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
         assertFalse(rotationCalled)
-        composeRule.onNodeWithTag("owner_confirm_rotate_button").performClick()
+        composeRule.onNodeWithTag(
+            "owner_confirm_rotate_button",
+            useUnmergedTree = true,
+        ).performClick()
         assertTrue(rotationCalled)
     }
 
