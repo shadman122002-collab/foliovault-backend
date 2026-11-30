@@ -758,7 +758,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Private Messages").assertIsDisplayed()
-        composeRule.onNodeWithText("Vault Guardian").assertIsDisplayed()
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Activate an assigned document on this device to access its private conversation.",
         ).assertIsDisplayed()
