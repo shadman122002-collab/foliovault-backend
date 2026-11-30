@@ -1399,3 +1399,86 @@ def test_recipient_can_report_chat_and_owner_can_block_only_that_chat():
             device = db.get(DeviceBinding, device_id)
             assert device is not None and device.is_revoked is False
 
+
+
+def test_owner_folder_revoke_closes_all_pdf_grants_without_deleting_documents():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        created = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Shared Research"},
+        )
+        assert created.status_code == 201
+        folder_id = created.json()["folder_id"]
+
+        for index in range(2):
+            uploaded = client.post(
+                "/api/v1/owner/documents",
+                headers=owner_headers,
+                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(1), "application/pdf")},
+                data={
+                    "title": f"Research Paper {index}",
+                    "recipient_label": "Folder placeholder",
+                    "owner_note": "",
+                    "folder_id": folder_id,
+                },
+            )
+            assert uploaded.status_code == 201
+
+        assigned = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign",
+            headers=owner_headers,
+            json={"recipient_label": "Research Recipient"},
+        )
+        assert assigned.status_code == 200
+        first_code, second_code = assigned.json()["files"]
+
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": first_code["activation_code"],
+                "public_key_spki_b64": public_key,
+                "device_label": "Approved research device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        revoked = client.post(
+            f"/api/v1/owner/folders/{folder_id}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200
+        assert revoked.json() == {
+            "status": "folder_access_revoked",
+            "revoked_grants": 2,
+            "revoked_devices": 1,
+            "invalidated_codes": 1,
+        }
+
+        inventory = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert inventory.status_code == 200
+        assert sum(1 for item in inventory.json() if item["folder_id"] == folder_id) == 2
+
+        with SessionLocal() as db:
+            grants = db.scalars(select(RecipientGrant)).all()
+            folder_grants = [grant for grant in grants if grant.recipient_label == "Research Recipient"]
+            assert len(folder_grants) == 2
+            assert all(grant.is_revoked for grant in folder_grants)
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None and device.is_revoked is True
+
+        second_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": second_code["activation_code"],
+                "public_key_spki_b64": public_key,
+                "device_label": "Approved research device",
+            },
+        )
+        assert second_activation.status_code == 409
+        assert second_activation.json()["detail"]["code"] == "CODE_SUPERSEDED"
+
