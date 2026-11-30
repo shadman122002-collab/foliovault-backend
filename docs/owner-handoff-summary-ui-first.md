@@ -139,3 +139,8 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Added a unit test for newest request selection by timestamp and accepted conversation ID.
 - Removed unused screenshot-detection permission. `FLAG_SECURE` remains app-wide; Android 15+ screen-recording visibility permission/callback remains.
 - All code remains unverified because the GitHub Android job fails before runner allocation with no steps/log output.
+
+## Owner overview clarification — 2026-12-01
+
+- Owner workspace overview now counts **registered PDFs** from the Owner document records, rather than using the bucket inventory's file count under a PDF label. Bucket object totals remain in storage inventory.
+- This is a code-level correction; CI and device validation remain unverified.
