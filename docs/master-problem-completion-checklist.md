@@ -1,5 +1,11 @@
 # FolioVault Master Problem & Completion Checklist
 
+## Current implementation continuation — 2026-12-01
+
+PR #4 head `d6440be10614b6c7789813d71628900cd4da52aa` now includes Android Owner folder management and batch upload progress, Recipient folder grouping, Owner-approved renewal requests, Owner/Recipient in-app notifications, chat block/report/close/reopen controls, and sequential duplicate-PDF rejection. Backend and Android tests were added/updated for renewal approval, chat safety/notifications and duplicate upload prevention.
+
+These changes are **code-level implementation only** until CI is available. The current head returned no CI status/workflow run evidence; do not mark the tests passed. The known SQLite migration 0014 and Render staging configuration errors were skipped without retry. FCM remains unavailable without Firebase configuration. Physical-device acceptance and APK artifact verification remain pending. See the execution ledger for limitations and exact scope.
+
 Last consolidated: 2026-12-01. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
 
 ## Active execution record — 2026-11-30
