@@ -302,9 +302,8 @@ private fun BoundDocumentCard(
     val secTone = PillTone.AMBER
 
     EditorialCard {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             SecurityStatusPill(
