@@ -20,6 +20,9 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    val defaultServerUrl = System.getenv("FOLIOVAULT_DEFAULT_SERVER_URL") ?: "https://your-foliovault-api.onrender.com"
+    buildConfigField("String", "FOLIOVAULT_DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
