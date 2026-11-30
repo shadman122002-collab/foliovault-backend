@@ -303,7 +303,7 @@ data class ChatPresenceDto(
 data class OwnerFolderDto(
     @Json(name = "folder_id") val folderId: String,
     val name: String,
-    @Json(name = "pdf_count") val pdfCount: Int,
+    @Json(name = "pdf_count") val pdfCount: Int = 0,
     @Json(name = "documents") val documents: List<FolderDocumentDto> = emptyList(),
     @Json(name = "created_at") val createdAt: String? = null,
     @Json(name = "updated_at") val updatedAt: String? = null,
