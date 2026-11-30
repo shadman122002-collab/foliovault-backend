@@ -82,6 +82,7 @@ import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
@@ -408,19 +409,7 @@ fun FolioVaultAppShell(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        if (!isInternetAvailable) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    "No internet connection. Some actions are unavailable; unsent changes have not been saved.",
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                )
-                            }
-                        }
+                        OfflineConnectionBanner(isInternetAvailable = isInternetAvailable)
                     }
                 }
             },
