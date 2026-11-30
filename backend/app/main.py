@@ -423,6 +423,30 @@ def owner_assign_folder_to_recipient(
 
 
 @app.delete(
+    "/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/minute")
+def owner_remove_document_from_folder(
+    request: Request,
+    folder_id: str,
+    document_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    if doc is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if doc.folder_id != folder.id:
+        raise HTTPException(status_code=409, detail={"code": "DOCUMENT_NOT_IN_FOLDER", "message": "PDF is not in this Folder."})
+    doc.folder_id = None
+    db.commit()
+    return {"status": "document_removed_from_folder", "folder_id": folder.id, "document_id": doc.id}
+
+
+@app.delete(
     "/api/v1/owner/folders/{folder_id}",
     dependencies=[Depends(require_owner_session)],
 )
