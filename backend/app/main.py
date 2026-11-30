@@ -880,7 +880,7 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
 @app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
 def owner_add_document_to_folder(request: Request, folder_id: str, document_id: str, db: Session = Depends(get_db)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     doc = db.get(Document, document_id)
     if folder is None or doc is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
@@ -976,7 +976,7 @@ def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, s
 @app.post("/api/v1/owner/folders/{folder_id}/assign", response_model=FolderAssignmentResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("20/hour")
 def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
