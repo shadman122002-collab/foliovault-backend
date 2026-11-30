@@ -127,6 +127,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 **Status: Blocked pending latest CI/artifact evidence**
 
 - [x] Backend validation run `46382641171` succeeded: dependency audit found no known vulnerabilities, Bandit completed, 57 pytest tests passed (3 warnings), and PostgreSQL 18 + SQLite Alembic validation passed.
+- [x] The 57-test suite includes a disposable PostgreSQL 18 encrypted backup/restore integration test: it creates an encrypted backup, restores into a new empty test database and verifies restored rows; the test cleans up its disposable resources.
 - [x] Android Kotlin main/test compilation and `assembleDebug` completed in run `46382641266`.
 - [ ] Android run `46382641266` failed 4 of 30 unit tests; 26 passed. Failures: Owner revoke-all confirmation (`FolioVaultRobolectricTest.kt:544`), Owner credential rotation confirmation (`:630`), continuous PDF viewer test (`:378`), private chat Seen-state test (`:735`).
 - [ ] APK artifact upload was skipped because the combined Gradle step failed at unit tests. The build log shows `assembleDebug` completed, but no artifact from this run is available.
