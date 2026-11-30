@@ -47,7 +47,10 @@ fun ChatThreadCard(
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var warningDismissed by remember(thread.error) { mutableStateOf(false) }\n    val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true\n    val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty()\n    var openingDraft by remember(title) { mutableStateOf("") }
+    var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
+    val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true 
+    val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
+    var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
