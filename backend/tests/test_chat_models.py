@@ -79,3 +79,22 @@ def test_chat_presence_without_activity_is_offline():
 
     assert result.owner_online is False
     assert result.recipient_online is False
+
+
+def test_pending_message_is_hidden_from_other_participants_timeline():
+    from types import SimpleNamespace
+    from app.main import _chat_message_visible_in_timeline
+
+    owner_pending = SimpleNamespace(sender_role="owner", moderation_status="pending_review")
+    recipient_pending = SimpleNamespace(sender_role="recipient", moderation_status="pending_review")
+    approved = SimpleNamespace(sender_role="owner", moderation_status="approved")
+    rejected = SimpleNamespace(sender_role="owner", moderation_status="rejected")
+
+    assert _chat_message_visible_in_timeline(owner_pending, "owner") is True
+    assert _chat_message_visible_in_timeline(owner_pending, "recipient") is False
+    assert _chat_message_visible_in_timeline(recipient_pending, "recipient") is True
+    assert _chat_message_visible_in_timeline(recipient_pending, "owner") is False
+    assert _chat_message_visible_in_timeline(approved, "owner") is True
+    assert _chat_message_visible_in_timeline(approved, "recipient") is True
+    assert _chat_message_visible_in_timeline(rejected, "owner") is False
+    assert _chat_message_visible_in_timeline(rejected, "recipient") is False
