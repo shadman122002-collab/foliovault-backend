@@ -1013,8 +1013,11 @@ def activate_device(
         activation_ref=activation.activation_ref,
         public_key_spki_b64=body.public_key_spki_b64,
         key_fingerprint=key_fingerprint,
-        key_algorithm=body.key_algorithm.strip(),
-        key_security_level=body.key_security_level,
+        # Client-reported Keystore levels are not attestation evidence.
+        # Do not persist STRONGBOX/TEE claims until a trusted server-side
+        # certificate-chain verifier has validated the key and app identity.
+        key_algorithm="EC_P256_SHA256",
+        key_security_level="UNKNOWN",
         device_label=body.device_label.strip(),
         last_seen_at=now,
         access_expires_at=access_expires_at,
