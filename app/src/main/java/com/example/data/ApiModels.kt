@@ -367,3 +367,21 @@ data class FolderActionResponseDto(
     val status: String,
     @Json(name = "unassigned_document_count") val unassignedDocumentCount: Int = 0,
 )
+
+@JsonClass(generateAdapter = true)
+data class RecipientFolderDto(
+    @Json(name = "folder_id") val folderId: String,
+    val name: String,
+    @Json(name = "pdf_count") val pdfCount: Int,
+    val documents: List<RecipientFolderDocumentDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class RecipientFolderDocumentDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "file_size_bytes") val fileSizeBytes: Int,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "access_expires_at") val accessExpiresAt: String,
+)
