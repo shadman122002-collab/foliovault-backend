@@ -272,8 +272,8 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Document A").assertIsDisplayed()
-        composeRule.onNodeWithText("Document B").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Document A", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("Document B", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("add_another_document_button").performScrollTo().assertIsDisplayed()
     }
 
