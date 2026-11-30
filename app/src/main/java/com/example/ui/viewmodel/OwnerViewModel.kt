@@ -848,14 +848,33 @@ class OwnerViewModel(
             "OWNER_SESSION_EXPIRED",
             "OWNER_CREDENTIAL_REVOKED",
         )
-        if (sessionExpired) repository.clearOwnerSession()
+        if (sessionExpired) {
+            repository.clearOwnerSession()
+            // Failed PDFs are retained only in RAM to support an explicit retry.
+            // Once the Owner session is gone, destroy those buffers immediately.
+            clearFailedFolderUploads()
+        }
         _uiState.update {
             it.copy(
                 isBusy = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
+                passphraseInput = if (sessionExpired) "" else it.passphraseInput,
                 documents = if (sessionExpired) emptyList() else it.documents,
+                folders = if (sessionExpired) emptyList() else it.folders,
+                renewalRequests = if (sessionExpired) emptyList() else it.renewalRequests,
+                notifications = if (sessionExpired) null else it.notifications,
+                folderUploadProgress = if (sessionExpired) null else it.folderUploadProgress,
+                latestFolderAssignment = if (sessionExpired) null else it.latestFolderAssignment,
+                storageInventory = if (sessionExpired) null else it.storageInventory,
+                accessHistory = if (sessionExpired) null else it.accessHistory,
+                latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
                 errorBanner = failure.message,
             )
         }
+    }
+
+    override fun onCleared() {
+        clearFailedFolderUploads()
+        super.onCleared()
     }
 }
