@@ -2,16 +2,16 @@
 
 Status: **not enabled**. No chat drafts or message content are currently sent to a third-party AI service. This document describes the feature boundary and implementation requirements; it does not configure a provider or add a runtime dependency.
 
-## Product audience and age assurance
+## Product safety requirement (not an age gate)
 
-FolioVault is intended **only for adults aged 18 or older**. The Owner has explicitly confirmed that people under 18 are not intended to use the product.
+FolioVault does **not** require every user to be 18+. The Owner's requirement is to keep adult/explicit or abusive content out of chat for every user, regardless of age.
 
-This is a product requirement, not proof that the current build enforces it. Reliable age assurance and authoritative server-side enforcement are not implemented yet. Before release:
-- Verify eligibility before Owner bootstrap/sign-in and before Recipient activation; protected PDF and chat routes must also require a valid server-verifiable eligibility state.
-- Treat a UI checkbox or client-submitted age value as self-declaration only, not verified age assurance.
-- Choose an age-assurance approach only after reviewing applicable launch jurisdictions, provider terms, privacy and data minimization.
-- Do not collect or retain government ID images or full date of birth unless a documented legal/privacy review establishes that it is necessary. Prefer a provider result or short-lived signed eligibility assertion that reveals only the 18+ outcome.
-- Deny access when verification is absent, failed, expired or indicates under 18. Provide a safe appeal/retry flow without allowing bypass.
+- The existing server-side deterministic language filter checks outgoing Owner and Recipient messages in English, Bangla and Banglish; flagged messages are blocked before save/delivery.
+- The first Recipient violation produces a Bangla/English warning containing the Sahih al-Bukhari 6018 reminder.
+- The second Recipient violation is counted globally across that registered public key's grants and blocks its Recipient access across FolioVault (PDF, activation, challenge, token renewal and chat). The Owner may review/reset it through a separately confirmed action.
+- The enforcement identity is the registered public-key fingerprint, not a verified immutable handset ID or Android OS-level device lock. A replacement key may not represent the same physical handset.
+- The filter is rule-based and intentionally conservative, not exhaustive. Maintain reviewed terms and regression tests; do not claim that every context or obfuscated spelling is detected.
+- Do not add a self-declared 18+ checkbox or age-verification requirement as a substitute for this content-safety behavior.
 
 ## Requested writing tools
 
@@ -44,14 +44,13 @@ This is a product requirement, not proof that the current build enforces it. Rel
 
 ## Security and moderation interaction
 
-- AI writing assistance is not a way to bypass FolioVault language policy. Outgoing text still passes through the same server-side moderation rules.
+- AI writing assistance is not a way to bypass FolioVault language policy. Generated or rewritten text must still pass through the same server-side moderation rules, and the assistant must not rewrite prohibited text to evade the filter.
 - A flagged message is not sent. The current warning explains that the second Recipient violation blocks the registered key across FolioVault Recipient access until Owner review/reset.
 - Keep the AI feature focused on neutral writing assistance and normal conversation.
 - No audio generation, audio transcription or audio messages are included.
 
 ## Release gates
 
-- [ ] Implement and test server-verifiable 18+ age assurance across Owner, Recipient activation, PDF access and chat endpoints.
 - [ ] Choose a provider or on-device model with documented age suitability, permitted use and privacy.
 - [ ] Record current terms/privacy review and allowed data categories.
 - [ ] Implement user-triggered draft-only controls and explicit opt-in.

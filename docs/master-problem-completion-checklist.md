@@ -11,8 +11,8 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - Android run [46354421314](https://github.com/SH55052/foliovault-backend/actions/runs/46354421314): **in progress at last check** in `testDebugUnitTest assembleDebug`; SDK/Gradle setup completed, but the build/test step and artifact upload were still pending. No latest-head APK artifact is claimed.
 - Latest application code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
 - Viewer cleanup cancels active fetch and next-page prefetch jobs. Android CI actions were updated, the KSP plugin was upgraded to 2.3.14, and CI jobs have least-privilege contents-read permission and bounded timeouts.
-- FolioVault's product requirement is **strictly adults-only (18+)**, as confirmed by the Owner. However, reliable age-assurance and server-side enforcement are **not implemented**; this is a release blocker. A UI-only checkbox is not sufficient.
-- AI writing assistance remains disabled. Gemini API/AI Studio is not currently an approved integration: its API-user/developer age and professional/business-use requirements are separate from the app's adults-only audience requirement. No chat message is sent to an AI service.
+- FolioVault has **no blanket 18+ app-use requirement**. The Owner's safety requirement is chat-content moderation: first Recipient violation is blocked with a Hadith warning; the second strike across grants permanently blocks that registered public key from Recipient access until Owner review/reset. No age-verification gate should be added for this requirement.
+- AI writing assistance remains disabled. No chat message is sent to an AI service. Any future provider must be suitable for the app's actual audience and meet its own current age, terms, privacy and permitted-use requirements; Google Gemini API has independent 18+ API-user/developer and under-18-client restrictions, so do not assume it is usable here.
 - Backend/Android CI is automated validation, not physical-device acceptance. No physical-device test, production migration, production backup/restore, deployment or PR merge was performed.
 - PR #3 remains Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production is untouched pending independent review and explicit release approval.
 
@@ -84,7 +84,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 ### Chat / language policy
 - [x] Owner–Recipient text chat per grant, request accept/reject, Seen, presence and manual review.
 - [x] No audio message or audio storage.
-- [x] Rule-based English/Bangla/Banglish filter; first violation warns, second strike triggers device-key-bound FolioVault ban for Recipient.
+- [x] Rule-based English/Bangla/Banglish filter blocks flagged outgoing text; first Recipient violation displays a Bangla/English warning with the Sahih al-Bukhari 6018 reminder; second strike triggers a global registered-key FolioVault Recipient ban across grants.
 - [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
 - [x] Server rejects a banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears global and linked grant strike states and records an audit event.
 - [x] Regression tests require device proof-of-possession for every Recipient document/chat API, Owner sessions for every Owner API, and global ban checks for activation/challenge/token exchange.
@@ -92,7 +92,7 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Owner reset records a device-policy-ban reset event in access history.
 - [x] Owner grant revoke, device revoke, document enable/disable, new activation-code issue, credential rotation and revoke-all-session actions now require explicit confirmation dialogs.
 - [x] Recipient local unlink confirmation explains that clearing app-local grant details does not revoke the server-side grant; confirmation is applied to Bound, Revoked and Disabled states.
-- [x] Backend regression test verifies the first warning, second-strike ban across separate grants, and Owner reset of the global key state.
+- [x] Backend regression test verifies the first warning, second-strike ban across separate grants, and Owner reset of the global key state. The ban is by registered public-key identity, not a guaranteed physical-device or Android OS ban.
 - [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
 - [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not exhaustive, so false-positive/missed-transliteration review remains.
 
@@ -113,15 +113,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ### AI writing assistance
 - [x] Created docs/ai-writing-assistance-design.md defining draft-only controls, user-triggered correction/rewrite/translation/reply suggestions, privacy boundaries and release gates.
-- [x] Owner confirmed FolioVault is intended exclusively for adults aged 18+; this replaces the earlier assumption that the product might include minors.
-- [~] Strict age assurance and server-side enforcement are not implemented. The product must block Owner access, Recipient activation and all protected/chat use until a trusted age-verification result is present; a self-declared checkbox alone is not an assurance control.
-- [~] Gemini API terms were reviewed. An adults-only audience resolves only the audience-direction concern if it is genuinely enforced; API-user/developer age and professional/business-use eligibility remain independent requirements. Do not configure Gemini API/AI Studio under the current project/operator circumstances.
+- [x] Confirmed no blanket 18+ app-use requirement. The product safety rule is the chat moderation and two-strike Recipient key-ban behavior documented above; do not add an age gate as a substitute.
 - [x] No third-party AI provider currently receives chat text; no user message is sent to an AI service.
-- [ ] Select and approve a privacy-minimizing age-assurance method suitable for launch jurisdictions; do not collect/store government ID images or full date of birth unless a documented legal/privacy review shows it is necessary.
-- [ ] Implement authoritative server-side age-verification enforcement across Owner bootstrap/sign-in, Recipient activation and chat/protected endpoints; test that absent, failed, expired or under-18 verification is denied.
-- [ ] Choose a permitted on-device model or eligible provider; record its current age, terms, privacy and data-retention review before enabling AI.
-- [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send.
+- [~] Gemini API/AI Studio is not approved for this project. Its API-user/developer 18+ requirement and restrictions on clients directed to or likely accessed by under-18 users are independent provider terms; evaluate a provider only if its terms allow the real audience and use case.
+- [ ] Choose a compliant on-device model or explicitly eligible provider; record its current age/terms, privacy, data-retention and permitted-use review.
+- [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send or help users evade the existing chat safety filter.
 - [x] Audio messages remain excluded due storage/free-tier constraints.
+
 ## Step 3 — Build, deployment and release verification
 - [x] Added backend/scripts/backup_database.py for passphrase-encrypted manual PostgreSQL backup and safe restore into a new empty database; encryption, tamper, wrong-passphrase, truncation and connection-option tests are included.
 - [x] Added a GitHub Actions PostgreSQL 18 service integration test that creates an encrypted pg_dump, restores it into a fresh disposable database, verifies restored rows and cleans up both test databases.
