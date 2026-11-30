@@ -165,8 +165,9 @@ fun ProtectedPageViewerScreen(
                 key = { index -> "protected-page-${index + 1}" },
             ) { index ->
                 val pageNumber = index + 1
-                val pageBitmap = viewer.pageBitmaps[pageNumber]
+                val candidateBitmap = viewer.pageBitmaps[pageNumber]
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
+                val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
 
                 LaunchedEffect(
                     pageNumber,
