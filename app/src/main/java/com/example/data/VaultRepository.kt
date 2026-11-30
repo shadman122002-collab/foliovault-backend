@@ -519,6 +519,44 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
+
+
+    suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerCreateFolder("Bearer $token", FolderCreateRequestDto(name.trim())) }
+    }
+
+    suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderItemDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerListFolders("Bearer $token") }
+    }
+
+    suspend fun ownerAssignFolder(serverUrl: String, folderId: String, recipientLabel: String): VaultResult<FolderAssignmentResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerAssignFolder("Bearer $token", folderId, FolderAssignRequestDto(recipientLabel.trim())) }
+    }
+
+    suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<OwnerRenewalRequestItemDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerListRenewalRequests("Bearer $token") }
+    }
+
+    suspend fun ownerDecideRenewal(serverUrl: String, requestId: String, approve: Boolean): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerDecideRenewal("Bearer $token", requestId, RenewalDecisionRequestDto(approve)) }
+    }
+
+    suspend fun ownerNotifications(serverUrl: String): VaultResult<NotificationListDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
+        safeApiCall { buildApi(normalized).ownerNotifications("Bearer $token") }
+    }
+
     suspend fun ownerAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
@@ -585,6 +623,7 @@ class VaultRepository(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        folderId: String? = null,
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
@@ -605,6 +644,7 @@ class VaultRepository(
                     title = title.trim().toRequestBody(textType),
                     recipientLabel = recipientLabel.trim().toRequestBody(textType),
                     ownerNote = ownerNote.trim().toRequestBody(textType),
+                    folderId = folderId?.toRequestBody(textType),
                 )
             }
         } finally {
