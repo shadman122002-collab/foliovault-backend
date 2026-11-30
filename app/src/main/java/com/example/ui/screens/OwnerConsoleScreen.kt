@@ -206,7 +206,7 @@ fun OwnerConsoleScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Use Select & Upload PDF above to encrypt a document (max 20 MB, 100 pages) into Cloudflare R2 and issue a single-use code.",
+                            text = "Select & Upload PDF above to protect a document (max 20 MB, 100 pages) in private object storage and create a single-use activation code.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
