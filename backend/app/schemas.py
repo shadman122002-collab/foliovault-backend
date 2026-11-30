@@ -258,6 +258,7 @@ class FolderDocumentItem(BaseModel):
 class OwnerFolderItem(BaseModel):
     folder_id: str
     name: str
+    expected_document_count: int | None = None
     created_at: datetime
     updated_at: datetime
     documents: list[FolderDocumentItem] = Field(default_factory=list)
