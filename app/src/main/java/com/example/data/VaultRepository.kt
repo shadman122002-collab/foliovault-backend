@@ -21,6 +21,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -624,6 +626,7 @@ class VaultRepository(
         recipientLabel: String,
         ownerNote: String,
         folderId: String? = null,
+        onProgress: ((Long, Long) -> Unit)? = null,
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
@@ -633,7 +636,7 @@ class VaultRepository(
         val filePart = MultipartBody.Part.createFormData(
             name = "file",
             filename = fileName.ifBlank { "document.pdf" },
-            body = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+            body = ProgressRequestBody(pdfBytes, onProgress),
         )
         val textType = "text/plain".toMediaType()
         try {
@@ -1088,5 +1091,26 @@ class VaultRepository(
 
     companion object {
         const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
+    }
+}
+
+
+private class ProgressRequestBody(
+    private val bytes: ByteArray,
+    private val progress: ((Long, Long) -> Unit)?,
+) : RequestBody() {
+    override fun contentType() = "application/pdf".toMediaType()
+    override fun contentLength(): Long = bytes.size.toLong()
+    override fun writeTo(sink: BufferedSink) {
+        val total = bytes.size.toLong()
+        var offset = 0
+        val chunk = 32 * 1024
+        progress?.invoke(0L, total)
+        while (offset < bytes.size) {
+            val count = minOf(chunk, bytes.size - offset)
+            sink.write(bytes, offset, count)
+            offset += count
+            progress?.invoke(offset.toLong(), total)
+        }
     }
 }
