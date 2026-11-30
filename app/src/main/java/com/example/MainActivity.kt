@@ -217,6 +217,8 @@ fun FolioVaultAppShell(
                     }
                     AppRoleTab.OWNER, AppRoleTab.CHAT -> {
                         if (lastRoleTab == AppRoleTab.OWNER && ownerState.isAuthenticated) {
+                            ownerViewModel.refreshRenewalRequests()
+                            ownerViewModel.refreshOwnerNotifications()
                             val targets = ownerState.documents.flatMap { doc ->
                                 doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
                                     OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
