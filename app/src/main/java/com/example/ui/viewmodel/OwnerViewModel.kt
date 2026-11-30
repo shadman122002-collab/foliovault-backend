@@ -6,6 +6,7 @@ import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.OwnerFolderItemDto
 import com.example.data.OwnerRenewalRequestItemDto
 import com.example.data.FolderAssignmentResponseDto
+import com.example.data.NotificationListDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.OwnerAccessHistoryDto
@@ -31,6 +32,7 @@ data class OwnerUiState(
     val documents: List<OwnerDocumentItemDto> = emptyList(),
     val folders: List<OwnerFolderItemDto> = emptyList(),
     val renewalRequests: List<OwnerRenewalRequestItemDto> = emptyList(),
+    val notifications: NotificationListDto? = null,
     val folderUploadProgress: FolderUploadProgress? = null,
     val latestFolderAssignment: FolderAssignmentResponseDto? = null,
     val storageInventory: OwnerStorageInventoryDto? = null,
@@ -117,6 +119,7 @@ class OwnerViewModel(
                     refreshAccessHistory()
                     refreshFolders()
                     refreshRenewalRequests()
+                    refreshOwnerNotifications()
                 }
             }
         }
@@ -241,6 +244,18 @@ class OwnerViewModel(
             when (val res = repository.ownerListRenewalRequests(serverUrl)) {
                 is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
                 is VaultResult.Success -> _uiState.update { it.copy(renewalRequests = res.data) }
+            }
+        }
+    }
+
+
+
+    fun refreshOwnerNotifications() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            when (val res = repository.ownerNotifications(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(errorBanner = res.message) }
+                is VaultResult.Success -> _uiState.update { it.copy(notifications = res.data) }
             }
         }
     }
