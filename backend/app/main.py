@@ -440,6 +440,50 @@ def owner_delete_folder(request: Request, folder_id: str, db: Session = Depends(
     return {"status": "folder_deleted", "unassigned_document_count": len(documents)}
 
 
+@app.get("/api/v1/recipient/folders")
+@limiter.limit("60/minute")
+def recipient_list_assigned_folders(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """List only Folder PDFs granted to this recipient and bound to this same device key."""
+    now = datetime.now(timezone.utc)
+    rows = db.execute(
+        select(Folder, Document, RecipientGrant, DeviceBinding)
+        .join(Document, Document.folder_id == Folder.id)
+        .join(RecipientGrant, RecipientGrant.document_id == Document.id)
+        .join(DeviceBinding, DeviceBinding.grant_id == RecipientGrant.id)
+        .where(
+            RecipientGrant.recipient_label == auth.grant.recipient_label,
+            RecipientGrant.is_revoked.is_(False),
+            Document.is_enabled.is_(True),
+            DeviceBinding.is_revoked.is_(False),
+            DeviceBinding.key_fingerprint == auth.device.key_fingerprint,
+            DeviceBinding.access_expires_at > now,
+        )
+        .order_by(Folder.created_at.desc(), Document.created_at.desc())
+    ).all()
+    grouped = {}
+    for folder, doc, grant, device in rows:
+        item = grouped.setdefault(folder.id, {
+            "folder_id": folder.id,
+            "name": folder.name,
+            "pdf_count": 0,
+            "documents": [],
+        })
+        item["pdf_count"] += 1
+        item["documents"].append({
+            "document_id": doc.id,
+            "title": doc.title,
+            "file_size_bytes": doc.file_size_bytes,
+            "page_count": doc.page_count,
+            "activation_ref": device.activation_ref,
+            "access_expires_at": ensure_utc(device.access_expires_at),
+        })
+    return list(grouped.values())
+
+
 @app.get(
     "/api/v1/owner/access-history",
     response_model=OwnerAccessHistoryResponse,
