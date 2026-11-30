@@ -21,6 +21,7 @@ def upgrade() -> None:
         sa.Column("name", sa.String(length=180), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("name", name="uq_folders_name"),
     )
     op.add_column("documents", sa.Column("folder_id", sa.String(length=36), nullable=True))
     op.create_foreign_key(
