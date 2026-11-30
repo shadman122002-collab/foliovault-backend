@@ -116,6 +116,22 @@ class VaultRepository(
     fun ownerCredentialVersion(): Int = tokenVault.ownerCredentialVersion
     fun ownerSessionExpiresAtEpoch(): Long = tokenVault.ownerSessionExpiresAtEpochSec
 
+    suspend fun restoreOwnerSession(): Boolean = withContext(Dispatchers.IO) {
+        val saved = bindingStore.loadOwnerSession() ?: return@withContext false
+        if (saved.expiresAtEpochSec <= adjustedEpochSeconds()) {
+            bindingStore.clearOwnerSession()
+            tokenVault.clearOwnerSession()
+            return@withContext false
+        }
+        tokenVault.setOwnerSession(saved.token, saved.expiresAtEpochSec, saved.credentialVersion)
+        true
+    }
+
+    suspend fun clearOwnerSession() = withContext(Dispatchers.IO) {
+        tokenVault.clearOwnerSession()
+        bindingStore.clearOwnerSession()
+    }
+
     suspend fun activateDevice(
         serverUrl: String,
         activationCode: String,
@@ -416,9 +432,15 @@ class VaultRepository(
             when (val res = safeApiCall { api.ownerLogin(OwnerLoginRequestDto(passphrase)) }) {
                 is VaultResult.Failure -> res
                 is VaultResult.Success -> {
+                    val expiresAt = parseIsoEpochSeconds(res.data.expiresAt)
                     tokenVault.setOwnerSession(
                         token = res.data.sessionToken,
-                        expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
+                        expiresAtEpochSec = expiresAt,
+                        credentialVersion = res.data.credentialVersion,
+                    )
+                    bindingStore.saveOwnerSession(
+                        token = res.data.sessionToken,
+                        expiresAtEpochSec = expiresAt,
                         credentialVersion = res.data.credentialVersion,
                     )
                     VaultResult.Success(res.data.credentialVersion)
@@ -429,6 +451,7 @@ class VaultRepository(
     suspend fun ownerLogout(serverUrl: String): VaultResult<Unit> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
         tokenVault.clearOwnerSession()
+        bindingStore.clearOwnerSession()
         if (token == null) return@withContext VaultResult.Success(Unit)
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrNull() ?: return@withContext VaultResult.Success(Unit)
         safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }
@@ -445,6 +468,7 @@ class VaultRepository(
             is VaultResult.Failure -> res
             is VaultResult.Success -> {
                 tokenVault.clearOwnerSession()
+                bindingStore.clearOwnerSession()
                 VaultResult.Success(res.data.revokedSessions)
             }
         }
@@ -469,9 +493,15 @@ class VaultRepository(
         when (res) {
             is VaultResult.Failure -> res
             is VaultResult.Success -> {
+                val expiresAt = parseIsoEpochSeconds(res.data.expiresAt)
                 tokenVault.setOwnerSession(
                     token = res.data.sessionToken,
-                    expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
+                    expiresAtEpochSec = expiresAt,
+                    credentialVersion = res.data.credentialVersion,
+                )
+                bindingStore.saveOwnerSession(
+                    token = res.data.sessionToken,
+                    expiresAtEpochSec = expiresAt,
                     credentialVersion = res.data.credentialVersion,
                 )
                 VaultResult.Success(res.data.credentialVersion)
