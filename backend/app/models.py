@@ -221,7 +221,7 @@ class AccessEvent(Base):
 
 class RenewalRequest(Base):
     __tablename__ = "renewal_requests"
-    __table_args__ = (Index("ix_renewal_requests_status_created", "status", "created_at"),)
+    __table_args__ = (Index("ix_renewal_requests_status_created", "status", "requested_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
