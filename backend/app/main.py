@@ -1103,6 +1103,24 @@ def activate_device(
     if grant is None or grant.is_revoked or grant.document_id != doc.id:
         raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked or invalid."})
 
+    if doc.folder_id is not None:
+        existing_folder_devices = db.scalars(
+            select(DeviceBinding)
+            .join(Document, Document.id == DeviceBinding.document_id)
+            .join(RecipientGrant, RecipientGrant.id == DeviceBinding.grant_id)
+            .where(
+                Document.folder_id == doc.folder_id,
+                RecipientGrant.recipient_label == grant.recipient_label,
+                RecipientGrant.is_revoked.is_(False),
+                DeviceBinding.is_revoked.is_(False),
+            )
+        ).all()
+        if any(binding.key_fingerprint != key_fingerprint for binding in existing_folder_devices):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "FOLDER_DEVICE_MISMATCH", "message": "All PDFs in this assigned Folder must be activated on the same approved device. Ask the Owner to reset the Folder grants before changing devices."},
+            )
+
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
             DeviceBinding.grant_id == grant.id,
