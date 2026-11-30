@@ -1749,9 +1749,10 @@ def recipient_list_chat_messages(
     rows = db.scalars(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
         .limit(200)
     ).all()
+    rows = list(reversed(rows))
     # Pending messages written by the other participant are only available in the review queue.
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
     now = datetime.now(timezone.utc)
@@ -1810,9 +1811,10 @@ def owner_list_chat_messages(
     rows = db.scalars(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
         .limit(200)
     ).all()
+    rows = list(reversed(rows))
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
@@ -1851,9 +1853,10 @@ def recipient_list_chat_review_queue(
             ChatMessage.moderation_status == "pending_review",
             ChatMessage.is_deleted.is_(False),
         )
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
         .limit(200)
     ).all()
+    rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
     for row in rows:
@@ -1882,9 +1885,10 @@ def owner_list_chat_review_queue(
             ChatMessage.moderation_status == "pending_review",
             ChatMessage.is_deleted.is_(False),
         )
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
         .limit(200)
     ).all()
+    rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
     for row in rows:
