@@ -129,9 +129,9 @@ fun DocumentVaultScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     VaultGuardianIdentityCard(
-                        isOnline = screen.grants.bindings.any { binding ->
-                            chatUiState.recipientThreads[binding.deviceId]?.presence?.ownerOnline == true
-                        },
+                        isOnline = screen.grants.bindings.mapNotNull { binding ->
+                            chatUiState.recipientThreads[binding.deviceId]?.presence?.ownerOnline
+                        }.firstOrNull(),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("Private Chats", style = MaterialTheme.typography.titleLarge)
