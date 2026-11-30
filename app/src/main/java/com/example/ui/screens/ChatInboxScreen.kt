@@ -37,9 +37,11 @@ fun ChatInboxScreen(
     onResetOwnerLanguageBan: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val guardianPresence = recipientBindings.asSequence()
+    val guardianPresences = recipientBindings.asSequence()
         .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
-        .firstOrNull()
+        .toList()
+    val guardianPresence = guardianPresences.firstOrNull { it.ownerOnline }
+        ?: guardianPresences.maxByOrNull { it.ownerLastActiveAt.orEmpty() }
 
     Column(
         modifier = modifier
