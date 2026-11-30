@@ -805,9 +805,13 @@ def owner_add_document_to_folder(request: Request, folder_id: str, document_id: 
     doc = db.get(Document, document_id)
     if folder is None or doc is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
-    current_document_ids = db.scalars(select(Document.id).where(Document.folder_id == folder.id)).all()
-    if doc.folder_id != folder.id and folder.expected_pdf_count is not None and len(current_document_ids) >= folder.expected_pdf_count:
-        raise HTTPException(status_code=409, detail={"code": "FOLDER_FULL", "message": "This Folder already contains its expected number of PDFs."})
+    if doc.folder_id != folder.id:
+        previous_folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
+        if previous_folder is not None and previous_folder.expected_pdf_count is not None:
+            previous_folder.expected_pdf_count = max(0, previous_folder.expected_pdf_count - 1)
+            previous_folder.updated_at = datetime.now(timezone.utc)
+        if folder.expected_pdf_count is not None:
+            folder.expected_pdf_count += 1
     doc.folder_id = folder.id
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -822,6 +826,8 @@ def owner_remove_document_from_folder(request: Request, folder_id: str, document
     if folder is None or doc is None or doc.folder_id != folder.id:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_DOCUMENT_NOT_FOUND", "message": "PDF was not found inside this Folder."})
     doc.folder_id = None
+    if folder.expected_pdf_count is not None:
+        folder.expected_pdf_count = max(0, folder.expected_pdf_count - 1)
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
     return OwnerActionResponse(status="document_removed_from_folder; document_and_existing_grants_preserved")
