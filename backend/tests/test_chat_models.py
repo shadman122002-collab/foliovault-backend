@@ -134,3 +134,10 @@ def test_chat_moderation_state_is_scoped_to_grant_and_role():
     assert {"grant_id", "sender_role", "violation_count", "permanently_banned"} <= set(table.columns.keys())
     constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
     assert "uq_chat_moderation_grant_role" in constraints
+
+
+def test_chat_moderation_state_has_device_key_fingerprint_for_global_ban():
+    table = Base.metadata.tables["chat_moderation_states"]
+    assert "device_key_fingerprint" in table.columns
+    assert table.c.device_key_fingerprint.type.length == 32
+    assert table.c.device_key_fingerprint.nullable is True
