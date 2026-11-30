@@ -66,7 +66,7 @@ fun ChatInboxScreen(
                 if (isOwner) {
                     "Manage private conversations with each assigned recipient. Every conversation belongs to one document grant."
                 } else {
-                    "Your conversations with Vault Guardian are separated by assigned document."
+                    "Your conversations with FolioVault Owner are separated by assigned document."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -118,7 +118,7 @@ fun ChatInboxScreen(
                 recipientBindings.forEach { binding ->
                     val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                     ChatThreadCard(
-                        title = "Vault Guardian • ${binding.documentTitle}",
+                        title = "FolioVault Owner • ${binding.documentTitle}",
                         subtitle = "Private conversation",
                         thread = thread,
                         isOwner = false,
