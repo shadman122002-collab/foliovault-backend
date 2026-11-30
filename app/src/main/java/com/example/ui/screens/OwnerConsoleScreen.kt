@@ -245,6 +245,17 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
+                    if (batchUploadProgress != null) {
+                        LinearProgressIndicator(
+                            progress = batchUploadProgress!!.coerceIn(0f, 1f),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            batchUploadLabel.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     if (uiState.uploadProgressPercent != null) {
                         LinearProgressIndicator(
                             progress = uiState.uploadProgressPercent.coerceIn(0, 100) / 100f,
