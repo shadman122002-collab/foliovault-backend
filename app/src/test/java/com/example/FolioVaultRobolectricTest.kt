@@ -8,8 +8,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.DeviceSummaryDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerGrantItemDto
 import com.example.data.VaultRepository
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
@@ -21,10 +25,14 @@ import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
+import com.example.ui.screens.ChatThreadCard
+import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.ChatThreadUiState
+import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import java.security.SecureRandom
 import javax.crypto.Cipher
