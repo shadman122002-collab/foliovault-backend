@@ -826,6 +826,7 @@ private fun OwnerDocumentCard(
     var showToggleConfirmation by remember { mutableStateOf(false) }
     var pendingGrantRevocation by remember { mutableStateOf<String?>(null) }
     var pendingDeviceRevocation by remember { mutableStateOf<String?>(null) }
+    var pendingCodeReplacement by remember { mutableStateOf<String?>(null) }
     var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
@@ -915,7 +916,7 @@ private fun OwnerDocumentCard(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         TextButton(
-                            onClick = { onReissueGrantCode(grant.grantId) },
+                            onClick = { pendingCodeReplacement = grant.grantId },
                             enabled = !isBusy && !grant.isRevoked && doc.isEnabled,
                         ) { Text("New Code") }
                         TextButton(
@@ -974,6 +975,28 @@ private fun OwnerDocumentCard(
                 },
                 dismissButton = {
                     TextButton(onClick = { pendingGrantRevocation = null }) { Text("Cancel") }
+                },
+            )
+        }
+
+        pendingCodeReplacement?.let { grantId ->
+            AlertDialog(
+                onDismissRequest = { pendingCodeReplacement = null },
+                title = { Text("Issue a replacement activation code?") },
+                text = {
+                    Text("A new one-time code will be created for this recipient grant and any previous unused activation code for it will be invalidated. The new code is shown once; share it privately with the intended recipient.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingCodeReplacement = null
+                            onReissueGrantCode(grantId)
+                        },
+                        enabled = !isBusy,
+                    ) { Text("Issue new code") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingCodeReplacement = null }) { Text("Cancel") }
                 },
             )
         }
@@ -1201,6 +1224,7 @@ private fun OwnerSecurityDialog(
     var currentPass by remember { mutableStateOf("") }
     var newPass by remember { mutableStateOf("") }
     var showRevokeAllConfirmation by remember { mutableStateOf(false) }
+    var showRotateConfirmation by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1235,7 +1259,7 @@ private fun OwnerSecurityDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onRotate(currentPass, newPass) },
+                onClick = { showRotateConfirmation = true },
                 enabled = currentPass.isNotBlank() && newPass.length >= 14,
             ) {
                 Text("Rotate Secret")
@@ -1245,6 +1269,27 @@ private fun OwnerSecurityDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
+
+    if (showRotateConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showRotateConfirmation = false },
+            title = { Text("Rotate Owner credential?") },
+            text = {
+                Text("This replaces the current Owner credential and invalidates all active Owner sessions. You must sign in again using the new passphrase. Recipient PDF grants are not changed.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRotateConfirmation = false
+                        onRotate(currentPass, newPass)
+                    },
+                ) { Text("Rotate credential", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRotateConfirmation = false }) { Text("Cancel") }
+            },
+        )
+    }
 
     if (showRevokeAllConfirmation) {
         AlertDialog(
