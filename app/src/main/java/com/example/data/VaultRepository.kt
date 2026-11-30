@@ -724,17 +724,21 @@ class VaultRepository(
         onProgress: ((Long, Long) -> Unit)? = null,
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
-            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            ?: run {
+                pdfBytes.fill(0)
+                return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            }
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            pdfBytes.fill(0)
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        val filePart = MultipartBody.Part.createFormData(
-            name = "file",
-            filename = fileName.ifBlank { "document.pdf" },
-            body = ProgressRequestBody(pdfBytes, onProgress),
-        )
         val textType = "text/plain".toMediaType()
         try {
+            val filePart = MultipartBody.Part.createFormData(
+                name = "file",
+                filename = fileName.ifBlank { "document.pdf" },
+                body = ProgressRequestBody(pdfBytes, onProgress),
+            )
             safeApiCall {
                 buildApi(normalizedUrl).ownerUploadDocument(
                     authorization = "Bearer $token",
@@ -746,6 +750,8 @@ class VaultRepository(
                 )
             }
         } finally {
+            // This repository method owns the supplied upload buffer. Folder retry
+            // keeps its separate retained copy until upload success or session end.
             pdfBytes.fill(0)
         }
     }
