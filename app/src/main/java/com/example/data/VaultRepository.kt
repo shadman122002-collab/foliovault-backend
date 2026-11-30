@@ -599,6 +599,20 @@ class VaultRepository(
         safeApiCall { buildApi(normalized).ownerAssignFolder("Bearer $token", folderId, FolderAssignRequestDto(recipientLabel.trim())) }
     }
 
+    suspend fun ownerRevokeFolderAccess(
+        serverUrl: String,
+        folderId: String,
+    ): VaultResult<FolderRevokeResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalized).ownerRevokeFolderAccess("Bearer $token", folderId)
+        }
+    }
+
     suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<OwnerRenewalRequestItemDto>> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
         val normalized = currentServerUrlOrDefault(serverUrl).getOrElse { return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.") }
