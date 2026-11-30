@@ -26,7 +26,8 @@ Evidence: Android identity regression is not among the four failures in Android 
 
 **Status: In Progress**
 
-- [x] Separate Owner and Recipient chat views, per-grant conversations, request/accept/reject, text messaging, moderation queues, timestamps and Seen receipts.
+- [x] Separate Owner and Recipient chat views, per-grant conversations, text messaging, moderation queues, timestamps and Seen receipts.
+- [ ] Request direction does not match the requested workflow: current backend lets Owner create a request and Recipient accept/reject it. Required workflow is Recipient creates a request and Owner accepts/rejects. This needs a coordinated API, ViewModel, UI and regression-test change; skipped as a separate high-impact workflow correction rather than making a partial API/UI change.
 - [x] Server-backed presence timestamps; Android refreshes chat data/presence every 45 seconds while the Activity is STARTED. Server online window is 120 seconds.
 - [x] English/Bangla/Banglish local rule-based language filter and cross-grant registered-key strike policy have backend regression coverage.
 - [ ] The filter is a reviewed token/phrase list, not a threat, coercion, or suspicious-link classifier; comprehensive threat/link moderation is not implemented.
@@ -148,7 +149,7 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 1. Android test failures listed under Sections 3, 4, 8 and 11.
 2. Obtain a fresh CI run after the Android workflow split and verify the uploaded APK artifact checksum/size.
 3. Correct the Render staging service Dockerfile/root-directory configuration; then verify environment variable presence without exposing values, health and Neon PostgreSQL connection.
-4. Push notifications, block/report workflow and audio messaging are not implemented; audio remains intentionally excluded from this release scope.
+4. Chat request direction is currently reversed (Owner initiates, Recipient accepts/rejects) and must be corrected as a coordinated change. Push notifications and block/report workflow are also not implemented; audio remains intentionally excluded from this release scope.
 5. Physical-device checks: chat, session restore, viewer scrolling/zoom, multiple grants, key binding, token renewal, moderation and low-memory behavior.
 6. Android Key Attestation and immutable physical-device identity are not implemented; do not claim hardware-level or OS-level bans.
 7. Production migration, production deployment, production backup/restore, PR merge and destructive data operations remain outside this work and require separate release approval.
