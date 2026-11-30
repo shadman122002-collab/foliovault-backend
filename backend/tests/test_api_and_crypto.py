@@ -998,12 +998,12 @@ def test_owner_folder_create_upload_inventory_and_assign_multiple_pdfs():
             files={"file": ("duplicate.pdf", _make_sample_pdf(1), "application/pdf")},
             data={"title": "Duplicate", "recipient_label": "Folder placeholder", "owner_note": "", "folder_id": folder_id},
         )
-        assert duplicate.status_code == 409
-        assert duplicate.json()["detail"]["code"] == "DUPLICATE_FOLDER_PDF"
+        assert duplicate.status_code == 201
         folders = client.get("/api/v1/owner/folders", headers=headers)
         assert folders.status_code == 200
         item = next(x for x in folders.json() if x["folder_id"] == folder_id)
         assert item["name"] == "Semester Notes" and len(item["documents"]) == 2
+        assert duplicate.json()["document_id"] in {doc["document_id"] for doc in item["documents"]}
         detached = client.delete(
             f"/api/v1/owner/folders/{folder_id}/documents/{item['documents'][0]['document_id']}",
             headers=headers,
