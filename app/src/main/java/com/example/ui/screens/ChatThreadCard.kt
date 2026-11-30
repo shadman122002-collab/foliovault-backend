@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -44,10 +45,18 @@ fun ChatThreadCard(
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
     onSendMessage: ((String) -> Unit)? = null,
     onReviewMessage: ((String, Boolean) -> Unit)? = null,
+    aiSuggestions: List<String> = emptyList(),
+    isAiBusy: Boolean = false,
+    aiError: String? = null,
+    onAiAssist: ((String, String, String?) -> Unit)? = null,
+    onClearAi: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
+    var showAiConsent by remember(title) { mutableStateOf(false) }
+    var pendingAiOperation by remember(title) { mutableStateOf<String?>(null) }
+    var pendingAiLanguage by remember(title) { mutableStateOf<String?>(null) }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
     val otherOnline = if (isOwner) {
@@ -220,6 +229,130 @@ fun ChatThreadCard(
                     enabled = !thread.isBusy && messageDraft.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().testTag("chat_send_message_button"),
                 ) { Text("Send Message") }
+            }
+
+            if (onAiAssist != null) {
+                Spacer(Modifier.height(8.dp))
+                Text("AI writing tools", style = MaterialTheme.typography.labelLarge)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            pendingAiOperation = "correct"
+                            pendingAiLanguage = null
+                            showAiConsent = true
+                        },
+                        enabled = !isAiBusy && messageDraft.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Correct") }
+                    OutlinedButton(
+                        onClick = {
+                            pendingAiOperation = "improve"
+                            pendingAiLanguage = null
+                            showAiConsent = true
+                        },
+                        enabled = !isAiBusy && messageDraft.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Improve") }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            pendingAiOperation = "translate"
+                            pendingAiLanguage = "English"
+                            showAiConsent = true
+                        },
+                        enabled = !isAiBusy && messageDraft.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Translate to English") }
+                    OutlinedButton(
+                        onClick = {
+                            pendingAiOperation = "translate"
+                            pendingAiLanguage = "Bengali"
+                            showAiConsent = true
+                        },
+                        enabled = !isAiBusy && messageDraft.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) { Text("বাংলায় অনুবাদ") }
+                }
+                OutlinedButton(
+                    onClick = {
+                        pendingAiOperation = "suggest_reply"
+                        pendingAiLanguage = null
+                        showAiConsent = true
+                    },
+                    enabled = !isAiBusy && thread.messages.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Suggest a reply") }
+
+                if (isAiBusy) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Preparing AI suggestions…", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                aiError?.let {
+                    BannerNotice(message = it, isError = true)
+                }
+                aiSuggestions.forEachIndexed { index, suggestion ->
+                    EditorialCard {
+                        Text("AI suggestion ${index + 1}", style = MaterialTheme.typography.labelMedium)
+                        Text(suggestion, style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    messageDraft = suggestion
+                                    onClearAi()
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Use in draft") }
+                            TextButton(onClick = onClearAi) { Text("Dismiss") }
+                        }
+                    }
+                }
+            }
+
+            if (showAiConsent && pendingAiOperation != null) {
+                AlertDialog(
+                    onDismissRequest = {
+                        showAiConsent = false
+                        pendingAiOperation = null
+                    },
+                    title = { Text("Send text to Google Gemini?") },
+                    text = {
+                        Text(
+                            "FolioVault will send your draft, or up to 8 approved chat messages for reply ideas, to Google Gemini. Google’s free API tier may use submitted content to improve its products. Do not include passwords, confidential document details, or sensitive personal information. The result is only a draft; nothing is sent automatically."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val operation = pendingAiOperation ?: return@TextButton
+                                onAiAssist?.invoke(
+                                    operation,
+                                    if (operation == "suggest_reply") "" else messageDraft.trim(),
+                                    pendingAiLanguage,
+                                )
+                                showAiConsent = false
+                                pendingAiOperation = null
+                            },
+                        ) { Text("Continue") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                showAiConsent = false
+                                pendingAiOperation = null
+                            },
+                        ) { Text("Cancel") }
+                    },
+                )
             }
         }
     }
