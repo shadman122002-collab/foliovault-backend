@@ -276,3 +276,11 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - [ ] Staging must be proven to use the Neon PostgreSQL branch and private Neon Object Storage before any staging API integration is called complete. A healthy HTTP endpoint alone is insufficient.
 - [ ] Physical-device ban remains a registered public-key/FolioVault identity ban, not a guaranteed physical-handset or Android OS ban. Server-side Android Key Attestation and managed-device enrollment are not implemented; ordinary apps cannot guarantee an OS-wide handset ban.
 - [ ] AI writing assistance remains disabled. Current chat moderation is rule-based English/Bangla/Banglish filtering, not an AI moderation model. A compliant on-device or provider option and age/privacy review remain release gates.
+
+
+## Latest UI implementation additions — 2026-12-01
+
+- Selected chat now auto-scrolls to latest message; unsent drafts persist until server state confirms success/pending review.
+- Main sections crossfade, brand mark entrance and request CTA transitions are animated. Reduced-motion and device accessibility review remains pending.
+- Added request ordering test, draft-retention test and offline banner/network error UI tests.
+- Capture detection remains limited: app-wide `FLAG_SECURE` blocks screenshots; Android 15+ screen-recording visibility can trigger a warning. Server ban state is not yet implemented.
