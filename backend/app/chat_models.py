@@ -87,3 +87,24 @@ class ChatMessage(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     conversation: Mapped["ChatConversation"] = relationship(back_populates="messages")
+
+
+class ChatModerationState(Base):
+    """Per-grant, per-sender-role chat strikes and chat-only ban."""
+
+    __tablename__ = "chat_moderation_states"
+    __table_args__ = (
+        UniqueConstraint("grant_id", "sender_role", name="uq_chat_moderation_grant_role"),
+        Index("ix_chat_moderation_states_grant", "grant_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    grant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False
+    )
+    sender_role: Mapped[str] = mapped_column(String(16), nullable=False)
+    violation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    permanently_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_violation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
