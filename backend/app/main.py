@@ -2789,6 +2789,7 @@ def recipient_create_chat_report(
         created_at=now,
     )
     db.add(report)
+    db.flush()  # Ensure the report UUID exists before linking its owner notification.
     db.add(AppNotification(
         recipient_role="owner",
         recipient_id=None,
