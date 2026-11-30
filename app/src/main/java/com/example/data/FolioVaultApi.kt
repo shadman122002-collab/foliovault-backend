@@ -253,4 +253,22 @@ interface FolioVaultApi {
         @Path("conversationId") conversationId: String,
     ): Response<ChatPresenceDto>
 
+    @POST("api/v1/chat/conversations/{conversationId}/ai-assist")
+    suspend fun recipientChatAiAssist(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatAiAssistRequestDto,
+    ): Response<ChatAiAssistResponseDto>
+
+    @POST("api/v1/owner/chat/conversations/{conversationId}/ai-assist")
+    suspend fun ownerChatAiAssist(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatAiAssistRequestDto,
+    ): Response<ChatAiAssistResponseDto>
+
 }
