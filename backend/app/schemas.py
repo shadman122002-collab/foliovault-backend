@@ -307,8 +307,7 @@ class NotificationReadRequest(BaseModel):
     is_read: bool = True
 
 
-class OwnerChatRequestCreate(BaseModel):
-    grant_id: str = Field(..., min_length=10, max_length=64)
+class ChatRequestCreate(BaseModel):
     initial_message: str = Field(..., min_length=1, max_length=2000)
 
 
