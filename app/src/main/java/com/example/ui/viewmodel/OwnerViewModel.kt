@@ -25,6 +25,8 @@ data class OwnerUiState(
     val credentialVersion: Int = 0,
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
+    val uploadProgressPercent: Int? = null,
+    val uploadProgressText: String? = null,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
     val folders: List<OwnerFolderDto> = emptyList(),
     val latestFolderAssignment: FolderAssignResponseDto? = null,
@@ -372,7 +374,15 @@ class OwnerViewModel(
     ) {
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    uploadProgressPercent = 0,
+                    uploadProgressText = "Uploading $fileName",
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
             when (
                 val res = repository.ownerUploadPdf(
                     serverUrl = serverUrl,
@@ -381,13 +391,27 @@ class OwnerViewModel(
                     title = title,
                     recipientLabel = recipientLabel,
                     ownerNote = ownerNote,
+                    onProgress = { sent, total ->
+                        val percent = if (total > 0L) ((sent * 100L) / total).toInt().coerceIn(0, 100) else 100
+                        _uiState.update {
+                            it.copy(
+                                uploadProgressPercent = percent,
+                                uploadProgressText = "Uploading $fileName • $sent / $total bytes",
+                            )
+                        }
+                    },
                 )
             ) {
-                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Failure -> {
+                    _uiState.update { it.copy(uploadProgressPercent = null, uploadProgressText = null) }
+                    handleOwnerFailure(res)
+                }
                 is VaultResult.Success -> {
                     _uiState.update {
                         it.copy(
                             isBusy = false,
+                            uploadProgressPercent = null,
+                            uploadProgressText = null,
                             statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
                         )
                     }
