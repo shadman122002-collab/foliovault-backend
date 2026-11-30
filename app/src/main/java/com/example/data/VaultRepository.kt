@@ -21,7 +21,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -706,6 +708,7 @@ class VaultRepository(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        onProgress: (Long, Long) -> Unit = { _, _ -> },
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
@@ -715,7 +718,7 @@ class VaultRepository(
         val filePart = MultipartBody.Part.createFormData(
             name = "file",
             filename = fileName.ifBlank { "document.pdf" },
-            body = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+            body = ProgressRequestBody(pdfBytes, "application/pdf".toMediaType(), onProgress),
         )
         val textType = "text/plain".toMediaType()
         try {
@@ -1237,5 +1240,28 @@ class VaultRepository(
 
     companion object {
         const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
+    }
+}
+
+private class ProgressRequestBody(
+    private val bytes: ByteArray,
+    private val mediaType: okhttp3.MediaType,
+    private val onProgress: (Long, Long) -> Unit,
+) : RequestBody() {
+    override fun contentType(): okhttp3.MediaType = mediaType
+
+    override fun contentLength(): Long = bytes.size.toLong()
+
+    override fun writeTo(sink: BufferedSink) {
+        val total = bytes.size.toLong()
+        var offset = 0
+        val chunkSize = 64 * 1024
+        while (offset < bytes.size) {
+            val count = minOf(chunkSize, bytes.size - offset)
+            sink.write(bytes, offset, count)
+            offset += count
+            onProgress(offset.toLong(), total)
+        }
+        if (bytes.isEmpty()) onProgress(0L, 0L)
     }
 }
