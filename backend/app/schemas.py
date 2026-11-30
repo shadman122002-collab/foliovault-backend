@@ -221,10 +221,25 @@ class OwnerAccessHistoryClearResponse(BaseModel):
 
 class FolderCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
+    expected_document_count: int | None = Field(default=None, ge=1, le=100)
 
 
 class FolderRenameRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderDeviceAssignment(BaseModel):
+    device_id: str
+    device_label: str
+    is_revoked: bool
+    access_expires_at: datetime
+
+
+class FolderGrantAssignment(BaseModel):
+    grant_id: str
+    recipient_label: str
+    is_revoked: bool
+    devices: list[FolderDeviceAssignment] = Field(default_factory=list)
 
 
 class FolderDocumentItem(BaseModel):
@@ -237,11 +252,13 @@ class FolderDocumentItem(BaseModel):
     created_at: datetime
     assigned_recipients: list[str] = Field(default_factory=list)
     assigned_devices: list[str] = Field(default_factory=list)
+    assignments: list[FolderGrantAssignment] = Field(default_factory=list)
 
 
 class OwnerFolderItem(BaseModel):
     folder_id: str
     name: str
+    expected_document_count: int | None = None
     created_at: datetime
     updated_at: datetime
     documents: list[FolderDocumentItem] = Field(default_factory=list)
@@ -265,6 +282,13 @@ class FolderAssignmentResponse(BaseModel):
     folder_name: str
     recipient_label: str
     files: list[FolderAssignmentCode]
+
+
+class FolderRevokeResponse(BaseModel):
+    status: str
+    revoked_grants: int
+    revoked_devices: int
+    invalidated_codes: int
 
 
 class RenewalRequestResponse(BaseModel):
@@ -368,7 +392,14 @@ class ChatMessageItem(BaseModel):
     moderation_status: str
     created_at: datetime
     edited_at: datetime | None = None
+    delivered_at: datetime | None = None
     read_at: datetime | None = None
+
+
+class ChatSeenResponse(BaseModel):
+    status: str
+    updated_count: int
+    seen_at: datetime
 
 
 class ChatPresenceResponse(BaseModel):
