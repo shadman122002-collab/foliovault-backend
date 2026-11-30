@@ -233,8 +233,21 @@ fun OwnerConsoleScreen(
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.folderUploadProgress?.let { progress ->
                     EditorialCard {
-                        Text(if (progress.isComplete) "Folder upload complete" else "Uploading Folder: ${progress.folderName}", style = MaterialTheme.typography.titleMedium)
-                        Text("${progress.currentIndex}/${progress.totalFiles} • ${progress.currentFile}", style = MaterialTheme.typography.bodySmall)
+                        val allFilesSucceeded = progress.isComplete &&
+                            progress.failedFiles.isEmpty() &&
+                            progress.completedFiles == progress.totalFiles
+                        Text(
+                            when {
+                                allFilesSucceeded -> "Folder upload complete"
+                                progress.failedFiles.isNotEmpty() -> "Folder upload incomplete"
+                                else -> "Uploading Folder: ${progress.folderName}"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            "${progress.completedFiles}/${progress.totalFiles} PDFs completed • Current: ${progress.currentFile}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         LinearProgressIndicator(progress.overallPercent / 100f, modifier = Modifier.fillMaxWidth())
                         Text("Folder progress ${progress.overallPercent}% • Current PDF ${progress.filePercent}%", style = MaterialTheme.typography.labelSmall)
                         progress.fileStates.forEach { file ->
