@@ -23,3 +23,30 @@ def test_all_recipient_pdf_and_chat_routes_require_device_proof_of_possession():
             f"{sorted(route.methods or [])} {route.path} must require a registered device "
             "proof-of-possession dependency, which also checks the global key ban"
         )
+
+
+
+def test_all_owner_api_routes_require_an_owner_session():
+    from app.security import require_owner_session
+
+    owner_routes = [
+        route
+        for route in app.routes
+        if isinstance(route, APIRoute) and route.path.startswith("/api/v1/owner/")
+    ]
+    assert owner_routes, "Expected Owner API routes to be registered"
+
+    for route in owner_routes:
+        dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
+        assert require_owner_session in dependency_calls, (
+            f"{sorted(route.methods or [])} {route.path} must require an Owner session"
+        )
+
+
+def test_activation_challenge_and_token_exchange_keep_global_ban_checks():
+    from app.main import activate_device, create_auth_challenge, exchange_signed_challenge_for_token
+
+    for endpoint in (activate_device, create_auth_challenge, exchange_signed_challenge_for_token):
+        assert "ensure_device_not_banned" in endpoint.__code__.co_names, (
+            f"{endpoint.__name__} must check the global registered-key ban"
+        )
