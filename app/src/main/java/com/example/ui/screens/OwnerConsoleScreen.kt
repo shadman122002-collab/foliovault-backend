@@ -64,8 +64,6 @@ import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
-import com.example.ui.viewmodel.ChatThreadUiState
-import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerUiState
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -105,13 +103,6 @@ fun OwnerConsoleScreen(
     onDecideRenewalRequest: (String, Boolean) -> Unit = { _, _ -> },
     onRefreshNotifications: () -> Unit = {},
     onMarkNotificationRead: (String) -> Unit = {},
-    onSetOwnerChatBlocked: (String, String, Boolean) -> Unit = { _, _, _ -> },
-    chatUiState: ChatUiState = ChatUiState(),
-    onRefreshChat: (String) -> Unit = {},
-    onStartChat: (String, String) -> Unit = { _, _ -> },
-    onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
-    onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
-    onResetChatLanguageBan: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -431,41 +422,8 @@ fun OwnerConsoleScreen(
                     }
                 }
 
-                val activeChatGrants = uiState.documents.flatMap { doc ->
-                    doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant -> doc to grant }
-                }
-                if (activeChatGrants.isNotEmpty()) {
-                    Text("Private Recipient Chats", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Request, review and message each recipient separately. Online status updates while this screen is active.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    activeChatGrants.forEach { (doc, grant) ->
-                        val thread = chatUiState.ownerThreads[grant.grantId] ?: ChatThreadUiState()
-                        ChatThreadCard(
-                            title = grant.recipientLabel,
-                            subtitle = doc.title,
-                            thread = thread,
-                            isOwner = true,
-                            onRefresh = { onRefreshChat(grant.grantId) },
-                            onStartRequest = { message -> onStartChat(grant.grantId, message) },
-                            onSendMessage = { message ->
-                                thread.conversationId?.let { onSendChatMessage(grant.grantId, it, message) }
-                            },
-                            onReviewMessage = { messageId, approve ->
-                                onReviewChatMessage(grant.grantId, messageId, approve)
-                            },
-                            onResetLanguageBan = { onResetChatLanguageBan(grant.grantId) },
-                            onBlockChat = {
-                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, true) }
-                            },
-                            onReopenChat = {
-                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, false) }
-                            },
-                        )
-                    }
-                }
+                // Recipient conversations are managed in the dedicated Chats inbox.
+
 
                 StorageInventoryCard(
                     inventory = uiState.storageInventory,
