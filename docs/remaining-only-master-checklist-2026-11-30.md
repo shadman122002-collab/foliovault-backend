@@ -34,7 +34,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 
 ## Section 7 — Chat
 - [ ] [ERROR/BLOCKED] Android Repository, ViewModel and UI integration for report/block.
-- [ ] [PARTIAL] Separate Sent/Delivered/Seen delivery state; current read/Seen timestamps are not a full delivery-state model.
+- [ ] [ERROR] Sent/Delivered/Seen integration: backend/schema/API/migration and Android API/repository/UI receipt changes were committed, but the ChatViewModel source update produced a duplicate mid-file `package` declaration. This blocks Android compilation; do not retry this task in this phase.
 - [ ] [PARTIAL] Review moderation rules for false positives and missed cases.
 - [ ] [PENDING] Physical-device reconnect and Recipient-start/Owner decision/messaging acceptance.
 
@@ -86,7 +86,7 @@ This is the filtered checklist only. Completed items are intentionally omitted. 
 ## Section 14 — Release Blockers
 - [ ] [PENDING] Android Key Attestation implementation and server-side validation policy.
 - [ ] [PENDING] Final release/security policy.
-- [ ] [PENDING] Hostile/malformed PDF review.
+- [ ] [PARTIAL] Source-level PDF review: bounded worker controls are documented; cancellation now kills the child process, and a corrupt-PDF upload regression test was added. Independent security review and test execution remain pending.
 - [ ] [PENDING] Independent security review.
 - [ ] [PENDING] Backup/recovery plan and approved restore rehearsal.
 - [ ] [PENDING] Verify rate-limit behavior through the deployed reverse proxy and confirm shared/distributed enforcement requirements.
