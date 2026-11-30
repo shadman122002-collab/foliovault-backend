@@ -21,9 +21,12 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -85,8 +88,11 @@ class MainActivity : ComponentActivity() {
             tokenVault = InMemoryTokenVault(),
         )
 
+        val themePreferences = getSharedPreferences("foliovault_preferences", MODE_PRIVATE)
+
         setContent {
-            FolioVaultTheme {
+            var isDarkTheme by rememberSaveable { mutableStateOf(themePreferences.getBoolean("dark_theme", false)) }
+            FolioVaultTheme(darkTheme = isDarkTheme) {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
                 val chatViewModel: ChatViewModel = viewModel { ChatViewModel(repository) }
@@ -133,6 +139,11 @@ class MainActivity : ComponentActivity() {
                     recipientViewModel = recipientViewModel,
                     ownerViewModel = ownerViewModel,
                     chatViewModel = chatViewModel,
+                    darkTheme = isDarkTheme,
+                    onToggleTheme = {
+                        isDarkTheme = !isDarkTheme
+                        themePreferences.edit().putBoolean("dark_theme", isDarkTheme).apply()
+                    },
                 )
             }
         }
@@ -156,6 +167,8 @@ fun FolioVaultAppShell(
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
     chatViewModel: ChatViewModel,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -225,6 +238,13 @@ fun FolioVaultAppShell(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = onToggleTheme, modifier = Modifier.testTag("theme_toggle")) {
+                                Icon(
+                                    imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = if (darkTheme) "Switch to light mode" else "Switch to dark mode",
+                                )
+                            }
                         }
                         HorizontalDivider(color = HairlineBorder)
                     }
