@@ -205,6 +205,14 @@ fun FolioVaultAppShell(
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    // Clear in-memory Owner conversations/reports as soon as the Owner session ends
+    // or is revoked, so a later Recipient/guest user cannot inherit private data.
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (!ownerState.isAuthenticated) {
+            chatViewModel.clearOwnerPrivateState()
+        }
+    }
+
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
