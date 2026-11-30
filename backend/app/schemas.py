@@ -131,6 +131,7 @@ class ActivateRequest(BaseModel):
 
 class DocumentMetaResponse(BaseModel):
     document_id: str
+    folder_id: str | None = None
     title: str
     recipient_label: str
     owner_note: str
