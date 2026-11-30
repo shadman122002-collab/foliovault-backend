@@ -439,7 +439,7 @@ fun FolioVaultAppShell(
                                         onOpenRecipientNotification = { binding, notificationId, type, _ ->
                                             recipientViewModel.markRecipientNotificationRead(binding, notificationId)
                                             when {
-                                                type.startsWith("CHAT_REQUEST") -> {
+                                                type.startsWith("CHAT_") -> {
                                                     lastRoleTab = AppRoleTab.RECIPIENT
                                                     activeTab = AppRoleTab.CHAT
                                                     val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
@@ -506,7 +506,7 @@ fun FolioVaultAppShell(
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                             onOpenNotification = { notificationId, type, _ ->
                                 ownerViewModel.markOwnerNotificationRead(notificationId)
-                                if (type.startsWith("CHAT_REQUEST")) {
+                                if (type.startsWith("CHAT_")) {
                                     lastRoleTab = AppRoleTab.OWNER
                                     activeTab = AppRoleTab.CHAT
                                     val targets = ownerState.documents.flatMap { doc ->
