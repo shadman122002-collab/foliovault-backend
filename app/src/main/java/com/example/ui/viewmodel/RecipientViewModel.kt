@@ -393,7 +393,11 @@ class RecipientViewModel(
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
+        if (
+            failure.code == "DEVICE_REVOKED" ||
+            failure.code == "DEVICE_POLICY_BANNED" ||
+            failure.code == "DOCUMENT_DISABLED"
+        ) {
             repository.clearRecipientToken(binding)
             val bindings = repository.loadBindings()
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
@@ -405,10 +409,15 @@ class RecipientViewModel(
                 )
             }
         } else {
+            val userMessage = when (failure.code) {
+                "KEYSTORE_ERROR", "KEYSTORE_SIGN_ERROR" ->
+                    "This device's protected signing key is missing or unavailable. Do not reuse the already-consumed activation code. Ask the Owner to revoke this device binding and issue a fresh activation code before activating again."
+                else -> failure.message
+            }
             _uiState.update {
                 it.copy(
                     isBusy = false,
-                    errorBanner = failure.message,
+                    errorBanner = userMessage,
                 )
             }
         }
