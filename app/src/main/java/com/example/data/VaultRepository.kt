@@ -943,6 +943,34 @@ class VaultRepository(
         )
     }
 
+    suspend fun recipientBlockChat(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/chat/conversations/$conversationId/block",
+    ) { api, h ->
+        api.recipientBlockChat(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, conversationId,
+        )
+    }
+
+    suspend fun recipientReportChat(
+        binding: PersistedDeviceBinding,
+        conversationId: String,
+        reason: String,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/chat/conversations/$conversationId/report",
+    ) { api, h ->
+        api.recipientReportChat(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            conversationId, ChatReportRequestDto(reason.trim()),
+        )
+    }
+
     suspend fun recipientListChatRequests(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<ChatRequestDto>> = recipientChatCall(
@@ -1031,6 +1059,23 @@ class VaultRepository(
         api.recipientChatPresence(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, conversationId)
     }
 
+
+    suspend fun ownerSetChatBlocked(
+        serverUrl: String,
+        conversationId: String,
+        blocked: Boolean,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        val api = buildApi(normalizedUrl)
+        safeApiCall {
+            if (blocked) api.ownerBlockChat("Bearer $token", conversationId)
+            else api.ownerUnblockChat("Bearer $token", conversationId)
+        }
+    }
 
     suspend fun ownerCreateChatRequest(
         serverUrl: String,
