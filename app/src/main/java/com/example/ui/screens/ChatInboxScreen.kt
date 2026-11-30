@@ -1,18 +1,34 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.viewmodel.ChatThreadUiState
@@ -38,108 +54,239 @@ fun ChatInboxScreen(
     onResetOwnerLanguageBan: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val guardianPresences = recipientBindings.asSequence()
+    var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
+
+    val recipientPresence = recipientBindings.asSequence()
         .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
-        .toList()
-    val guardianPresence = guardianPresences.firstOrNull { it.ownerOnline }
-        ?: guardianPresences.maxByOrNull { it.ownerLastActiveAt.orEmpty() }
+        .firstOrNull { it.ownerOnline }
+        ?: recipientBindings.asSequence()
+            .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
+            .maxByOrNull { it.ownerLastActiveAt.orEmpty() }
+
+    val selectedOwnerTarget = ownerTargets.firstOrNull { it.grantId == selectedThreadKey }
+    val selectedRecipientBinding = recipientBindings.firstOrNull { it.deviceId == selectedThreadKey }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!isOwner) {
-            VaultGuardianIdentityCard(
-                isOnline = guardianPresence?.ownerOnline,
-                lastActiveAt = guardianPresence?.ownerLastActiveAt,
-            )
+        if (selectedOwnerTarget == null && selectedRecipientBinding == null) {
+            if (!isOwner) {
+                VaultGuardianIdentityCard(
+                    isOnline = recipientPresence?.ownerOnline,
+                    lastActiveAt = recipientPresence?.ownerLastActiveAt,
+                )
+            } else {
+                VaultGuardianIdentityCard(showPresence = false)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Chats", style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        if (isOwner) "Private conversations with each recipient"
+                        else "Your private conversations with FolioVault Owner",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId) }
+                        else onRefreshRecipientChat(recipientBindings.firstOrNull() ?: return@TextButton)
+                    },
+                    enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
+                ) { Text("Refresh") }
+            }
+
+            when {
+                isOwner && !isOwnerAuthenticated -> {
+                    BannerNotice(
+                        message = "Sign in from the Owner tab to access and manage private conversations.",
+                        isError = false,
+                    )
+                }
+                isOwner && ownerTargets.isEmpty() -> {
+                    BannerNotice(
+                        message = "No recipient conversations yet. Assign a document to a recipient first.",
+                        isError = false,
+                    )
+                }
+                !isOwner && recipientBindings.isEmpty() -> {
+                    BannerNotice(
+                        message = "Activate an assigned document on this device to access its private conversation.",
+                        isError = false,
+                    )
+                }
+                isOwner -> {
+                    ownerTargets.forEach { target ->
+                        val thread = chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()
+                        ConversationListRow(
+                            title = target.recipientLabel.ifBlank { "Recipient" },
+                            subtitle = target.documentTitle,
+                            preview = conversationPreview(thread),
+                            status = conversationStatus(thread),
+                            initials = initials(target.recipientLabel),
+                            onClick = {
+                                selectedThreadKey = target.grantId
+                                onRefreshOwnerChat(target.grantId)
+                            },
+                        )
+                    }
+                }
+                else -> {
+                    recipientBindings.forEach { binding ->
+                        val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+                        ConversationListRow(
+                            title = "FolioVault Owner",
+                            subtitle = binding.documentTitle,
+                            preview = conversationPreview(thread),
+                            status = conversationStatus(thread),
+                            initials = "FV",
+                            isOwnerIdentity = true,
+                            onClick = {
+                                selectedThreadKey = binding.deviceId
+                                onRefreshRecipientChat(binding)
+                            },
+                        )
+                    }
+                }
+            }
         } else {
-            VaultGuardianIdentityCard(showPresence = false)
-        }
+            val thread = when {
+                selectedOwnerTarget != null -> chatUiState.ownerThreads[selectedOwnerTarget.grantId] ?: ChatThreadUiState()
+                selectedRecipientBinding != null -> chatUiState.recipientThreads[selectedRecipientBinding.deviceId] ?: ChatThreadUiState()
+                else -> ChatThreadUiState()
+            }
+            val title = selectedOwnerTarget?.recipientLabel?.ifBlank { "Recipient" } ?: "FolioVault Owner"
+            val subtitle = selectedOwnerTarget?.documentTitle ?: selectedRecipientBinding?.documentTitle.orEmpty()
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                "Private Messages",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                if (isOwner) {
-                    "Manage private conversations with each assigned recipient. Every conversation belongs to one document grant."
-                } else {
-                    "Your conversations with FolioVault Owner are separated by assigned document."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        when {
-            isOwner && !isOwnerAuthenticated -> {
-                BannerNotice(
-                    message = "Sign in from the Owner tab to access and manage private conversations.",
-                    isError = false,
-                )
-            }
-            isOwner && ownerTargets.isEmpty() -> {
-                BannerNotice(
-                    message = "No active recipient conversations are available yet. Assign a document to a recipient first.",
-                    isError = false,
-                )
-            }
-            !isOwner && recipientBindings.isEmpty() -> {
-                BannerNotice(
-                    message = "Activate an assigned document on this device to access its private conversation.",
-                    isError = false,
-                )
-            }
-            isOwner -> {
-                ownerTargets.forEach { target ->
-                    val thread = chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()
-                    ChatThreadCard(
-                        title = target.recipientLabel,
-                        subtitle = target.documentTitle,
-                        thread = thread,
-                        isOwner = true,
-                        onRefresh = { onRefreshOwnerChat(target.grantId) },
-                        onDecideRequest = { requestId, accept -> onDecideOwnerRequest(target.grantId, requestId, accept) },
-                        onSendMessage = { message ->
-                            thread.conversationId?.let { conversationId ->
-                                onSendOwnerMessage(target.grantId, conversationId, message)
-                            }
-                        },
-                        onReviewMessage = { messageId, approve ->
-                            onReviewOwnerMessage(target.grantId, messageId, approve)
-                        },
-                        onResetLanguageBan = { onResetOwnerLanguageBan(target.grantId) },
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { selectedThreadKey = null },
+                    modifier = Modifier.testTag("chat_back_to_inbox"),
+                ) { Text("← Chats") }
+                Spacer(Modifier.width(4.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            else -> {
-                recipientBindings.forEach { binding ->
-                    val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
-                    ChatThreadCard(
-                        title = "FolioVault Owner • ${binding.documentTitle}",
-                        subtitle = "Private conversation",
-                        thread = thread,
-                        isOwner = false,
-                        onRefresh = { onRefreshRecipientChat(binding) },
-                        onStartRequest = { message -> onStartRecipientRequest(binding, message) },
-                        onSendMessage = { message ->
-                            thread.conversationId?.let { conversationId ->
-                                onSendRecipientMessage(binding, conversationId, message)
-                            }
-                        },
-                        onReviewMessage = { messageId, approve ->
-                            onReviewRecipientMessage(binding, messageId, approve)
-                        },
-                    )
-                }
+
+            if (selectedOwnerTarget != null && isOwner && !isOwnerAuthenticated) {
+                BannerNotice(message = "Sign in from the Owner tab to open this conversation.", isError = false)
+            } else if (selectedOwnerTarget != null) {
+                ChatThreadCard(
+                    title = title,
+                    subtitle = subtitle,
+                    thread = thread,
+                    isOwner = true,
+                    onRefresh = { onRefreshOwnerChat(selectedOwnerTarget.grantId) },
+                    onDecideRequest = { requestId, accept ->
+                        onDecideOwnerRequest(selectedOwnerTarget.grantId, requestId, accept)
+                    },
+                    onSendMessage = { message ->
+                        thread.conversationId?.let { conversationId ->
+                            onSendOwnerMessage(selectedOwnerTarget.grantId, conversationId, message)
+                        }
+                    },
+                    onReviewMessage = { messageId, approve ->
+                        onReviewOwnerMessage(selectedOwnerTarget.grantId, messageId, approve)
+                    },
+                    onResetLanguageBan = { onResetOwnerLanguageBan(selectedOwnerTarget.grantId) },
+                )
+            } else if (selectedRecipientBinding != null) {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = subtitle,
+                    thread = thread,
+                    isOwner = false,
+                    onRefresh = { onRefreshRecipientChat(selectedRecipientBinding) },
+                    onStartRequest = { message -> onStartRecipientRequest(selectedRecipientBinding, message) },
+                    onSendMessage = { message ->
+                        thread.conversationId?.let { conversationId ->
+                            onSendRecipientMessage(selectedRecipientBinding, conversationId, message)
+                        }
+                    },
+                    onReviewMessage = { messageId, approve ->
+                        onReviewRecipientMessage(selectedRecipientBinding, messageId, approve)
+                    },
+                )
             }
         }
-
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
     }
 }
+
+@Composable
+private fun ConversationListRow(
+    title: String,
+    subtitle: String,
+    preview: String,
+    status: String,
+    initials: String,
+    isOwnerIdentity: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("chat_conversation_row"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(48.dp).clip(CircleShape),
+                color = if (isOwnerIdentity) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                shape = CircleShape,
+            ) {
+                androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                    Text(initials, style = MaterialTheme.typography.titleSmall, color = if (isOwnerIdentity) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+        }
+    }
+}
+
+private fun conversationPreview(thread: ChatThreadUiState): String {
+    thread.messages.lastOrNull()?.let { return it.body.orEmpty().ifBlank { "Message" } }
+    thread.latestRequest?.let {
+        return when (it.status) {
+            "pending" -> if (it.initialMessage.isBlank()) "Chat request pending" else it.initialMessage
+            "rejected" -> "Chat request declined"
+            "accepted" -> "Chat is open"
+            else -> "Private conversation"
+        }
+    }
+    return thread.status ?: thread.error?.take(80) ?: "Tap to open private chat"
+}
+
+private fun conversationStatus(thread: ChatThreadUiState): String {
+    return when {
+        thread.isBusy -> "Loading…"
+        thread.hasAcceptedRequest -> "Open"
+        thread.latestRequest?.status == "pending" -> "Pending"
+        thread.latestRequest?.status == "rejected" -> "Declined"
+        else -> "New"
+    }
+}
+
+private fun initials(value: String): String =
+    value.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "R" }
