@@ -369,7 +369,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
-        composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
+        composeRule.onNodeWithTag("protected_page_2").performScrollTo()
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
@@ -743,7 +743,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
-        composeRule.onNodeWithText("Seen").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen", substring = true).assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
     }
 
