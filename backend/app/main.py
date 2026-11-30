@@ -934,6 +934,7 @@ def activate_device(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)},
         ) from exc
+    ensure_device_not_banned(db, key_fingerprint)
 
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
     activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
@@ -1083,6 +1084,7 @@ def create_auth_challenge(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
