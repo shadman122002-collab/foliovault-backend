@@ -105,6 +105,18 @@ class UpdateDocumentAccessRequest(BaseModel):
     is_enabled: bool
 
 
+class FolderCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderRenameRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderDocumentMoveRequest(BaseModel):
+    folder_id: str | None = Field(default=None, min_length=36, max_length=36)
+
+
 class ActivateRequest(BaseModel):
     activation_code: str = Field(..., min_length=8, max_length=32)
     public_key_spki_b64: str = Field(..., min_length=40, max_length=2048)
