@@ -473,4 +473,48 @@ class FolioVaultRobolectricTest {
         assertTrue(revokeAllCalled)
     }
 
+    @Test
+    fun `recipient local unlink requires confirmation and explains server access remains active`() {
+        var unlinkCalled = false
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-local-remove",
+            documentId = "document-local-remove",
+            activationRef = "REF-LOCAL",
+            recipientLabel = "Recipient",
+            documentTitle = "Local removal test",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-LOCAL",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = { unlinkCalled = true },
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("unlink_device_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
+        composeRule.onNodeWithText("server-side grant").assertIsDisplayed()
+        assertFalse(unlinkCalled)
+        composeRule.onNodeWithText("Remove locally").performClick()
+        assertTrue(unlinkCalled)
+    }
+
 }
