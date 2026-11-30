@@ -1476,7 +1476,7 @@ def test_owner_folder_revoke_closes_all_pdf_grants_without_deleting_documents():
             uploaded = client.post(
                 "/api/v1/owner/documents",
                 headers=owner_headers,
-                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(1), "application/pdf")},
+                files={"file": (f"paper-{index}.pdf", _make_sample_pdf(index + 1), "application/pdf")},
                 data={
                     "title": f"Research Paper {index}",
                     "recipient_label": "Folder placeholder",
@@ -1641,7 +1641,7 @@ def test_folder_expected_document_count_blocks_partial_assignment_and_excess_upl
         third = client.post(
             "/api/v1/owner/documents",
             headers=headers,
-            files={"file": ("third.pdf", _make_sample_pdf(1), "application/pdf")},
+            files={"file": ("third.pdf", _make_sample_pdf(3), "application/pdf")},
             data={
                 "title": "Unexpected Third PDF",
                 "recipient_label": "Batch placeholder",
