@@ -1,5 +1,8 @@
 # FolioVault Master Problem & Completion Checklist
 
+> **Superseding execution record — 30 November 2026:** The user's 14-section Master Incomplete Task Checklist is the current source of scope. The latest item-by-item status, additional Folder revoke/inventory work, new errors, PR/branch references and APK-build boundary are recorded in [`docs/master-checklist-execution-status-2026-11-30.md`](master-checklist-execution-status-2026-11-30.md). The older snapshots and execution notes below are historical context and must not override that status ledger.
+
+
 Last consolidated: 2026-11-30. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
 
 ## Active execution record — 2026-11-30
