@@ -11,8 +11,10 @@ class FakeWorkerProcess:
         self.returncode = None
         self.killed = False
         self.waited = False
+        self.communicate_started = asyncio.Event()
 
     async def communicate(self, input: bytes):
+        self.communicate_started.set()
         await asyncio.Event().wait()
 
     def kill(self):
@@ -43,7 +45,7 @@ def test_pdf_worker_is_killed_when_render_request_is_cancelled(monkeypatch):
         task = asyncio.create_task(
             renderer._run_worker({"action": "render"}, b"%PDF-fake", settings)
         )
-        await asyncio.sleep(0)
+        await asyncio.wait_for(process.communicate_started.wait(), timeout=1)
         task.cancel()
 
         with pytest.raises(asyncio.CancelledError):
