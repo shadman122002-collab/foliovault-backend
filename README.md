@@ -2,6 +2,10 @@
 
 FolioVault lets one owner assign separate PDFs to separate recipients. Each uploaded document has its own independent, single-use activation grant and may have **only one active bound Android device at a time**. One recipient/device may hold multiple separate document grants; the same PDF is not simultaneously shareable to multiple devices. The original PDF stays encrypted at rest in a private object store (Cloudflare R2 or Neon Object Storage), is decrypted and rendered into watermarked PNG page images inside a bounded server worker, and is viewed in a `FLAG_SECURE`-protected Jetpack Compose reader with memory-only page handling and zero disk cache.
 
+## Adults-only product requirement
+
+FolioVault is intended exclusively for adults aged **18+**. This is an Owner-confirmed product requirement. Reliable age assurance and server-side enforcement are **not yet implemented**; until they are implemented and tested, the app must not be treated as ready for public access. A client-side checkbox or an age value supplied without verification is not sufficient. Verification must gate Owner access, Recipient activation, protected document access and chat, while minimizing retained personal data.
+
 ---
 
 ## Architecture Overview

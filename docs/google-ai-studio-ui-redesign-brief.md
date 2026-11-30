@@ -71,6 +71,13 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 - Use subtle 150–240 ms transitions for card expansion, tab changes and dialog entrances.
 - Respect Android system “Remove animations” / reduced-motion preferences. Never delay document access for a decorative animation.
 
+## Adults-only access requirement
+
+- FolioVault's intended audience is strictly **18+ adults only**.
+- Design an eligibility gate before Owner bootstrap/sign-in and before Recipient activation. Protected PDF and chat APIs must rely on a server-verifiable eligibility state; a client-only checkbox or screen is not sufficient.
+- Deny access when the verification result is missing, failed, expired or indicates under 18. Do not store government ID images or full birth dates by default; minimize the retained eligibility result.
+- Age-verification flow and provider are not implemented/selected yet. This remains a release blocker and must not be represented as completed UI.
+
 ## Non-negotiable engineering constraints
 
 - UI-only changes must consume existing repositories/ViewModels/API models; do not invent endpoints.

@@ -6,12 +6,13 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ## Latest verified implementation snapshot — 2026-11-30
 
-- Current branch code head: `a2f9bd84b5a836395a6f7e21f839fec18c31dd91` (PR #3).
-- Backend run [46354129719](https://github.com/SH55052/foliovault-backend/actions/runs/46354129719): **success** on this head. Dependency audit found no known vulnerabilities; Bandit passed; pytest passed **55 tests** (3 warnings); PostgreSQL 18 and SQLite Alembic migrations both reached `0013_device_policy_state`.
-- Android run [46354129723](https://github.com/SH55052/foliovault-backend/actions/runs/46354129723): **in progress at last check** in `testDebugUnitTest assembleDebug`; the upload step has not completed, so no APK artifact is claimed for this exact head. The previously successful artifact from head 797fad is an earlier build and does not include the latest Owner/Recipient confirmation UI changes.
-- Latest code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
+- Last validated application-code head: `a2f9bd84b5a836395a6f7e21f839fec18c31dd91`; branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf` contains documentation-only consolidation after that code head.
+- Backend run [46354421292](https://github.com/SH55052/foliovault-backend/actions/runs/46354421292): **success** on branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf`. Dependency audit, Bandit and **55 pytest tests** passed (3 warnings); PostgreSQL 18 and SQLite Alembic migrations both reached `0013_device_policy_state`.
+- Android run [46354421314](https://github.com/SH55052/foliovault-backend/actions/runs/46354421314): **in progress at last check** in `testDebugUnitTest assembleDebug`; SDK/Gradle setup completed, but the build/test step and artifact upload were still pending. No latest-head APK artifact is claimed.
+- Latest application code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
 - Viewer cleanup cancels active fetch and next-page prefetch jobs. Android CI actions were updated, the KSP plugin was upgraded to 2.3.14, and CI jobs have least-privilege contents-read permission and bounded timeouts.
-- AI writing assistance remains disabled. Gemini API/AI Studio is not eligible for this app's intended under-18 audience under its current API terms; a compliant on-device solution or another eligible approach must be evaluated first.
+- FolioVault's product requirement is **strictly adults-only (18+)**, as confirmed by the Owner. However, reliable age-assurance and server-side enforcement are **not implemented**; this is a release blocker. A UI-only checkbox is not sufficient.
+- AI writing assistance remains disabled. Gemini API/AI Studio is not currently an approved integration: its API-user/developer age and professional/business-use requirements are separate from the app's adults-only audience requirement. No chat message is sent to an AI service.
 - Backend/Android CI is automated validation, not physical-device acceptance. No physical-device test, production migration, production backup/restore, deployment or PR merge was performed.
 - PR #3 remains Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production is untouched pending independent review and explicit release approval.
 
@@ -112,11 +113,15 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 
 ### AI writing assistance
 - [x] Created docs/ai-writing-assistance-design.md defining draft-only controls, user-triggered correction/rewrite/translation/reply suggestions, privacy boundaries and release gates.
+- [x] Owner confirmed FolioVault is intended exclusively for adults aged 18+; this replaces the earlier assumption that the product might include minors.
+- [~] Strict age assurance and server-side enforcement are not implemented. The product must block Owner access, Recipient activation and all protected/chat use until a trusted age-verification result is present; a self-declared checkbox alone is not an assurance control.
+- [~] Gemini API terms were reviewed. An adults-only audience resolves only the audience-direction concern if it is genuinely enforced; API-user/developer age and professional/business-use eligibility remain independent requirements. Do not configure Gemini API/AI Studio under the current project/operator circumstances.
 - [x] No third-party AI provider currently receives chat text; no user message is sent to an AI service.
-- [~] Reviewed current Gemini API terms: Gemini API/AI Studio is not eligible for this app's intended under-18 audience; selection of a compliant on-device model or different eligible approach is still pending. AI remains disabled.
+- [ ] Select and approve a privacy-minimizing age-assurance method suitable for launch jurisdictions; do not collect/store government ID images or full date of birth unless a documented legal/privacy review shows it is necessary.
+- [ ] Implement authoritative server-side age-verification enforcement across Owner bootstrap/sign-in, Recipient activation and chat/protected endpoints; test that absent, failed, expired or under-18 verification is denied.
+- [ ] Choose a permitted on-device model or eligible provider; record its current age, terms, privacy and data-retention review before enabling AI.
 - [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send.
 - [x] Audio messages remain excluded due storage/free-tier constraints.
-
 ## Step 3 — Build, deployment and release verification
 - [x] Added backend/scripts/backup_database.py for passphrase-encrypted manual PostgreSQL backup and safe restore into a new empty database; encryption, tamper, wrong-passphrase, truncation and connection-option tests are included.
 - [x] Added a GitHub Actions PostgreSQL 18 service integration test that creates an encrypted pg_dump, restores it into a fresh disposable database, verifies restored rows and cleans up both test databases.
