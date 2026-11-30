@@ -2,6 +2,10 @@
 
 Last consolidated: 2026-11-30. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
 
+## Active execution record — 2026-11-30
+
+The current Sections 1–11 work is being tracked on branch `fix/core-ux-owner-session-20261130` in Draft PR #4. The authoritative per-section status, current CI evidence, staging inventory, and skipped blockers are maintained in [`docs/section-1-to-11-execution-ledger.md`](section-1-to-11-execution-ledger.md). Do not treat the older snapshot below as newer than that ledger. The latest backend CI passed; Android CI is still in progress. Production has not been deployed or migrated.
+
 Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ] pending.
 
 ## Latest verified implementation snapshot — 2026-11-30
