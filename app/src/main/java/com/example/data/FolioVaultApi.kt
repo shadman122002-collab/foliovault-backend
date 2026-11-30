@@ -136,4 +136,121 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
         @Path("deviceId") deviceId: String,
     ): Response<DeviceSummaryDto>
+    // Text-only Owner–Recipient chat endpoints.
+    @POST("api/v1/owner/chat/requests")
+    suspend fun ownerCreateChatRequest(
+        @Header("Authorization") authorization: String,
+        @Body body: OwnerChatRequestCreateDto,
+    ): Response<ChatRequestDto>
+
+    @GET("api/v1/owner/chat/grants/{grantId}/requests")
+    suspend fun ownerListChatRequests(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<List<ChatRequestDto>>
+
+    @POST("api/v1/owner/chat/conversations/{conversationId}/messages")
+    suspend fun ownerSendChatMessage(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatMessageCreateDto,
+    ): Response<ChatMessageDto>
+
+    @GET("api/v1/owner/chat/grants/{grantId}/messages")
+    suspend fun ownerListChatMessages(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<List<ChatMessageDto>>
+
+    @GET("api/v1/owner/chat/grants/{grantId}/review-queue")
+    suspend fun ownerListChatReviewQueue(
+        @Header("Authorization") authorization: String,
+        @Path("grantId") grantId: String,
+    ): Response<List<ChatMessageDto>>
+
+    @POST("api/v1/owner/chat/messages/{messageId}/review")
+    suspend fun ownerReviewChatMessage(
+        @Header("Authorization") authorization: String,
+        @Path("messageId") messageId: String,
+        @Body body: ChatMessageDecisionDto,
+    ): Response<ChatMessageDto>
+
+    @POST("api/v1/owner/chat/conversations/{conversationId}/presence")
+    suspend fun ownerChatPresence(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<ChatPresenceDto>
+
+    @GET("api/v1/chat/requests")
+    suspend fun recipientListChatRequests(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<List<ChatRequestDto>>
+
+    @POST("api/v1/chat/requests/{requestId}/decision")
+    suspend fun recipientDecideChatRequest(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("requestId") requestId: String,
+        @Body body: ChatRequestDecisionDto,
+    ): Response<ChatRequestDto>
+
+    @POST("api/v1/chat/conversations/{conversationId}/messages")
+    suspend fun recipientSendChatMessage(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+        @Body body: ChatMessageCreateDto,
+    ): Response<ChatMessageDto>
+
+    @GET("api/v1/chat/conversations/{conversationId}/messages")
+    suspend fun recipientListChatMessages(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<List<ChatMessageDto>>
+
+    @GET("api/v1/chat/conversations/{conversationId}/review-queue")
+    suspend fun recipientListChatReviewQueue(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<List<ChatMessageDto>>
+
+    @POST("api/v1/chat/messages/{messageId}/review")
+    suspend fun recipientReviewChatMessage(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("messageId") messageId: String,
+        @Body body: ChatMessageDecisionDto,
+    ): Response<ChatMessageDto>
+
+    @POST("api/v1/chat/conversations/{conversationId}/presence")
+    suspend fun recipientChatPresence(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Path("conversationId") conversationId: String,
+    ): Response<ChatPresenceDto>
+
 }
