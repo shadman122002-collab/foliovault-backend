@@ -153,7 +153,7 @@ class ChatViewModel(
         viewModelScope.launch {
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
             when (val result = repository.ownerCreateChatRequest(serverUrl, grantId, clean)) {
-                is VaultResult.Failure -> setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = result.message))
+                is VaultResult.Failure -> setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = formatChatError(result)))
                 is VaultResult.Success -> refreshOwnerChats(
                     serverUrl,
                     listOf(OwnerChatTarget(grantId, "", "")),
@@ -178,7 +178,7 @@ class ChatViewModel(
         if (clean.isEmpty()) return
         viewModelScope.launch {
             when (val result = repository.recipientSendChatMessage(binding, conversationId, clean)) {
-                is VaultResult.Failure -> setRecipientError(binding.deviceId, result.message)
+                is VaultResult.Failure -> setRecipientError(binding.deviceId, formatChatError(result))
                 is VaultResult.Success -> refreshRecipientChats(listOf(binding))
             }
         }
@@ -198,7 +198,7 @@ class ChatViewModel(
         if (clean.isEmpty()) return
         viewModelScope.launch {
             when (val result = repository.ownerSendChatMessage(serverUrl, conversationId, clean)) {
-                is VaultResult.Failure -> setOwnerError(grantId, result.message)
+                is VaultResult.Failure -> setOwnerError(grantId, formatChatError(result))
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
             }
         }
@@ -212,6 +212,13 @@ class ChatViewModel(
             }
         }
     }
+
+    private fun formatChatError(failure: VaultResult.Failure): String =
+        if (failure.code == "CHAT_LANGUAGE_WARNING") {
+            "CHAT_LANGUAGE_WARNING:${failure.message.removePrefix("CHAT_LANGUAGE_WARNING:").trim()}"
+        } else {
+            failure.message
+        }
 
     private fun setRecipientThread(deviceId: String, thread: ChatThreadUiState) {
         _uiState.update { it.copy(recipientThreads = it.recipientThreads + (deviceId to thread)) }
