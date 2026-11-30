@@ -64,6 +64,7 @@ fun DocumentVaultScreen(
     onAddDocument: () -> Unit,
     recipientNotificationsByDevice: Map<String, NotificationListDto> = emptyMap(),
     onMarkRecipientNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
+    onOpenRecipientNotification: (PersistedDeviceBinding, String, String?) -> Unit = { _, _, _ -> },
     chatUiState: ChatUiState = ChatUiState(),
     onRefreshChats: (PersistedDeviceBinding) -> Unit = {},
     onStartChatRequest: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
@@ -129,9 +130,18 @@ fun DocumentVaultScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(notification.title, style = MaterialTheme.typography.bodyMedium)
                                     Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (!notification.isRead) {
-                                        TextButton(onClick = { onMarkRecipientNotificationRead(binding, notification.notificationId) }) {
-                                            Text("Mark read")
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(
+                                            onClick = {
+                                                onOpenRecipientNotification(binding, notification.notificationType, notification.relatedId)
+                                            },
+                                        ) {
+                                            Text("Open")
+                                        }
+                                        if (!notification.isRead) {
+                                            TextButton(onClick = { onMarkRecipientNotificationRead(binding, notification.notificationId) }) {
+                                                Text("Mark read")
+                                            }
                                         }
                                     }
                                 }
