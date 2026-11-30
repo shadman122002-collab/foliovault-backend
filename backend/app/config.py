@@ -68,11 +68,6 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = ""
     RATE_LIMIT_ENABLED: bool = True
 
-    # Optional text-only Gemini assistance. No provider key is bundled in the app or repository.
-    GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
-    GEMINI_TIMEOUT_SECONDS: int = 20
-
     @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
