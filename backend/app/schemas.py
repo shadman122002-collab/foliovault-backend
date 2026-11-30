@@ -252,18 +252,3 @@ class ChatPresenceResponse(BaseModel):
     owner_last_active_at: datetime | None = None
     recipient_last_active_at: datetime | None = None
     online_window_seconds: int = 120
-
-
-class ChatAiAssistRequest(BaseModel):
-    operation: Literal["correct", "improve", "translate", "suggest_reply"]
-    text: str = Field(default="", max_length=2000)
-    target_language: str | None = Field(default=None, max_length=48)
-    consent_to_google_processing: bool = False
-
-
-class ChatAiAssistResponse(BaseModel):
-    operation: Literal["correct", "improve", "translate", "suggest_reply"]
-    suggestions: list[str]
-    provider: str
-    model: str
-    privacy_notice: str
