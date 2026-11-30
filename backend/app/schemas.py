@@ -227,6 +227,20 @@ class FolderRenameRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
 
 
+class FolderDeviceAssignment(BaseModel):
+    device_id: str
+    device_label: str
+    is_revoked: bool
+    access_expires_at: datetime
+
+
+class FolderGrantAssignment(BaseModel):
+    grant_id: str
+    recipient_label: str
+    is_revoked: bool
+    devices: list[FolderDeviceAssignment] = Field(default_factory=list)
+
+
 class FolderDocumentItem(BaseModel):
     document_id: str
     title: str
@@ -237,6 +251,7 @@ class FolderDocumentItem(BaseModel):
     created_at: datetime
     assigned_recipients: list[str] = Field(default_factory=list)
     assigned_devices: list[str] = Field(default_factory=list)
+    assignments: list[FolderGrantAssignment] = Field(default_factory=list)
 
 
 class OwnerFolderItem(BaseModel):
