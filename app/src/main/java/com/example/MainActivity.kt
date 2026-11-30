@@ -541,6 +541,11 @@ fun FolioVaultAppShell(
                             onRotateCredential = ownerViewModel::rotateCredential,
                             onRevokeAllSessions = ownerViewModel::revokeAllSessions,
                             onSignOut = ownerViewModel::signOut,
+                            onRetryFailedFolderUploads = ownerViewModel::retryFailedFolderUploads,
+                            onRenameFolder = ownerViewModel::renameFolder,
+                            onDeleteFolder = ownerViewModel::deleteFolder,
+                            onAddDocumentToFolder = ownerViewModel::addDocumentToFolder,
+                            onRemoveDocumentFromFolder = ownerViewModel::removeDocumentFromFolder,
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
@@ -584,6 +589,15 @@ fun FolioVaultAppShell(
                             },
                             onResetOwnerLanguageBan = { grantId ->
                                 chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
+                            },
+                            ownerReports = chatState.ownerReports,
+                            ownerReportError = chatState.reportError,
+                            onRefreshOwnerReports = { chatViewModel.refreshOwnerChatReports(ownerState.serverUrl) },
+                            onDecideOwnerReport = { reportId, blockChat ->
+                                chatViewModel.decideOwnerChatReport(ownerState.serverUrl, reportId, blockChat)
+                            },
+                            onReportRecipientChat = { binding, conversationId, reason, details ->
+                                chatViewModel.submitRecipientChatReport(binding, conversationId, reason, details)
                             },
                         )
                     }
