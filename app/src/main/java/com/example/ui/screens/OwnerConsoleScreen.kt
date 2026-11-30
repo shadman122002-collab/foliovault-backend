@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -233,6 +234,17 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
+                    if (uiState.uploadProgressPercent != null) {
+                        LinearProgressIndicator(
+                            progress = uiState.uploadProgressPercent.coerceIn(0, 100) / 100f,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "${uiState.uploadProgressPercent}% • ${uiState.uploadProgressText.orEmpty()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
