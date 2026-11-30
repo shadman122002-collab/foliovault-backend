@@ -297,21 +297,3 @@ data class ChatPresenceDto(
     @Json(name = "recipient_last_active_at") val recipientLastActiveAt: String? = null,
     @Json(name = "online_window_seconds") val onlineWindowSeconds: Int = 120,
 )
-
-
-@JsonClass(generateAdapter = true)
-data class ChatAiAssistRequestDto(
-    val operation: String,
-    val text: String = "",
-    @Json(name = "target_language") val targetLanguage: String? = null,
-    @Json(name = "consent_to_google_processing") val consentToGoogleProcessing: Boolean,
-)
-
-@JsonClass(generateAdapter = true)
-data class ChatAiAssistResponseDto(
-    val operation: String,
-    val suggestions: List<String>,
-    val provider: String,
-    val model: String,
-    @Json(name = "privacy_notice") val privacyNotice: String,
-)
