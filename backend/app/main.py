@@ -709,7 +709,10 @@ async def upload_document(
     )
     db.add(doc)
     db.flush()
-    db.add(RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label))
+    # Folder batches are not assigned to a real Recipient until the Owner
+    # assigns the completed Folder. Do not create a live placeholder grant.
+    if folder is None:
+        db.add(RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label))
     db.commit()
     db.refresh(doc)
 
