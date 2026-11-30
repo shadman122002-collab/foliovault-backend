@@ -436,6 +436,16 @@ fun FolioVaultAppShell(
                                         onAddDocument = recipientViewModel::addAnotherDocument,
                                         recipientNotificationsByDevice = recipientState.recipientNotificationsByDevice,
                                         onMarkRecipientNotificationRead = recipientViewModel::markRecipientNotificationRead,
+                                        onOpenRecipientNotification = { binding, type, _ ->
+                                            recipientViewModel.markRecipientNotificationRead(binding, type)
+                                            if (type.startsWith("CHAT_REQUEST")) {
+                                                lastRoleTab = AppRoleTab.RECIPIENT
+                                                activeTab = AppRoleTab.CHAT
+                                                val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                                                    ?.grants?.bindings.orEmpty()
+                                                chatViewModel.refreshRecipientChats(bindings)
+                                            }
+                                        },
                                         chatUiState = chatState,
                                         onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onStartChatRequest = { binding, message ->
@@ -483,6 +493,21 @@ fun FolioVaultAppShell(
                             onAssignFolder = ownerViewModel::assignFolder,
                             onDecideRenewal = ownerViewModel::decideRenewal,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
+                            onOpenNotification = { notificationId, type, _ ->
+                                ownerViewModel.markOwnerNotificationRead(notificationId)
+                                if (type.startsWith("CHAT_REQUEST")) {
+                                    lastRoleTab = AppRoleTab.OWNER
+                                    activeTab = AppRoleTab.CHAT
+                                    val targets = ownerState.documents.flatMap { doc ->
+                                        doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
+                                            OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
+                                        }
+                                    }
+                                    chatViewModel.refreshOwnerChats(ownerState.serverUrl, targets)
+                                } else {
+                                    ownerViewModel.refreshRenewalRequests()
+                                }
+                            },
                             onGenerateCode = ownerViewModel::generateActivationCode,
                             onCreateRecipientGrant = ownerViewModel::createRecipientGrant,
                             onReissueGrantCode = ownerViewModel::reissueGrantCode,
