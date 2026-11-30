@@ -13,12 +13,12 @@ from app.config import Settings
 
 
 _WORKER_SEMAPHORES: dict[int, asyncio.Semaphore] = {}
-_PAGE_CACHE_MAX_BYTES = 64 * 1024 * 1024
+_PAGE_CACHE_MAX_BYTES = 32 * 1024 * 1024
 _PAGE_CACHE_TTL_SECONDS = 15 * 60
 _PAGE_CACHE: OrderedDict[tuple[str, int, str, str, int, int], tuple[float, bytes]] = OrderedDict()
 _PAGE_CACHE_BYTES = 0
 _PAGE_CACHE_LOCK = threading.RLock()
-_PDF_CACHE_MAX_BYTES = 32 * 1024 * 1024
+_PDF_CACHE_MAX_BYTES = 16 * 1024 * 1024
 _PDF_CACHE_TTL_SECONDS = 10 * 60
 _PDF_CACHE: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
 _PDF_CACHE_BYTES = 0
