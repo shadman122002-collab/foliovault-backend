@@ -225,3 +225,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Added Compose regression coverage that verifies Mark Read uses the originating device binding and notification ID.
 - Latest source/test commit for this correction: `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`.
 - Android run 597 `46550579948` was triggered for this latest checkpoint and is in environment setup; no result/artifact yet. Run 590 remains on an earlier checkpoint with unit tests failed and APK assembly in progress; its log/artifact status is unresolved.
+
+
+## Run 590 final correction — 2026-12-01
+
+- Run 590 `46549967691` completed with failure in unit tests and debug APK assembly. Retrieved logs show it checked out merge commit `5b2b8a4`, created from source commit `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`—before the subsequent ChatInbox, DocumentVault and OwnerConsole compiler fixes landed. Its Kotlin errors were the earlier malformed inbox `when` block, invalid notification binding property, and MonoCode font argument; these are corrected in later branch commits. No APK artifact was produced.
+- This run was not retried. Latest checkpoint run 597 `46550579948` is validating source/test commit `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`; unit tests are in progress at this observation.
