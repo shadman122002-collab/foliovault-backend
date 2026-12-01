@@ -1330,6 +1330,36 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun chatComposerHidesAfterConfirmedBlock() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Assigned PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-closed",
+                                conversationId = "conversation-closed",
+                                status = "accepted",
+                                initialMessage = "Open chat",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                        status = "Chat closed. PDF grant remains unchanged.",
+                    ),
+                    isOwner = true,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Chat closed. PDF grant remains unchanged.").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_input").assertDoesNotExist()
+    }
+
+    @Test
     fun `chat composer is hidden until request is accepted`() {
         composeRule.setContent {
             FolioVaultTheme {
