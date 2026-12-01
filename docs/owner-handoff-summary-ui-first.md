@@ -230,3 +230,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Android validation run `46543145065` (run 554) completed the unit-test step with **failure**. The job log download returned `BlobNotFound`, so the exact failing test/assertion is unavailable. APK assembly remained in progress and no artifact was listed at the latest observation.
 - Android validation run `46543547771` (run 564), triggered for the latest code checkpoint, remains queued behind run 554. No latest-head build/test result is available.
 - Per the Owner's no-retry workflow, the failed unit-test task is recorded and not rerun. Later run 564 is the queued validation for the subsequent code changes, not a manual retry of the same run.
+
+
+## Inbox state coverage and remaining verification — 2026-12-01
+
+- Inbox code-level states now include no-conversation messaging, search no-results, per-thread Loading status and network-error preview; the UI checklist records these as implemented. Server-backed unread counts remain unavailable and are not fabricated.
+- Latest code commit remains `721350058caf6be5edcfbac76cab4a7723f1bf90`; later commits are documentation-only.
+- Run 554 `46543145065` unit-test step failed; logs are unavailable (`BlobNotFound`) and APK assembly is still in progress. Run 568 `46543728107` is queued for the latest code. No test/build artifact has been produced for the latest checkpoint yet.
