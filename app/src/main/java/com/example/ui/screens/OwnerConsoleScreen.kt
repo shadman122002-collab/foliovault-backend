@@ -59,6 +59,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,6 +134,7 @@ fun OwnerConsoleScreen(
     var batchUploadProgress by remember { mutableStateOf<Float?>(null) }
     var batchUploadLabel by remember { mutableStateOf<String?>(null) }
     val uploadScope = rememberCoroutineScope()
+    var pickerMetadataJob by remember { mutableStateOf<Job?>(null) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -152,8 +155,9 @@ fun OwnerConsoleScreen(
             if (uris.toSet().size != uris.size) {
                 localPickerError = "The same PDF was selected more than once."
             } else {
+                pickerMetadataJob?.cancel()
                 isResolvingPickerMetadata = true
-                uploadScope.launch {
+                val metadataJob = uploadScope.launch {
                     try {
                         val names = withContext(Dispatchers.IO) {
                             uris.mapIndexed { index, uri ->
@@ -184,9 +188,13 @@ fun OwnerConsoleScreen(
                     } catch (_: Exception) {
                         localPickerError = "Unable to read selected PDF details. Choose the files again or use a different document provider."
                     } finally {
-                        isResolvingPickerMetadata = false
+                        if (pickerMetadataJob === currentCoroutineContext()[Job]) {
+                            pickerMetadataJob = null
+                            isResolvingPickerMetadata = false
+                        }
                     }
                 }
+                pickerMetadataJob = metadataJob
             }
         }
     }
@@ -216,7 +224,16 @@ fun OwnerConsoleScreen(
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
-                    onSignOut = onSignOut,
+                    isResolvingPickerMetadata = isResolvingPickerMetadata,
+                    onSignOut = {
+                        pickerMetadataJob?.cancel()
+                        pickerMetadataJob = null
+                        isResolvingPickerMetadata = false
+                        pendingPdfUris = null
+                        pendingPdfNames = emptyList()
+                        localPickerError = null
+                        onSignOut()
+                    },
                 )
                 OwnerProfileCard(uiState = uiState)
                 OwnerAiAutoReplyCard()
@@ -1104,6 +1121,7 @@ private fun OwnerDashboardHeader(
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
+    isResolvingPickerMetadata: Boolean,
     onSignOut: () -> Unit,
 ) {
     EditorialCard {
@@ -1147,7 +1165,7 @@ private fun OwnerDashboardHeader(
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onPickPdf,
-            enabled = !uiState.isBusy,
+            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
