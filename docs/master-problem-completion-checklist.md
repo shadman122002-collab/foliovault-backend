@@ -1,3 +1,11 @@
+## Resume checkpoint — 1 December 2026, 18:43 Bangladesh time
+
+- PR #7 head: `21ca36ac82c3499f2f52646803a3500de91ed2af`; PR remains Draft/Open/Unmerged.
+- Android run 732 (`46647551669`) completed successfully: Android unit tests, debug APK assembly, artifact verification and upload all passed. Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`. This is a **debug/device-testing APK**, not a release APK.
+- Backend run 525 (`46648686439`) passed dependency audit, Bandit, **73 pytest tests**, PostgreSQL 18 migration validation and SQLite migration upgrade through `0015_capture_policy_state`.
+- The read-receipt integration test passed for all four GET endpoints. Inbox/review-queue refreshes with `mark_read=false` leave items unread; opening a thread with `mark_read=true` updates read state. Signed query canonicalization is verified. A test expectation initially had the wrong lexical sort order; corrected in commit `21ca36ac82c3499f2f52646803a3500de91ed2af`.
+- Continue remaining assistant-executable pre-APK tasks. Owner physical acceptance remains separate; no final/release APK, merge or production deployment is claimed.
+
 ## Resume checkpoint — 1 December 2026, 18:36 Bangladesh time
 
 - PR #7 head: `dd67fa2951084a22a6cf2ca577afdf466e766bac`; PR remains Draft/Open/Unmerged.
@@ -79,9 +87,10 @@
 ## Active assistant pre-APK tasks
 
 ### 1. Current Android validation
-- [ ] Current run 709 failed in Android unit tests; exact assertion is unavailable because job logs returned BlobNotFound. Do not retry this run. Continue independent tasks, and only rely on a later naturally triggered CI run for new code.
-- [ ] If a concrete code/test failure is reported, record the exact failing item and move to independent tasks; do not manually rerun the failed run.
-- [ ] Confirm debug APK verification/upload only as CI evidence; do not call it a release APK or physical-device acceptance.
+- [x] Android run 732 (`46647551669`) passed unit tests, debug APK assembly, artifact verification and upload. Artifact is a debug/device-testing APK only; Owner physical acceptance remains separate.
+- [x] Run 730's callback-arity compile failure was corrected in commit `c7f828a448020a313bcfb9f3c72646d54f09bd99`; current run 732 passed. Do not retry old failed run 730.
+- [x] Backend run 525 passed 73 tests and both PostgreSQL 18/SQLite migration validations through `0015_capture_policy_state`, including the new read-receipt integration and signed-query tests.
+- [ ] Continue independent pre-APK tasks; do not treat the successful debug APK as the final/release APK.
 
 ### 2. UI/product implementation and code-level verification
 - [ ] Complete the premium design system consistently across Owner and Recipient dashboards, library, profile, folders, storage, security, Messenger and protected PDF viewer.
@@ -98,12 +107,12 @@
 - [ ] Continue safe staging/API work only where not blocked by the recorded Render configuration error. No production changes.
 
 ## Blocked/skipped tasks — preserve, do not repeatedly retry
-- [ ] **SQLite migration 0014:** backend CI SQLite migration step raises `NotImplementedError` for the foreign-key alteration (`op.create_foreign_key` without batch mode). PostgreSQL 18 migration validation passed. This task was skipped; do not retry unless Owner explicitly reopens it.
+- [x] **SQLite migration 0014:** fixed foreign-key alteration with Alembic batch mode; migration 0015 adds capture policy. Backend run 525 passed PostgreSQL 18 and SQLite upgrades through `0015_capture_policy_state`.
 - [ ] **Render staging API:** `foliovault-staging-api` build failed with `failed to read dockerfile: open Dockerfile: no such file or directory`; service root/context/Dockerfile settings mismatch. Available Render controls did not permit correcting the service config. The separate test API deploys an old base-branch commit, not current PR code. Staging API/Neon connection is not current-code verified. Do not repeat the same failed service action.
 - [ ] **FCM push notifications:** Firebase project configuration/`google-services.json` is absent; push delivery is inactive. Do not claim notifications are pushed.
 - [ ] **Android Key Attestation:** trusted root/revocation/challenge validation is not implemented. Device key security level is not verified hardware attestation; do not claim an immutable handset or OS-level ban.
 - [ ] **AI chat/provider:** runtime AI remains disabled. Do not connect an external provider until product eligibility, terms, age, privacy/retention, data region, safety, multilingual quality and cost gates are approved. Never send PDFs, keys, activation/share codes, tokens or credentials to AI.
-- [ ] **Current Android CI diagnostic failures:** run 647 failed the unread-badge test at line 925 because the test asserted text on a tagged Surface instead of its text semantics node; corrected in commit `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`. Run 660 failed compile with an accidental unresolved `queryItems` reference in an unrelated request; corrected in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 652 detailed logs returned `BlobNotFound`, exact cause unavailable. These old runs are not to be manually rerun; run 679 is current validation.
+- [ ] **Current Android CI diagnostic failures:** run 647 failed the unread-badge test at line 925 because the test asserted text on a tagged Surface instead of its text semantics node; corrected in commit `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`. Run 660 failed compile with an accidental unresolved `queryItems` reference in an unrelated request; corrected in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 652 detailed logs returned `BlobNotFound`, exact cause unavailable. Run 729 failed because the test callbacks had incorrect arity; corrected in commits `edfa96c` and `c7f828a`. Run 730 exposed one remaining callback arity error, corrected in `c7f828a`. Run 732 passed Android unit tests and debug artifact verification/upload. Old failed/cancelled runs are not manually rerun.
 
 ## Owner-run physical Android acceptance — separate from assistant work
 The Owner will perform these after the assistant completes pre-APK work:
