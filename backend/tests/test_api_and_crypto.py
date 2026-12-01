@@ -2171,3 +2171,47 @@ def test_chat_review_queues_approve_and_reject_messages_for_the_correct_particip
         assert duplicate_review.status_code == 409
         assert duplicate_review.json()["detail"]["code"] == "MESSAGE_NOT_REVIEWABLE"
 
+
+def test_owner_folder_create_and_rename_trim_names_and_reject_duplicates():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        created = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "  Semester PDFs  "},
+        )
+        assert created.status_code == 201, created.text
+        folder_id = created.json()["folder_id"]
+        assert created.json()["name"] == "Semester PDFs"
+
+        renamed = client.patch(
+            f"/api/v1/owner/folders/{folder_id}",
+            headers=owner_headers,
+            json={"name": "  Course PDFs  "},
+        )
+        assert renamed.status_code == 200, renamed.text
+        assert renamed.json()["name"] == "Course PDFs"
+
+        duplicate = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Course PDFs"},
+        )
+        assert duplicate.status_code == 409, duplicate.text
+        assert duplicate.json()["detail"]["code"] == "FOLDER_NAME_EXISTS"
+
+        blank_rename = client.patch(
+            f"/api/v1/owner/folders/{folder_id}",
+            headers=owner_headers,
+            json={"name": "   "},
+        )
+        assert blank_rename.status_code == 400, blank_rename.text
+        assert blank_rename.json()["detail"]["code"] == "INVALID_FOLDER_NAME"
+
+        folders = client.get("/api/v1/owner/folders", headers=owner_headers)
+        assert folders.status_code == 200, folders.text
+        names = {item["name"] for item in folders.json()}
+        assert "Course PDFs" in names
+        assert "Semester PDFs" not in names
