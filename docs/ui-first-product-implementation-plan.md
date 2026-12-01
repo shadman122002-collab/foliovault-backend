@@ -159,3 +159,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Recipient document metadata rows now allocate bounded label/value widths and right-align/wrap long values such as cryptographic public-key fingerprints instead of allowing them to push beyond the viewport.
 - Responsive visual acceptance on actual 360dp/large-font devices remains pending.
+
+
+## Message metadata spacing — 2026-12-01
+
+- Added separation between the chat timestamp and the Seen/Pending/Rejected status so the two values are not visually concatenated.
+- Latest code commit: `721350058caf6be5edcfbac76cab4a7723f1bf90`; validation for this final small polish commit has not yet been returned.
