@@ -243,6 +243,7 @@ interface FolioVaultApi {
     suspend fun ownerListChatReviewQueue(
         @Header("Authorization") authorization: String,
         @Path("grantId") grantId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @POST("api/v1/owner/chat/messages/{messageId}/review")
@@ -386,6 +387,7 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @POST("api/v1/chat/messages/{messageId}/review")
