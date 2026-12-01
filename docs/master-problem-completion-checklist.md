@@ -1,3 +1,9 @@
+## Upload-progress accuracy update — 1 December 2026
+
+- Extracted `uploadProgressPercent(sentBytes, totalBytes)`: bounds sent bytes to the known total, prevents percentages above 100%, and reports 0% when total size is unknown rather than falsely showing completion.
+- Added Android regression coverage for 0%, midpoint, 99%, 100%, overrun, negative sent bytes and unknown total.
+- Code commit `040665772604228f6ba1e8db4030f2100223440e`; test commit `703f03773751296a68c8e7121efb08dc9b99fae2`. Current-head Android CI is pending; keep this task open until verified.
+
 ## Current work checkpoint — 1 December 2026
 
 - PR #7 current app head: `c627c4a656e9c081276b8ed902c08d0bef58bfd5`.
