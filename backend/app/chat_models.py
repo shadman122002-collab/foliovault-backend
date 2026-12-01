@@ -128,3 +128,22 @@ class ChatModerationState(Base):
     last_violation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+
+
+class CapturePolicyState(Base):
+    """Server-persisted capture-event escalation tied to a registered public-key fingerprint."""
+
+    __tablename__ = "capture_policy_states"
+    __table_args__ = (
+        UniqueConstraint("key_fingerprint", name="uq_capture_policy_key_fingerprint"),
+        Index("ix_capture_policy_ban", "key_fingerprint", "permanently_banned", "temporary_banned_until"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    capture_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    temporary_banned_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    permanently_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_capture_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=chat_utcnow)
