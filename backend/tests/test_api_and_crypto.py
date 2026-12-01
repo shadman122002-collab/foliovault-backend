@@ -1862,3 +1862,45 @@ def test_folder_assignment_rolls_back_every_grant_when_code_issue_fails(monkeypa
         }
         assert after_counts == before_counts
 
+
+def test_folder_assignment_rejects_empty_folder_and_disabled_pdf():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Folder validation cases"},
+        )
+        assert folder.status_code == 201, folder.text
+        folder_id = folder.json()["folder_id"]
+
+        empty_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign-recipient",
+            headers=owner_headers,
+            json={"recipient_label": "Recipient"},
+        )
+        assert empty_assignment.status_code == 409
+        assert empty_assignment.json()["detail"]["code"] == "FOLDER_EMPTY"
+
+        document_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        moved = client.patch(
+            f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+            headers=owner_headers,
+        )
+        assert moved.status_code == 200, moved.text
+        disabled = client.patch(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=owner_headers,
+            json={"is_enabled": False},
+        )
+        assert disabled.status_code == 200, disabled.text
+
+        disabled_assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign-recipient",
+            headers=owner_headers,
+            json={"recipient_label": "Recipient"},
+        )
+        assert disabled_assignment.status_code == 409
+        assert disabled_assignment.json()["detail"]["code"] == "FOLDER_HAS_DISABLED_PDF"
+
