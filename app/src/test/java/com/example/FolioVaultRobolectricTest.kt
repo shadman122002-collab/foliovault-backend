@@ -59,6 +59,7 @@ import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.batchUploadProgressFraction
+import com.example.ui.screens.ownerOperationsBusy
 import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.StorageInventoryCard
 import com.example.ui.theme.FolioVaultTheme
