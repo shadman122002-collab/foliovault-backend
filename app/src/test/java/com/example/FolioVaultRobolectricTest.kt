@@ -1145,6 +1145,38 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun selectedChatHeaderKeepsRefreshAction() {
+        var refreshCount = 0
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-one", "Alice", "Physics Notes")),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { refreshCount++ },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Alice").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+        composeRule.onNodeWithText("Refresh").performClick()
+        assertEquals(1, refreshCount)
+    }
+
+    @Test
     fun `chat inbox search filters recipients and document titles locally`() {
         composeRule.setContent {
             FolioVaultTheme {
