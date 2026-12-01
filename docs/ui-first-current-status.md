@@ -1,12 +1,12 @@
 # FolioVault — Current Status
 
-**Updated:** 1 December 2026, 19:56 Bangladesh time  
+**Updated:** 1 December 2026, 20:00 Bangladesh time  
 **PR #7:** Draft / Open / Unmerged  
-**Latest app/test commit:** `8d9b4775f43bd37d0a4ef346020e60e2c3fe2f8b` (run 742 was validating latest code; pending result)
+**Latest app/test commit:** `22f3622598170dfbf310f4da99db94f224e442da` (run 743 queued; result pending)
 
 ## Latest verified validation
 
-- Current Android run **742** (`46661155180`) was in progress at the latest check. Its steps had reached Android unit-test validation; assemble, APK verification and upload were not yet complete. Recent app code changes listed in the master checklist are not yet verified by CI.
+- Current Android run **743** (`46662240264`) is queued for the latest commit. Run 742 (`46661155180`) was still in unit-test validation on the prior commit; current code is not verified yet. Latest upload fix moves provider metadata queries and bounded file reads to Dispatchers.IO to avoid blocking the Compose UI.
 
 
 - Android run **735** (`46650679025`) passed: unit tests, debug APK assemble, artifact verification and upload.
