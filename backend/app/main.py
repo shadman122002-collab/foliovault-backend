@@ -2778,6 +2778,7 @@ def report_capture_event(
     }
 
 
+@app.post("/api/v1/owner/grants/{grant_id}/capture-ban/reset", response_model=OwnerActionResponse)
 @app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
 @limiter.limit("10/hour")
 def owner_reset_chat_language_ban(
@@ -2809,6 +2810,12 @@ def owner_reset_chat_language_ban(
                 )
             ).all()
             fingerprints.update(matching_keys)
+    # Capture reports may exist without any chat moderation row. Include the
+    # registered keys attached to this grant so Owner reset can clear those too.
+    grant_fingerprints = db.scalars(
+        select(DeviceBinding.key_fingerprint).where(DeviceBinding.grant_id == grant.id)
+    ).all()
+    fingerprints.update(grant_fingerprints)
     now = datetime.now(timezone.utc)
     if fingerprints:
         states = db.scalars(
