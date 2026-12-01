@@ -35,23 +35,23 @@ val MonoCode = FontFamily(
  */
 val Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = EditorialSerif,
+        fontFamily = SansBody,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 40.sp,
+        fontSize = 38.sp,
         lineHeight = 46.sp,
-        letterSpacing = (-0.5).sp,
+        letterSpacing = (-0.8).sp,
     ),
     displayMedium = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
+        fontSize = 32.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.4).sp,
     ),
     displaySmall = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
+        fontSize = 28.sp,
         lineHeight = 36.sp,
         letterSpacing = (-0.3).sp,
     ),
