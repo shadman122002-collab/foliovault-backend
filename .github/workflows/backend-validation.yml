@@ -7,6 +7,7 @@ name: Backend validation
       - feature/chat-ai-foundation
       - main
       - fix/core-ux-owner-session-20261130
+      - "ui-*"
     paths:
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
