@@ -307,3 +307,10 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - Latest app/test commit: `8a062ecb666a58d708e35be25dc549c4e563f0c6`; documentation updates follow. No workflow run has been returned for the latest source commit.
 - Run 568 `46543728107` on an earlier checkpoint failed the Android unit-test step; logs are unavailable and APK assembly remains in progress. No successful build/test or verified APK is claimed. Device acceptance remains pending.
 - The compact-header changes are source-level only until Android CI and physical-device verification complete.
+
+
+## Run 568 final status correction — 2026-12-01
+
+- Android run `46543728107` finished with job failure. Both **Validate Android unit tests** and **Assemble debug APK** concluded `failure`; artifact verification and upload were skipped, and no artifact was published.
+- The log download remains unavailable (`BlobNotFound`), so the exact test/build failure output cannot be diagnosed. This run did not produce a usable APK.
+- No retry was initiated. Latest compact-header source/test commits occurred after this run and have no workflow run returned at the current check; they remain unverified.
