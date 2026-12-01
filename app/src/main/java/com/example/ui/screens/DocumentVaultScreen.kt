@@ -206,14 +206,13 @@ fun DocumentVaultScreen(
                                 folder.documents.forEach { pdf ->
                                     val binding = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
                                     HorizontalDivider()
-                                    Row(
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("recipient_folder_document_${pdf.activationRef}"),
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(modifier = Modifier.fillMaxWidth()) {
                                             Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
                                             Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             if (binding == null) {
@@ -230,7 +229,9 @@ fun DocumentVaultScreen(
                                                 onClick = { onOpenDocument(binding) },
                                                 enabled = !uiState.isBusy &&
                                                     screen.grants.accessIssueCodes[binding.deviceId] == null,
-                                                modifier = Modifier.testTag("recipient_folder_open_${pdf.activationRef}"),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("recipient_folder_open_${pdf.activationRef}"),
                                             ) { Text("Open") }
                                         }
                                     }
