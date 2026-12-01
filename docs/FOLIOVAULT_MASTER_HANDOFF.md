@@ -1,6 +1,13 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026, 16:53 Bangladesh time
-Read this first when resuming FolioVault. Older checklist entries are historical unless this handoff supersedes them.
+**Updated:** 1 December 2026, latest checkpoint
+
+## Owner scope correction and active work
+- Physical Android device testing/acceptance is Owner-run. It is not assistant execution and must not block the assistant from completing other pre-APK tasks.
+- Continue the GitHub Master Checklist in saved order through all remote/code/backend/configuration/automated-test/staging tasks that can be completed before the release/final APK gate; then resume historical Sections 1–11 as directed by the checklist.
+- Remove an item from the active incomplete list only after it is fully completed without error and required verification exists. On an error, record the exact reason once and move to the next independent task; do not repeatedly retry.
+- PR #7 app head at checkpoint: `e94782afe578fecb54644f3258b9a571aed46383`. Run 641 (`46631134059`) is in progress at Android unit tests; setup steps passed, no final result yet. Do not manually rerun.
+- Previous run 635 validates an earlier head only. CI may automatically assemble a debug APK after tests; release/final APK remains a later gate after all assistant-executable pre-APK tasks.
+- PR #7 remains Draft/Open/Unmerged. No merge, production deploy/migration or destructive storage action without explicit approval.
 
 ## Latest code checkpoint — 2026-12-01, 16:53 Bangladesh time
 
@@ -60,4 +67,4 @@ Read this first when resuming FolioVault. Older checklist entries are historical
 - A local warning/counter is not authoritative and cannot enforce a server-wide ban.
 
 ## Resume
-Start with physical-device acceptance and remaining UI review. Current-head automated Android tests/build are complete and have been removed from the active open-task list; run CI again only after new code changes. Physical-device acceptance requires an actual Android device. Skip a failed task once with its exact reason, then continue independent tasks. Do not merge, deploy, migrate production or perform destructive storage operations without approval.
+Do not wait for physical-device acceptance; the Owner will perform it. Continue assistant-executable pre-APK tasks from the GitHub Master Checklist, then return to Sections 1–11 in its saved order. Run 641 is pending on the current code checkpoint. Do not claim current-head CI pass until it finishes. Skip each failed task once with exact reason and continue independent tasks. No merge, production deploy/migration or destructive storage action without approval.
