@@ -302,3 +302,12 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 
 - Run 590 `46549967691` completed with failure in unit tests and debug APK assembly. Retrieved logs show it checked out merge commit `5b2b8a4`, created from source commit `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`—before the subsequent ChatInbox, DocumentVault and OwnerConsole compiler fixes landed. Its Kotlin errors were the earlier malformed inbox `when` block, invalid notification binding property, and MonoCode font argument; these are corrected in later branch commits. No APK artifact was produced.
 - This run was not retried. Latest checkpoint run 597 `46550579948` is validating source/test commit `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`; unit tests are in progress at this observation.
+
+
+## Run 604 result — durable continuation state (2026-12-01)
+
+- Latest PR source/test head validated: `a61ba2477e425f9c67aef0fe14fa75603ac640f6`; run 604 `46555625276`.
+- Main Kotlin compilation and debug APK assembly/verification/upload succeeded. Robolectric finished **50 tests, 9 failed**: selectedChatHeaderKeepsRefreshAction; chat draft does not carry across grant device state keys; owner revoke grant device and disable actions require confirmation; sent draft clears when server echoes message into review queue; protected PDF viewer presents pages in one continuous vertical list without navigation controls; recipientNotificationMarkReadUsesItsOriginatingBinding; storage inventory hides raw encrypted object keys until advanced details are opened; viewer state controls FLAG_SECURE requirement cleanly; private chat renders aligned message content and seen state.
+- The debug APK is available as a test artifact, not a validated release or passing UI build.
+- Run 604 was not rerun. Under the Owner's rule, treat the failed validation as recorded and move to independent tasks rather than retrying the same task.
+- Latest current-status file: `docs/ui-first-current-status.md`. PR #7 remains Draft/Open/Unmerged; no device acceptance, merge, production deployment or destructive action has occurred.
