@@ -1,18 +1,17 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026, latest checkpoint
+**Updated:** 1 December 2026, current checkpoint
 
-## Owner scope and execution order
-- Physical Android device acceptance is Owner-run; it is not assistant execution and does not block remote pre-APK work.
-- Continue the GitHub Master Checklist in its saved order through all assistant-executable UI/code, backend/API, configuration, automated-test and safe staging tasks before the release/final APK gate; then resume historical Sections 1–11 as specified.
-- Remove checklist items only after full completion and required verification. On error, record exact available reason once and continue independent work; do not retry a failed task.
-- PR #7 latest code commit: `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262` (complete typography scale). Documentation commits follow. No CI run has yet been returned for this code commit.
-- Run 641 (`46631134059`) validated earlier app head `e94782afe578fecb54644f3258b9a571aed46383`: Android unit tests failed; log retrieval returned `BlobNotFound`, exact test failure unavailable. Do not rerun.
-- Run 641 debug APK assemble, integrity verification and upload succeeded despite test failure. Artifact `15479644115`, 21,448,093 bytes, SHA-256 `69a834af40340f42f28ff4f8b71f2ae0f2aff96bd3f6d827f7aeb3fbda3da744`, expires 8 Dec 2026. Not a test-pass or release/final APK.
-- Unread inbox badge remains unverified. The new typography scale also awaits current-head CI.
-- No merge, production deploy/migration or destructive storage action without explicit approval.
+## Current execution
+- Owner performs physical Android acceptance; assistant continues remote pre-APK work.
+- PR #7 current Android head: `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 671 (`46634614789`) is validating this head; Android SDK setup is in progress, no test/build result yet.
+- Read receipt/inbox bug fix: inbox refresh marks nothing read (`mark_read=false`) for approved history and moderation queue; selected-thread open opts in (`mark_read=true`). Inbox badge counts unread approved incoming and unread pending-review incoming messages. Server changes read_at only when the authorized request opts in.
+- System animator scale is honored by brand entrance, request CTA and app-tab transition. Capture warning text accurately states that server strike/ban enforcement is not currently active.
+- Backend PR #4 run 489 (`46634417808`) passed dependency audit, Bandit, 69 pytest tests and PostgreSQL 18 migrations; SQLite validation failed at existing migration 0014 with `NotImplementedError`. That migration blocker remains skipped.
+- Run 647 failed the unread badge test due to a semantics-node assertion; corrected in `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`. Run 660 failed compile due to accidental `queryItems` reference in unrelated request; corrected in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 652 logs unavailable (`BlobNotFound`). Do not rerun these old runs.
+- Release/final APK remains gated after all assistant-executable pre-APK checklist tasks. CI debug APKs are not release artifacts. No merge/production/destructive operation without explicit approval.
 
-## Owner-run physical acceptance — excluded from assistant task queue
-The Owner will perform these later on an actual Android device: full Owner/Recipient flows; activation/device binding/session renewal; protected PDF scroll/zoom/low-memory; upload/storage/history; chat/moderation/ban reset; notifications/IME/insets; capture warning; accessibility, dark mode, responsive widths and large text. Keep these in the Owner section of the checklist, not as a blocker to assistant pre-APK work.
+## Owner-run physical acceptance
+Owner will later verify full Owner/Recipient flows, device binding/session renewal, PDF viewer, upload/storage, chat moderation/ban reset, notifications, IME/insets, capture behavior, responsive layouts, dark mode, large text and accessibility on a real Android device. These do not block assistant work.
 
 ## Latest code checkpoint — 2026-12-01, 16:53 Bangladesh time
 
