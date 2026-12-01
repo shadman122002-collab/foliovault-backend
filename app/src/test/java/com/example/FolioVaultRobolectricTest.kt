@@ -2193,7 +2193,7 @@ class FolioVaultRobolectricTest {
             moderationStatus = "pending_review",
             createdAt = "2026-12-01T12:01:00Z",
         )
-        var decision: Pair<String, Boolean>? = null
+        val decision = AtomicReference<Pair<String, Boolean>?>(null)
         composeRule.setContent {
             FolioVaultTheme {
                 ChatThreadCard(
@@ -2205,7 +2205,7 @@ class FolioVaultRobolectricTest {
                     ),
                     isOwner = false,
                     onRefresh = {},
-                    onReviewMessage = { id, approve -> decision = id to approve },
+                    onReviewMessage = { id, approve -> decision.set(id to approve) },
                 )
             }
         }
