@@ -86,35 +86,38 @@ fun DocumentVaultScreen(
         ) {
             when (val screen = uiState.screenState) {
                 is RecipientScreenState.BoundVault -> {
-                    EditorialCard {
+                    EditorialCard(containerColor = MaterialTheme.colorScheme.surface) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            FolioVaultBrandMark(size = 48.dp)
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                SecurityStatusPill(
-                                    label = "PRIVATE LIBRARY",
-                                    tone = PillTone.COBALT,
-                                    icon = Icons.Outlined.Shield,
+                            FolioVaultBrandMark(size = 56.dp)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    text = "FOLIOVAULT  /  PRIVATE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "Your Documents",
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
+                                SecurityStatusPill(
+                                    label = "${screen.grants.bindings.size} assigned PDF(s)",
+                                    tone = PillTone.COBALT,
+                                    icon = Icons.Outlined.Shield,
+                                )
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Your assigned PDFs stay encrypted on the server and open only through this registered device.",
+                            text = "A secure library for the files shared with this registered device.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "${screen.grants.bindings.size} document(s) assigned to this device",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     if (screen.grants.bindings.isEmpty()) {
