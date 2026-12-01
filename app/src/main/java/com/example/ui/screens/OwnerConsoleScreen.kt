@@ -59,7 +59,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
@@ -452,39 +454,50 @@ fun OwnerConsoleScreen(
                 pendingPdfUris = null
                 uploadScope.launch {
                     localPickerError = null
-                    val sizes = ArrayList<Long>(uris.size)
-                    for (index in uris.indices) {
-                        val uri = uris[index]
-                        val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
-                        val size = try {
-                            var reportedSize = -1L
-                            val cursor = context.contentResolver.query(uri, null, null, null, null)
-                            cursor?.use {
-                                if (it.moveToFirst()) {
-                                    val sizeColumn = it.getColumnIndex(OpenableColumns.SIZE)
-                                    if (sizeColumn >= 0 && !it.isNull(sizeColumn)) reportedSize = it.getLong(sizeColumn)
+                    // ContentResolver metadata queries can block for remote document providers.
+                    // Run the entire preflight off the UI thread, while keeping Compose state
+                    updates on the launcher's main coroutine.
+                    val (sizes, metadataError) = withContext(Dispatchers.IO) {
+                        val collected = ArrayList<Long>(uris.size)
+                        var error: String? = null
+                        for (index in uris.indices) {
+                            val uri = uris[index]
+                            val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                            val size = try {
+                                var reportedSize = -1L
+                                val cursor = context.contentResolver.query(uri, null, null, null, null)
+                                cursor?.use {
+                                    if (it.moveToFirst()) {
+                                        val sizeColumn = it.getColumnIndex(OpenableColumns.SIZE)
+                                        if (sizeColumn >= 0 && !it.isNull(sizeColumn)) reportedSize = it.getLong(sizeColumn)
+                                    }
                                 }
-                            }
-                            if (reportedSize <= 0L) {
-                                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                                    if (afd.length > 0L) reportedSize = afd.length
+                                if (reportedSize <= 0L) {
+                                    context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                                        if (afd.length > 0L) reportedSize = afd.length
+                                    }
                                 }
+                                reportedSize
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                -1L
                             }
-                            reportedSize
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            -1L
+                            if (size <= 0L) {
+                                error = "Unable to read exact file-size metadata for '$fileName'. Choose a PDF provider that exposes its size."
+                                break
+                            }
+                            if (size > MAX_UPLOAD_BYTES) {
+                                error = "'$fileName' exceeds the 20 MB per-PDF limit. No files were uploaded."
+                                break
+                            }
+                            collected.add(size)
                         }
-                        if (size <= 0L) {
-                            localPickerError = "Unable to read exact file-size metadata for '$fileName'. Choose a PDF provider that exposes its size."
-                            return@launch
-                        }
-                        if (size > MAX_UPLOAD_BYTES) {
-                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. No files were uploaded."
-                            return@launch
-                        }
-                        sizes.add(size)
+                        collected to error
+                    }
+                    if (metadataError != null) {
+                        localPickerError = metadataError
+                        return@launch
                     }
                     val totalBytes = sizes.sum()
                     var completedBytes = 0L
@@ -498,14 +511,16 @@ fun OwnerConsoleScreen(
                             localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
                             break
                         }
-                        val readResult = try {
-                            context.contentResolver.openInputStream(uri)?.use {
-                                readPdfBytesBounded(it, MAX_UPLOAD_BYTES, expectedSize.toInt())
+                        val readResult = withContext(Dispatchers.IO) {
+                            try {
+                                context.contentResolver.openInputStream(uri)?.use {
+                                    readPdfBytesBounded(it, MAX_UPLOAD_BYTES, expectedSize.toInt())
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
                             }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            null
                         }
                         if (readResult?.exceededLimit == true) {
                             localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
