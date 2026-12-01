@@ -534,10 +534,10 @@ private fun ReviewMessageLine(
         Text(message.senderLabel, style = MaterialTheme.typography.labelMedium)
         Text(message.body ?: "Message unavailable", style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onReview(true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+            Button(onClick = { onReview(true) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_approve_${message.messageId}")) {
                 Text("Approve")
             }
-            OutlinedButton(onClick = { onReview(false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { onReview(false) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_reject_${message.messageId}")) {
                 Text("Reject")
             }
         }
