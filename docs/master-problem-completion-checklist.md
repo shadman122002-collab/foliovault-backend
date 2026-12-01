@@ -1,3 +1,10 @@
+## Current automated validation — run 647
+
+- Run 647 (`46632315510`) is validating typography code commit `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262`.
+- At latest check, environment setup passed and `Validate Android unit tests` was in progress. No result yet; do not mark typography complete until run concludes.
+- Run 641's unit-test failure and unavailable log remain skipped as recorded. Run 641's debug artifact is not a test pass.
+- Assistant continues all remote pre-APK work. Owner physical testing is separate.
+
 ## Latest execution result — 1 December 2026
 
 - PR #7 current app code includes the unread inbox badge change and the new complete typography scale. Typography code commit: `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262`; documentation commits follow. No workflow run has yet been returned for the typography commit, so its compilation/tests remain pending.
