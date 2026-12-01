@@ -445,7 +445,7 @@ private fun BoundDocumentCard(
         Spacer(Modifier.height(18.dp))
         Button(
             onClick = onOpenDocument,
-            enabled = !isBusy,
+            enabled = !isBusy && accessIssueCode == null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
@@ -462,7 +462,14 @@ private fun BoundDocumentCard(
             } else {
                 Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.open_protected_pdf))
+                Text(
+                    when (accessIssueCode) {
+                        "CAPTURE_TEMPORARY_BAN" -> "Temporarily unavailable"
+                        "DEVICE_POLICY_BANNED", "DEVICE_REVOKED" -> "Blocked — Owner review"
+                        "DOCUMENT_DISABLED" -> "Document access paused"
+                        else -> stringResource(R.string.open_protected_pdf)
+                    },
+                )
             }
         }
 
