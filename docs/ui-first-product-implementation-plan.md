@@ -136,3 +136,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Profile entry is Owner-only in the top header, with an accessible content description and test tag. The dialog uses the compact brand mark, canonical Owner role, session status and device-binding explanation.
 - Dialog state resets when leaving the Owner workspace, preventing it from reopening unexpectedly on return.
 - Compose regression test covers dialog text and dismissal. Validation run `46541604304` is still pending at Android unit-test step for the test commit; later app changes have not yet returned a workflow run.
+
+## Owner profile action testability — 2026-12-01
+
+- Extracted the Owner header profile action into a small composable with an accessible content description and stable test tag.
+- Added a Compose test that verifies the action is accessible and invokes its callback.
+- Latest application/test commit: `197e57fb9daab146a28a5ee326ed99fe5314e43d`. Workflow result for this commit has not yet been returned; run 535 is still testing an earlier commit.
