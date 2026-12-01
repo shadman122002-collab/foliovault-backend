@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.animation.ValueAnimator
+import android.os.Build
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -31,6 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 
+/** Honors the system animator scale so motion can be disabled for accessibility. */
+fun folioMotionDurationMillis(defaultMillis: Int): Int =
+    if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) 0 else defaultMillis
+
 @Composable
 fun FolioVaultBrandMark(
     modifier: Modifier = Modifier,
@@ -40,7 +47,7 @@ fun FolioVaultBrandMark(
     LaunchedEffect(Unit) { entered = true }
     val scale by animateFloatAsState(
         targetValue = if (entered) 1f else 0.9f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = folioMotionDurationMillis(260), easing = FastOutSlowInEasing),
         label = "brand-mark-scale",
     )
     val alpha by animateFloatAsState(
