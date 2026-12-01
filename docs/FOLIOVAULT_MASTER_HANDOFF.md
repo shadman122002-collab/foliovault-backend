@@ -1,13 +1,18 @@
 # FolioVault — Master Status & Handoff
 **Updated:** 1 December 2026, latest checkpoint
 
-## Owner scope correction and active work
-- Physical Android device testing/acceptance is Owner-run. It is not assistant execution and must not block the assistant from completing other pre-APK tasks.
-- Continue the GitHub Master Checklist in saved order through all remote/code/backend/configuration/automated-test/staging tasks that can be completed before the release/final APK gate; then resume historical Sections 1–11 as directed by the checklist.
-- Remove an item from the active incomplete list only after it is fully completed without error and required verification exists. On an error, record the exact reason once and move to the next independent task; do not repeatedly retry.
-- PR #7 app head at checkpoint: `e94782afe578fecb54644f3258b9a571aed46383`. Run 641 (`46631134059`) is in progress at Android unit tests; setup steps passed, no final result yet. Do not manually rerun.
-- Previous run 635 validates an earlier head only. CI may automatically assemble a debug APK after tests; release/final APK remains a later gate after all assistant-executable pre-APK tasks.
-- PR #7 remains Draft/Open/Unmerged. No merge, production deploy/migration or destructive storage action without explicit approval.
+## Owner scope and execution order
+- Physical Android device acceptance is Owner-run; it is not assistant execution and does not block remote pre-APK work.
+- Continue the GitHub Master Checklist in its saved order through all assistant-executable UI/code, backend/API, configuration, automated-test and safe staging tasks before the release/final APK gate; then resume historical Sections 1–11 as specified.
+- Remove checklist items only after full completion and required verification. On error, record exact available reason once and continue independent work; do not retry a failed task.
+- PR #7 latest code commit: `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262` (complete typography scale). Documentation commits follow. No CI run has yet been returned for this code commit.
+- Run 641 (`46631134059`) validated earlier app head `e94782afe578fecb54644f3258b9a571aed46383`: Android unit tests failed; log retrieval returned `BlobNotFound`, exact test failure unavailable. Do not rerun.
+- Run 641 debug APK assemble, integrity verification and upload succeeded despite test failure. Artifact `15479644115`, 21,448,093 bytes, SHA-256 `69a834af40340f42f28ff4f8b71f2ae0f2aff96bd3f6d827f7aeb3fbda3da744`, expires 8 Dec 2026. Not a test-pass or release/final APK.
+- Unread inbox badge remains unverified. The new typography scale also awaits current-head CI.
+- No merge, production deploy/migration or destructive storage action without explicit approval.
+
+## Owner-run physical acceptance — excluded from assistant task queue
+The Owner will perform these later on an actual Android device: full Owner/Recipient flows; activation/device binding/session renewal; protected PDF scroll/zoom/low-memory; upload/storage/history; chat/moderation/ban reset; notifications/IME/insets; capture warning; accessibility, dark mode, responsive widths and large text. Keep these in the Owner section of the checklist, not as a blocker to assistant pre-APK work.
 
 ## Latest code checkpoint — 2026-12-01, 16:53 Bangladesh time
 
@@ -67,4 +72,4 @@
 - A local warning/counter is not authoritative and cannot enforce a server-wide ban.
 
 ## Resume
-Do not wait for physical-device acceptance; the Owner will perform it. Continue assistant-executable pre-APK tasks from the GitHub Master Checklist, then return to Sections 1–11 in its saved order. Run 641 is pending on the current code checkpoint. Do not claim current-head CI pass until it finishes. Skip each failed task once with exact reason and continue independent tasks. No merge, production deploy/migration or destructive storage action without approval.
+Continue assistant-executable pre-APK tasks from the GitHub Master Checklist; do not wait for Owner-run physical acceptance. Run 641 failed unit tests with unavailable logs, and the current typography commit has no CI result yet. Do not claim current-head validation. Then resume Sections 1–11 in saved order. No merge, production deploy/migration or destructive storage action without approval.
