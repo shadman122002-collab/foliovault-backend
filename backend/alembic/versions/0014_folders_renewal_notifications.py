@@ -75,6 +75,7 @@ def downgrade() -> None:
     op.drop_index("ix_renewal_requests_grant_id", table_name="renewal_requests")
     op.drop_table("renewal_requests")
     op.drop_index("ix_documents_folder_id", table_name="documents")
-    op.drop_constraint("fk_documents_folder_id_folders", "documents", type_="foreignkey")
-    op.drop_column("documents", "folder_id")
+    with op.batch_alter_table("documents") as batch_op:
+        batch_op.drop_constraint("fk_documents_folder_id_folders", type_="foreignkey")
+        batch_op.drop_column("folder_id")
     op.drop_table("folders")
