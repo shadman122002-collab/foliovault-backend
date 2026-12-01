@@ -1,3 +1,11 @@
+## Read receipts and inbox badge — implementation/verification update (2026-12-01)
+
+- PR #7 code now separates inbox polling from read acknowledgement for both approved message history and moderation review queues. `mark_read=false` is used for inbox/background refresh; `mark_read=true` only when opening/refreshing the selected thread. Recipient query parameters are included in the signed canonical request.
+- Unread badge counts unread approved incoming messages and pending-review incoming messages; already-read and outgoing items are excluded.
+- Backend PR #4 run 489: 69 pytest passed; dependency audit, Bandit and PostgreSQL 18 migrations passed. SQLite migration validation remains failed at known migration 0014 (`NotImplementedError`); do not retry under Owner's workflow.
+- Android PR #7 run 671 is pending validation on head `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 647's unread badge assertion and run 660's accidental unresolved queryItems reference were fixed in subsequent commits. No current-head Android pass claimed.
+- Added system animator-scale handling for brand, request CTA and tab transitions; capture warning disclosure now states server bans are not yet active.
+
 # FolioVault — Sections 1–11 Execution Ledger
 
 ## Further implementation checkpoint — 2026-12-01
