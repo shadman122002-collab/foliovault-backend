@@ -497,7 +497,7 @@ fun OwnerConsoleScreen(
                         }
                         val readResult = try {
                             context.contentResolver.openInputStream(uri)?.use {
-                                readPdfBytesBounded(it, MAX_UPLOAD_BYTES)
+                                readPdfBytesBounded(it, MAX_UPLOAD_BYTES, expectedSize.toInt())
                             }
                         } catch (_: Exception) {
                             null

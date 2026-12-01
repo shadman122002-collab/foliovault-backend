@@ -1,27 +1,60 @@
 package com.example.data
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 /**
  * Reads at most [maxBytes] plus one detection byte from an untrusted content provider.
- * This prevents a provider that lies about file size from causing an unbounded readBytes().
+ * The accumulator wipes old buffers when growing and wipes its final buffer on every exit.
  */
 data class BoundedPdfReadResult(
     val bytes: ByteArray?,
     val exceededLimit: Boolean,
 )
 
-private class WipeableByteArrayOutputStream(initialSize: Int) : ByteArrayOutputStream(initialSize) {
+private class WipeableByteAccumulator(
+    initialCapacity: Int,
+    private val maxCapacity: Int,
+) {
+    private var buffer = ByteArray(initialCapacity)
+    private var size = 0
+
+    fun write(source: ByteArray, offset: Int, length: Int) {
+        ensureCapacity(size + length)
+        source.copyInto(buffer, destinationOffset = size, startIndex = offset, endIndex = offset + length)
+        size += length
+    }
+
+    fun write(singleByte: Int) {
+        ensureCapacity(size + 1)
+        buffer[size++] = singleByte.toByte()
+    }
+
+    fun toByteArray(): ByteArray = buffer.copyOf(size)
+
     fun wipe() {
-        buf.fill(0)
-        reset()
+        buffer.fill(0)
+        size = 0
+    }
+
+    private fun ensureCapacity(required: Int) {
+        if (required <= buffer.size) return
+        require(required <= maxCapacity) { "Read exceeded configured capacity." }
+        val nextCapacity = minOf(maxCapacity, maxOf(required, buffer.size * 2))
+        val next = ByteArray(nextCapacity)
+        buffer.copyInto(next, endIndex = size)
+        buffer.fill(0)
+        buffer = next
     }
 }
 
-fun readPdfBytesBounded(input: InputStream, maxBytes: Int): BoundedPdfReadResult {
+fun readPdfBytesBounded(
+    input: InputStream,
+    maxBytes: Int,
+    initialCapacity: Int = minOf(maxBytes, 8192),
+): BoundedPdfReadResult {
     require(maxBytes > 0) { "maxBytes must be positive" }
-    val output = WipeableByteArrayOutputStream(minOf(maxBytes, 8192))
+    require(initialCapacity in 1..maxBytes) { "initialCapacity must be within the byte limit" }
+    val output = WipeableByteAccumulator(initialCapacity, maxBytes)
     val buffer = ByteArray(8192)
     var total = 0
 
@@ -49,7 +82,6 @@ fun readPdfBytesBounded(input: InputStream, maxBytes: Int): BoundedPdfReadResult
             output.write(buffer, 0, count)
         }
 
-        // Return a separate exact-sized payload, then wipe both temporary buffers in finally.
         return BoundedPdfReadResult(bytes = output.toByteArray(), exceededLimit = false)
     } finally {
         output.wipe()
