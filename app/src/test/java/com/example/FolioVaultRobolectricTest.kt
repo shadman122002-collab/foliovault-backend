@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import java.io.ByteArrayInputStream
 import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
@@ -28,6 +29,7 @@ import com.example.data.OwnerGrantItemDto
 import com.example.data.OwnerStorageFileDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.VaultRepository
+import com.example.data.readPdfBytesBounded
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
 import com.example.security.DeviceSigningBackend
@@ -91,6 +93,33 @@ class FolioVaultRobolectricTest {
         assertEquals(100, uploadProgressPercent(150L, 100L))
         assertEquals(0, uploadProgressPercent(10L, 0L))
         assertEquals(0, uploadProgressPercent(-10L, 100L))
+    }
+
+    @Test
+    fun boundedPdfReaderAcceptsAtLimitAndRejectsOversizeWithoutReadingUnbounded() {
+        val limit = 32 * 1024
+        val exactlyLimit = ByteArray(limit) { 0x41 }
+        val accepted = readPdfBytesBounded(ByteArrayInputStream(exactlyLimit), limit)
+        assertEquals(false, accepted.exceededLimit)
+        assertEquals(limit, accepted.bytes?.size)
+        assertEquals(exactlyLimit.toList(), accepted.bytes?.toList())
+
+        val oversized = ByteArray(limit + 100_000) { 0x42 }
+        val rejected = readPdfBytesBounded(ByteArrayInputStream(oversized), limit)
+        assertEquals(true, rejected.exceededLimit)
+        assertEquals(null, rejected.bytes)
+    }
+
+    @Test
+    fun boundedPdfReaderSupportsEmptyAndShortStreams() {
+        val empty = readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), 64)
+        assertEquals(false, empty.exceededLimit)
+        assertEquals(0, empty.bytes?.size)
+
+        val shortContent = byteArrayOf(1, 2, 3, 4, 5)
+        val short = readPdfBytesBounded(ByteArrayInputStream(shortContent), 64)
+        assertEquals(false, short.exceededLimit)
+        assertEquals(shortContent.toList(), short.bytes?.toList())
     }
 
     private class JvmTestAesGcmCipher : BindingCipher {
