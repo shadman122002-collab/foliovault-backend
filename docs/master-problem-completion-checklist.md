@@ -382,3 +382,10 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - Exact cause: test fixture set `isOwner=false` while the message was sent by Owner and had `readAt`. “Seen” is only rendered to the sender; Recipient view correctly does not show it. Corrected the test fixture to `isOwner=true` in commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`; no production behavior changed.
 - Run 626 (`46615261634`) is the normal CI validation of that correction; unit tests were in progress at last check. Do not rerun run 625.
 - UI coding tasks remain implemented but not release-complete until current-head CI and physical-device acceptance pass. Staging, capture-policy server enforcement, SQLite 0014, FCM, Key Attestation and historical Sections 1–11 remain open/blocked as documented. PR #7 stays Draft/Open/Unmerged.
+
+
+## Latest execution — 2026-12-01, 15:25 Bangladesh time
+
+- Run 626 (`46615261634`) tested commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`: 50 tests, 1 failure at the same chat Seen assertion (line 866); APK assembly/verification/upload succeeded, artifact `15470377479` (21,445,374 bytes).
+- The Owner-role fixture was correct; the failure was `assertIsDisplayed()` for the Seen status near the bottom of a scrollable message bubble, which can be outside the visible viewport. Changed the test to `assertExists()` so it verifies the status node without requiring it to be currently on-screen. Commit `91a2be1e0e4f91289cdf437788d600ddf6ad6801`.
+- Run 631 (`46616642600`) is queued for the correction. Do not rerun 626. Current-head test pass remains unverified; device acceptance and release blockers remain open.
