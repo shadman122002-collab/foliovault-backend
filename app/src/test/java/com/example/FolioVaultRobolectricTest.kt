@@ -8,6 +8,7 @@ import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -1930,6 +1931,65 @@ class FolioVaultRobolectricTest {
         )
         assertTrue(
             "Owner upload CTA must remain inside the 360dp viewport",
+            upload.left >= container.left && upload.right <= container.right,
+        )
+    }
+
+    @Test
+    fun ownerDashboardRemainsReachableIn600dpLandscapeWithLargeText() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.3f)) {
+                FolioVaultTheme(darkTheme = true) {
+                    Box(
+                        modifier = Modifier.width(600.dp).height(360.dp)
+                            .testTag("owner_landscape_container"),
+                    ) {
+                        OwnerConsoleScreen(
+                            uiState = OwnerUiState(isAuthenticated = true),
+                            onServerUrlChange = {},
+                            onPassphraseChange = {},
+                            onSignIn = {},
+                            onRefresh = {},
+                            onRefreshStorage = {},
+                            onDeleteOrphanStorageObject = {},
+                            onRefreshHistory = {},
+                            onClearHistory = {},
+                            onUploadPdf = { _, _, _, _, _, _ -> false },
+                            onGenerateCode = {},
+                            onCreateRecipientGrant = { _, _ -> },
+                            onReissueGrantCode = {},
+                            onRevokeRecipientGrant = {},
+                            onDismissGeneratedCode = {},
+                            onToggleDocumentAccess = { _, _ -> },
+                            onDeleteDocument = {},
+                            onRevokeDevice = {},
+                            onRotateCredential = { _, _ -> },
+                            onRevokeAllSessions = {},
+                            onSignOut = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Protected Documents").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Sign out").assertIsDisplayed()
+
+        val container = composeRule.onNodeWithTag("owner_landscape_container")
+            .fetchSemanticsNode().boundsInRoot
+        val title = composeRule.onNodeWithText("Protected Documents")
+            .fetchSemanticsNode().boundsInRoot
+        val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Owner title must remain within a 600dp landscape viewport",
+            title.left >= container.left && title.right <= container.right,
+        )
+        assertTrue(
+            "Owner upload action must remain within a 600dp landscape viewport",
             upload.left >= container.left && upload.right <= container.right,
         )
     }
