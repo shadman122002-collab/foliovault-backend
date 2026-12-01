@@ -1,15 +1,15 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026, 16:20 Bangladesh time  
+**Updated:** 1 December 2026, 16:48 Bangladesh time
 Read this first when resuming FolioVault. Older checklist entries are historical unless this handoff supersedes them.
 
 ## Current state
 - Repository: `SH55052/foliovault-backend`
 - PR #7: Draft / Open / Unmerged; branch `ui-first-messenger-profile-20261201`
 - PR #4: Draft / Open / Unmerged
-- Latest PR #7 head at verification: `85c80f916e485e5f7ae4d25cbb2ff5fdff84b85e`
-- **Android CI passed on the latest PR head.** Run 634 (`46617062880`): Android unit/Robolectric validation, debug APK assembly, artifact verification and upload all succeeded.
-- Verified debug APK artifact: `15471142844`, 21,445,373 bytes, SHA-256 `0b276de159b22466f49031dc35d36806fee5858170009e92730a52da1df48ab7`; expires 8 December 2026. Device-testing build only, not release-signed or device-accepted.
-- Run 631 (`46616642600`) also passed Android validation and artifact steps on test-fix commit `91a2be1e0e4f91289cdf437788d600ddf6ad6801`.
+- Latest PR #7 head at verification: `0d264a69ab39edf9361a1fff143175a12b5a676a`
+- **Latest-head Android CI passed.** Run 635 (`46625961010`) validates head `0d264a69ab39edf9361a1fff143175a12b5a676a`: `testDebugUnitTest` and `assembleDebug` both completed successfully; APK verification and upload succeeded.
+- Debug APK artifact: `15475976292`, 21,445,377 bytes, SHA-256 `47f8558c4619cea1ff4087684fc70a2980869086a6eb2ba1e9fe75c40f180742`; expires 8 December 2026. Device-testing build only, not release-signed or device-accepted.
+- Earlier CI failures were superseded by subsequent source/test corrections and the successful current-head run; no failed run was manually rerun.
 - Earlier run 626 failed one Seen-state assertion; it was superseded by the corrected test and passing later CI. No manual rerun was made.
 - No merge, production migration/deploy, or destructive storage action was performed.
 
@@ -52,4 +52,4 @@ Read this first when resuming FolioVault. Older checklist entries are historical
 - A local warning/counter is not authoritative and cannot enforce a server-wide ban.
 
 ## Resume
-Start with the remaining items above in order. CI is complete for the current PR head; do not repeat it unless new code changes. Physical-device acceptance requires an actual Android device. Skip a failed task once with its exact reason, then continue independent tasks. Do not merge, deploy, migrate production or perform destructive storage operations without approval.
+Start with physical-device acceptance and remaining UI review. Current-head automated Android tests/build are complete and have been removed from the active open-task list; run CI again only after new code changes. Physical-device acceptance requires an actual Android device. Skip a failed task once with its exact reason, then continue independent tasks. Do not merge, deploy, migrate production or perform destructive storage operations without approval.
