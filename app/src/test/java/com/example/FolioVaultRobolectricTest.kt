@@ -39,6 +39,8 @@ import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerGrantItemDto
 import com.example.data.OwnerStorageFileDto
 import com.example.data.OwnerStorageInventoryDto
+import com.example.data.RecipientFolderDto
+import com.example.data.RecipientFolderDocumentDto
 import com.example.data.VaultRepository
 import com.example.data.readPdfBytesBounded
 import com.example.security.BindingCipher
@@ -1808,6 +1810,23 @@ class FolioVaultRobolectricTest {
             FolioVaultTheme {
                 DocumentVaultScreen(
                     uiState = RecipientUiState(
+                        recipientFolders = listOf(
+                            RecipientFolderDto(
+                                folderId = "folder-temp",
+                                name = "Restricted folder",
+                                pdfCount = 1,
+                                documents = listOf(
+                                    RecipientFolderDocumentDto(
+                                        documentId = binding.documentId,
+                                        title = binding.documentTitle,
+                                        fileSizeBytes = 2048,
+                                        pageCount = binding.pageCount,
+                                        activationRef = binding.activationRef,
+                                        accessExpiresAt = "",
+                                    ),
+                                ),
+                            ),
+                        ),
                         screenState = RecipientScreenState.BoundVault(
                             BoundGrantState(
                                 bindings = listOf(binding),
@@ -1833,6 +1852,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Temporarily unavailable").assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
+        composeRule.onNodeWithText("Open").assertIsNotEnabled()
         composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
     }
 
