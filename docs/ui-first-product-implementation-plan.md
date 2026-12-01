@@ -153,3 +153,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Added local Messenger inbox search and centered/capped inbox layout for wider displays.
 - Added accepted-request composer gating, review-queue send acknowledgement, and grant/device-scoped chat-local state; added Compose regression tests for these cases.
 - Latest code checkpoint for run 554: `5a110f9464925796bdbf3013c182ec6424659615`. Android validation run `46543145065` is currently in unit-test execution for that earlier checkpoint; subsequent code commits are not yet represented by a returned workflow run. No passing validation is claimed.
+
+
+## Narrow-screen metadata polish — 2026-12-01
+
+- Recipient document metadata rows now allocate bounded label/value widths and right-align/wrap long values such as cryptographic public-key fingerprints instead of allowing them to push beyond the viewport.
+- Responsive visual acceptance on actual 360dp/large-font devices remains pending.
