@@ -238,9 +238,12 @@ class MainActivity : ComponentActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= 35) {
+            val capturePreferences = getSharedPreferences("foliovault_capture_policy", MODE_PRIVATE)
+            recordingVisible = capturePreferences.getBoolean("recording_visible", false)
             val callback = Consumer<Int> { state ->
                 if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE && !recordingVisible) {
                     recordingVisible = true
+                    capturePreferences.edit().putBoolean("recording_visible", true).apply()
                     runOnUiThread { showCapturePolicyWarning() }
                     lifecycleScope.launch {
                         val result = repository.reportCaptureEventFromCurrentBinding()
@@ -257,6 +260,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else if (state != WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
                     recordingVisible = false
+                    capturePreferences.edit().putBoolean("recording_visible", false).apply()
                 }
             }
             screenRecordingCallback = callback
