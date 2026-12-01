@@ -2011,6 +2011,11 @@ class FolioVaultRobolectricTest {
             keySecurityLevel = "UNKNOWN",
             keyAlias = "foliovault_device_signing_v1",
         )
+        val otherBinding = binding.copy(
+            deviceId = "folder-device-other",
+            activationRef = "REF-FOLDER-OTHER",
+        )
+        var openedBinding: PersistedDeviceBinding? = null
         composeRule.setContent {
             FolioVaultTheme {
                 DocumentVaultScreen(
@@ -2034,13 +2039,13 @@ class FolioVaultRobolectricTest {
                         ),
                         screenState = RecipientScreenState.BoundVault(
                             BoundGrantState(
-                                bindings = listOf(binding),
+                                bindings = listOf(otherBinding, binding),
                                 activeTokenDeviceIds = setOf(binding.deviceId),
                                 tokenExpiresAtEpochSec = emptyMap(),
                             ),
                         ),
                     ),
-                    onOpenDocument = {},
+                    onOpenDocument = { openedBinding = it },
                     onRenewToken = {},
                     onUnlinkDevice = {},
                     onAddDocument = {},
@@ -2049,8 +2054,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("recipient_folder_document_folder-document-1").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
+        composeRule.onNodeWithTag("recipient_folder_document_REF-FOLDER-1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_open_REF-FOLDER-1").performClick()
+        assertEquals("REF-FOLDER-1", openedBinding?.activationRef)
+        composeRule.onNodeWithText("Unfiled Documents").assertExists()
     }
 
     @Test
