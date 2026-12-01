@@ -1,3 +1,11 @@
+## Resume checkpoint — 1 December 2026, 18:43 Bangladesh time
+
+- PR #7 head: `21ca36ac82c3499f2f52646803a3500de91ed2af`; PR remains Draft/Open/Unmerged.
+- Android run 732 (`46647551669`) completed successfully: Android unit tests, debug APK assembly, artifact verification and upload all passed. Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`. This is a **debug/device-testing APK**, not a release APK.
+- Backend run 525 (`46648686439`) passed dependency audit, Bandit, **73 pytest tests**, PostgreSQL 18 migration validation and SQLite migration upgrade through `0015_capture_policy_state`.
+- The read-receipt integration test passed for all four GET endpoints. Inbox/review-queue refreshes with `mark_read=false` leave items unread; opening a thread with `mark_read=true` updates read state. Signed query canonicalization is verified. A test expectation initially had the wrong lexical sort order; corrected in commit `21ca36ac82c3499f2f52646803a3500de91ed2af`.
+- Continue remaining assistant-executable pre-APK tasks. Owner physical acceptance remains separate; no final/release APK, merge or production deployment is claimed.
+
 ## Resume checkpoint — 1 December 2026, 18:36 Bangladesh time
 
 - PR #7 head: `dd67fa2951084a22a6cf2ca577afdf466e766bac`; PR remains Draft/Open/Unmerged.
@@ -139,15 +147,17 @@ This ledger supersedes older snapshots and CI notes below. Completed implementat
 ## Section 11 — Pre-APK build and verification
 
 **Current**
-- Android run 726 (`46645051433`) is validating PR #7 head `cfe4c50eead5271bdf6054e48be70948d38c04c3`: setup through Gradle passed; unit tests in progress at last check. Backend run 517 passed 71 tests and both migration paths. This head includes read-receipt, reduced-motion and upload-progress code/tests.
-- Previous concrete failures were corrected in later commits: run 647 unread-badge semantics assertion (fixed in `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`); run 660 accidental unresolved `queryItems` reference (fixed in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`). Run 652 logs returned `BlobNotFound`; exact cause unavailable. Do not rerun old runs.
-- Backend run 489 passed 69 tests and PostgreSQL migration validation; SQLite migration 0014 failed as recorded.
-- CI may assemble a debug APK automatically. No release/final APK gate has been started. No physical device acceptance is claimed.
+- Android run 732 (`46647551669`) passed Android unit tests, debug APK assembly, artifact verification and upload.
+- Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`. It is a debug/device-testing artifact, not a release APK.
+- Backend run 525 passed **73 pytest tests**, dependency audit, Bandit, PostgreSQL 18 and SQLite migration upgrades through `0015_capture_policy_state`.
+- Read-receipt regression coverage verified `mark_read=false/true` for recipient/Owner messages and review queues, including signed query canonicalization.
+- No release/final APK gate has been started. Owner physical acceptance remains separate.
 
 **Open**
-- Complete current Android CI and record exact test totals, debug APK artifact integrity/checksum and upload.
+- Complete remaining assistant-executable UI polish/accessibility/responsive and batch-upload edge-state checks.
+- Continue all remaining Sections 1–11 assistant tasks and safe staging work where not blocked.
 - Owner-run physical acceptance is in the Master Checklist's separate Owner section.
-- Final/release APK remains gated until all assistant-executable pre-APK tasks are complete.
+- Final/release APK remains gated until all assistant-executable pre-APK tasks are complete and verified.
 
 ## Owner-run physical acceptance
 
