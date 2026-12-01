@@ -1,12 +1,13 @@
 # FolioVault — UI-First Product Implementation Checklist
 
-Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01; this document tracks remaining UI/product work and does not authorize production release.
+Status: active UI-first workstream. Physical device testing is Owner-run; assistant continues all remote/code/backend tasks before the release/final APK gate. This document does not authorize production release.
 
 ## Latest CI evidence
 
-- Run 635 (`46625961010`) passed on PR #7 head `0d264a69ab39edf9361a1fff143175a12b5a676a`: Android `testDebugUnitTest`, `assembleDebug`, APK verification and upload.
-- Artifact `15475976292` is a debug/device-testing APK only; physical-device acceptance is still open.
-- The automated compile/test task completed for the prior head and was removed from active incomplete items. A new unread-count badge/test was then committed; run 638 is pending for that new code, so keep this specific validation task open until it finishes.
+- Current PR #7 app head before this documentation update: `e94782afe578fecb54644f3258b9a571aed46383`.
+- Run 641 (`46631134059`) is in progress at Android unit tests; setup/checkout/JDK/SDK/Gradle passed. No conclusion or artifact yet.
+- Run 635 (`46625961010`) passed an earlier head and does not validate current source.
+- Physical device tests are Owner-run and not part of assistant execution. Continue remote/code-level UI, backend and checklist tasks before release/final APK; debug assemble may occur automatically in CI and is not the release APK gate.
 
 
 ## Priority 1 — Messenger-style chat experience
@@ -22,7 +23,7 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 - [x] Keep regular message composer hidden until request acceptance; pending/declined requests use request-specific controls.
 - [x] Key chat drafts, dialog state and scroll state by grant/device identity to prevent state leakage between threads with the same display title.
 - [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
-- [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
+- [ ] Owner-run physical acceptance: keyboard-safe composer and IME behavior. Assistant continues static/Compose responsive and accessibility checks remotely.
 - [x] Add inbox empty states, per-thread loading status and visible network-error previews; add search no-results state.
 - [ ] Validate server-backed unread inbox badge (new implementation; run 638 pending).
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
@@ -30,7 +31,7 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
 - [x] Add an Android 15+ screen-recording visibility callback and warning dialog; it is informational only until server-backed strike/ban enforcement is implemented.
 - [ ] Add server-backed first-warning / second-temporary-ban / post-expiry-permanent-key-ban policy and share it across PDFs, normal chat and AI chat.
-- [ ] Verify Android capture behavior on supported OS versions; screenshot-attempt callbacks are unavailable while `FLAG_SECURE` is active, and Android does not detect external cameras.
+- [ ] Owner-run physical acceptance: Android capture behavior on supported OS versions. Screenshot-attempt callbacks are unavailable while `FLAG_SECURE` is active; Android does not detect external cameras.
 - [ ] Verify all chat controls (accept/reject, report/block, close/reopen, review, ban review/reset) remain present and correctly wired.
 - [ ] Review 360dp, large font, landscape, dark mode, and screen reader behavior.
 
@@ -60,7 +61,7 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 ## Priority 4 — Upload and storage presentation
 
 - [x] Add byte-level upload progress callback and UI percentage for individual and batch PDF uploads in the current code branch.
-- [ ] Verify percentage accuracy and state transitions in Android tests and on a physical device.
+- [ ] Verify percentage accuracy and state transitions in automated Android tests. Owner-run physical device confirmation is separate and does not block assistant pre-APK work.
 - [ ] Show file name, per-file percentage, total batch percentage, success/failure, and the exact file that failed.
 - [ ] Folder upload/assignment progress must be visible where it performs actual network work; do not show fake progress.
 - [ ] Owner-facing document library must show registered PDF records only, not raw encrypted bucket object names/extensions.
@@ -75,10 +76,10 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 - [ ] Add polished loading, empty, success, warning, error, revoked, disabled, renewal-pending and device-ban states.
 - [ ] Use restrained motion and respect reduced-animation settings; no fake progress or long splash delay.
 - [ ] Ensure chat composer remains visible above the keyboard and the message list scrolls independently.
-- [ ] Complete light/dark mode, 360dp, 600dp, landscape, large-font and accessibility checks.
-- [ ] Run Android unit tests and debug APK build; record exact CI run, test totals/failures and artifact checksum. Do not call the work complete until evidence exists.
-- [ ] Verify reduced-motion/accessibility behavior for new animations; compile and test remain blocked by GitHub Actions failing before runner allocation.
-- [ ] Confirm the current CI runner failure; recent Android validation jobs finish in ~2–3 seconds with runner_id 0, no steps, and log retrieval BlobNotFound, indicating no code-level compiler output is available.
+- [ ] Complete code/Compose checks for light/dark mode, 360dp/600dp, landscape, large-font and accessibility where automated/static verification is possible. Owner-run physical confirmation is separate.
+- [ ] Validate current source with Android unit/Robolectric tests; record exact run, totals/failures. Run 641 is pending at this checkpoint.
+- [ ] Verify reduced-motion/accessibility behavior for new animations through code/tests where possible; physical-device confirmation is Owner-run.
+- [ ] Keep release/final APK build gated until all assistant-executable pre-APK checklist tasks are complete. CI debug assembly can be automatic.
 
 ## Deferred until UI priorities are complete
 
