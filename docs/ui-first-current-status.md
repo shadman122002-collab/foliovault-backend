@@ -58,3 +58,12 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 - Robolectric completed **50 tests, 9 failed**. Failing tests: `selectedChatHeaderKeepsRefreshAction`, `chat draft does not carry across grant device state keys`, `owner revoke grant device and disable actions require confirmation`, `sent draft clears when server echoes message into review queue`, `protected PDF viewer presents pages in one continuous vertical list without navigation controls`, `recipientNotificationMarkReadUsesItsOriginatingBinding`, `storage inventory hides raw encrypted object keys until advanced details are opened`, `viewer state controls FLAG_SECURE requirement cleanly`, and `private chat renders aligned message content and seen state`.
 - Per the no-retry workflow, run 604 was not rerun. This result is recorded as a test failure; it is not a passing validation. The assembled APK does not prove the failed UI behaviors work.
 - Device acceptance remains pending. Continue with independent checklist items; do not mark UI phase complete until failures are resolved through the approved workflow and device acceptance is done.
+
+
+## Latest regression-test corrections — 2026-12-01
+
+- Run 609/611 on the earlier test checkpoint reduced the original nine failures to five. The remaining failures exposed test assumptions/semantics: Owner role text belongs in the profile dialog, storage-object metadata is combined text within a non-scrollable card, and editable text should be read from Compose's EditableText semantics. The selected chat message test now scrolls the LazyColumn by index.
+- Updated the regression tests accordingly; source/test checkpoint: `890ab6ddcda0b67191ea1c2142924a53c4d515de`.
+- Run 612 (`46563131464`) is validating an intermediate test checkpoint; run 613 (`46563151279`) is validating the latest checkpoint. At this update both are still running through Android unit tests. No latest pass/failure conclusion is claimed.
+- Earlier runs 608–611 produced debug APK artifacts despite unit-test failure; these are for device testing only and do not establish test success.
+- The latest test run must complete before the UI phase can advance. Physical-device acceptance remains unavailable in this workflow and must be recorded as blocked until an actual Android device is used.
