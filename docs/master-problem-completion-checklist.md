@@ -293,3 +293,8 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - Latest application-code commit: `3c0079a6c046231be5aac79dd71167114fae9494`.
 - Android validation run [46541726184](https://github.com/SH55052/foliovault-backend/actions/runs/46541726184) (run 535) is active at the latest check; test step is pending/in progress. Do not mark the UI verified until its result and latest-head validation are available.
 - PR #7 remains Draft/open/unmerged. Production operations remain approval-gated.
+
+## Owner profile action test checkpoint — 2026-12-01
+
+- Profile header action extracted and tested for accessibility/callback; dialog content and dismissal also have a Compose test.
+- Latest application/test commit: `197e57fb9daab146a28a5ee326ed99fe5314e43d`. No workflow run result returned yet; current run 535 validates an earlier commit only.
