@@ -2053,3 +2053,110 @@ def test_owner_rejects_chat_request_and_recipient_cannot_send_before_acceptance(
         assert denied_message.status_code == 403
         assert denied_message.json()["detail"]["code"] == "CHAT_NOT_ACCEPTED"
 
+
+def test_chat_review_queues_approve_and_reject_messages_for_the_correct_participant():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Chat moderation review test",
+            },
+        )
+        assert activation.status_code == 200, activation.text
+        device_id = activation.json()["device_id"]
+        access_token = activation.json()["access_token"]
+        with SessionLocal() as db:
+            grant_id = db.get(DeviceBinding, device_id).grant_id
+
+        request_path = "/api/v1/chat/requests"
+        request_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", request_path
+        )
+        request = client.post(
+            request_path,
+            headers=request_headers,
+            json={"grant_id": grant_id, "initial_message": "Please start a private conversation."},
+        )
+        assert request.status_code == 201, request.text
+        request_item = request.json()
+        accepted = client.post(
+            f"/api/v1/owner/chat/requests/{request_item['request_id']}/decision",
+            headers=owner_headers,
+            json={"accept": True},
+        )
+        assert accepted.status_code == 200, accepted.text
+        conversation_id = request_item["conversation_id"]
+
+        owner_send_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_sent = client.post(
+            owner_send_path,
+            headers=owner_headers,
+            json={"body": "Please approve this Owner message."},
+        )
+        assert owner_sent.status_code == 200, owner_sent.text
+        owner_message_id = owner_sent.json()["message_id"]
+        recipient_queue_path = f"/api/v1/chat/conversations/{conversation_id}/review-queue"
+        recipient_queue_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", recipient_queue_path
+        )
+        recipient_queue = client.get(
+            recipient_queue_path,
+            headers=recipient_queue_headers,
+        )
+        assert recipient_queue.status_code == 200, recipient_queue.text
+        assert any(item["message_id"] == owner_message_id for item in recipient_queue.json())
+        with SessionLocal() as db:
+            assert db.get(ChatMessage, owner_message_id).moderation_status == "pending_review"
+
+        recipient_review_path = f"/api/v1/chat/messages/{owner_message_id}/review"
+        recipient_review_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", recipient_review_path
+        )
+        approved = client.post(
+            recipient_review_path,
+            headers=recipient_review_headers,
+            json={"approve": True},
+        )
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["moderation_status"] == "approved"
+
+        recipient_send_path = f"/api/v1/chat/conversations/{conversation_id}/messages"
+        recipient_send_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", recipient_send_path
+        )
+        recipient_sent = client.post(
+            recipient_send_path,
+            headers=recipient_send_headers,
+            json={"body": "Please review this Recipient message."},
+        )
+        assert recipient_sent.status_code == 200, recipient_sent.text
+        recipient_message_id = recipient_sent.json()["message_id"]
+        owner_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue"
+        owner_queue = client.get(owner_queue_path, headers=owner_headers)
+        assert owner_queue.status_code == 200, owner_queue.text
+        assert any(item["message_id"] == recipient_message_id for item in owner_queue.json())
+
+        owner_review_path = f"/api/v1/owner/chat/messages/{recipient_message_id}/review"
+        rejected = client.post(
+            owner_review_path,
+            headers=owner_headers,
+            json={"approve": False},
+        )
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["moderation_status"] == "rejected"
+
+        duplicate_review = client.post(
+            owner_review_path,
+            headers=owner_headers,
+            json={"approve": True},
+        )
+        assert duplicate_review.status_code == 409
+        assert duplicate_review.json()["detail"]["code"] == "MESSAGE_NOT_REVIEWABLE"
+
