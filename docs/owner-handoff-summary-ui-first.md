@@ -223,3 +223,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Messenger content is centered and capped on wider displays; the Owner and Recipient document workspaces already use bounded content widths.
 - Latest code commit for this source checkpoint: `45efd8fc032902384f755f31e9b2018d6cf5e96b` (followed by documentation commits).
 - Android validation run `46543547771` (run 564) was queued behind earlier run 554. Device, keyboard, large-font, landscape, screen-reader and reduced-motion acceptance remain unperformed.
+
+
+## Latest CI correction — 2026-12-01
+
+- Android validation run `46543145065` (run 554) completed the unit-test step with **failure**. The job log download returned `BlobNotFound`, so the exact failing test/assertion is unavailable. APK assembly remained in progress and no artifact was listed at the latest observation.
+- Android validation run `46543547771` (run 564), triggered for the latest code checkpoint, remains queued behind run 554. No latest-head build/test result is available.
+- Per the Owner's no-retry workflow, the failed unit-test task is recorded and not rerun. Later run 564 is the queued validation for the subsequent code changes, not a manual retry of the same run.
