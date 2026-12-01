@@ -902,7 +902,7 @@ class VaultRepository(
     ) { api, h ->
         api.recipientCreateChatRequest(
             h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
-            OwnerChatRequestCreateDto(binding.grantId, initialMessage.trim()),
+            OwnerChatRequestCreateDto(binding.deviceId, initialMessage.trim()),
         )
     }
 
