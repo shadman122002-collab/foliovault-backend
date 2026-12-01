@@ -79,7 +79,7 @@ fun ChatThreadCard(
     LaunchedEffect(latest?.requestId, latest?.status) {
         if (latest?.status == "pending" || latest?.status == "accepted") openingDraft = ""
     }
-    LaunchedEffect(thread.messages) {
+    LaunchedEffect(thread.messages, thread.reviewQueue) {
         val pending = pendingSentDraft ?: return@LaunchedEffect
         val delivered = (thread.messages + thread.reviewQueue).any { message ->
             message.messageId !in pendingSentMessageIds &&
@@ -424,7 +424,7 @@ fun ChatThreadCard(
                     onClick = {
                         val submitted = messageDraft.trim()
                         pendingSentDraft = submitted
-                        pendingSentMessageIds = thread.messages.map { it.messageId }.toSet()
+                        pendingSentMessageIds = (thread.messages + thread.reviewQueue).map { it.messageId }.toSet()
                         onSendMessage.invoke(submitted)
                     },
                     enabled = !thread.isBusy && messageDraft.isNotBlank(),
