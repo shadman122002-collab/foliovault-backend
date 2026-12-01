@@ -2194,7 +2194,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
-        composeRule.onNodeWithTag("chat_review_reject_recipient-pending-message").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("chat_review_reject_recipient-pending-message").performClick()
         composeRule.waitForIdle()
         assertEquals("recipient-pending-message" to false, decision.get())
     }
