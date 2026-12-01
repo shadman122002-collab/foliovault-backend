@@ -1676,5 +1676,5 @@ def test_signed_request_query_canonicalization_sorts_and_percent_encodes():
         ("b", "space value"),
         ("a", "/"),
         ("a", "1"),
-    ]) == "a=1&a=%2F&b=space%20value"
+    ]) == "a=%2F&a=1&b=space%20value"
 
