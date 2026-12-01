@@ -166,3 +166,12 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Added separation between the chat timestamp and the Seen/Pending/Rejected status so the two values are not visually concatenated.
 - Latest code commit: `721350058caf6be5edcfbac76cab4a7723f1bf90`; validation for this final small polish commit has not yet been returned.
+
+
+## CI continuation checkpoint — 2026-12-01 (latest observation)
+
+- Android validation run `46543728107` (run 568), associated with application/test commit `721350058caf6be5edcfbac76cab4a7723f1bf90`, successfully allocated a runner and completed environment setup.
+- The **Validate Android unit tests** step completed with failure. The workflow log endpoint returned `BlobNotFound`, so the failing test/assertion and test totals are unavailable. This is a test-step failure, not the earlier runner-allocation failure.
+- **Assemble debug APK** was still in progress at the latest check; artifact verification/upload had not started and the run had no listed artifact. Do not claim APK creation or successful compilation.
+- No retry was initiated. Continue with independent UI tasks; preserve the failed validation as an unresolved blocker under the Owner's no-retry rule.
+- Physical-device, keyboard/IME, large-font, landscape, screen-reader, dark-mode and reduced-motion acceptance remain unperformed.
