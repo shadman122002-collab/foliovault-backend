@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -2494,6 +2494,7 @@ def owner_send_chat_message(
 def recipient_list_chat_messages(
     request: Request,
     conversation_id: str,
+    mark_read: bool = Query(default=True),
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2518,10 +2519,11 @@ def recipient_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
     changed = False
-    for row in visible_rows:
-        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
+    if mark_read:
+        for row in visible_rows:
+            if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
+                row.read_at = now
+                changed = True
     if changed or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2562,6 +2564,7 @@ def owner_list_chat_requests(
 def owner_list_chat_messages(
     request: Request,
     grant_id: str,
+    mark_read: bool = Query(default=True),
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2595,10 +2598,11 @@ def owner_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
     changed = False
-    for row in visible_rows:
-        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
+    if mark_read:
+        for row in visible_rows:
+            if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
+                row.read_at = now
+                changed = True
     if changed or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
