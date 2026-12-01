@@ -75,7 +75,7 @@ jobs:
           echo "Debug APK SHA-256: ${APK_SHA256}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload debug APK for device testing
-        if: always() && !cancelled() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
+        if: success() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         uses: actions/upload-artifact@v7
         with:
           name: foliovault-debug-apk
