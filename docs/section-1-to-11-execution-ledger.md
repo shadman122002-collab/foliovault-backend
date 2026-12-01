@@ -1,3 +1,12 @@
+## Resume checkpoint — 1 December 2026, 18:55 Bangladesh time
+
+- PR #7 head: `aef42def6b03935dbfa06ef486d443c83cbc7314`; Draft/Open/Unmerged.
+- Android run 732 passed unit tests and debug APK assembly/verification/upload. Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`.
+- Run 733's test was appended outside the test class; fixed in `3b4a1c5dadf2132df963866cdfda81f6acf6b613`. Run 734 was superseded/cancelled when the font-scale variant was simplified; no manual retry.
+- Current Android run 735 (`46650679025`) is validating a dark-theme 360dp inbox regression. Result pending. Large-font accessibility remains Owner physical acceptance because the font-scale test could not be validated reliably in CI.
+- Backend run 525 passed **73 tests**, dependency audit, Bandit and PostgreSQL 18/SQLite migrations through `0015_capture_policy_state`; read-receipt integration and signed query canonicalization are verified.
+- Continue remaining assistant-executable pre-APK tasks; no release/final APK, merge or production deployment is claimed.
+
 ## Resume checkpoint — 1 December 2026, 18:51 Bangladesh time
 
 - PR #7 head: `3b4a1c5dadf2132df963866cdfda81f6acf6b613`; Draft/Open/Unmerged.
