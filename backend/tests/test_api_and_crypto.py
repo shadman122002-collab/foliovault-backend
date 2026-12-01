@@ -1149,61 +1149,7 @@ def test_24_hour_access_expires_at_boundary_and_requires_owner_approval():
         assert duplicate_request.status_code == 403
         assert duplicate_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
 
-        # Repeating the same approved-key request while one is pending must not
-        # create another renewal row or duplicate Owner notification.
-        duplicate_challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert duplicate_challenge.status_code == 200
-        duplicate_data = duplicate_challenge.json()
-        duplicate_timestamp = datetime.now(timezone.utc).isoformat()
-        duplicate_payload = build_challenge_signing_payload(
-            duplicate_data["nonce_b64"], device_id, doc_id, duplicate_timestamp
-        )
-        duplicate_signature = base64.b64encode(
-            trusted_private.sign(duplicate_payload, ec.ECDSA(hashes.SHA256()))
-        ).decode("ascii")
-        duplicate_request = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": duplicate_data["nonce_id"],
-                "timestamp_iso": duplicate_timestamp,
-                "signature_b64": duplicate_signature,
-            },
-        )
-        assert duplicate_request.status_code == 403
-        assert duplicate_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
 
-        # Repeating the same approved-key request while one is pending must not
-        # create another renewal row or duplicate Owner notification.
-        duplicate_challenge = client.post(
-            "/api/v1/auth/challenge",
-            json={"device_id": device_id, "document_id": doc_id},
-        )
-        assert duplicate_challenge.status_code == 200
-        duplicate_data = duplicate_challenge.json()
-        duplicate_timestamp = datetime.now(timezone.utc).isoformat()
-        duplicate_payload = build_challenge_signing_payload(
-            duplicate_data["nonce_b64"], device_id, doc_id, duplicate_timestamp
-        )
-        duplicate_signature = base64.b64encode(
-            trusted_private.sign(duplicate_payload, ec.ECDSA(hashes.SHA256()))
-        ).decode("ascii")
-        duplicate_request = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": duplicate_data["nonce_id"],
-                "timestamp_iso": duplicate_timestamp,
-                "signature_b64": duplicate_signature,
-            },
-        )
-        assert duplicate_request.status_code == 403
-        assert duplicate_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
 
         pending = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
         assert pending.status_code == 200
