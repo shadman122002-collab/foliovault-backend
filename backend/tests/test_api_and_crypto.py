@@ -1108,13 +1108,41 @@ def test_24_hour_access_expires_at_boundary_and_requires_owner_approval():
         assert renewal_request.status_code == 403
         assert renewal_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
 
+        # A repeated proof from the same device must reuse the pending request
+        # and must not create duplicate Owner notifications.
+        duplicate_challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        )
+        assert duplicate_challenge.status_code == 200
+        duplicate_ch = duplicate_challenge.json()
+        duplicate_timestamp = datetime.now(timezone.utc).isoformat()
+        duplicate_payload = build_challenge_signing_payload(
+            duplicate_ch["nonce_b64"], device_id, doc_id, duplicate_timestamp
+        )
+        duplicate_signature = base64.b64encode(
+            private_key.sign(duplicate_payload, ec.ECDSA(hashes.SHA256()))
+        ).decode("ascii")
+        duplicate_request = client.post(
+            "/api/v1/auth/token",
+            json={
+                "device_id": device_id,
+                "document_id": doc_id,
+                "nonce_id": duplicate_ch["nonce_id"],
+                "timestamp_iso": duplicate_timestamp,
+                "signature_b64": duplicate_signature,
+            },
+        )
+        assert duplicate_request.status_code == 403
+        assert duplicate_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
+
         pending = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
         assert pending.status_code == 200
         assert len(pending.json()) == 1
         request_id = pending.json()[0]["request_id"]
         owner_notifications = client.get("/api/v1/owner/notifications", headers=owner_headers)
         assert owner_notifications.status_code == 200
-        assert any(item["notification_type"] == "RENEWAL_REQUEST" for item in owner_notifications.json())
+        assert sum(item["notification_type"] == "RENEWAL_REQUEST" for item in owner_notifications.json()) == 1
 
         approved = client.post(
             f"/api/v1/owner/renewal-requests/{request_id}/decision",
