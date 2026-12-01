@@ -23,6 +23,7 @@
 - [x] Per-folder storage object count and actual object size are mapped by document ID.
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
+- [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
 - [ ] Android run 815 and backend run 540 pending.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
@@ -70,7 +71,8 @@
 
 ## Section 12 — Android CI & APK Verification
 - [x] Android run 815 (46730708047) failed Kotlin compilation: duplicate FolderDeviceDto import and missing Boolean return after upload refresh. Fixed in commit 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
-- [ ] Android run 816 (46731650523) is the current validation for Android source/test head 1590cbdb4a516e7515dec26d9e154fd3786c8c83; still in progress.
+- [ ] Android run 816 (46731650523) is still in progress for pre-refresh-cleanup source head 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
+- [ ] Android run 817 (46732378919) is pending for the current source head 35ca57981cb7b35baf665738d7a5a6e348afa5fe, including the duplicate-refresh cleanup; this is the verification run to use for final status.
 - [x] Backend run 541 (46731518202) passed current backend tests, dependency/security checks and PostgreSQL 18/SQLite migration validation through 0015; bounded query-count regression passed.
 - [x] Backend run 540 failed because a duplicate renewal-test block referenced undefined trusted_private; removed the two erroneous blocks in commit dfb497ea142d28d6400941024181277972af0ffb. Do not rerun run 540.
 - [ ] Do not claim current debug APK/artifact until run 815 finishes and artifact verification succeeds.
