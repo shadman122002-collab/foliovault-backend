@@ -208,3 +208,11 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - This commit includes selected-thread compact header + Refresh, Owner close/reopen and Recipient block/report callback wiring, and composer suppression after confirmed chat block/close, with Compose regression tests.
 - Earlier run 568 failed unit tests and APK assembly; no artifact was produced and logs were unavailable. Run 585 is a later validation of the subsequent code checkpoint, not a manual retry of run 568.
 - No device acceptance, merge, production deployment or destructive operation has occurred.
+
+
+## Compiler diagnosis and correction — 2026-12-01
+
+- Retrieved the full log for run 585 `46545223806`; this resolved the earlier `BlobNotFound` log issue. Kotlin compilation failed with concrete errors in `MainActivity.kt`, `VaultRepository.kt`, `ChatInboxScreen.kt`, `DocumentVaultScreen.kt`, and `OwnerConsoleScreen.kt`.
+- Corrected the Owner-profile `LaunchedEffect` placement (it had been inserted outside the composable state scope), added the missing Compose `Crossfade` import, fixed the `ChatInboxScreen` `when`/no-results structure, replaced invalid `PersistedDeviceBinding.grantId` accesses with the binding's server-issued `deviceId`, corrected activation-code font usage (`fontFamily` rather than `style`), and fixed the Recipient chat request DTO identifier to use the server-issued binding device ID.
+- These fixes were committed as `c6b58e47f773022efb283f6b272c975e1242e416`, `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`, `c6dc9e00e212878b9757d01165c831d39cacfbed`, `659fe40211e7ea19e138719db20f23ba613c19bb`, and `8ce7a643f81182aecb94b918ee3a0e6314358a73`.
+- Android run 590 `46549967691` was triggered during this series; at this checkpoint it had reached **Validate Android unit tests**. It may not include all five latest file fixes because later commits landed after the run began. Latest source is not yet verified.
