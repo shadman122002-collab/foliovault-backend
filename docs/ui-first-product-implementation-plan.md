@@ -1,6 +1,13 @@
 # FolioVault — UI-First Product Implementation Checklist
 
-Status: active UI-first workstream. This checklist intentionally takes priority over remaining backend/staging work. It does not authorize production release or bypass privacy/security gates.
+Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01; this document tracks remaining UI/product work and does not authorize production release.
+
+## Latest CI evidence
+
+- Run 635 (`46625961010`) passed on PR #7 head `0d264a69ab39edf9361a1fff143175a12b5a676a`: Android `testDebugUnitTest`, `assembleDebug`, APK verification and upload.
+- Artifact `15475976292` is a debug/device-testing APK only; physical-device acceptance is still open.
+- The automated compile/test task is complete for this exact head and has been removed from active incomplete items. Re-run only after a new code change.
+
 
 ## Priority 1 — Messenger-style chat experience
 
@@ -9,7 +16,6 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Show Recipient-side **Request message** / **Request again** action directly in the Recipient Chats inbox; tapping it opens the Recipient's own grant-scoped request thread.
 - [x] Add a clear back-to-Chats action from an opened thread.
 - [x] Keep Owner and Recipient inbox data separate and each conversation scoped to its own document grant.
-- [ ] Compile and run Android UI/unit tests for the new inbox screen and new request-action regression test.
 - [x] Add a bounded, independently scrollable message-history area and expose timestamp/Seen/moderation status as separate accessible text.
 - [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
 - [x] Auto-scroll the message history to the latest item and preserve a draft until the sent message is echoed by server state; a failed/unconfirmed send no longer clears it.
