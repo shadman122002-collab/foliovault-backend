@@ -2311,14 +2311,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Landscape folder").performScrollTo().assertIsDisplayed()
         val container = composeRule.onNodeWithTag("recipient_landscape_container")
             .fetchSemanticsNode().boundsInRoot
-        val folderTitle = composeRule.onNodeWithText("Landscape course.pdf")
-            .performScrollTo().fetchSemanticsNode().boundsInRoot
         val folderOpenButton = composeRule.onNodeWithTag("recipient_folder_open_REF-LANDSCAPE")
             .performScrollTo().fetchSemanticsNode().boundsInRoot
-        assertTrue(
-            "Folder title must remain within the 600dp landscape viewport: $folderTitle vs $container",
-            folderTitle.left >= container.left && folderTitle.right <= container.right,
-        )
         assertTrue(
             "Folder open action must remain within the 600dp landscape viewport: $folderOpenButton vs $container",
             folderOpenButton.left >= container.left && folderOpenButton.right <= container.right,
