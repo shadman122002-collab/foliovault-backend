@@ -14,6 +14,7 @@ import java.io.IOException
 import java.net.URI
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
@@ -1276,6 +1277,11 @@ class VaultRepository(
             } else {
                 parseErrorBody(response.errorBody()?.string(), response.code())
             }
+        } catch (cancelled: CancellationException) {
+            // Never turn coroutine cancellation into a normal API failure. In particular,
+            // navigating away must cancel the in-flight upload/request instead of continuing
+            // to mutate UI state in the background.
+            throw cancelled
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
