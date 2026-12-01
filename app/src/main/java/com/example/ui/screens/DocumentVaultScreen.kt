@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -570,13 +571,17 @@ private fun MetadataLine(label: String, value: String, isMono: Boolean = false) 
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(0.42f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
+            modifier = Modifier.weight(0.58f),
             style = if (isMono) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            softWrap = true,
         )
     }
 }
