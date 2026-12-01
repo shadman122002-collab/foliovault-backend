@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
@@ -111,6 +112,25 @@ class FolioVaultRobolectricTest {
         assertEquals(null, rejected.bytes)
         // The reader must stop after the configured limit plus one detection byte.
         assertEquals(oversized.size - limit - 1, oversizedStream.available())
+    }
+
+    @Test
+    fun boundedPdfReaderHandlesProviderZeroLengthReadsWithoutStalling() {
+        val source = ByteArrayInputStream(byteArrayOf(10, 20, 30))
+        val unusualProvider = object : InputStream() {
+            private var returnZeroOnce = true
+            override fun read(): Int = source.read()
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (returnZeroOnce) {
+                    returnZeroOnce = false
+                    return 0
+                }
+                return source.read(buffer, offset, length)
+            }
+        }
+        val result = readPdfBytesBounded(unusualProvider, 16)
+        assertEquals(false, result.exceededLimit)
+        assertEquals(listOf<Byte>(10, 20, 30), result.bytes?.toList())
     }
 
     @Test

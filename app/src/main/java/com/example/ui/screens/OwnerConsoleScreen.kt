@@ -451,25 +451,37 @@ fun OwnerConsoleScreen(
                 pendingPdfUris = null
                 uploadScope.launch {
                     localPickerError = null
-                    val sizes = uris.map { uri ->
-                        var size = -1L
-                        val cursor = context.contentResolver.query(uri, null, null, null, null)
-                        cursor?.use {
-                            if (it.moveToFirst()) {
-                                val index = it.getColumnIndex(OpenableColumns.SIZE)
-                                if (index >= 0 && !it.isNull(index)) size = it.getLong(index)
+                    val sizes = ArrayList<Long>(uris.size)
+                    for (index in uris.indices) {
+                        val uri = uris[index]
+                        val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                        val size = try {
+                            var reportedSize = -1L
+                            val cursor = context.contentResolver.query(uri, null, null, null, null)
+                            cursor?.use {
+                                if (it.moveToFirst()) {
+                                    val sizeColumn = it.getColumnIndex(OpenableColumns.SIZE)
+                                    if (sizeColumn >= 0 && !it.isNull(sizeColumn)) reportedSize = it.getLong(sizeColumn)
+                                }
                             }
+                            if (reportedSize <= 0L) {
+                                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                                    if (afd.length > 0L) reportedSize = afd.length
+                                }
+                            }
+                            reportedSize
+                        } catch (_: Exception) {
+                            -1L
                         }
                         if (size <= 0L) {
-                            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                                if (afd.length > 0L) size = afd.length
-                            }
+                            localPickerError = "Unable to read exact file-size metadata for '$fileName'. Choose a PDF provider that exposes its size."
+                            return@launch
                         }
-                        size
-                    }
-                    if (sizes.any { it <= 0L }) {
-                        localPickerError = "The selected document provider did not report exact file sizes; choose PDFs from a provider that exposes size metadata."
-                        return@launch
+                        if (size > MAX_UPLOAD_BYTES) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. No files were uploaded."
+                            return@launch
+                        }
+                        sizes.add(size)
                     }
                     val totalBytes = sizes.sum()
                     var completedBytes = 0L

@@ -31,6 +31,17 @@ fun readPdfBytesBounded(input: InputStream, maxBytes: Int): BoundedPdfReadResult
             val allowedRead = minOf(buffer.size, maxBytes - total + 1)
             val count = input.read(buffer, 0, allowedRead)
             if (count < 0) break
+            if (count == 0) {
+                // Defensive fallback for unusual providers that return zero for a non-empty read.
+                val singleByte = input.read()
+                if (singleByte < 0) break
+                total += 1
+                if (total > maxBytes) {
+                    return BoundedPdfReadResult(bytes = null, exceededLimit = true)
+                }
+                output.write(singleByte)
+                continue
+            }
             total += count
             if (total > maxBytes) {
                 return BoundedPdfReadResult(bytes = null, exceededLimit = true)
