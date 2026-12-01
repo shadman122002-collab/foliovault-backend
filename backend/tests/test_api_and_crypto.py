@@ -1748,6 +1748,44 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
         assert len({item["activation_ref"] for item in payload["pdfs"]}) == 2
         assert all(item["activation_code"] for item in payload["pdfs"])
 
+        # Each PDF has an independent grant, but the same approved device key
+        # can activate both and see the assigned folder as one library group.
+        private_key, public_key = _generate_ec_keypair()
+        activated = []
+        for item in payload["pdfs"]:
+            activation = client.post(
+                "/api/v1/activate",
+                json={
+                    "activation_code": item["activation_code"],
+                    "public_key_spki_b64": public_key,
+                    "key_security_level": "TEE",
+                    "device_label": "Folder recipient device",
+                },
+            )
+            assert activation.status_code == 200, activation.text
+            activated.append(activation.json())
+
+        folders_path = "/api/v1/recipient/folders"
+        recipient_folders = client.get(
+            folders_path,
+            headers=_sign_pop_headers(
+                private_key,
+                activated[0]["device_id"],
+                activated[0]["access_token"],
+                "GET",
+                folders_path,
+            ),
+        )
+        assert recipient_folders.status_code == 200, recipient_folders.text
+        recipient_payload = recipient_folders.json()
+        assert len(recipient_payload) == 1
+        assert recipient_payload[0]["folder_id"] == folder_id
+        assert recipient_payload[0]["pdf_count"] == 2
+        assert {item["document_id"] for item in recipient_payload[0]["documents"]} == {
+            first_doc_id,
+            second_doc_id,
+        }
+
         deleted = client.delete(
             f"/api/v1/owner/folders/{folder_id}",
             headers=owner_headers,
