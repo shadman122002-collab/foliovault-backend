@@ -204,3 +204,15 @@ Evidence: backend CI run `46382641171` passed all backend checks; chat API and U
 
 - No production deploy, production migration, production backup/restore, PR merge, production environment update, or staging data/object deletion was performed.
 - Section 12 physical-device acceptance remains separate and must not be started until the non-device pre-APK work is ready.
+
+
+## UI-first continuation override — 2026-12-01
+
+This checkpoint supersedes older CI notes in Sections 3, 8 and 11 where they refer to earlier run numbers or failures.
+
+- Latest Android application/test source commit: `6dcac037d32fde460115d0a2054e36392fdf9f42`. Latest PR #7 branch head at this update: `12b718969c2367b1286dfb3fde726e485c0d3e61` (documentation commits follow the code fix).
+- Run 616 `46564031707` failed Kotlin test compilation at `FolioVaultRobolectricTest.kt:860`: `fetchSemanticsNodes()` requires `atLeastOneRootRequired` and returns `SelectionResult`. No Robolectric tests ran. APK assembly/upload succeeded, but this is not a passing test run.
+- Corrected all five `fetchSemanticsNodes()` calls in `FolioVaultRobolectricTest.kt` to `assertExists()` or `assertCountEquals(0)` in commit `6dcac037d32fde460115d0a2054e36392fdf9f42`. Validation for this correction has not been returned.
+- Run 618 `46605048403` validated the earlier docs commit `4bb1d9da4c07beba3bdc53e5d9b8f07f3054cf13`; the unit-test step failed, log retrieval returned `BlobNotFound`, and APK assembly remained in progress at last observation. It does not include the test correction. Do not rerun run 618.
+- PR #7 includes code-level Owner Close/Reopen and Recipient Block/Report wiring in `ChatInboxScreen`/`ChatViewModel`; this supersedes the older Section 2 note that those controls were absent. End-to-end CI/device acceptance remains pending.
+- Physical device acceptance, full premium UI review, server-authoritative capture-ban policy, Render staging configuration repair, SQLite migration 0014 resolution, FCM setup, Android Key Attestation and the historical Sections 1–11 backlog remain incomplete or blocked as previously recorded. No merge, production migration/deployment or destructive storage operation occurred.
