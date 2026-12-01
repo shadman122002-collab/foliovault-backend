@@ -236,9 +236,9 @@ fun DocumentVaultScreen(
                                 }
                                 Text(notification.body, style = MaterialTheme.typography.bodySmall)
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.recipientId }
+                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
                                 if (!notification.isRead && notificationBinding != null) {
-                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }) {
+                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }, modifier = Modifier.testTag("recipient_notification_mark_read")) {
                                         Text("Mark Read")
                                     }
                                 }
