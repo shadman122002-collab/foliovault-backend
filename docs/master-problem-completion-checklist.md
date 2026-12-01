@@ -1,3 +1,14 @@
+## Owner scope correction and active checkpoint — 2026-12-01
+
+- Physical Android device testing/acceptance is the Owner's responsibility. Assistant execution excludes physical-only tasks; do not keep them as a blocker to the assistant's pre-APK implementation work. Preserve a separate Owner-run acceptance section for when the Owner performs it.
+- Continue through all checklist tasks that can be implemented or verified remotely **before the release/final APK build gate**: UI/code corrections, server/backend/API, configuration, automated tests, staging work where safe, and historical Sections 1–11.
+- Do not stop after the current UI phase. Follow the saved Master Checklist order; complete each task fully without errors, remove only fully completed items from the active incomplete list, and record exact errors once before moving to independent work.
+- PR #7 current head: `e94782afe578fecb54644f3258b9a571aed46383`.
+- Android CI run 641 (`46631134059`) is in progress at `Validate Android unit tests`; setup/checkout/JDK/SDK/Gradle passed. No final test conclusion or artifact is available. Do not manually rerun.
+- Run 635 passed an earlier code head only; it does not validate the current head.
+- Release/final APK remains a later gate after all pre-APK tasks. CI may automatically assemble its debug APK after tests; that is not the release/final APK gate.
+- No merge, production deployment/migration, or destructive storage operation without explicit Owner approval.
+
 # FolioVault Master Problem & Completion Checklist
 
 ## Latest code checkpoint — 2026-12-01, 16:53 Bangladesh time
@@ -52,10 +63,10 @@ This section is the current execution order and supersedes the old ordering belo
 - [ ] Do not deploy/migrate/merge or perform destructive storage operations without explicit approval.
 
 ### Phase E — Return to existing Sections 1–11
-After Phases A–D, resume the previous Sections 1–11 checklist and execution ledger. Preserve all earlier skipped/error tasks and exact blockers; do not silently drop them. APK build remains after the pre-APK master checklist is complete.
+Continue assistant-executable work in the existing Sections 1–11 checklist and execution ledger in saved order; do not wait for Owner-run physical acceptance. Preserve earlier skipped/error tasks and exact blockers. Release/final APK remains after all pre-APK master tasks are complete.
 
 ### Latest validation note
-Run 635 (`46625961010`) passed current-head Android unit/Robolectric tests and debug APK assembly, verification and upload on `0d264a69ab39edf9361a1fff143175a12b5a676a`. Physical-device acceptance remains pending; the CI APK is not a release build.
+Run 641 (`46631134059`) is validating current PR #7 head `e94782afe578fecb54644f3258b9a571aed46383`; Android unit tests are in progress, no final result yet. Run 635 passed an earlier head only. Physical device acceptance is Owner-run and excluded from assistant execution; CI debug APK is not the release/final APK.
 
 
 ## Additional code checkpoint — 2026-12-01
