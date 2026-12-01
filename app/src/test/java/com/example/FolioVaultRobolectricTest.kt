@@ -2416,7 +2416,7 @@ class FolioVaultRobolectricTest {
                                 recipientFolders = listOf(
                                     RecipientFolderDto(
                                         folderId = "recipient-landscape-folder",
-                                        name = "Landscape folder",
+                                        name = "A very long folder name for semester project materials and course PDFs",
                                         pdfCount = 1,
                                         documents = listOf(
                                             RecipientFolderDocumentDto(
@@ -2449,11 +2449,32 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Landscape folder").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "A very long folder name for semester project materials and course PDFs",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
         val container = composeRule.onNodeWithTag("recipient_landscape_container")
             .fetchSemanticsNode().boundsInRoot
+        val folderTitle = composeRule.onNodeWithText(
+            "A very long folder name for semester project materials and course PDFs",
+            substring = true,
+        ).performScrollTo().fetchSemanticsNode().boundsInRoot
+        val pdfCount = composeRule.onNodeWithText("1 PDF(s)", substring = false)
+            .performScrollTo().fetchSemanticsNode().boundsInRoot
         val folderOpenButton = composeRule.onNodeWithTag("recipient_folder_open_REF-LANDSCAPE")
             .performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Folder title must not overlap the PDF count pill: $folderTitle vs $pdfCount",
+            folderTitle.right <= pdfCount.left,
+        )
+        assertTrue(
+            "Folder title must remain within the landscape viewport: $folderTitle vs $container",
+            folderTitle.left >= container.left && folderTitle.right <= container.right,
+        )
+        assertTrue(
+            "PDF count pill must remain within the landscape viewport: $pdfCount vs $container",
+            pdfCount.left >= container.left && pdfCount.right <= container.right,
+        )
         assertTrue(
             "Folder open action must remain within the 600dp landscape viewport: $folderOpenButton vs $container",
             folderOpenButton.left >= container.left && folderOpenButton.right <= container.right,
