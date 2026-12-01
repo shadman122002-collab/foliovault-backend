@@ -1142,4 +1142,37 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Please reconsider my request").assertIsDisplayed()
     }
 
+    @Test
+    fun `chat inbox search filters recipients and document titles locally`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(
+                        OwnerChatTarget("grant-physics", "Alice", "Physics Notes"),
+                        OwnerChatTarget("grant-history", "Bob", "History Notes"),
+                    ),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithText("Bob").assertDoesNotExist()
+        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+    }
+
 }
