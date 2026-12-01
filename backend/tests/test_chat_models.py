@@ -7,6 +7,7 @@ def test_chat_tables_are_registered_with_shared_metadata():
     assert "chat_message_requests" in Base.metadata.tables
     assert "chat_messages" in Base.metadata.tables
     assert "device_policy_states" in Base.metadata.tables
+    assert "capture_policy_states" in Base.metadata.tables
 
 
 def test_chat_conversation_is_unique_per_recipient_grant():
@@ -211,3 +212,17 @@ def test_chat_report_block_and_reopen_routes_are_registered():
     assert ("/api/v1/owner/renewal-requests", ("GET",)) in routes
     assert ("/api/v1/owner/renewal-requests/{request_id}/decision", ("POST",)) in routes
 
+
+
+def test_capture_policy_state_is_unique_per_registered_key_and_persisted():
+    table = Base.metadata.tables["capture_policy_states"]
+    assert {
+        "key_fingerprint",
+        "capture_count",
+        "temporary_banned_until",
+        "permanently_banned",
+        "last_capture_at",
+    } <= set(table.columns.keys())
+    constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
+    assert "uq_capture_policy_key_fingerprint" in constraints
+    assert table.c.key_fingerprint.type.length == 64
