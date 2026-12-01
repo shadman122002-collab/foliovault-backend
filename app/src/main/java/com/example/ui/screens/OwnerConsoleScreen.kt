@@ -1113,13 +1113,13 @@ private fun OwnerSignInCard(
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = onSignIn,
-            enabled = !effectiveUiState.isBusy,
+            enabled = !uiState.isBusy,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
                 .testTag("owner_sign_in_button"),
         ) {
-            if (effectiveUiState.isBusy) {
+            if (uiState.isBusy) {
                 CircularProgressIndicator(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onPrimary,
