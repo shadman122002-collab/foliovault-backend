@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageChops
 import pypdfium2 as pdfium
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -1806,9 +1806,10 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
 
         first_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
         second_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=2)
-        assert first_doc_id != second_doc_id
+        third_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=3)
+        assert len({first_doc_id, second_doc_id, third_doc_id}) == 3
 
-        for document_id in (first_doc_id, second_doc_id):
+        for document_id in (first_doc_id, second_doc_id, third_doc_id):
             moved = client.patch(
                 f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
                 headers=owner_headers,
@@ -1822,13 +1823,14 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
         )
         assert assignment.status_code == 201, assignment.text
         payload = assignment.json()
-        assert payload["assigned_pdf_count"] == 2
+        assert payload["assigned_pdf_count"] == 3
         assert {item["document_id"] for item in payload["pdfs"]} == {
             first_doc_id,
             second_doc_id,
+            third_doc_id,
         }
-        assert len({item["grant_id"] for item in payload["pdfs"]}) == 2
-        assert len({item["activation_ref"] for item in payload["pdfs"]}) == 2
+        assert len({item["grant_id"] for item in payload["pdfs"]}) == 3
+        assert len({item["activation_ref"] for item in payload["pdfs"]}) == 3
         assert all(item["activation_code"] for item in payload["pdfs"])
 
         # Each PDF has an independent grant, but the same approved device key
@@ -1848,6 +1850,29 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
             assert activation.status_code == 200, activation.text
             activated.append(activation.json())
 
+        def count_selects(path: str):
+            select_count = 0
+
+            def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+                nonlocal select_count
+                if statement.lstrip().lower().startswith("select"):
+                    select_count += 1
+
+            event.listen(engine, "before_cursor_execute", before_cursor_execute)
+            try:
+                response = client.get(path, headers=owner_headers)
+            finally:
+                event.remove(engine, "before_cursor_execute", before_cursor_execute)
+            return response, select_count
+
+        owner_folders, folder_selects = count_selects("/api/v1/owner/folders")
+        assert owner_folders.status_code == 200, owner_folders.text
+        assert folder_selects <= 7, f"Folder inventory should use bounded queries, observed {folder_selects} SELECTs"
+
+        owner_documents, document_selects = count_selects("/api/v1/owner/documents")
+        assert owner_documents.status_code == 200, owner_documents.text
+        assert document_selects <= 8, f"Owner document inventory should use bounded queries, observed {document_selects} SELECTs"
+
         folders_path = "/api/v1/recipient/folders"
         recipient_folders = client.get(
             folders_path,
@@ -1863,10 +1888,11 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
         recipient_payload = recipient_folders.json()
         assert len(recipient_payload) == 1
         assert recipient_payload[0]["folder_id"] == folder_id
-        assert recipient_payload[0]["pdf_count"] == 2
+        assert recipient_payload[0]["pdf_count"] == 3
         assert {item["document_id"] for item in recipient_payload[0]["documents"]} == {
             first_doc_id,
             second_doc_id,
+            third_doc_id,
         }
         # The folder inventory must expose each grant's exact device-bound
         # activation reference, not a document-level or recipient-level alias.
@@ -1885,13 +1911,14 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
             headers=owner_headers,
         )
         assert deleted.status_code == 200, deleted.text
-        assert deleted.json()["unassigned_document_count"] == 2
+        assert deleted.json()["unassigned_document_count"] == 3
 
         documents = client.get("/api/v1/owner/documents", headers=owner_headers)
         assert documents.status_code == 200, documents.text
         assert {item["document_id"] for item in documents.json()} >= {
             first_doc_id,
             second_doc_id,
+            third_doc_id,
         }
         folders = client.get("/api/v1/owner/folders", headers=owner_headers)
         assert folders.status_code == 200, folders.text

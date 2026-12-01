@@ -277,50 +277,89 @@ def owner_storage_check(
 )
 @limiter.limit("60/minute")
 def owner_list_folders(request: Request, db: Session = Depends(get_db)):
-    """Return Folder inventory with each PDF, grant status and approved device."""
+    """Return Folder inventory using bounded batch queries for documents, grants and devices."""
     folders = db.scalars(select(Folder).order_by(Folder.created_at.desc())).all()
+    folder_ids = [folder.id for folder in folders]
+    documents = (
+        db.scalars(
+            select(Document)
+            .where(Document.folder_id.in_(folder_ids))
+            .order_by(Document.created_at.desc())
+        ).all()
+        if folder_ids else []
+    )
+    documents_by_folder: dict[str, list[Document]] = {}
+    for doc in documents:
+        if doc.folder_id is not None:
+            documents_by_folder.setdefault(doc.folder_id, []).append(doc)
+
+    document_ids = [doc.id for doc in documents]
+    grants = (
+        db.scalars(
+            select(RecipientGrant)
+            .where(RecipientGrant.document_id.in_(document_ids))
+            .order_by(RecipientGrant.created_at.asc())
+        ).all()
+        if document_ids else []
+    )
+    grants_by_document: dict[str, list[RecipientGrant]] = {}
+    for grant in grants:
+        grants_by_document.setdefault(grant.document_id, []).append(grant)
+
+    grant_ids = [grant.id for grant in grants]
+    devices = (
+        db.scalars(
+            select(DeviceBinding)
+            .where(DeviceBinding.grant_id.in_(grant_ids))
+            .order_by(DeviceBinding.created_at.desc())
+        ).all()
+        if grant_ids else []
+    )
+    devices_by_grant: dict[str, list[DeviceBinding]] = {}
+    for device in devices:
+        devices_by_grant.setdefault(device.grant_id, []).append(device)
+
     result = []
     for folder in folders:
-        documents = db.scalars(
-            select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at.desc())
-        ).all()
         pdf_items = []
-        for doc in documents:
-            grants = db.scalars(
-                select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)
-            ).all()
-            grant_items = []
-            for grant in grants:
-                devices = db.scalars(
-                    select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())
-                ).all()
-                grant_items.append({
+        for doc in documents_by_folder.get(folder.id, []):
+            grant_items = [
+                {
                     "grant_id": grant.id,
                     "recipient_label": grant.recipient_label,
                     "is_revoked": grant.is_revoked,
-                    "devices": [{
-                        "device_id": device.id,
-                        "device_label": device.device_label,
-                        "is_revoked": device.is_revoked,
-                        "access_expires_at": ensure_utc(device.access_expires_at),
-                    } for device in devices],
-                })
-            pdf_items.append({
-                "document_id": doc.id,
-                "title": doc.title,
-                "file_size_bytes": doc.file_size_bytes,
-                "page_count": doc.page_count,
-                "is_enabled": doc.is_enabled,
-                "grants": grant_items,
-            })
-        result.append({
-            "folder_id": folder.id,
-            "name": folder.name,
-            "created_at": ensure_utc(folder.created_at),
-            "updated_at": ensure_utc(folder.updated_at),
-            "pdf_count": len(pdf_items),
-            "documents": pdf_items,
-        })
+                    "devices": [
+                        {
+                            "device_id": device.id,
+                            "device_label": device.device_label,
+                            "is_revoked": device.is_revoked,
+                            "access_expires_at": ensure_utc(device.access_expires_at),
+                        }
+                        for device in devices_by_grant.get(grant.id, [])
+                    ],
+                }
+                for grant in grants_by_document.get(doc.id, [])
+            ]
+            pdf_items.append(
+                {
+                    "document_id": doc.id,
+                    "title": doc.title,
+                    "file_size_bytes": doc.file_size_bytes,
+                    "page_count": doc.page_count,
+                    "is_enabled": doc.is_enabled,
+                    "grants": grant_items,
+                }
+            )
+        result.append(
+            {
+                "folder_id": folder.id,
+                "name": folder.name,
+                "created_at": ensure_utc(folder.created_at),
+                "updated_at": ensure_utc(folder.updated_at),
+                "pdf_count": len(pdf_items),
+                "documents": pdf_items,
+            }
+        )
     return result
 
 
@@ -1113,52 +1152,109 @@ async def upload_document(
 @limiter.limit("60/minute")
 def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     docs = db.scalars(select(Document).order_by(Document.created_at.desc())).all()
+    document_ids = [doc.id for doc in docs]
+    grants = (
+        db.scalars(
+            select(RecipientGrant)
+            .where(RecipientGrant.document_id.in_(document_ids))
+            .order_by(RecipientGrant.created_at.asc())
+        ).all()
+        if document_ids else []
+    )
+    grants_by_document: dict[str, list[RecipientGrant]] = {}
+    for grant in grants:
+        grants_by_document.setdefault(grant.document_id, []).append(grant)
+
+    grant_ids = [grant.id for grant in grants]
+    codes = (
+        db.scalars(
+            select(ActivationCode)
+            .where(ActivationCode.document_id.in_(document_ids))
+            .order_by(ActivationCode.created_at.desc())
+        ).all()
+        if document_ids else []
+    )
+    codes_by_document: dict[str, list[ActivationCode]] = {}
+    codes_by_grant: dict[str, list[ActivationCode]] = {}
+    for code in codes:
+        codes_by_document.setdefault(code.document_id, []).append(code)
+        if code.grant_id is not None:
+            codes_by_grant.setdefault(code.grant_id, []).append(code)
+
+    devices = (
+        db.scalars(
+            select(DeviceBinding)
+            .where(DeviceBinding.grant_id.in_(grant_ids))
+            .order_by(DeviceBinding.created_at.desc())
+        ).all()
+        if grant_ids else []
+    )
+    devices_by_grant: dict[str, list[DeviceBinding]] = {}
+    for device in devices:
+        devices_by_grant.setdefault(device.grant_id, []).append(device)
+
     items: list[OwnerDocumentItem] = []
     for doc in docs:
-        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)).all()
         grant_items = []
-        for grant in grants:
-            latest_code = db.scalar(select(ActivationCode).where(ActivationCode.grant_id == grant.id).order_by(ActivationCode.created_at.desc()))
-            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())).all()
-            grant_items.append(OwnerGrantItem(
-                grant_id=grant.id,
-                recipient_label=grant.recipient_label,
-                is_revoked=grant.is_revoked,
-                revoked_at=ensure_utc(grant.revoked_at) if grant.revoked_at else None,
-                latest_activation=ActivationStatusSummary(
-                    activation_ref=latest_code.activation_ref,
-                    is_consumed=latest_code.is_consumed,
-                    is_invalidated=latest_code.is_invalidated,
-                    consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
-                    expires_at=ensure_utc(latest_code.expires_at),
-                ) if latest_code else None,
-                bound_devices=[DeviceSummary(
-                    device_id=d.id, activation_ref=d.activation_ref, key_fingerprint=d.key_fingerprint,
-                    key_algorithm=d.key_algorithm, key_security_level=d.key_security_level,
-                    device_label=d.device_label, is_revoked=d.is_revoked,
-                    revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
-                    last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
-                    created_at=ensure_utc(d.created_at),
-                    access_expires_at=ensure_utc(d.access_expires_at),
-                ) for d in devices],
-            ))
-        all_codes = db.scalars(select(ActivationCode).where(ActivationCode.document_id == doc.id).order_by(ActivationCode.created_at.desc())).all()
-        latest_code = all_codes[0] if all_codes else None
+        for grant in grants_by_document.get(doc.id, []):
+            latest_code = next(iter(codes_by_grant.get(grant.id, [])), None)
+            bound_devices = [
+                DeviceSummary(
+                    device_id=device.id,
+                    activation_ref=device.activation_ref,
+                    key_fingerprint=device.key_fingerprint,
+                    key_algorithm=device.key_algorithm,
+                    key_security_level=device.key_security_level,
+                    device_label=device.device_label,
+                    is_revoked=device.is_revoked,
+                    revoked_at=ensure_utc(device.revoked_at) if device.revoked_at else None,
+                    last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
+                    created_at=ensure_utc(device.created_at),
+                    access_expires_at=ensure_utc(device.access_expires_at),
+                )
+                for device in devices_by_grant.get(grant.id, [])
+            ]
+            grant_items.append(
+                OwnerGrantItem(
+                    grant_id=grant.id,
+                    recipient_label=grant.recipient_label,
+                    is_revoked=grant.is_revoked,
+                    revoked_at=ensure_utc(grant.revoked_at) if grant.revoked_at else None,
+                    latest_activation=ActivationStatusSummary(
+                        activation_ref=latest_code.activation_ref,
+                        is_consumed=latest_code.is_consumed,
+                        is_invalidated=latest_code.is_invalidated,
+                        consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
+                        expires_at=ensure_utc(latest_code.expires_at),
+                    ) if latest_code else None,
+                    bound_devices=bound_devices,
+                )
+            )
+        latest_document_code = next(iter(codes_by_document.get(doc.id, [])), None)
         all_devices = [device for grant_item in grant_items for device in grant_item.bound_devices]
-        items.append(OwnerDocumentItem(
-            document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label,
-            owner_note=doc.owner_note, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count,
-            is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at),
-            latest_activation=ActivationStatusSummary(
-                activation_ref=latest_code.activation_ref,
-                is_consumed=latest_code.is_consumed,
-                is_invalidated=latest_code.is_invalidated,
-                consumed_at=ensure_utc(latest_code.consumed_at) if latest_code.consumed_at else None,
-                expires_at=ensure_utc(latest_code.expires_at),
-            ) if latest_code else None,
-            bound_devices=all_devices, grants=grant_items,
-        ))
+        items.append(
+            OwnerDocumentItem(
+                document_id=doc.id,
+                title=doc.title,
+                recipient_label=doc.recipient_label,
+                owner_note=doc.owner_note,
+                file_size_bytes=doc.file_size_bytes,
+                page_count=doc.page_count,
+                is_enabled=doc.is_enabled,
+                created_at=ensure_utc(doc.created_at),
+                latest_activation=ActivationStatusSummary(
+                    activation_ref=latest_document_code.activation_ref,
+                    is_consumed=latest_document_code.is_consumed,
+                    is_invalidated=latest_document_code.is_invalidated,
+                    consumed_at=ensure_utc(latest_document_code.consumed_at) if latest_document_code.consumed_at else None,
+                    expires_at=ensure_utc(latest_document_code.expires_at),
+                ) if latest_document_code else None,
+                bound_devices=all_devices,
+                grants=grant_items,
+            )
+        )
     return items
+
 
 
 def _create_activation_code(
