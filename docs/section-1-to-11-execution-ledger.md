@@ -1,3 +1,13 @@
+## Latest checkpoint — 1 December 2026, 19:56 Bangladesh time
+
+- PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `8d9b4775f43bd37d0a4ef346020e60e2c3fe2f8b`.
+- Android run 742 (`46661155180`) was in progress at the latest status check, with unit tests running. APK assembly, verification and artifact upload are pending; do not claim validation until all finish.
+- Current code fixes awaiting validation: per-page zoom/pan isolation; cancellation propagation from repository API calls and batch file metadata/reading; Owner upload progress/Busy cleanup on cancellation; overflow-safe upload percentage.
+- Render workspace access requires the user to choose a workspace; no workspace was selected or modified. Keep staging blocked until an explicit workspace choice or safe config-only path.
+- No merge, release, production deploy/migration, production secret change or destructive storage action.
+
+---
+
 ## Latest checkpoint — 1 December 2026, 19:35 Bangladesh time
 
 - PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `aef42def6b03935dbfa06ef486d443c83cbc7314`; run 735 passed that code. Subsequent PR commits are documentation-only.
