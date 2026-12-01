@@ -1701,4 +1701,48 @@ class FolioVaultRobolectricTest {
         )
     }
 
+
+    @Test
+    fun `chat inbox stays inside a wider container and keeps controls available`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                Box(
+                    modifier = Modifier.width(600.dp).testTag("wide_inbox_container"),
+                ) {
+                    ChatInboxScreen(
+                        isOwner = true,
+                        isOwnerAuthenticated = true,
+                        recipientBindings = emptyList(),
+                        ownerTargets = listOf(
+                            OwnerChatTarget("grant-wide", "Alice", "Physics Notes"),
+                        ),
+                        chatUiState = ChatUiState(),
+                        onRefreshRecipientChat = { _, _ -> },
+                        onStartRecipientRequest = { _, _ -> },
+                        onDecideOwnerRequest = { _, _, _ -> },
+                        onSendRecipientMessage = { _, _, _ -> },
+                        onReviewRecipientMessage = { _, _, _ -> },
+                        onRefreshOwnerChat = { _, _ -> },
+                        onStartOwnerChat = { _, _ -> },
+                        onSendOwnerMessage = { _, _, _ -> },
+                        onReviewOwnerMessage = { _, _, _ -> },
+                        onResetOwnerLanguageBan = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
+        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+        val container = composeRule.onNodeWithTag("wide_inbox_container").fetchSemanticsNode().boundsInRoot
+        val search = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Search field must remain within the wider inbox container",
+            search.left >= container.left && search.right <= container.right,
+        )
+    }
+
 }
