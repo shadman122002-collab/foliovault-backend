@@ -795,7 +795,7 @@ private fun AccessHistoryCard(
 }
 
 @Composable
-private fun StorageInventoryCard(
+internal fun StorageInventoryCard(
     inventory: com.example.data.OwnerStorageInventoryDto?,
     isBusy: Boolean,
     onRefresh: () -> Unit,
