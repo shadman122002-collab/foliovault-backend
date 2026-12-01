@@ -1,3 +1,10 @@
+## Latest checkpoint — 1 December 2026, 17:53 Bangladesh time
+
+- PR #7 current application commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
+- Reduced peak PDF upload memory by transferring the exact-sized bounded-reader buffer instead of making a second full-size copy. Short streams remain trimmed; cleanup wipes the accumulator or caller-owned upload bytes as appropriate.
+- Run 704 (`46640751109`) was queued for that code commit. Current-head tests/build/artifact remain pending; do not claim a pass.
+- Current-status summary: `docs/ui-first-current-status.md`. Continue assistant-executable pre-APK tasks; Owner physical acceptance remains separate.
+
 ## Fresh checkpoint — 1 December 2026, 11:40 UTC
 
 - PR #7 head: `7e6b13b658f633db22ffd789915c3df658848aed`.
@@ -46,7 +53,7 @@
 ## Active assistant pre-APK tasks
 
 ### 1. Current Android validation
-- [ ] Complete run 679 and inspect the exact test/build/artifact result.
+- [ ] Complete the newest Android validation run for the current PR head (run 704 at this checkpoint; later docs/code commits may supersede it) and inspect exact test/build/artifact results.
 - [ ] If a concrete code/test failure is reported, record the exact failing item and move to independent tasks; do not manually rerun the failed run.
 - [ ] Confirm debug APK verification/upload only as CI evidence; do not call it a release APK or physical-device acceptance.
 
