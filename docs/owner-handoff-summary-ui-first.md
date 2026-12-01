@@ -200,3 +200,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Updated the sent-draft acknowledgement effect to observe both approved messages and the moderation review queue. It now clears the local draft when the server echoes a submitted message into either collection, while excluding pre-existing message IDs from the match.
 - Added a Compose regression test for a message echoed into the review queue.
 - Latest app/test commit: `a2e0a68b98b2059920be0d65cf6b5920077ac154`. Workflow status not yet returned for this commit; verification remains pending.
+
+
+## Chat request authorization UI guard — 2026-12-01
+
+- The message composer is now rendered only when the request is accepted and the thread is not marked permanently banned. Pending/declined requests use their request-specific controls instead of exposing a regular message composer.
+- Added a Compose regression test asserting that a pending request cannot display the chat composer.
+- Latest app/test commit: `5a110f9464925796bdbf3013c182ec6424659615`. Android validation for this commit has not been returned; this is a source-level correction, not a verified build.
