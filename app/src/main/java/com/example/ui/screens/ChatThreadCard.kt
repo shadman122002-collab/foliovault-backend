@@ -409,7 +409,7 @@ fun ChatThreadCard(
                 }
             }
 
-            if (onSendMessage != null) {
+            if (accepted && !isPermanentChatBan && onSendMessage != null) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = messageDraft,
