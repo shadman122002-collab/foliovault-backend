@@ -54,18 +54,18 @@ private val EditorialDarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF063B2B),
     tertiaryContainer = Color(0xFF174D3B),
     onTertiaryContainer = Color(0xFFB8F2D8),
-    background = Color(0xFF101318),
+    background = Color(0xFF0D111A),
     onBackground = Color(0xFFE8EAF0),
-    surface = Color(0xFF171B22),
+    surface = Color(0xFF151B26),
     onSurface = Color(0xFFE8EAF0),
-    surfaceVariant = Color(0xFF242A34),
+    surfaceVariant = Color(0xFF222B3A),
     onSurfaceVariant = Color(0xFFB5BDCA),
-    surfaceContainerLowest = Color(0xFF0C0F13),
-    surfaceContainerLow = Color(0xFF171B22),
-    surfaceContainer = Color(0xFF1E232C),
-    surfaceContainerHigh = Color(0xFF282F3A),
-    outline = Color(0xFF454D5A),
-    outlineVariant = Color(0xFF343B46),
+    surfaceContainerLowest = Color(0xFF0A0E15),
+    surfaceContainerLow = Color(0xFF151B26),
+    surfaceContainer = Color(0xFF1C2431),
+    surfaceContainerHigh = Color(0xFF273143),
+    outline = Color(0xFF485367),
+    outlineVariant = Color(0xFF303A4C),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
@@ -73,10 +73,10 @@ private val EditorialDarkColorScheme = darkColorScheme(
 )
 
 private val EditorialShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
