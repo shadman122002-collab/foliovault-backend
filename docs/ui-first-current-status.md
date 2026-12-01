@@ -1,3 +1,19 @@
+# Current checkpoint — 1 December 2026, 18:05 Bangladesh time
+
+**PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
+**Latest source/test head:** `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`
+
+## Latest validation
+- Android run 709 (`46641375746`) failed at `Validate Android unit tests`.
+- Job-log retrieval returned Azure `BlobNotFound`; exact failing assertion cannot be determined. Run 709 was not rerun.
+- APK assemble, verification and upload were skipped after unit-test failure. No current-head APK artifact or passing test/build is claimed.
+- Earlier runs cancelled by newer commits are superseded, not failures.
+
+## Latest code changes
+- Bounded PDF ingestion rejects oversize files and avoids a second full-size byte-array allocation for exact-size input.
+- Added a narrow 360dp inbox layout regression assertion.
+- Latest app/test commit is the source/test head above.
+
 # FolioVault UI-First Current Status
 
 **Updated:** 1 December 2026, 17:53 Bangladesh time  
