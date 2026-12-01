@@ -2600,4 +2600,138 @@ class FolioVaultRobolectricTest {
         assertEquals(request.requestId to true, decision)
     }
 
+
+    @Test
+    fun protectedViewerFastScrollRequestsVisiblePagesInLongPdf() {
+        val visiblePages = mutableListOf<Int>()
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Long PDF",
+                    activationRef = "REF-LONG-PDF",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 250,
+                        isLoadingPage = true,
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                    onRequestPage = {},
+                    onPageVisible = { visiblePages.add(it) },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val viewer = composeRule.onNodeWithTag("protected_pdf_continuous_viewer")
+        viewer.performScrollToIndex(99)
+        composeRule.waitForIdle()
+        viewer.performScrollToIndex(199)
+        composeRule.waitForIdle()
+        viewer.performScrollToIndex(249)
+        composeRule.waitForIdle()
+        assertTrue("Fast scrolling must request the final visible page", visiblePages.contains(250))
+        composeRule.onNodeWithTag("protected_page_250").assertIsDisplayed()
+    }
+
+    @Test
+    fun recipientCanOpenDifferentPdfsInOneFolderAndReturnToFolderList() {
+        val first = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "folder-multi-device-a",
+            documentId = "folder-multi-document-a",
+            activationRef = "REF-MULTI-A",
+            recipientLabel = "Recipient",
+            documentTitle = "PDF A",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-A",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        val second = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "folder-multi-device-b",
+            documentId = "folder-multi-document-b",
+            activationRef = "REF-MULTI-B",
+            recipientLabel = "Recipient",
+            documentTitle = "PDF B",
+            ownerNote = "",
+            pageCount = 3,
+            keyFingerprint = "FINGERPRINT-B",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            var selectedBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+            FolioVaultTheme {
+                val selected = selectedBinding
+                if (selected == null) {
+                    DocumentVaultScreen(
+                        uiState = RecipientUiState(
+                            recipientFolders = listOf(
+                                RecipientFolderDto(
+                                    folderId = "folder-multi",
+                                    name = "Two PDF folder",
+                                    pdfCount = 2,
+                                    documents = listOf(
+                                        RecipientFolderDocumentDto(
+                                            documentId = first.documentId,
+                                            title = first.documentTitle,
+                                            fileSizeBytes = 4096,
+                                            pageCount = first.pageCount,
+                                            activationRef = first.activationRef,
+                                            accessExpiresAt = "",
+                                        ),
+                                        RecipientFolderDocumentDto(
+                                            documentId = second.documentId,
+                                            title = second.documentTitle,
+                                            fileSizeBytes = 8192,
+                                            pageCount = second.pageCount,
+                                            activationRef = second.activationRef,
+                                            accessExpiresAt = "",
+                                        ),
+                                    ),
+                                ),
+                            ),
+                            screenState = RecipientScreenState.BoundVault(
+                                BoundGrantState(
+                                    bindings = listOf(first, second),
+                                    activeTokenDeviceIds = setOf(first.deviceId, second.deviceId),
+                                    tokenExpiresAtEpochSec = emptyMap(),
+                                ),
+                            ),
+                        ),
+                        onOpenDocument = { selectedBinding = it },
+                        onRenewToken = {},
+                        onUnlinkDevice = {},
+                        onAddDocument = {},
+                    )
+                } else {
+                    ProtectedPageViewerScreen(
+                        documentTitle = selected.documentTitle,
+                        activationRef = selected.activationRef,
+                        viewer = ViewerState(
+                            isOpen = true,
+                            currentPage = 1,
+                            totalPages = selected.pageCount,
+                            documentBinding = selected,
+                        ),
+                        onNavigatePage = {},
+                        onRetryPage = {},
+                        onClose = { selectedBinding = null },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-A").performScrollTo().performClick()
+        composeRule.onNodeWithText("PDF A").assertIsDisplayed()
+        composeRule.onNodeWithTag("viewer_close_button").performClick()
+        composeRule.onNodeWithText("Two PDF folder").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-B").performScrollTo().performClick()
+        composeRule.onNodeWithText("PDF B").assertIsDisplayed()
+    }
+
 }
