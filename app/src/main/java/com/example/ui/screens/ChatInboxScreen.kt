@@ -245,6 +245,7 @@ fun ChatInboxScreen(
                     thread = thread,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     isOwner = true,
+                    stateKey = selectedOwnerTarget.grantId,
                     onRefresh = { onRefreshOwnerChat(selectedOwnerTarget.grantId) },
                     onDecideRequest = { requestId, accept ->
                         onDecideOwnerRequest(selectedOwnerTarget.grantId, requestId, accept)
@@ -266,6 +267,7 @@ fun ChatInboxScreen(
                     thread = thread,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     isOwner = false,
+                    stateKey = selectedRecipientBinding.deviceId,
                     onRefresh = { onRefreshRecipientChat(selectedRecipientBinding) },
                     onStartRequest = { message -> onStartRecipientRequest(selectedRecipientBinding, message) },
                     onSendMessage = { message ->
