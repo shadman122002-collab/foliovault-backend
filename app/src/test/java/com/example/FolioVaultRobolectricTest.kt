@@ -907,7 +907,31 @@ class FolioVaultRobolectricTest {
                     recipientBindings = emptyList(),
                     ownerTargets = listOf(OwnerChatTarget("grant-unread", "Recipient A", "Document A")),
                     chatUiState = ChatUiState(
-                        ownerThreads = mapOf("grant-unread" to ChatThreadUiState(messages = messages)),
+                        ownerThreads = mapOf(
+                        "grant-unread" to ChatThreadUiState(
+                            messages = messages,
+                            reviewQueue = listOf(
+                                ChatMessageDto(
+                                    messageId = "unread-pending-review",
+                                    senderRole = "recipient",
+                                    senderLabel = "Recipient A",
+                                    body = "Please review this message",
+                                    moderationStatus = "pending_review",
+                                    createdAt = "2026-12-01T10:04:00Z",
+                                    readAt = null,
+                                ),
+                                ChatMessageDto(
+                                    messageId = "already-read-pending-review",
+                                    senderRole = "recipient",
+                                    senderLabel = "Recipient A",
+                                    body = "Previously reviewed",
+                                    moderationStatus = "pending_review",
+                                    createdAt = "2026-12-01T10:05:00Z",
+                                    readAt = "2026-12-01T10:06:00Z",
+                                ),
+                            ),
+                        ),
+                    ),
                     ),
                     onRefreshRecipientChat = {},
                     onStartRecipientRequest = { _, _ -> },
@@ -922,7 +946,7 @@ class FolioVaultRobolectricTest {
                 )
             }
         }
-        composeRule.onNodeWithText("1 unread").assertIsDisplayed()
+        composeRule.onNodeWithText("2 unread").assertIsDisplayed()
     }
 
     @Test
