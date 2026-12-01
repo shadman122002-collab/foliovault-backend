@@ -410,7 +410,7 @@ fun ChatThreadCard(
                     ReviewMessageLine(
                         message = message,
                         isBusy = thread.isBusy,
-                        onReview = { approve -> onReviewMessage?.invoke(message.messageId, approve) },
+                        onReview = { messageId, approve -> onReviewMessage?.invoke(messageId, approve) },
                     )
                 }
             }
@@ -525,7 +525,7 @@ private fun formatChatTimestamp(raw: String): String {
 private fun ReviewMessageLine(
     message: ChatMessageDto,
     isBusy: Boolean,
-    onReview: (Boolean) -> Unit,
+    onReview: (String, Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -534,10 +534,10 @@ private fun ReviewMessageLine(
         Text(message.senderLabel, style = MaterialTheme.typography.labelMedium)
         Text(message.body ?: "Message unavailable", style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onReview(true) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_approve_${message.messageId}")) {
+            Button(onClick = { onReview(message.messageId, true) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_approve_${message.messageId}")) {
                 Text("Approve")
             }
-            OutlinedButton(onClick = { onReview(false) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_reject_${message.messageId}")) {
+            OutlinedButton(onClick = { onReview(message.messageId, false) }, enabled = !isBusy, modifier = Modifier.weight(1f).testTag("chat_review_reject_${message.messageId}")) {
                 Text("Reject")
             }
         }
