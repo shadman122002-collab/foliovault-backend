@@ -178,3 +178,11 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 
 - Owner profile header action is a reusable composable with an accessible label; added a Compose callback test.
 - Latest application/test commit: `197e57fb9daab146a28a5ee326ed99fe5314e43d`; validation not yet available for this commit.
+
+
+## Request-draft failure handling — 2026-12-01
+
+- Fixed the declined-request composer so it no longer clears the user's opening draft immediately after invoking the request callback. The draft remains until the UI receives server state confirming a pending/accepted request.
+- Added a Compose regression test that submits a declined-request draft and asserts the text remains visible before server confirmation.
+- Code commits: `8c363b0504e93603120142f2e68352fd3ee61e08` (UI fix), `db4658b874f3db7797dcc5b736fbc6f93c4f5ed5` (test).
+- Android run `46541920749` on the earlier app/test checkpoint reported the unit-test step failed; the log download returned `BlobNotFound`, so the exact failing assertion is unknown. Its APK assemble step was still running at last check and no artifact was listed. No test/build pass is claimed for the latest commits.
