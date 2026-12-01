@@ -1,4 +1,15 @@
 # FolioVault — Master Status & Handoff
+**Updated:** 1 December 2026, 11:40 UTC
+
+## Latest work
+- PR #7 head: `7e6b13b658f633db22ffd789915c3df658848aed`.
+- Android validation run 696 (`46638530994`) is pending for that head. Runs 692–695 were cancelled by newer commits. No current-head tests/build/artifact pass is claimed.
+- Upload security hardening: pre-check known provider size; bounded stream read rejects content exceeding 20 MiB even if metadata lies; compare actual byte count with expected size; zero the upload byte array in `finally`.
+- Added regression tests for at-limit, oversized, empty and short input streams.
+- Commits: `07b88fdec13a97b67097642e4d32b90581ba0626`, `52c90a0bb37d0148811ecdeb17c6601033589125`, `efe7c80b42c0b8189b0cccbba65756e01db6ed9f`, `7e6b13b658f633db22ffd789915c3df658848aed`.
+- Continue pre-APK assistant tasks. Owner physical acceptance is separate. No merge, production deployment/migration or destructive storage action.
+
+# FolioVault — Master Status & Handoff
 **Updated:** 1 December 2026
 
 ## Resume checkpoint
