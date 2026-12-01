@@ -583,8 +583,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
         composeRule.onNodeWithText("REGISTERED PDFS").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Owner library records").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("AI auto-reply").assertIsDisplayed()
-        composeRule.onNodeWithText("Off • not configured").assertIsDisplayed()
+        composeRule.onNodeWithText("AI auto-reply").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Off • not configured").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
