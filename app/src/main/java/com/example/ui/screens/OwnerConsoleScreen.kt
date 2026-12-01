@@ -62,6 +62,7 @@ import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
+import com.example.data.readPdfBytesBounded
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
 import com.example.ui.viewmodel.OwnerUiState
@@ -482,11 +483,18 @@ fun OwnerConsoleScreen(
                             localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
                             break
                         }
-                        val bytes = try {
-                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        val readResult = try {
+                            context.contentResolver.openInputStream(uri)?.use {
+                                readPdfBytesBounded(it, MAX_UPLOAD_BYTES)
+                            }
                         } catch (_: Exception) {
                             null
                         }
+                        if (readResult?.exceededLimit == true) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
+                            break
+                        }
+                        val bytes = readResult?.bytes
                         if (bytes == null || bytes.isEmpty()) {
                             bytes?.fill(0)
                             localPickerError = "Unable to read '$fileName'. The remaining files were not uploaded."
