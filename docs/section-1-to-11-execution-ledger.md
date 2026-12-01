@@ -88,7 +88,7 @@ This ledger supersedes older snapshots and CI notes below. Completed implementat
 - Android 15+ recording visibility callback is informational; warning copy now explicitly says server capture strike/ban enforcement is not active.
 
 **Open / limitation**
-- Capture-specific first-warning / second temporary-ban / post-expiry permanent-key-ban policy is not implemented. It needs persisted policy state; migration 0014 is currently blocked in SQLite and must not be retried under current workflow.
+- Capture policy is now implemented: persisted registered-key state; signed Android recording-visibility report; first warning, second 24-hour temporary ban, and next report after expiry permanent key ban; shared device authorization enforcement and Owner reset/audit. Backend run 517 verified the policy tests.
 - Key fingerprint is not immutable physical handset identity; a replaced key can evade key-bound restrictions without trusted attestation/managed enrollment.
 - Owner-run end-to-end policy/reset acceptance.
 
@@ -110,7 +110,7 @@ This ledger supersedes older snapshots and CI notes below. Completed implementat
 - Backend run 489: dependency audit, Bandit, 69 pytest tests and PostgreSQL 18 migration validation passed.
 
 **Blocked**
-- SQLite Alembic validation failed at migration 0014: `NotImplementedError` for foreign-key alteration. This was skipped; do not retry.
+- SQLite migration 0014 blocker is resolved using Alembic batch mode for foreign-key create/drop. Migration 0015 adds capture policy. Backend run 517 passed PostgreSQL 18 and SQLite migration upgrades through `0015_capture_policy_state`.
 - Render staging API `foliovault-staging-api` build failed: `failed to read dockerfile: open Dockerfile: no such file or directory`. Service root/context/Dockerfile configuration mismatch could not be changed with available controls. The separate staging test API deploys an old base-branch commit, not current PR code.
 - Staging health/current-PR-to-Neon connection remains unverified until Render configuration is corrected.
 - Production Render/Neon were not modified.
@@ -122,14 +122,14 @@ This ledger supersedes older snapshots and CI notes below. Completed implementat
 - App-wide `FLAG_SECURE`; Android 15+ recording visibility warning. Screenshot callback is unavailable while `FLAG_SECURE` blocks screenshots; external cameras cannot be detected.
 
 **Open**
-- Capture-specific server strike/ban policy (blocked as described in Section 7).
+- Capture policy server enforcement and Owner reset implemented and backend-tested. Android event reporting is connected to Android 15+ recording-visibility callback; it is not universal screenshot/camera detection.
 - Staging hostile-PDF/low-memory/storage roundtrip/rate-limit/load/service-stability verification.
 - Independent security review.
 
 ## Section 11 — Pre-APK build and verification
 
 **Current**
-- Android run 679 (`46635037521`) is validating PR #7 head `2e709e9696a36b7b87d6a371168c405e72d8ce3b`: setup through Gradle passed; unit tests in progress at last check. This head includes read-receipt, reduced-motion and upload-progress code/tests.
+- Android run 726 (`46645051433`) is validating PR #7 head `cfe4c50eead5271bdf6054e48be70948d38c04c3`: setup through Gradle passed; unit tests in progress at last check. Backend run 517 passed 71 tests and both migration paths. This head includes read-receipt, reduced-motion and upload-progress code/tests.
 - Previous concrete failures were corrected in later commits: run 647 unread-badge semantics assertion (fixed in `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`); run 660 accidental unresolved `queryItems` reference (fixed in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`). Run 652 logs returned `BlobNotFound`; exact cause unavailable. Do not rerun old runs.
 - Backend run 489 passed 69 tests and PostgreSQL migration validation; SQLite migration 0014 failed as recorded.
 - CI may assemble a debug APK automatically. No release/final APK gate has been started. No physical device acceptance is claimed.
