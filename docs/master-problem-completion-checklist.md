@@ -374,3 +374,11 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - No CI result has yet been returned for the correction. Keep Android validation unchecked until the new source checkpoint completes all tests/build steps. Physical device acceptance is still pending.
 - PR #7 code includes Recipient Block/Report and Owner Close/Reopen chat action wiring; older ledger notes saying these callbacks are absent are superseded, but integration/device validation is not complete.
 - This update does not mark any unverified task DONE. The Render staging configuration error, SQLite migration 0014 limitation, missing FCM configuration, capture-ban server enforcement, Key Attestation and original Sections 1–11 tasks remain open/blocked.
+
+
+## Latest execution — 2026-12-01, 15:15 Bangladesh time
+
+- Run 625 (`46613960692`) on previous head `e5ad5d9c49935aa14c76868b10b8f0eac8364e8a`: Kotlin compilation succeeded; 50 Robolectric tests ran, 1 failed in `private chat renders aligned message content and seen state` at test line 866. APK assembly, verification and upload succeeded (artifact `15469348418`, 21,445,373 bytes). This artifact predates the latest test fixture correction.
+- Exact cause: test fixture set `isOwner=false` while the message was sent by Owner and had `readAt`. “Seen” is only rendered to the sender; Recipient view correctly does not show it. Corrected the test fixture to `isOwner=true` in commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`; no production behavior changed.
+- Run 626 (`46615261634`) is the normal CI validation of that correction; unit tests were in progress at last check. Do not rerun run 625.
+- UI coding tasks remain implemented but not release-complete until current-head CI and physical-device acceptance pass. Staging, capture-policy server enforcement, SQLite 0014, FCM, Key Attestation and historical Sections 1–11 remain open/blocked as documented. PR #7 stays Draft/Open/Unmerged.
