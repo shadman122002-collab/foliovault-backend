@@ -2184,6 +2184,7 @@ class FolioVaultRobolectricTest {
                     thread = ChatThreadUiState(
                         requests = listOf(request),
                         reviewQueue = listOf(pendingMessage),
+                        isBusy = false,
                     ),
                     isOwner = true,
                     onRefresh = {},
@@ -2225,6 +2226,7 @@ class FolioVaultRobolectricTest {
                     thread = ChatThreadUiState(
                         requests = listOf(request),
                         reviewQueue = listOf(pendingMessage),
+                        isBusy = false,
                     ),
                     isOwner = false,
                     onRefresh = {},
