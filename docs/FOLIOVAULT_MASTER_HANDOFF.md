@@ -1,3 +1,14 @@
+# Latest handoff checkpoint — 1 December 2026, 18:05 Bangladesh time
+
+- PR #7 latest source/test head: `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`.
+- Android run 709 (`46641375746`) failed at unit-test validation. Logs returned Azure `BlobNotFound`, so exact failing assertion is unknown; the run was not retried.
+- APK assemble/verify/upload were skipped. No current-head APK or test pass is established.
+- Recent code: bounded PDF read and lower peak memory for exact-sized input; 360dp inbox layout regression test.
+- Active incomplete tasks are recorded in `docs/master-problem-completion-checklist.md`; concise state in `docs/ui-first-current-status.md`.
+- Continue assistant-executable tasks in order. Owner physical acceptance is separate. No merge, production deploy/migration, production secret change or destructive storage action without explicit approval.
+
+---
+
 # Latest handoff checkpoint — 1 December 2026, 17:53 Bangladesh time
 
 - PR #7 current application commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
