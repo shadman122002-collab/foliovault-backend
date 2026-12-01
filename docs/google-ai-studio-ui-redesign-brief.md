@@ -151,3 +151,31 @@ The Owner has explicitly reprioritized product work: finish and polish the user-
 
 - The protected viewer is a continuous vertical LazyColumn of server-rendered page images. Prev/Next and page-jump controls are intentionally absent; the redesign must not reintroduce them.
 - The original shield/open-folio vector mark and midnight-navy splash/adaptive icon already exist in the UI-first branch. Refine consistency rather than replacing the mark or adding external image assets.
+
+## Updated implementation contract — 2 December 2026
+
+This section reflects the latest core implementation work and must be preserved in the premium redesign. It is a UI handoff only; do not alter backend/API/security contracts or send secrets/document content to AI.
+
+### Owner folder and storage surfaces
+- Folder cards show folder name, PDF count, mapped storage-object count/actual bytes, and the contained PDF list.
+- Each PDF shows enabled/disabled state, Recipient label/grant status, and approved device label/status (Approved, Expired, Revoked, or no device).
+- Storage inventory displays the Folder mapping for registered objects in advanced details; raw object keys remain hidden by default.
+- After upload/delete/rename/move/remove, refresh the relevant inventory once; avoid duplicate refresh requests.
+
+### Recipient folder and notification surfaces
+- Each assigned PDF row shows active/unbound/blocked access status and a clear reason when Open is disabled.
+- Activation-reference mapping must stay exact: one row opens only its matching grant/device binding.
+- Recipient notification Open routes a renewal notification to the matching protected PDF; chat notifications route to Chats.
+- Owner renewal notification Open must display the exact pending request in the approval dialog, with Approve 24 hours / Reject actions.
+- Expired session copy must say Owner approval is required; use “Request Renewal” or “Renew Access”, never “Renew Key” (the device key is not regenerated).
+
+### Protected PDF reader
+- Keep continuous vertical scrolling and lazy page loading; no Prev/Next or page-jump controls.
+- Preserve page-specific retry, loading/error states, double-tap zoom/reset, and page-local zoom state.
+- Closing a PDF returns to the same Recipient folder list; opening another PDF in that folder must select its exact binding.
+- Long-document fast-scroll, page retry, zoom/reset and multi-PDF folder navigation are covered by regression tests; low-memory/process-restart/physical performance remain Owner-run.
+
+### Deferred scope and current validation gate
+- AI-integrated chat, violation handling/moderation expansions and banning remain OFF/DEFERRED until the Owner's later priority stage; keep their design scope in this brief.
+- Firebase/FCM push is inactive until the Owner supplies project configuration. Do not fabricate or commit credentials.
+- Android run 817 is still validating the current source; no current debug APK artifact is claimed until it completes and artifact verification succeeds.
