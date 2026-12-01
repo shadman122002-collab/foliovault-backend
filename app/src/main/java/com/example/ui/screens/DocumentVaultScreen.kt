@@ -213,7 +213,8 @@ fun DocumentVaultScreen(
                                             }
                                             Button(
                                                 onClick = { onOpenDocument(binding) },
-                                                enabled = !uiState.isBusy,
+                                                enabled = !uiState.isBusy &&
+                                                    screen.grants.accessIssueCodes[binding.deviceId] == null,
                                             ) { Text("Open") }
                                         }
                                     }
