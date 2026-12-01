@@ -63,6 +63,9 @@ fun ChatInboxScreen(
     onSendOwnerMessage: (String, String, String) -> Unit,
     onReviewOwnerMessage: (String, String, Boolean) -> Unit,
     onResetOwnerLanguageBan: (String) -> Unit,
+    onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
+    onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
+    onSetOwnerChatBlocked: (String, String, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
@@ -269,6 +272,16 @@ fun ChatInboxScreen(
                         onReviewOwnerMessage(selectedOwnerTarget.grantId, messageId, approve)
                     },
                     onResetLanguageBan = { onResetOwnerLanguageBan(selectedOwnerTarget.grantId) },
+                    onBlockChat = {
+                        thread.conversationId?.let { conversationId ->
+                            onSetOwnerChatBlocked(selectedOwnerTarget.grantId, conversationId, true)
+                        }
+                    },
+                    onReopenChat = {
+                        thread.conversationId?.let { conversationId ->
+                            onSetOwnerChatBlocked(selectedOwnerTarget.grantId, conversationId, false)
+                        }
+                    },
                 )
             } else if (selectedRecipientBinding != null) {
                 ChatThreadCard(
@@ -288,6 +301,12 @@ fun ChatInboxScreen(
                     },
                     onReviewMessage = { messageId, approve ->
                         onReviewRecipientMessage(selectedRecipientBinding, messageId, approve)
+                    },
+                    onBlockChat = { onBlockRecipientChat(selectedRecipientBinding) },
+                    onReportChat = { reason ->
+                        thread.conversationId?.let { conversationId ->
+                            onReportRecipientChat(selectedRecipientBinding, conversationId, reason)
+                        }
                     },
                 )
             }
