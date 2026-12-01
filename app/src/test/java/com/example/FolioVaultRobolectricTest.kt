@@ -380,6 +380,7 @@ class FolioVaultRobolectricTest {
         )
         var markedBinding: PersistedDeviceBinding? = null
         var markedId: String? = null
+        var openedNotification: com.example.data.AppNotificationDto? = null
         composeRule.setContent {
             FolioVaultTheme {
                 DocumentVaultScreen(
@@ -411,6 +412,7 @@ class FolioVaultRobolectricTest {
                         markedBinding = source
                         markedId = notificationId
                     },
+                    onOpenNotification = { openedNotification = it },
                 )
             }
         }
@@ -419,6 +421,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_notification_mark_read").performClick()
         assertEquals(binding.deviceId, markedBinding?.deviceId)
         assertEquals("notification-1", markedId)
+        composeRule.onNodeWithTag("recipient_notification_open_notification-1").performScrollTo().performClick()
+        assertEquals("RENEWAL_APPROVED", openedNotification?.notificationType)
     }
 
     @Test
@@ -2496,6 +2500,83 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Session expired • Owner approval required").assertIsDisplayed()
         composeRule.onNodeWithTag("renew_token_button").assertIsDisplayed().performClick()
         assertEquals(binding.deviceId, requestedDevice)
+    }
+
+
+    @Test
+    fun ownerRenewalNotificationOpensSpecificApprovalDialog() {
+        val document = OwnerDocumentItemDto(
+            documentId = "owner-renewal-document",
+            title = "Renewal PDF",
+            recipientLabel = "Recipient A",
+            ownerNote = "",
+            fileSizeBytes = 4096,
+            pageCount = 3,
+            isEnabled = true,
+            createdAt = "2026-12-01T00:00:00Z",
+            boundDevices = emptyList(),
+            grants = emptyList(),
+        )
+        val request = com.example.data.OwnerRenewalRequestDto(
+            requestId = "renewal-request-1",
+            grantId = "renewal-grant-1",
+            documentId = document.documentId,
+            documentTitle = document.title,
+            recipientLabel = "Recipient A",
+            deviceId = "renewal-device-1",
+            deviceLabel = "Recipient phone",
+            status = "PENDING",
+            requestedAt = "2026-12-02T10:00:00Z",
+        )
+        val notification = com.example.data.AppNotificationDto(
+            notificationId = "owner-renewal-notification",
+            notificationType = "RENEWAL_REQUEST",
+            title = "Recipient access renewal requested",
+            body = "A Recipient requested renewal.",
+            relatedId = request.requestId,
+            isRead = false,
+            createdAt = "2026-12-02T10:00:00Z",
+        )
+        var decision: Pair<String, Boolean>? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(
+                        isAuthenticated = true,
+                        documents = listOf(document),
+                        renewalRequests = listOf(request),
+                        notifications = listOf(notification),
+                    ),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                    onDecideRenewalRequest = { id, approve -> decision = id to approve },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_notification_open_owner-renewal-notification")
+            .performScrollTo().performClick()
+        composeRule.onNodeWithText("Review renewal request").assertIsDisplayed()
+        composeRule.onNodeWithText("Approve 24 hours").performClick()
+        assertEquals(request.requestId to true, decision)
     }
 
 }

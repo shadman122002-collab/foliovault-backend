@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AppNotificationDto
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.viewmodel.RecipientScreenState
@@ -66,6 +67,7 @@ fun DocumentVaultScreen(
     onSendChatMessage: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     onMarkNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
+    onOpenNotification: (AppNotificationDto) -> Unit = {},
     onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
     onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
@@ -279,9 +281,25 @@ fun DocumentVaultScreen(
                                 Text(notification.body, style = MaterialTheme.typography.bodySmall)
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
-                                if (!notification.isRead && notificationBinding != null) {
-                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }, modifier = Modifier.testTag("recipient_notification_mark_read")) {
-                                        Text("Mark Read")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (!notification.isRead && notificationBinding != null) {
+                                        TextButton(
+                                            onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) },
+                                            modifier = Modifier.testTag("recipient_notification_mark_read"),
+                                        ) {
+                                            Text("Mark Read")
+                                        }
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            if (!notification.isRead && notificationBinding != null) {
+                                                onMarkNotificationRead(notificationBinding, notification.notificationId)
+                                            }
+                                            onOpenNotification(notification)
+                                        },
+                                        modifier = Modifier.testTag("recipient_notification_open_${notification.notificationId}"),
+                                    ) {
+                                        Text("Open")
                                     }
                                 }
                             }

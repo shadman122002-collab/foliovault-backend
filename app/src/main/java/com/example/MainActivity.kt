@@ -601,6 +601,20 @@ fun FolioVaultAppShell(
                                             chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                                         },
                                         onMarkNotificationRead = recipientViewModel::markRecipientNotificationRead,
+                                        onOpenNotification = { notification ->
+                                            val binding = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                                                ?.grants?.bindings
+                                                ?.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
+                                            when {
+                                                notification.notificationType.startsWith("RENEWAL") && binding != null ->
+                                                    recipientViewModel.openProtectedDocument(binding)
+                                                notification.notificationType.startsWith("CHAT") -> {
+                                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                                    activeTab = AppRoleTab.CHAT
+                                                }
+                                                binding != null -> recipientViewModel.openProtectedDocument(binding)
+                                            }
+                                        },
                                         onBlockRecipientChat = chatViewModel::blockRecipientChat,
                                         onReportRecipientChat = { binding, conversationId, reason ->
                                             chatViewModel.reportRecipientChat(binding, conversationId, reason)
@@ -644,6 +658,12 @@ fun FolioVaultAppShell(
                             onDecideRenewalRequest = ownerViewModel::decideRenewalRequest,
                             onRefreshNotifications = ownerViewModel::refreshOwnerNotifications,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
+                            onOpenNotification = { notification ->
+                                if (notification.notificationType.startsWith("CHAT")) {
+                                    lastRoleTab = AppRoleTab.OWNER
+                                    activeTab = AppRoleTab.CHAT
+                                }
+                            },
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)

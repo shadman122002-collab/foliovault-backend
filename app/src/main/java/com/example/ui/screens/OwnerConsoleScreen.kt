@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.AppNotificationDto
 import com.example.data.OwnerFolderDto
 import com.example.data.FolderDeviceDto
 import com.example.data.FolderDeviceDto
@@ -128,6 +129,7 @@ fun OwnerConsoleScreen(
     onDecideRenewalRequest: (String, Boolean) -> Unit = { _, _ -> },
     onRefreshNotifications: () -> Unit = {},
     onMarkNotificationRead: (String) -> Unit = {},
+    onOpenNotification: (AppNotificationDto) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -155,6 +157,7 @@ fun OwnerConsoleScreen(
     var pendingDeleteFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
     var pendingAssignFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
     var folderRecipientName by remember { mutableStateOf("") }
+    var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -407,8 +410,21 @@ fun OwnerConsoleScreen(
                             }
                             Text(notification.body, style = MaterialTheme.typography.bodySmall)
                             Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (!notification.isRead) {
-                                TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark Read") }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (!notification.isRead) {
+                                    TextButton(onClick = { onMarkNotificationRead(notification.notificationId) }) { Text("Mark Read") }
+                                }
+                                TextButton(
+                                    onClick = {
+                                        if (!notification.isRead) onMarkNotificationRead(notification.notificationId)
+                                        if (notification.notificationType == "RENEWAL_REQUEST" && !notification.relatedId.isNullOrBlank()) {
+                                            pendingRenewalNotificationId = notification.relatedId
+                                        } else {
+                                            onOpenNotification(notification)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("owner_notification_open_${notification.notificationId}"),
+                                ) { Text("Open") }
                             }
                         }
                     }
@@ -726,6 +742,43 @@ fun OwnerConsoleScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingOrphanDeleteKey = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    pendingRenewalNotificationId?.let { requestId ->
+        val renewal = uiState.renewalRequests.firstOrNull { it.requestId == requestId }
+        AlertDialog(
+            onDismissRequest = { pendingRenewalNotificationId = null },
+            title = { Text("Review renewal request") },
+            text = {
+                if (renewal == null) {
+                    Text("This request is no longer pending. Refresh renewal requests to see the latest status.")
+                } else {
+                    Text(
+                        "${renewal.recipientLabel} requested 24-hour access renewal for '${renewal.documentTitle}' on ${renewal.deviceLabel}. Approving extends only this grant and device.",
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRenewalNotificationId = null
+                        if (renewal != null) onDecideRenewalRequest(requestId, true)
+                    },
+                    enabled = !effectiveUiState.isBusy && renewal != null,
+                ) { Text(if (renewal == null) "Close" else "Approve 24 hours") }
+            },
+            dismissButton = {
+                if (renewal != null) {
+                    TextButton(
+                        onClick = {
+                            pendingRenewalNotificationId = null
+                            onDecideRenewalRequest(requestId, false)
+                        },
+                        enabled = !effectiveUiState.isBusy,
+                    ) { Text("Reject") }
+                }
             },
         )
     }
