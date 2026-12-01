@@ -167,3 +167,9 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Added Owner-only profile icon in the main header and a compact dialog showing canonical identity/role, session status and a plain-language security explanation. Recipient and Chats headers are unchanged.
 - Added a Compose regression test for dialog content and dismissal.
 - Android validation run `46541543555` was active at Gradle setup for the code commit; the subsequent test commit needs validation. Do not mark the test as passed until run output is available.
+
+## Owner profile implementation detail — 2026-12-01
+
+- Owner profile icon is Owner-only and accessible; dialog uses the compact FolioVault brand mark and explains identity, session status and registered device-key binding.
+- Dialog dismisses when navigating away from Owner.
+- Regression test added. CI run `46541604304` was still at unit-test step for the earlier test commit; subsequent UI refinements remain unverified pending workflow results.
