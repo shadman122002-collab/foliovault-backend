@@ -28,7 +28,7 @@ The interface should feel like a polished, calm, modern privacy product—not a 
    - “Add another document” starts the existing activation flow; it must not ask the user to re-enter an already-consumed code for an existing grant.
 2. **Protected PDF**
    - Preserve server-rendered watermarked page images, FLAG_SECURE, privacy veil and memory-only page display.
-   - Clean document top bar, page counter, previous/next and page jump, zoom/reset.
+   - Clean document top bar and a continuous vertical, lazy-loaded page list. Do not add Prev/Next or page-jump controls; preserve the current viewer's continuous-scroll interaction. Keep the existing zoom/reset gesture behavior where available.
    - No share, print, export, download or screenshot controls.
    - Loading, retry, network, expired session and device-ban states must explain the next safe action.
 3. **Private Chat**
@@ -65,8 +65,8 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 
 ## Branding, splash and motion
 
-- Create an original FolioVault mark: an abstract folded page / protected vault motif, not a copied shield or stock lock.
-- Use a simple FV monogram as a fallback icon and adaptive Android launcher icon.
+- Preserve and refine the existing original FolioVault shield/open-folio vector mark; do not replace it with stock imagery or a copied third-party logo.
+- Keep the same mark across the in-app wordmark, splash and adaptive Android launcher icon; use a simple FV fallback only if required by a system surface.
 - Splash: short mark reveal and product name; no long blocking animation or fake progress.
 - Use subtle 150–240 ms transitions for card expansion, tab changes and dialog entrances.
 - Respect Android system “Remove animations” / reduced-motion preferences. Never delay document access for a decorative animation.
@@ -145,3 +145,9 @@ The Owner has explicitly reprioritized product work: finish and polish the user-
 - Use subtle logo entrance motion and a short crossfade between Recipient, Owner and Chats sections. Keep motion restrained, avoid fake progress/forced splash delay, and verify reduced-motion/accessibility behavior.
 - Chats selected-thread view should fill available height: message history flexes/scrolls independently, composer remains after history and above the IME. Preserve unsent text until server-confirmed success; errors must not erase the draft.
 - These UI changes are code-level and await Android compilation, Robolectric tests and device review.
+
+
+## Owner clarification — current viewer and brand (2026-12-01)
+
+- The protected viewer is a continuous vertical LazyColumn of server-rendered page images. Prev/Next and page-jump controls are intentionally absent; the redesign must not reintroduce them.
+- The original shield/open-folio vector mark and midnight-navy splash/adaptive icon already exist in the UI-first branch. Refine consistency rather than replacing the mark or adding external image assets.
