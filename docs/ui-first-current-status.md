@@ -1,6 +1,14 @@
+## Latest verified checkpoint — 2026-12-01 16:48 Bangladesh time
+
+- PR #7 head: `0d264a69ab39edf9361a1fff143175a12b5a676a`.
+- Run 635 (`46625961010`) succeeded on this exact head. `testDebugUnitTest`, `assembleDebug`, APK verification and upload all passed.
+- Artifact `15475976292`, 21,445,377 bytes, SHA-256 `47f8558c4619cea1ff4087684fc70a2980869086a6eb2ba1e9fe75c40f180742`; expires 8 Dec 2026.
+- Automated Android compile/tests/build are completed for this head and are removed from the active incomplete list. Do not rerun unless code changes.
+- Physical device acceptance remains unperformed and cannot be claimed. PR #7 remains Draft/Open/Unmerged; production and destructive operations remain untouched.
+
 # FolioVault UI-first current status
 
-Updated: 2026-12-01
+Updated: 2026-12-01 16:48 Bangladesh time
 
 ## Active branch / PR
 
