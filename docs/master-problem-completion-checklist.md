@@ -1,5 +1,15 @@
 # FolioVault Master Problem & Completion Checklist
 
+## Current authoritative checkpoint — 2026-12-01 16:48 Bangladesh time
+
+- PR #7 head: `0d264a69ab39edf9361a1fff143175a12b5a676a`.
+- Run 635 (`46625961010`) passed on this exact head: Android `testDebugUnitTest`, `assembleDebug`, APK verification and upload all succeeded.
+- Debug APK artifact `15475976292` (21,445,377 bytes; SHA-256 `47f8558c4619cea1ff4087684fc70a2980869086a6eb2ba1e9fe75c40f180742`; expires 2026-12-08). This is a CI/device-testing APK, not release-signed and not physically device-accepted.
+- The automated compile/unit-test/APK-build task is fully completed for this head and is therefore removed from the active incomplete list below. Older CI failures remain historical evidence only; successful later validation supersedes them.
+- Continue in the Owner's required order: physical-device acceptance and UI review; then server/backend/staging; then historical Sections 1–11. Do not merge, deploy production, migrate production or perform destructive storage operations without explicit approval.
+
+# FolioVault Master Problem & Completion Checklist
+
 ## Owner priority override — UI-first continuation (2026-12-01)
 
 This section is the current execution order and supersedes the old ordering below until the Owner changes it. Do not start unrelated backend/staging work before the UI phases are completed.
@@ -22,7 +32,6 @@ This section is the current execution order and supersedes the old ordering belo
 - [ ] Finish keyboard-safe composer, transitions, loading/empty/success/error/revoked/ban states, responsive and accessibility review.
 
 ### Phase C — UI verification
-- [ ] Compile Android app and run all unit/Robolectric tests.
 - [ ] Verify 360dp, 600dp, landscape, large text, dark mode, screen reader and keyboard.
 - [ ] Verify offline/reconnect, request failure and upload failure behavior.
 - [ ] Verify app-wide capture protection and Android 15+ recording warning on physical devices.
@@ -38,7 +47,7 @@ This section is the current execution order and supersedes the old ordering belo
 After Phases A–D, resume the previous Sections 1–11 checklist and execution ledger. Preserve all earlier skipped/error tasks and exact blockers; do not silently drop them. APK build remains after the pre-APK master checklist is complete.
 
 ### Latest validation note
-The recent Android validation workflow jobs fail within 2–3 seconds before a runner starts (`runner_id=0`, no job steps); job log retrieval returns `BlobNotFound`. No compiler or test output is available, so current code is unverified. PR #7 is Draft and unmerged; production is untouched.
+Run 635 (`46625961010`) passed current-head Android unit/Robolectric tests and debug APK assembly, verification and upload on `0d264a69ab39edf9361a1fff143175a12b5a676a`. Physical-device acceptance remains pending; the CI APK is not a release build.
 
 
 ## Additional code checkpoint — 2026-12-01
