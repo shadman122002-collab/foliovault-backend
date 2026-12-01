@@ -523,6 +523,9 @@ fun FolioVaultAppShell(
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                     Crossfade(
                         targetState = activeTab,
+                        animationSpec = androidx.compose.animation.core.tween(
+                            durationMillis = com.example.ui.screens.folioMotionDurationMillis(220),
+                        ),
                         label = "app-tab-transition",
                     ) { tab ->
                     if (tab == AppRoleTab.RECIPIENT) {
