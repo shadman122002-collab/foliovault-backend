@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -193,9 +194,6 @@ class MainActivity : ComponentActivity() {
                 // Veil and release RAM bitmaps immediately on backgrounding or focus loss
                 val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(activeTab) {
-        if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
-    }
                 DisposableEffect(lifecycleOwner) {
                     onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
                     onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
@@ -299,6 +297,10 @@ fun FolioVaultAppShell(
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
+    }
 
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
