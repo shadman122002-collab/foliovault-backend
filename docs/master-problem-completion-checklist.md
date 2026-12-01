@@ -354,3 +354,13 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 
 - Run 590 `46549967691` completed with failure in unit tests and debug APK assembly. Retrieved logs show it checked out merge commit `5b2b8a4`, created from source commit `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`—before the subsequent ChatInbox, DocumentVault and OwnerConsole compiler fixes landed. Its Kotlin errors were the earlier malformed inbox `when` block, invalid notification binding property, and MonoCode font argument; these are corrected in later branch commits. No APK artifact was produced.
 - This run was not retried. Latest checkpoint run 597 `46550579948` is validating source/test commit `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`; unit tests are in progress at this observation.
+
+
+## Run 604 — latest Android validation correction (2026-12-01)
+
+- Run [46555625276](https://github.com/SH55052/foliovault-backend/actions/runs/46555625276) validated PR head `a61ba2477e425f9c67aef0fe14fa75603ac640f6`.
+- Android main-source compilation passed. Debug APK assembly, APK verification and artifact upload passed.
+- Robolectric: **50 tests completed, 9 failed**. Failures: selected chat Refresh action; grant/device draft isolation; Owner revoke-confirmation flow; review-queue draft acknowledgement; continuous PDF viewer test; notification Mark Read originating-binding test; storage advanced-object visibility test; FLAG_SECURE state test; private chat Seen/status test.
+- The APK exists for device testing, but the unit-test suite failed. The UI phase is not verified or complete.
+- No rerun of run 604 was initiated, following the Owner's no-retry-on-error workflow. Record this validation as failed and move to independent work; do not treat the APK build as a test pass.
+- PR #7 remains Draft/Open/Unmerged. No production deploy, migration or destructive action occurred.
