@@ -1,3 +1,10 @@
+## Resume checkpoint — 2026-12-01
+
+- Oversized PDF upload now checks provider-reported size against the 20 MiB per-file limit before reading the stream into a ByteArray; post-read byte-count and limit checks remain in place.
+- Android PR #7 run 690 (`46637362003`) is validating head `29864a916fdd29bbdeefaaa309933c6acb3a48de`; Android SDK setup was in progress at last check. No pass claimed.
+- Android CI concurrency is grouped by PR/branch; cancelled runs no longer proceed to assemble/verify/upload debug APK artifacts.
+- Backend PR #4 run 489 passed 69 pytest tests, dependency audit, Bandit and PostgreSQL 18 migration validation. Overall failure is the known SQLite migration 0014 foreign-key alteration blocker; no retry.
+
 # FolioVault — UI-First Product Implementation Plan
 
 **Status:** Active assistant workstream before the release/final APK gate.  
