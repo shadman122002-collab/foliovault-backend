@@ -67,3 +67,11 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 - Run 612 (`46563131464`) is validating an intermediate test checkpoint; run 613 (`46563151279`) is validating the latest checkpoint. At this update both are still running through Android unit tests. No latest pass/failure conclusion is claimed.
 - Earlier runs 608–611 produced debug APK artifacts despite unit-test failure; these are for device testing only and do not establish test success.
 - The latest test run must complete before the UI phase can advance. Physical-device acceptance remains unavailable in this workflow and must be recorded as blocked until an actual Android device is used.
+
+
+## Run 616 final result — 2026-12-01
+
+- Run 616 `46564031707` validated PR head `1b959e6fcebbc8b7903d869459b73585cf56b7be`.
+- Android main source compiled and `assembleDebug` succeeded; debug APK artifact `15447063186` uploaded (21,445,375 bytes, SHA-256 `919b7d5b68ec9e4482a76074b7ad24628c5e05d374230ac728605ec2a4a5c337`). This is a test APK, not device-accepted/release verified.
+- Unit tests did not execute because Kotlin test compilation failed at `FolioVaultRobolectricTest.kt:860`: `fetchSemanticsNodes()` now requires `atLeastOneRootRequired`, and its return type is `SelectionResult`, so `.isNotEmpty()` is invalid. No Robolectric pass is claimed. This is the latest known blocker; do not mark UI/Sections 1–11 complete.
+- PR #7 remains Draft/open/unmerged. Physical-device acceptance, capture-ban server enforcement, Render staging repair, SQLite migration 0014, FCM, production approval gates and the original Sections 1–11 unresolved tasks remain open.
