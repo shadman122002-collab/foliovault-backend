@@ -20,6 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +64,18 @@ fun ChatInboxScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
+    var inboxSearch by remember(isOwner) { mutableStateOf("") }
+    val searchQuery = inboxSearch.trim().lowercase()
+    val filteredOwnerTargets = ownerTargets.filter { target ->
+        searchQuery.isBlank() || target.recipientLabel.lowercase().contains(searchQuery) ||
+            target.documentTitle.lowercase().contains(searchQuery) ||
+            conversationPreview(chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()).lowercase().contains(searchQuery)
+    }
+    val filteredRecipientBindings = recipientBindings.filter { binding ->
+        searchQuery.isBlank() || binding.recipientLabel.lowercase().contains(searchQuery) ||
+            binding.documentTitle.lowercase().contains(searchQuery) ||
+            conversationPreview(chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState(), isRecipient = true).lowercase().contains(searchQuery)
+    }
 
     val recipientPresence = recipientBindings.asSequence()
         .mapNotNull { chatUiState.recipientThreads[it.deviceId]?.presence }
@@ -88,6 +104,15 @@ fun ChatInboxScreen(
             } else {
                 VaultGuardianIdentityCard(showPresence = false)
             }
+
+            OutlinedTextField(
+                value = inboxSearch,
+                onValueChange = { inboxSearch = it.take(100) },
+                modifier = Modifier.fillMaxWidth().testTag("chat_inbox_search"),
+                singleLine = true,
+                label = { Text("Search recipient or document") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -131,7 +156,7 @@ fun ChatInboxScreen(
                     )
                 }
                 isOwner -> {
-                    ownerTargets.forEach { target ->
+                    filteredOwnerTargets.forEach { target ->
                         val thread = chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()
                         ConversationListRow(
                             title = target.recipientLabel.ifBlank { "Recipient" },
@@ -147,7 +172,7 @@ fun ChatInboxScreen(
                     }
                 }
                 else -> {
-                    recipientBindings.forEach { binding ->
+                    filteredRecipientBindings.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                         val requestActionLabel = when {
                             thread.hasAcceptedRequest -> null
@@ -170,6 +195,14 @@ fun ChatInboxScreen(
                             },
                         )
                     }
+                }
+                if ((isOwner && filteredOwnerTargets.isEmpty()) || (!isOwner && filteredRecipientBindings.isEmpty())) {
+                    Text(
+                        if (searchQuery.isBlank()) "No conversations to show yet." else "No conversations match your search.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("chat_inbox_no_results"),
+                    )
                 }
             }
         } else {
