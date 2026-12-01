@@ -255,3 +255,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Added a Compose regression test for `ChatThreadCard(showHeader = false)`.
 - Latest app/test source commits: `b5e7b59c14f056f9876843a6f99a41a490a573e5`, `53dc80f5f1fe5cbb8c6394571871ee147c0d7f98`, `80dbc3b80b0311b142820f30605661b23fa445b2`, and `8a062ecb666a58d708e35be25dc549c4e563f0c6`.
 - No workflow run was returned for the newest commits at this check. Run 568 remains on an earlier checkpoint with unit tests failed and APK assembly in progress; its logs/artifacts are unavailable. The new compact-header code/test is unverified.
+
+
+## Run 568 final status correction — 2026-12-01
+
+- Android run `46543728107` finished with job failure. Both **Validate Android unit tests** and **Assemble debug APK** concluded `failure`; artifact verification and upload were skipped, and no artifact was published.
+- The log download remains unavailable (`BlobNotFound`), so the exact test/build failure output cannot be diagnosed. This run did not produce a usable APK.
+- No retry was initiated. Latest compact-header source/test commits occurred after this run and have no workflow run returned at the current check; they remain unverified.
