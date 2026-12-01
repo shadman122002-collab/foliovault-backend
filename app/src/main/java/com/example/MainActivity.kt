@@ -251,9 +251,9 @@ class MainActivity : ComponentActivity() {
         val count = preferences.getInt("detected_recording_sessions", 0) + 1
         preferences.edit().putInt("detected_recording_sessions", count).apply()
         captureWarning.value = when (count) {
-            1 -> "Screen recording was detected. FolioVault protects the app surface. A second confirmed attempt is subject to a temporary ban."
-            2 -> "A second screen-recording session was detected. Server-side temporary-ban enforcement is not yet connected in this UI branch; this event is recorded locally only."
-            else -> "Repeated screen recording was detected. Permanent registered-device-key enforcement requires the server policy and cannot be secured by a local counter."
+            1 -> "Screen recording was detected. FLAG_SECURE protects ordinary app capture, but this event is currently a local warning only; server-side strike enforcement is not active."
+            2 -> "Another screen-recording session was detected. Server-side temporary-ban enforcement is not connected, so this event cannot impose a temporary ban yet."
+            else -> "Repeated screen recording was detected. Permanent registered-device-key enforcement is not active; a local counter cannot enforce a device ban."
         }
     }
 
