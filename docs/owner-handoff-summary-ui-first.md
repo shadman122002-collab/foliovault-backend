@@ -193,3 +193,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Added local inbox filtering by recipient name, document title and existing thread preview. It performs no network request and does not change grant/device authorization.
 - Added a Compose regression test for matching and nonmatching conversation rows.
 - Latest app/test head: `07f578099a5f5aca1b36bb272254b6bb99e79b18`. No workflow run was returned for this commit at the last check; test execution is pending/unverified.
+
+
+## Chat send acknowledgement edge case — 2026-12-01
+
+- Updated the sent-draft acknowledgement effect to observe both approved messages and the moderation review queue. It now clears the local draft when the server echoes a submitted message into either collection, while excluding pre-existing message IDs from the match.
+- Added a Compose regression test for a message echoed into the review queue.
+- Latest app/test commit: `a2e0a68b98b2059920be0d65cf6b5920077ac154`. Workflow status not yet returned for this commit; verification remains pending.
