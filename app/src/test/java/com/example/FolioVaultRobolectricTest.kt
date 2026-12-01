@@ -1645,7 +1645,6 @@ class FolioVaultRobolectricTest {
         assertEquals("", editableText("chat_message_input"))
     }
 
-}
 
     @Test
     fun `chat inbox remains usable with enlarged font in dark theme`() {
@@ -1696,3 +1695,4 @@ class FolioVaultRobolectricTest {
         )
     }
 
+}
