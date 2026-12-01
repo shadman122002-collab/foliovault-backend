@@ -12,6 +12,7 @@ import com.example.data.OwnerRenewalRequestDto
 import com.example.data.AppNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -623,17 +624,41 @@ class OwnerViewModel(
 
     fun signOut() {
         val serverUrl = _uiState.value.serverUrl
+        // Clear sensitive Owner UI state immediately; do not leave cached document or session
+        // details visible while the best-effort server logout request is in flight.
+        _uiState.update {
+            it.copy(
+                passphraseInput = "",
+                isAuthenticated = false,
+                credentialVersion = 0,
+                sessionExpiresAtEpoch = 0L,
+                isBusy = true,
+                uploadProgressPercent = null,
+                uploadProgressText = null,
+                documents = emptyList(),
+                folders = emptyList(),
+                latestFolderAssignment = null,
+                renewalRequests = emptyList(),
+                notifications = emptyList(),
+                storageInventory = null,
+                accessHistory = null,
+                latestGeneratedCode = null,
+                statusBanner = "Signing out…",
+                errorBanner = null,
+            )
+        }
         viewModelScope.launch {
-            repository.ownerLogout(serverUrl)
-            _uiState.update {
-                it.copy(
-                    isAuthenticated = false,
-                    documents = emptyList(),
-                    storageInventory = null,
-                    accessHistory = null,
-                    latestGeneratedCode = null,
-                    statusBanner = "Signed out of Owner Console.",
-                )
+            try {
+                repository.ownerLogout(serverUrl)
+                _uiState.update {
+                    it.copy(isBusy = false, statusBanner = "Signed out on this device.", errorBanner = null)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, statusBanner = "Signed out locally. Server sign-out could not be confirmed.", errorBanner = null)
+                }
             }
         }
     }
@@ -650,7 +675,19 @@ class OwnerViewModel(
             it.copy(
                 isBusy = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
+                passphraseInput = if (sessionExpired) "" else it.passphraseInput,
+                credentialVersion = if (sessionExpired) 0 else it.credentialVersion,
+                sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
                 documents = if (sessionExpired) emptyList() else it.documents,
+                folders = if (sessionExpired) emptyList() else it.folders,
+                latestFolderAssignment = if (sessionExpired) null else it.latestFolderAssignment,
+                renewalRequests = if (sessionExpired) emptyList() else it.renewalRequests,
+                notifications = if (sessionExpired) emptyList() else it.notifications,
+                storageInventory = if (sessionExpired) null else it.storageInventory,
+                accessHistory = if (sessionExpired) null else it.accessHistory,
+                latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
+                uploadProgressPercent = if (sessionExpired) null else it.uploadProgressPercent,
+                uploadProgressText = if (sessionExpired) null else it.uploadProgressText,
                 errorBanner = failure.message,
             )
         }
