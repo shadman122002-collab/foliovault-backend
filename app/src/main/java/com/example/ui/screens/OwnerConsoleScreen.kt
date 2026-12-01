@@ -86,6 +86,9 @@ internal fun batchUploadProgressFraction(
     return fraction.coerceIn(0.0, 0.999).toFloat()
 }
 
+internal fun ownerOperationsBusy(isViewModelBusy: Boolean, isBatchUploadActive: Boolean): Boolean =
+    isViewModelBusy || isBatchUploadActive
+
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 @Composable
@@ -136,6 +139,9 @@ fun OwnerConsoleScreen(
     val uploadScope = rememberCoroutineScope()
     var pickerMetadataJob by remember { mutableStateOf<Job?>(null) }
     var batchUploadJob by remember { mutableStateOf<Job?>(null) }
+    val effectiveUiState = uiState.copy(
+        isBusy = ownerOperationsBusy(effectiveUiState.isBusy, batchUploadJob?.isActive == true),
+    )
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -214,17 +220,21 @@ fun OwnerConsoleScreen(
         ) {
             if (!uiState.isAuthenticated) {
                 OwnerSignInCard(
-                    uiState = uiState,
+                    uiState = effectiveUiState,
                     onServerUrlChange = onServerUrlChange,
                     onPassphraseChange = onPassphraseChange,
                     onSignIn = onSignIn,
                 )
             } else {
                 OwnerDashboardHeader(
-                    uiState = uiState,
+                    uiState = effectiveUiState,
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
-                    onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
+                    onPickPdf = {
+                        if (!effectiveUiState.isBusy && !isResolvingPickerMetadata && batchUploadJob?.isActive != true) {
+                            pdfPickerLauncher.launch(arrayOf("application/pdf"))
+                        }
+                    },
                     isResolvingPickerMetadata = isResolvingPickerMetadata,
                     onSignOut = {
                         batchUploadJob?.cancel()
@@ -238,9 +248,9 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                OwnerProfileCard(uiState = uiState)
+                OwnerProfileCard(uiState = effectiveUiState)
                 OwnerAiAutoReplyCard()
-                OwnerOverviewCard(uiState = uiState)
+                OwnerOverviewCard(uiState = effectiveUiState)
 
                 if (isResolvingPickerMetadata) {
                     Row(
@@ -254,7 +264,7 @@ fun OwnerConsoleScreen(
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
-                if (uiState.isBusy && batchUploadProgress == null && uiState.uploadProgressPercent == null) {
+                if (effectiveUiState.isBusy && batchUploadProgress == null && uiState.uploadProgressPercent == null) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().testTag("owner_operation_progress"),
                     )
@@ -306,7 +316,7 @@ fun OwnerConsoleScreen(
                     }
                 }
 
-                if (uiState.documents.isEmpty() && !uiState.isBusy) {
+                if (uiState.documents.isEmpty() && !effectiveUiState.isBusy) {
                     EditorialCard {
                         Text(
                             text = "No Protected Documents Yet",
@@ -348,7 +358,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Access Renewal Requests (${uiState.renewalRequests.size})", style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = onRefreshRenewalRequests, enabled = !uiState.isBusy) { Text("Refresh") }
+                        TextButton(onClick = onRefreshRenewalRequests, enabled = !effectiveUiState.isBusy) { Text("Refresh") }
                     }
                     if (uiState.renewalRequests.isEmpty()) {
                         Text("No pending renewal requests.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -363,11 +373,11 @@ fun OwnerConsoleScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { onDecideRenewalRequest(renewal.requestId, true) },
-                                    enabled = !uiState.isBusy,
+                                    enabled = !effectiveUiState.isBusy,
                                 ) { Text("Approve") }
                                 OutlinedButton(
                                     onClick = { onDecideRenewalRequest(renewal.requestId, false) },
-                                    enabled = !uiState.isBusy,
+                                    enabled = !effectiveUiState.isBusy,
                                 ) { Text("Reject") }
                             }
                         }
@@ -378,7 +388,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Notifications (${uiState.notifications.count { !it.isRead }})", style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = onRefreshNotifications, enabled = !uiState.isBusy) { Text("Refresh") }
+                        TextButton(onClick = onRefreshNotifications, enabled = !effectiveUiState.isBusy) { Text("Refresh") }
                     }
                     uiState.notifications.forEach { notification ->
                         EditorialCard {
@@ -405,7 +415,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Folders", style = MaterialTheme.typography.titleLarge)
-                        OutlinedButton(onClick = { showCreateFolderDialog = true }, enabled = !uiState.isBusy) {
+                        OutlinedButton(onClick = { showCreateFolderDialog = true }, enabled = !effectiveUiState.isBusy) {
                             Text("Create Folder")
                         }
                     }
@@ -416,7 +426,7 @@ fun OwnerConsoleScreen(
                     )
                     OutlinedButton(
                         onClick = onRefreshFolders,
-                        enabled = !uiState.isBusy,
+                        enabled = !effectiveUiState.isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Refresh Folders") }
                     if (uiState.folders.isEmpty()) {
@@ -431,7 +441,7 @@ fun OwnerConsoleScreen(
                                     pendingRenameFolder = folder
                                     renameFolderName = folder.name
                                 }) { Text("Rename") }
-                                TextButton(onClick = { pendingAssignFolder = folder; folderRecipientName = "" }, enabled = folder.pdfCount > 0 && !uiState.isBusy) {
+                                TextButton(onClick = { pendingAssignFolder = folder; folderRecipientName = "" }, enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy) {
                                     Text("Assign to Recipient")
                                 }
                                 TextButton(onClick = { pendingDeleteFolder = folder }) {
@@ -449,7 +459,7 @@ fun OwnerConsoleScreen(
                                         Text(item.title, style = MaterialTheme.typography.bodyMedium)
                                         Text("${item.pageCount} pages • ${(item.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    TextButton(onClick = { onRemoveDocumentFromFolder(folder.folderId, item.documentId) }, enabled = !uiState.isBusy) {
+                                    TextButton(onClick = { onRemoveDocumentFromFolder(folder.folderId, item.documentId) }, enabled = !effectiveUiState.isBusy) {
                                         Text("Remove")
                                     }
                                 }
@@ -466,7 +476,7 @@ fun OwnerConsoleScreen(
                                 uiState.folders.forEach { folder ->
                                     TextButton(
                                         onClick = { onMoveDocumentToFolder(folder.folderId, doc.documentId) },
-                                        enabled = !uiState.isBusy,
+                                        enabled = !effectiveUiState.isBusy,
                                     ) { Text("Add to ${folder.name}") }
                                 }
                             }
@@ -481,7 +491,7 @@ fun OwnerConsoleScreen(
                     uiState.documents.forEach { doc ->
                         OwnerDocumentCard(
                             doc = doc,
-                            isBusy = uiState.isBusy,
+                            isBusy = effectiveUiState.isBusy,
                             onGenerateCode = { onGenerateCode(doc.documentId) },
                             onCreateRecipientGrant = { label -> onCreateRecipientGrant(doc.documentId, label) },
                             onReissueGrantCode = onReissueGrantCode,
@@ -498,14 +508,14 @@ fun OwnerConsoleScreen(
 
                 StorageInventoryCard(
                     inventory = uiState.storageInventory,
-                    isBusy = uiState.isBusy,
+                    isBusy = effectiveUiState.isBusy,
                     onRefresh = onRefreshStorage,
                     onDeleteOrphan = { pendingOrphanDeleteKey = it },
                 )
 
                 AccessHistoryCard(
                     history = uiState.accessHistory,
-                    isBusy = uiState.isBusy,
+                    isBusy = effectiveUiState.isBusy,
                     onRefresh = onRefreshHistory,
                     onClearRequest = { showClearHistoryConfirmation = true },
                 )
@@ -669,7 +679,7 @@ fun OwnerConsoleScreen(
                         pendingOrphanDeleteKey = null
                         onDeleteOrphanStorageObject(blobKey)
                     },
-                    enabled = !uiState.isBusy,
+                    enabled = !effectiveUiState.isBusy,
                 ) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -691,7 +701,7 @@ fun OwnerConsoleScreen(
                         showClearHistoryConfirmation = false
                         onClearHistory()
                     },
-                    enabled = !uiState.isBusy,
+                    enabled = !effectiveUiState.isBusy,
                 ) { Text("Clear history", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -806,7 +816,7 @@ fun OwnerConsoleScreen(
                         pendingAssignFolder = null
                         onAssignFolderToRecipient(folder.folderId, folderRecipientName)
                     },
-                    enabled = folderRecipientName.trim().isNotEmpty() && !uiState.isBusy,
+                    enabled = folderRecipientName.trim().isNotEmpty() && !effectiveUiState.isBusy,
                 ) { Text("Create Grants") }
             },
             dismissButton = { TextButton(onClick = { pendingAssignFolder = null }) { Text("Cancel") } },
@@ -1102,13 +1112,13 @@ private fun OwnerSignInCard(
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = onSignIn,
-            enabled = !uiState.isBusy,
+            enabled = !effectiveUiState.isBusy,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
                 .testTag("owner_sign_in_button"),
         ) {
-            if (uiState.isBusy) {
+            if (effectiveUiState.isBusy) {
                 CircularProgressIndicator(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onPrimary,
@@ -1150,7 +1160,7 @@ private fun OwnerDashboardHeader(
             Row {
                 IconButton(
                     onClick = onRefresh,
-                    enabled = !uiState.isBusy,
+                    enabled = !effectiveUiState.isBusy,
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
@@ -1163,7 +1173,7 @@ private fun OwnerDashboardHeader(
                 }
                 IconButton(
                     onClick = onSignOut,
-                    enabled = !uiState.isBusy,
+                    enabled = !effectiveUiState.isBusy,
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
@@ -1173,7 +1183,7 @@ private fun OwnerDashboardHeader(
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onPickPdf,
-            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+            enabled = !effectiveUiState.isBusy && !isResolvingPickerMetadata,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
