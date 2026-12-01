@@ -236,6 +236,7 @@ fun OwnerConsoleScreen(
                         }
                     },
                     isResolvingPickerMetadata = isResolvingPickerMetadata,
+                    isBatchUploadActive = batchUploadJob?.isActive == true,
                     onSignOut = {
                         batchUploadJob?.cancel()
                         batchUploadJob = null
@@ -1140,6 +1141,7 @@ private fun OwnerDashboardHeader(
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
     isResolvingPickerMetadata: Boolean,
+    isBatchUploadActive: Boolean,
     onSignOut: () -> Unit,
 ) {
     EditorialCard {
@@ -1160,7 +1162,7 @@ private fun OwnerDashboardHeader(
             Row {
                 IconButton(
                     onClick = onRefresh,
-                    enabled = !effectiveUiState.isBusy,
+                    enabled = !uiState.isBusy,
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
@@ -1173,7 +1175,7 @@ private fun OwnerDashboardHeader(
                 }
                 IconButton(
                     onClick = onSignOut,
-                    enabled = !effectiveUiState.isBusy,
+                    enabled = !uiState.isBusy || isBatchUploadActive,
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
@@ -1183,7 +1185,7 @@ private fun OwnerDashboardHeader(
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onPickPdf,
-            enabled = !effectiveUiState.isBusy && !isResolvingPickerMetadata,
+            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
