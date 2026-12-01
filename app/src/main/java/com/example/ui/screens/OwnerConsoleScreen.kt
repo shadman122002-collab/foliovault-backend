@@ -1145,21 +1145,23 @@ private fun OwnerDashboardHeader(
     onSignOut: () -> Unit,
 ) {
     EditorialCard {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        // Keep title and actions on separate rows so the Owner header cannot collide
+        // on narrow phones or when the user enlarges system text.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                SecurityStatusPill(
-                    label = "Owner Session • Cred v${uiState.credentialVersion}",
-                    tone = PillTone.EMERALD,
-                    icon = Icons.Outlined.AdminPanelSettings,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
-            }
-            Row {
+            SecurityStatusPill(
+                label = "Owner Session • Cred v${uiState.credentialVersion}",
+                tone = PillTone.EMERALD,
+                icon = Icons.Outlined.AdminPanelSettings,
+            )
+            Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
+            Row(
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 IconButton(
                     onClick = onRefresh,
                     enabled = !uiState.isBusy,
