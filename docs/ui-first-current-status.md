@@ -1,3 +1,13 @@
+# Current checkpoint — 1 December 2026, 18:25 Bangladesh time
+
+**PR #7:** Draft / Open / Unmerged  
+**Android head under validation:** `cfe4c50eead5271bdf6054e48be70948d38c04c3`  
+**Android run 726:** unit-test step in progress; no APK artifact/pass claimed.
+
+**Backend run 517:** passed 71 tests, dependency audit, Bandit, PostgreSQL 18 and SQLite migration upgrades through `0015_capture_policy_state`.
+
+**Resolved backend work:** SQLite migration 0014 foreign-key batch-mode fix; migration 0015 persisted capture policy; first-warning / second 24-hour temporary ban / post-expiry next-report permanent registered-key ban; device authorization enforcement; Owner reset and audit trail. Android 15+ recording visibility reports are signed and connected; external cameras and universal screenshot capture are not detectable.
+
 # Current checkpoint — 1 December 2026, 18:05 Bangladesh time
 
 **PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
