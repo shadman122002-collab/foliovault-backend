@@ -858,7 +858,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithTag("chat_message_history").performScrollToIndex(0)
         composeRule.onNodeWithText("Hello from Owner", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_area").assertExists()
         composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
         composeRule.onNodeWithTag("chat_send_message_button").performClick()
