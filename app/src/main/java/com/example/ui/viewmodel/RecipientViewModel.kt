@@ -62,8 +62,9 @@ data class RecipientUiState(
     val notifications: List<AppNotificationDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
 ) {
+    // FLAG_SECURE is applied app-wide to protect PDFs, chats, and Owner surfaces.
     val shouldEnforceFlagSecure: Boolean
-        get() = viewer.isOpen
+        get() = true
 }
 
 class RecipientViewModel(
