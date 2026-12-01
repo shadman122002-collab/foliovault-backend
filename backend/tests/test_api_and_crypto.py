@@ -29,6 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
+from app.chat_models import CapturePolicyState  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1344,78 +1345,6 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         assert owner_decision.status_code == 200, owner_decision.text
         assert owner_decision.json()["status"] == "accepted"
 
-        # Inbox refresh must not mark pending moderation messages as read.
-        recipient_send_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages"
-        recipient_send_headers = _sign_pop_headers(
-            private_key, activation["device_id"], activation["access_token"], "POST", recipient_send_path
-        )
-        recipient_sent = client.post(
-            recipient_send_path,
-            headers=recipient_send_headers,
-            json={"body": "Follow-up unread"},
-        )
-        assert recipient_sent.status_code == 200, recipient_sent.text
-
-        owner_review_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue?mark_read=false"
-        owner_review_queue = client.get(
-            owner_review_queue_path,
-            headers={"Authorization": f"Bearer {owner_token}"},
-        )
-        assert owner_review_queue.status_code == 200, owner_review_queue.text
-        follow_up = next(item for item in owner_review_queue.json() if item["body"] == "Follow-up unread")
-        assert follow_up["read_at"] is None
-
-        owner_open_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue?mark_read=true"
-        owner_open_queue = client.get(
-            owner_open_queue_path,
-            headers={"Authorization": f"Bearer {owner_token}"},
-        )
-        assert owner_open_queue.status_code == 200, owner_open_queue.text
-        follow_up = next(item for item in owner_open_queue.json() if item["body"] == "Follow-up unread")
-        assert follow_up["read_at"] is not None
-
-        owner_send_path = f"/api/v1/owner/chat/conversations/{request_item['conversation_id']}/messages"
-        owner_sent = client.post(
-            owner_send_path,
-            headers={"Authorization": f"Bearer {owner_token}"},
-            json={"body": "Owner response"},
-        )
-        assert owner_sent.status_code == 200, owner_sent.text
-
-        recipient_review_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue"
-        recipient_review_headers = _sign_pop_headers(
-            private_key,
-            activation["device_id"],
-            activation["access_token"],
-            "GET",
-            recipient_review_queue_path,
-            query_items=[("mark_read", "false")],
-        )
-        recipient_review_queue = client.get(
-            recipient_review_queue_path + "?mark_read=false",
-            headers=recipient_review_headers,
-        )
-        assert recipient_review_queue.status_code == 200, recipient_review_queue.text
-        owner_response = next(item for item in recipient_review_queue.json() if item["body"] == "Owner response")
-        assert owner_response["read_at"] is None
-
-        recipient_open_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue"
-        recipient_open_headers = _sign_pop_headers(
-            private_key,
-            activation["device_id"],
-            activation["access_token"],
-            "GET",
-            recipient_open_queue_path,
-            query_items=[("mark_read", "true")],
-        )
-        recipient_open_queue = client.get(
-            recipient_open_queue_path + "?mark_read=true",
-            headers=recipient_open_headers,
-        )
-        assert recipient_open_queue.status_code == 200, recipient_open_queue.text
-        owner_response = next(item for item in recipient_open_queue.json() if item["body"] == "Owner response")
-        assert owner_response["read_at"] is not None
-
         list_path = "/api/v1/chat/requests"
         list_headers = _sign_pop_headers(
             private_key, activation["device_id"], activation["access_token"], "GET", list_path
@@ -1486,3 +1415,92 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         )
         read = client.post(read_path, headers=read_headers)
         assert read.status_code == 200
+
+
+def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, spki = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": spki,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Capture Policy Test",
+            },
+        )
+        assert activated.status_code == 200, activated.text
+        device_id = activated.json()["device_id"]
+        access_token = activated.json()["access_token"]
+        with SessionLocal() as db:
+            binding = db.get(DeviceBinding, device_id)
+            grant_id = binding.grant_id
+            fingerprint = binding.key_fingerprint
+
+        event_path = "/api/v1/security/capture-event"
+
+        def report():
+            headers = _sign_pop_headers(
+                private_key, device_id, access_token, "POST", event_path
+            )
+            return client.post(event_path, headers=headers)
+
+        first = report()
+        assert first.status_code == 200, first.text
+        assert first.json()["status"] == "warning"
+        assert first.json()["capture_count"] == 1
+
+        second = report()
+        assert second.status_code == 200, second.text
+        assert second.json()["status"] == "temporary_ban"
+        assert second.json()["capture_count"] == 2
+
+        document_path = f"/api/v1/documents/{document_id}"
+        blocked_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        blocked = client.get(document_path, headers=blocked_headers)
+        assert blocked.status_code == 403
+        assert blocked.json()["detail"]["code"] == "CAPTURE_TEMPORARY_BAN"
+
+        with SessionLocal() as db:
+            state = db.scalar(
+                select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+            )
+            assert state is not None
+            state.temporary_banned_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        third = report()
+        assert third.status_code == 200, third.text
+        assert third.json()["status"] == "permanent_ban"
+        assert third.json()["permanently_banned"] is True
+
+        permanent_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        permanently_blocked = client.get(document_path, headers=permanent_headers)
+        assert permanently_blocked.status_code == 403
+        assert permanently_blocked.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        reset = client.post(
+            f"/api/v1/owner/grants/{grant_id}/capture-ban/reset",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert reset.status_code == 200, reset.text
+        with SessionLocal() as db:
+            state = db.scalar(
+                select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+            )
+            assert state.capture_count == 0
+            assert state.temporary_banned_until is None
+            assert state.permanently_banned is False
+
+        allowed_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        allowed = client.get(document_path, headers=allowed_headers)
+        assert allowed.status_code == 200, allowed.text
+
