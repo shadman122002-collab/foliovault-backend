@@ -30,7 +30,7 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Use the static Vault Guardian identity/avatar and verified-mark presentation; no profile-photo upload or extra image storage.
 - [x] Show the shared identity card in the Owner dashboard and Recipient chat.
 - [x] Turn the identity card into a complete Owner profile panel with account/session status, app role, and a clear security explanation. A separate full-screen profile route remains optional/pending.
-- [ ] Make profile entry discoverable from the main navigation/header without making the screen crowded.
+- [x] Make profile entry discoverable from the Owner header without making the screen crowded (Owner-only account icon opens profile dialog).
 - [ ] Check avatar, verified mark, typography, accessibility labels and consistency across Owner, Recipient and chat screens.
 
 ## Priority 3 — AI-integrated chat experience (product scope)
@@ -123,3 +123,10 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 ## Latest Android CI observation — 2026-12-01
 
 - Android validation run `46541288842` (run 526) completed with failure. Its `android` job returned `steps: null` and no job log URL; no compiler or test output is available. This is recorded as an infrastructure/diagnostic blocker, not a code-level test failure. Do not retry under the current no-retry workflow.
+
+
+## Owner profile entry — 2026-12-01
+
+- Added a profile action in the Owner top bar; it is shown only while the Owner workspace is active and opens a compact identity/session/security dialog.
+- Dialog states the canonical Owner identity and role, current session authentication state, and distinguishes Owner session protection from recipient cryptographic device binding.
+- Added a Compose regression test for dialog content and dismissal. Android validation run `46541543555` was triggered by the UI code change and is currently progressing through Gradle setup; test commit follows this update and will need its own validation result.
