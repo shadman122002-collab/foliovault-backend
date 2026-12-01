@@ -1,3 +1,15 @@
+# Latest handoff checkpoint — 1 December 2026, 18:25 Bangladesh time
+
+- PR #7 backend validation run 517 passed: 71 pytest tests, dependency audit, Bandit, PostgreSQL 18 and SQLite migrations through `0015_capture_policy_state`.
+- Resolved SQLite migration 0014 foreign-key alteration with batch mode; added migration 0015 capture policy.
+- Capture policy implemented and tested: first signed report warning, second 24-hour temporary registered-key ban, next report after expiry permanent ban; shared device authorization enforcement; Owner reset authenticated/audited; event history recorded.
+- Android 15+ recording-visibility callback submits signed report, deduplicated across Activity recreation. This is not external-camera detection or universal screenshot detection.
+- Android run 726 is validating head `cfe4c50eead5271bdf6054e48be70948d38c04c3`; unit tests in progress. No Android pass or APK artifact claimed.
+- Active pre-APK items remain in `docs/master-problem-completion-checklist.md` and `docs/section-1-to-11-execution-ledger.md`.
+- No merge, production deploy/migration, production secret change or destructive storage action without Owner approval.
+
+---
+
 # Latest handoff checkpoint — 1 December 2026, 18:05 Bangladesh time
 
 - PR #7 latest source/test head: `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`.
