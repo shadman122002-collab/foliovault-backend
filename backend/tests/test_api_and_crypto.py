@@ -1382,24 +1382,34 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         )
         assert owner_sent.status_code == 200, owner_sent.text
 
-        recipient_review_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue?mark_read=false"
+        recipient_review_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue"
         recipient_review_headers = _sign_pop_headers(
-            private_key, activation["device_id"], activation["access_token"], "GET", recipient_review_queue_path
+            private_key,
+            activation["device_id"],
+            activation["access_token"],
+            "GET",
+            recipient_review_queue_path,
+            query_items=[("mark_read", "false")],
         )
         recipient_review_queue = client.get(
-            recipient_review_queue_path,
+            recipient_review_queue_path + "?mark_read=false",
             headers=recipient_review_headers,
         )
         assert recipient_review_queue.status_code == 200, recipient_review_queue.text
         owner_response = next(item for item in recipient_review_queue.json() if item["body"] == "Owner response")
         assert owner_response["read_at"] is None
 
-        recipient_open_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue?mark_read=true"
+        recipient_open_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue"
         recipient_open_headers = _sign_pop_headers(
-            private_key, activation["device_id"], activation["access_token"], "GET", recipient_open_queue_path
+            private_key,
+            activation["device_id"],
+            activation["access_token"],
+            "GET",
+            recipient_open_queue_path,
+            query_items=[("mark_read", "true")],
         )
         recipient_open_queue = client.get(
-            recipient_open_queue_path,
+            recipient_open_queue_path + "?mark_read=true",
             headers=recipient_open_headers,
         )
         assert recipient_open_queue.status_code == 200, recipient_open_queue.text
