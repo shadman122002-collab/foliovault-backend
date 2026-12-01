@@ -80,6 +80,7 @@ import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.FolioVaultWordmark
+import com.example.ui.screens.FolioVaultBrandMark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
@@ -670,7 +671,7 @@ fun OwnerProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioVaultWordmark(contextLabel = "OWNER IDENTITY")
+            FolioVaultBrandMark(size = 40.dp)
         },
         title = { Text("FolioVault Owner") },
         text = {
