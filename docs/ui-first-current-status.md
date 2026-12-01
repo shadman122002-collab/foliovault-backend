@@ -1,26 +1,43 @@
 # FolioVault UI-First Current Status
 
-**Updated:** 1 December 2026  
-**PR #7:** Draft/Open/Unmerged — `ui-first-messenger-profile-20261201`  
-**Current head:** `b62eff1a012d448483825e76923875a2951e6c34`
+**Updated:** 1 December 2026, 17:53 Bangladesh time  
+**PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
+**Current code head:** `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`
 
-## Current work
-- Inbox/read receipts: background/inbox refresh uses `mark_read=false` for approved messages and moderation review queues; selected-thread open uses `mark_read=true`. Recipient query params are included in the signed PoP canonical request. Badge counts unread incoming approved and pending-review messages.
-- Motion honors system animator scale for brand entrance, request CTA and app-tab transition.
-- Capture warning copy accurately states server capture strike/ban enforcement is not active; local counter is not enforcement.
-- Upload progress helper clamps sent bytes, avoids fake 100% when total is unknown, and has regression tests for start/midpoint/99/completion/overrun/negative/unknown.
-- Typography covers all Material 3 slots with Newsreader, Plus Jakarta Sans and JetBrains Mono.
+## Latest code work
+- Hardened bounded PDF ingestion so a known-length file can transfer the exact-sized accumulator buffer directly to the upload caller instead of allocating a second full-size copy. Short streams still return a trimmed copy; the accumulator's cleanup wipes only its own buffer.
+- This reduces peak memory for large uploads while retaining the existing 20 MiB cap and caller-side wipe after upload.
+- Commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
 
-## Validation
-- Android run 685 (`46635784648`) validates the latest workflow revision/current PR head; queued at last check. No current-head test/build/artifact result yet.
-- Run 647 failed unread badge test assertion (tagged Surface versus text semantics); fixed in commit `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`.
-- Run 660 failed Kotlin compilation with an accidental unresolved `queryItems` reference in an unrelated request; fixed in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`.
-- Run 652 log retrieval returned `BlobNotFound`; exact failure unavailable. Do not manually rerun these old runs.
-- Backend PR #4 run 489: 69 pytest passed, dependency audit/Bandit passed, PostgreSQL 18 migrations passed; SQLite migration validation failed at existing migration 0014 (`NotImplementedError`). This blocker is skipped.
+## Current validation
+- Run **704** (`46640751109`) is queued for the exact current head above. Run 703 was superseded by this code commit; no current-head test/build/artifact result yet.
+- Run 703 had passed runner, checkout, Java, Android SDK, Gradle and signing setup; unit tests were in progress before supersession.
+- Do not claim current tests or build passed until run 704 completes. CI debug APK, if produced, is for Owner device testing only—not release APK or physical acceptance.
 
-## CI workflow correction
-- Android workflow concurrency previously included `github.sha`, preventing same-branch runs from cancelling one another. Branch/PR concurrency group is now used.
-- Debug APK assemble/verify/upload steps are guarded against cancellation so superseded runs do not continue building after tests are cancelled. CI debug APK is not release APK.
+## Completed code areas (validation still required where noted)
+- Messenger inbox/thread, request actions, Owner/Recipient moderation controls, scoped drafts, read receipts/unread badge, notification read binding.
+- Owner profile/session dialog, registered-PDF count, storage inventory with raw object names hidden by default.
+- Recipient empty library state and activation CTA.
+- Continuous protected PDF page viewer; device-level viewer/capture behavior remains Owner-tested.
+- Offline banner/connectivity monitor; system animation-scale support.
+- Sequential PDF batch upload with per-file and aggregate byte progress, bounded 20 MiB input, stop-on-failure and payload wiping.
+- Complete Material 3 typography slots, brand mark/splash, restrained motion.
 
-## Next
-Continue assistant-executable pre-APK tasks from the consolidated Master Checklist and Sections 1–11 ledger. Owner performs physical Android acceptance separately. No merge, production deployment/migration or destructive storage action without explicit approval.
+## Assistant work still open
+1. Finish current-head Android test/build/artifact validation and correct only concrete current failures.
+2. Complete UI polish and automated responsive/accessibility checks: 360dp/600dp/landscape, large text, dark mode, semantics, keyboard/insets and state coverage.
+3. Verify batch upload, Messenger actions/read receipts, offline/reconnect and Owner session error states through tests.
+4. Implement server-authoritative capture warning/temporary-ban/permanent registered-key-ban policy, shared across PDF/chat/AI, with authenticated Owner reset and migration.
+5. Verify backend read-receipt changes on current backend PR head; continue safe staging/API work where not blocked.
+6. Continue every assistant-executable item in Sections 1–11 ledger.
+7. Prepare final/release APK only after all assistant-executable pre-APK tasks are implemented and verified.
+
+## Preserved blockers / Owner-run tasks
+- SQLite migration 0014: `NotImplementedError` altering a foreign key in SQLite batch validation; PostgreSQL 18 migration path passed. Do not retry.
+- Render staging API: missing Dockerfile at configured context; current code-to-staging API/Neon is not verified. Do not repeat same failed service action.
+- Firebase config absent; FCM push inactive.
+- Android Key Attestation not implemented; do not claim hardware attestation or immutable handset identity.
+- AI runtime remains disabled pending eligibility, privacy, terms, safety, multilingual and cost review.
+- Owner performs physical device acceptance. No merge, production migration/deploy, secret change or destructive storage cleanup without explicit approval.
+
+Historical validation notes remain in the master checklist and handoff document.
