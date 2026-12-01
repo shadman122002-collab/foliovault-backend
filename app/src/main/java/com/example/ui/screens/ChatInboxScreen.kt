@@ -173,6 +173,7 @@ fun ChatInboxScreen(
                             subtitle = target.documentTitle,
                             preview = conversationPreview(thread),
                             status = conversationStatus(thread),
+                            unreadCount = unreadMessageCount(thread, isOwner = true),
                             initials = initials(target.recipientLabel),
                             onClick = {
                                 selectedThreadKey = target.grantId
@@ -196,6 +197,7 @@ fun ChatInboxScreen(
                             subtitle = binding.documentTitle,
                             preview = conversationPreview(thread, isRecipient = true),
                             status = conversationStatus(thread),
+                            unreadCount = unreadMessageCount(thread, isOwner = false),
                             initials = "FV",
                             isOwnerIdentity = true,
                             actionLabel = requestActionLabel,
@@ -322,6 +324,7 @@ private fun ConversationListRow(
     subtitle: String,
     preview: String,
     status: String,
+    unreadCount: Int = 0,
     initials: String,
     isOwnerIdentity: Boolean = false,
     actionLabel: String? = null,
@@ -368,10 +371,36 @@ private fun ConversationListRow(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+                if (unreadCount > 0) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.testTag("chat_unread_badge"),
+                    ) {
+                        Text(
+                            text = "$unreadCount unread",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+private fun unreadMessageCount(thread: ChatThreadUiState, isOwner: Boolean): Int =
+    thread.messages.count { message ->
+        message.readAt == null &&
+            message.moderationStatus == "approved" &&
+            message.senderRole.equals(if (isOwner) "recipient" else "owner", ignoreCase = true)
+    }
 
 private fun conversationPreview(thread: ChatThreadUiState, isRecipient: Boolean = false): String {
     thread.error?.let { return it }
