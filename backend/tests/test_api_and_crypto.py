@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import get_settings  # noqa: E402
 from app.crypto import (  # noqa: E402
     build_canonical_request_payload,
+    canonicalize_query_params,
     build_challenge_signing_payload,
     decrypt_pdf_envelope,
     encrypt_pdf_envelope,
@@ -1669,4 +1670,11 @@ def test_chat_read_receipts_require_mark_read_and_signed_query_is_canonicalized(
                     assert message.read_at is None
                 else:
                     assert message.read_at is not None
+
+def test_signed_request_query_canonicalization_sorts_and_percent_encodes():
+    assert canonicalize_query_params([
+        ("b", "space value"),
+        ("a", "/"),
+        ("a", "1"),
+    ]) == "a=1&a=%2F&b=space%20value"
 
