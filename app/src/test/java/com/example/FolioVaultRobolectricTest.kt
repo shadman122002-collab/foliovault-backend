@@ -1145,6 +1145,58 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun ownerChatCloseAndReopenActionsAreConnected() {
+        val blockChanges = mutableListOf<Boolean>()
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-action", "Alice", "Physics Notes")),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf(
+                            "grant-action" to ChatThreadUiState(
+                                requests = listOf(
+                                    ChatRequestDto(
+                                        requestId = "request-action",
+                                        conversationId = "conversation-action",
+                                        status = "accepted",
+                                        initialMessage = "Open chat",
+                                        createdAt = "2026-12-01T00:00:00Z",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                    onSetOwnerChatBlocked = { _, _, blocked -> blockChanges.add(blocked) },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Alice").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Close Chat").performClick()
+        composeRule.onNodeWithText("Close this chat?").assertIsDisplayed()
+        composeRule.onNodeWithText("Close Chat").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(true), blockChanges)
+        composeRule.onNodeWithText("Reopen Chat").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(true, false), blockChanges)
+    }
+
+    @Test
     fun selectedChatHeaderKeepsRefreshAction() {
         var refreshCount = 0
         composeRule.setContent {
