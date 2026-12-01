@@ -234,6 +234,15 @@ fun ChatInboxScreen(
                     Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                TextButton(
+                    onClick = {
+                        when {
+                            selectedOwnerTarget != null -> onRefreshOwnerChat(selectedOwnerTarget.grantId)
+                            selectedRecipientBinding != null -> onRefreshRecipientChat(selectedRecipientBinding)
+                        }
+                    },
+                    enabled = !thread.isBusy,
+                ) { Text("Refresh") }
             }
 
             if (selectedOwnerTarget != null && isOwner && !isOwnerAuthenticated) {
