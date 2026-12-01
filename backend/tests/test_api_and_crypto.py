@@ -1678,3 +1678,62 @@ def test_signed_request_query_canonicalization_sorts_and_percent_encodes():
         ("a", "1"),
     ]) == "a=%2F&a=1&b=space%20value"
 
+
+def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_documents():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        folder_res = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Recipient course pack"},
+        )
+        assert folder_res.status_code == 201, folder_res.text
+        folder_id = folder_res.json()["folder_id"]
+
+        first_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        second_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=2)
+        assert first_doc_id != second_doc_id
+
+        for document_id in (first_doc_id, second_doc_id):
+            moved = client.patch(
+                f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+                headers=owner_headers,
+            )
+            assert moved.status_code == 200, moved.text
+
+        assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign-recipient",
+            headers=owner_headers,
+            json={"recipient_label": "Folder recipient"},
+        )
+        assert assignment.status_code == 201, assignment.text
+        payload = assignment.json()
+        assert payload["assigned_pdf_count"] == 2
+        assert {item["document_id"] for item in payload["pdfs"]} == {
+            first_doc_id,
+            second_doc_id,
+        }
+        assert len({item["grant_id"] for item in payload["pdfs"]}) == 2
+        assert len({item["activation_ref"] for item in payload["pdfs"]}) == 2
+        assert all(item["activation_code"] for item in payload["pdfs"])
+
+        deleted = client.delete(
+            f"/api/v1/owner/folders/{folder_id}",
+            headers=owner_headers,
+        )
+        assert deleted.status_code == 200, deleted.text
+        assert deleted.json()["unassigned_document_count"] == 2
+
+        documents = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert documents.status_code == 200, documents.text
+        assert {item["document_id"] for item in documents.json()} >= {
+            first_doc_id,
+            second_doc_id,
+        }
+        folders = client.get("/api/v1/owner/folders", headers=owner_headers)
+        assert folders.status_code == 200, folders.text
+        assert all(item["folder_id"] != folder_id for item in folders.json())
+
+
