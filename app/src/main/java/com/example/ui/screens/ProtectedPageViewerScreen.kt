@@ -75,12 +75,6 @@ fun ProtectedPageViewerScreen(
 ) {
     BackHandler { onClose() }
 
-    var scale by remember(viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
-        mutableFloatStateOf(1f)
-    }
-    var offset by remember(viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
-        mutableStateOf(Offset.Zero)
-    }
     val listState = rememberLazyListState()
 
     if (viewer.isPrivacyVeilActive) {
@@ -165,6 +159,22 @@ fun ProtectedPageViewerScreen(
                 key = { index -> "protected-page-${index + 1}" },
             ) { index ->
                 val pageNumber = index + 1
+                // Zoom/pan is page-local: interacting with one page must not transform
+                // every page in the continuous document viewer.
+                var pageScale by remember(
+                    viewer.documentBinding?.serverUrl,
+                    viewer.documentBinding?.documentId,
+                    viewer.documentBinding?.deviceId,
+                    viewer.documentBinding?.activationRef,
+                    pageNumber,
+                ) { mutableFloatStateOf(1f) }
+                var pageOffset by remember(
+                    viewer.documentBinding?.serverUrl,
+                    viewer.documentBinding?.documentId,
+                    viewer.documentBinding?.deviceId,
+                    viewer.documentBinding?.activationRef,
+                    pageNumber,
+                ) { mutableStateOf(Offset.Zero) }
                 val candidateBitmap = viewer.pageBitmaps[pageNumber]
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
                 val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
@@ -195,19 +205,19 @@ fun ProtectedPageViewerScreen(
                                 .fillMaxWidth()
                                 .pointerInput(pageNumber) {
                                     detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (scale * zoom).coerceIn(1f, 4f)
-                                        scale = newScale
-                                        offset = if (newScale > 1f) offset + pan else Offset.Zero
+                                        val newScale = (pageScale * zoom).coerceIn(1f, 4f)
+                                        pageScale = newScale
+                                        pageOffset = if (newScale > 1f) pageOffset + pan else Offset.Zero
                                     }
                                 }
                                 .pointerInput(pageNumber) {
                                     detectTapGestures(
                                         onDoubleTap = {
-                                            if (scale > 1.05f) {
-                                                scale = 1f
-                                                offset = Offset.Zero
+                                            if (pageScale > 1.05f) {
+                                                pageScale = 1f
+                                                pageOffset = Offset.Zero
                                             } else {
-                                                scale = 2f
+                                                pageScale = 2f
                                             }
                                         },
                                     )
@@ -222,10 +232,10 @@ fun ProtectedPageViewerScreen(
                                     .fillMaxWidth()
                                     .aspectRatio(pageBitmap.width.toFloat() / pageBitmap.height.toFloat())
                                     .graphicsLayer(
-                                        scaleX = scale,
-                                        scaleY = scale,
-                                        translationX = offset.x,
-                                        translationY = offset.y,
+                                        scaleX = pageScale,
+                                        scaleY = pageScale,
+                                        translationX = pageOffset.x,
+                                        translationY = pageOffset.y,
                                     )
                                     .testTag("protected_page_image"),
                             )
