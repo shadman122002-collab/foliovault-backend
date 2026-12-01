@@ -160,3 +160,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 ## Latest Android CI observation — 2026-12-01
 
 - Android validation run `46541288842` (run 526) failed; the job response had `steps: null` and no job log URL, so no Kotlin/compiler/Robolectric output was available. Keep code unverified and do not retry this failed task unless the Owner reopens it.
+
+
+## Owner profile entry — 2026-12-01
+
+- Added Owner-only profile icon in the main header and a compact dialog showing canonical identity/role, session status and a plain-language security explanation. Recipient and Chats headers are unchanged.
+- Added a Compose regression test for dialog content and dismissal.
+- Android validation run `46541543555` was active at Gradle setup for the code commit; the subsequent test commit needs validation. Do not mark the test as passed until run output is available.
