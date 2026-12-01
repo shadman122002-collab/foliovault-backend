@@ -179,9 +179,11 @@ fun DocumentVaultScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val folderedDocumentIds = uiState.recipientFolders
+                    // A document can have multiple recipient/device bindings; folder membership
+                    // must match the exact activation reference rather than document ID.
+                    val folderedActivationRefs = uiState.recipientFolders
                         .flatMap { it.documents }
-                        .map { it.documentId }
+                        .map { it.activationRef }
                         .toSet()
                     if (uiState.recipientFolders.isNotEmpty()) {
                         Text("Your Folders", style = MaterialTheme.typography.titleLarge)
@@ -199,14 +201,14 @@ fun DocumentVaultScreen(
                                     )
                                 }
                                 folder.documents.forEach { pdf ->
-                                    val binding = screen.grants.bindings.firstOrNull { it.documentId == pdf.documentId }
+                                    val binding = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
                                     HorizontalDivider()
                                     Row(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .testTag("recipient_folder_document_${pdf.documentId}"),
+                                            .testTag("recipient_folder_document_${pdf.activationRef}"),
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
@@ -216,7 +218,7 @@ fun DocumentVaultScreen(
                                                     "Not bound on this device",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.testTag("recipient_folder_unbound_${pdf.documentId}"),
+                                                    modifier = Modifier.testTag("recipient_folder_unbound_${pdf.activationRef}"),
                                                 )
                                             }
                                         }
@@ -225,6 +227,7 @@ fun DocumentVaultScreen(
                                                 onClick = { onOpenDocument(binding) },
                                                 enabled = !uiState.isBusy &&
                                                     screen.grants.accessIssueCodes[binding.deviceId] == null,
+                                                modifier = Modifier.testTag("recipient_folder_open_${pdf.activationRef}"),
                                             ) { Text("Open") }
                                         }
                                     }
@@ -257,10 +260,10 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
-                    if (screen.grants.bindings.any { it.documentId !in folderedDocumentIds }) {
+                    if (screen.grants.bindings.any { it.activationRef !in folderedActivationRefs }) {
                         Text("Unfiled Documents", style = MaterialTheme.typography.titleLarge)
                     }
-                    screen.grants.bindings.filter { it.documentId !in folderedDocumentIds }.forEach { binding ->
+                    screen.grants.bindings.filter { it.activationRef !in folderedActivationRefs }.forEach { binding ->
                         val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
                         ChatThreadCard(
                             title = "FolioVault Owner • ${binding.documentTitle}",
