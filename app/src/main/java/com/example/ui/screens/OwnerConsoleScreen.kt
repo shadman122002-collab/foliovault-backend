@@ -1148,9 +1148,23 @@ private fun OwnerDashboardHeader(
         // Keep title and actions on separate rows so the Owner header cannot collide
         // on narrow phones or when the user enlarges system text.
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                FolioVaultBrandMark(size = 42.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("FOLIOVAULT", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "OWNER WORKSPACE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             SecurityStatusPill(
                 label = "Owner Session • Cred v${uiState.credentialVersion}",
                 tone = PillTone.EMERALD,
