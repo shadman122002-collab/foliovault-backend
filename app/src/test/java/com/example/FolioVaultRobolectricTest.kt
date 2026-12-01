@@ -1988,6 +1988,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Folder item.pdf").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Open").performScrollTo().assertIsEnabled()
         composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
     }
 
