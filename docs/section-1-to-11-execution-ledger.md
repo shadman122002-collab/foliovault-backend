@@ -1,11 +1,14 @@
-## Resume checkpoint — 1 December 2026, 18:55 Bangladesh time
+## Latest checkpoint — 1 December 2026, 19:35 Bangladesh time
 
-- PR #7 head: `aef42def6b03935dbfa06ef486d443c83cbc7314`; Draft/Open/Unmerged.
-- Android run 732 passed unit tests and debug APK assembly/verification/upload. Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`.
-- Run 733's test was appended outside the test class; fixed in `3b4a1c5dadf2132df963866cdfda81f6acf6b613`. Run 734 was superseded/cancelled when the font-scale variant was simplified; no manual retry.
-- Current Android run 735 (`46650679025`) is validating a dark-theme 360dp inbox regression. Result pending. Large-font accessibility remains Owner physical acceptance because the font-scale test could not be validated reliably in CI.
-- Backend run 525 passed **73 tests**, dependency audit, Bandit and PostgreSQL 18/SQLite migrations through `0015_capture_policy_state`; read-receipt integration and signed query canonicalization are verified.
-- Continue remaining assistant-executable pre-APK tasks; no release/final APK, merge or production deployment is claimed.
+- PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `aef42def6b03935dbfa06ef486d443c83cbc7314`; run 735 passed that code. Subsequent PR commits are documentation-only.
+- Android run **735** (`46650679025`) passed unit tests, debug APK assembly, verification and upload. Artifact: [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46650679025/artifacts/15490560391), 21,456,350 bytes; uploaded artifact SHA-256 `4cf754ab748705b2486fb191fdd2cde21a991684a40dd2e78e0f16ba009c14cb`. Device-testing only; no release or physical acceptance claim.
+- Backend run **525** passed 73 tests, dependency audit, Bandit, PostgreSQL 18 and SQLite migration upgrades through `0015_capture_policy_state`.
+- Read-receipt signed query behavior and canonicalization passed integration tests. Capture policy, migration 0015, enforcement and Owner reset/audit are implemented and backend-validated; remove them from active implementation work.
+- Run 733 failed compile because its large-font test was outside the Robolectric class (`composeRule` unresolved); correction/simplification was validated by run 735. Run 734 was cancelled by the newer commit; do not rerun.
+- Active assistant work: premium UI state/responsive/accessibility checks, upload batch/offline/error-state regression coverage, remaining Sections 1–11 tasks, and safe staging recovery if a new configuration route exists. Owner physical acceptance remains separate.
+- No merge, release APK, production deploy/migration, production secret change or destructive storage action.
+
+---
 
 ## Resume checkpoint — 1 December 2026, 18:51 Bangladesh time
 
