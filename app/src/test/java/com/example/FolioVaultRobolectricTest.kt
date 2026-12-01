@@ -1927,6 +1927,22 @@ class FolioVaultRobolectricTest {
             .fetchSemanticsNode().boundsInRoot
         val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
             .fetchSemanticsNode().boundsInRoot
+        val refresh = composeRule.onNodeWithContentDescription("Refresh documents")
+            .fetchSemanticsNode().boundsInRoot
+        val security = composeRule.onNodeWithContentDescription("Admin security settings")
+            .fetchSemanticsNode().boundsInRoot
+        val signOut = composeRule.onNodeWithContentDescription("Sign out")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Owner action row must begin below the title, not overlap it",
+            refresh.top >= title.bottom && security.top >= title.bottom && signOut.top >= title.bottom,
+        )
+        assertTrue(
+            "Owner header actions must remain inside the 360dp viewport",
+            refresh.left >= container.left && refresh.right <= container.right &&
+                security.left >= container.left && security.right <= container.right &&
+                signOut.left >= container.left && signOut.right <= container.right,
+        )
         assertTrue(
             "Owner dashboard title must remain inside the 360dp viewport",
             title.left >= container.left && title.right <= container.right,
