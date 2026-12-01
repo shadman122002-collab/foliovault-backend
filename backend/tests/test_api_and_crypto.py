@@ -29,7 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import AccessEvent, ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
-from app.chat_models import CapturePolicyState  # noqa: E402
+from app.chat_models import CapturePolicyState, ChatMessage  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1519,4 +1519,153 @@ def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
         )
         allowed = client.get(document_path, headers=allowed_headers)
         assert allowed.status_code == 200, allowed.text
+
+def test_chat_read_receipts_require_mark_read_and_signed_query_is_canonicalized():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Read Receipt Test",
+            },
+        )
+        assert activated.status_code == 200, activated.text
+        activation = activated.json()
+        device_id = activation["device_id"]
+        access_token = activation["access_token"]
+        with SessionLocal() as db:
+            grant_id = db.get(DeviceBinding, device_id).grant_id
+
+        request_path = "/api/v1/chat/requests"
+        request_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", request_path
+        )
+        created = client.post(
+            request_path,
+            headers=request_headers,
+            json={"grant_id": grant_id, "initial_message": "Read receipt test"},
+        )
+        assert created.status_code == 201, created.text
+        request_item = created.json()
+        conversation_id = request_item["conversation_id"]
+        decision = client.post(
+            f"/api/v1/owner/chat/requests/{request_item['request_id']}/decision",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"accept": True},
+        )
+        assert decision.status_code == 200, decision.text
+
+        # The Owner's inbox refresh must not mark approved recipient messages read.
+        with SessionLocal() as db:
+            opening = db.scalar(
+                select(ChatMessage).where(
+                    ChatMessage.conversation_id == conversation_id,
+                    ChatMessage.sender_role == "recipient",
+                    ChatMessage.moderation_status == "approved",
+                )
+            )
+            assert opening is not None
+            opening.read_at = None
+            db.commit()
+        owner_messages_path = f"/api/v1/owner/chat/grants/{grant_id}/messages"
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        owner_unread = client.get(owner_messages_path, params={"mark_read": "false"}, headers=owner_headers)
+        assert owner_unread.status_code == 200, owner_unread.text
+        with SessionLocal() as db:
+            assert db.get(ChatMessage, opening.id).read_at is None
+        owner_read = client.get(owner_messages_path, params={"mark_read": "true"}, headers=owner_headers)
+        assert owner_read.status_code == 200, owner_read.text
+        with SessionLocal() as db:
+            assert db.get(ChatMessage, opening.id).read_at is not None
+
+        # Recipient sends a pending message; Owner review queue reads are opt-in.
+        recipient_send_path = f"/api/v1/chat/conversations/{conversation_id}/messages"
+        recipient_send_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", recipient_send_path
+        )
+        recipient_sent = client.post(
+            recipient_send_path,
+            headers=recipient_send_headers,
+            json={"body": "Please review this message."},
+        )
+        assert recipient_sent.status_code == 200, recipient_sent.text
+        recipient_message_id = recipient_sent.json()["message_id"]
+        owner_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue"
+        owner_queue_unread = client.get(owner_queue_path, params={"mark_read": "false"}, headers=owner_headers)
+        assert owner_queue_unread.status_code == 200, owner_queue_unread.text
+        with SessionLocal() as db:
+            assert db.get(ChatMessage, recipient_message_id).read_at is None
+        owner_queue_read = client.get(owner_queue_path, params={"mark_read": "true"}, headers=owner_headers)
+        assert owner_queue_read.status_code == 200, owner_queue_read.text
+        with SessionLocal() as db:
+            assert db.get(ChatMessage, recipient_message_id).read_at is not None
+
+        # Owner sends a pending message; query parameters are included in the
+        # device PoP signature and must be canonicalized identically server-side.
+        owner_send_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_sent = client.post(
+            owner_send_path,
+            headers=owner_headers,
+            json={"body": "Owner message for recipient review."},
+        )
+        assert owner_sent.status_code == 200, owner_sent.text
+        owner_message_id = owner_sent.json()["message_id"]
+        recipient_queue_path = f"/api/v1/chat/conversations/{conversation_id}/review-queue"
+        for mark_read in ("false", "true"):
+            query_items = [("mark_read", mark_read)]
+            signed_headers = _sign_pop_headers(
+                private_key,
+                device_id,
+                access_token,
+                "GET",
+                recipient_queue_path,
+                query_items=query_items,
+            )
+            response = client.get(
+                recipient_queue_path,
+                params={"mark_read": mark_read},
+                headers=signed_headers,
+            )
+            assert response.status_code == 200, response.text
+            with SessionLocal() as db:
+                message = db.get(ChatMessage, owner_message_id)
+                if mark_read == "false":
+                    assert message.read_at is None
+                else:
+                    assert message.read_at is not None
+
+        # The approved Owner message list also respects mark_read=false/true.
+        with SessionLocal() as db:
+            message = db.get(ChatMessage, owner_message_id)
+            message.moderation_status = "approved"
+            message.read_at = None
+            db.commit()
+        recipient_messages_path = f"/api/v1/chat/conversations/{conversation_id}/messages"
+        for mark_read in ("false", "true"):
+            query_items = [("mark_read", mark_read)]
+            signed_headers = _sign_pop_headers(
+                private_key,
+                device_id,
+                access_token,
+                "GET",
+                recipient_messages_path,
+                query_items=query_items,
+            )
+            response = client.get(
+                recipient_messages_path,
+                params={"mark_read": mark_read},
+                headers=signed_headers,
+            )
+            assert response.status_code == 200, response.text
+            with SessionLocal() as db:
+                message = db.get(ChatMessage, owner_message_id)
+                if mark_read == "false":
+                    assert message.read_at is None
+                else:
+                    assert message.read_at is not None
 
