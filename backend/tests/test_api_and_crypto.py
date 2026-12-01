@@ -29,6 +29,7 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
+from app.chat_models import CapturePolicyState  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -1414,3 +1415,92 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         )
         read = client.post(read_path, headers=read_headers)
         assert read.status_code == 200
+
+
+def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, spki = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": spki,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Capture Policy Test",
+            },
+        )
+        assert activated.status_code == 200, activated.text
+        device_id = activated.json()["device_id"]
+        access_token = activated.json()["access_token"]
+        with SessionLocal() as db:
+            binding = db.get(DeviceBinding, device_id)
+            grant_id = binding.grant_id
+            fingerprint = binding.key_fingerprint
+
+        event_path = "/api/v1/security/capture-event"
+
+        def report():
+            headers = _sign_pop_headers(
+                private_key, device_id, access_token, "POST", event_path
+            )
+            return client.post(event_path, headers=headers)
+
+        first = report()
+        assert first.status_code == 200, first.text
+        assert first.json()["status"] == "warning"
+        assert first.json()["capture_count"] == 1
+
+        second = report()
+        assert second.status_code == 200, second.text
+        assert second.json()["status"] == "temporary_ban"
+        assert second.json()["capture_count"] == 2
+
+        document_path = f"/api/v1/documents/{document_id}"
+        blocked_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        blocked = client.get(document_path, headers=blocked_headers)
+        assert blocked.status_code == 403
+        assert blocked.json()["detail"]["code"] == "CAPTURE_TEMPORARY_BAN"
+
+        with SessionLocal() as db:
+            state = db.scalar(
+                select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+            )
+            assert state is not None
+            state.temporary_banned_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        third = report()
+        assert third.status_code == 200, third.text
+        assert third.json()["status"] == "permanent_ban"
+        assert third.json()["permanently_banned"] is True
+
+        permanent_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        permanently_blocked = client.get(document_path, headers=permanent_headers)
+        assert permanently_blocked.status_code == 403
+        assert permanently_blocked.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        reset = client.post(
+            f"/api/v1/owner/grants/{grant_id}/capture-ban/reset",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert reset.status_code == 200, reset.text
+        with SessionLocal() as db:
+            state = db.scalar(
+                select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+            )
+            assert state.capture_count == 0
+            assert state.temporary_banned_until is None
+            assert state.permanently_banned is False
+
+        allowed_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", document_path
+        )
+        allowed = client.get(document_path, headers=allowed_headers)
+        assert allowed.status_code == 200, allowed.text
+
