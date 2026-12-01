@@ -1255,4 +1255,39 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("chat_message_input").assertDoesNotExist()
     }
 
+    @Test
+    fun `chat draft does not carry across grant device state keys`() {
+        val stateKey = mutableStateOf("device-a")
+        val acceptedThread = ChatThreadUiState(
+            requests = listOf(
+                ChatRequestDto(
+                    requestId = "request-accepted-key",
+                    conversationId = "conversation-accepted-key",
+                    status = "accepted",
+                    initialMessage = "Hello",
+                    createdAt = "2026-12-01T00:00:00Z",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Document",
+                    thread = acceptedThread,
+                    isOwner = false,
+                    stateKey = stateKey.value,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performTextInput("private draft for device A")
+        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("private draft for device A")
+        stateKey.value = "device-b"
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("")
+    }
+
 }
