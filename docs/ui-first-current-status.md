@@ -28,10 +28,11 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 
 ## Validation
 
-- Run 585 `46545223806`: failed compile. Retrieved logs identified errors in earlier versions of MainActivity, VaultRepository, ChatInboxScreen, DocumentVaultScreen, and OwnerConsoleScreen.
-- Run 590 `46549967691`: failed compile and produced no APK. It checked out merge snapshot `5b2b8a4`, before the later ChatInbox/DocumentVault/OwnerConsole corrections. No retry was initiated.
-- Run 597 `46550579948`: validates code/test checkpoint `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`; Android unit tests were in progress at the last observation. No result or artifact yet.
-- Latest code is not yet verified by a completed successful Android run. No APK is claimed.
+- Run 585 `46545223806`: failed compile. Retrieved logs identified errors in earlier versions of MainActivity, VaultRepository, ChatInboxScreen, DocumentVaultScreen, and OwnerConsoleScreen; later source fixes addressed those compiler errors.
+- Run 590 `46549967691`: failed compile and produced no APK. It checked out merge snapshot `5b2b8a4`, before later ChatInbox/DocumentVault/OwnerConsole corrections. No retry was initiated.
+- Run 597 `46550579948` on source/test checkpoint `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`: unit-test compilation failed because `assertDoesNotExist` was not available in the configured Compose test API and the test module could not access private `StorageInventoryCard`. The separate `assembleDebug`, APK verification and artifact upload steps succeeded. Uploaded debug APK artifact ID `15441815717`, 21,445,259 bytes; SHA-256 `664243fa2ea95c41bc8cccedd71e82ae85c265a989a3f6e64a8b0adb7566d344`. This APK is buildable but does not constitute passing tests or device acceptance.
+- Corrected the test absence assertions to use `onAllNodes...assertCountEquals(0)` and changed `StorageInventoryCard` from private to internal for same-module tests. Fix commits: `b40eab8828c7a6c35affede726e74449f50c6d38` and `2fc83f2bb94555c06655b44546c99fb819fbcd58`.
+- Validation for these fixes has not yet returned. No successful unit-test result is claimed.
 
 ## Remaining, in order
 
