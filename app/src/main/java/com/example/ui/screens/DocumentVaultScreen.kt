@@ -200,17 +200,26 @@ fun DocumentVaultScreen(
                                 }
                                 folder.documents.forEach { pdf ->
                                     val binding = screen.grants.bindings.firstOrNull { it.documentId == pdf.documentId }
-                                    if (binding != null) {
-                                        HorizontalDivider()
-                                        Row(
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
-                                                Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    HorizontalDivider()
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("recipient_folder_document_${pdf.documentId}"),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
+                                            Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            if (binding == null) {
+                                                Text(
+                                                    "Not bound on this device",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
                                             }
+                                        }
+                                        if (binding != null) {
                                             Button(
                                                 onClick = { onOpenDocument(binding) },
                                                 enabled = !uiState.isBusy &&
