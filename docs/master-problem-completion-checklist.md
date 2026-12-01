@@ -1,3 +1,12 @@
+## Resume checkpoint — 1 December 2026, 18:51 Bangladesh time
+
+- PR #7 head: `3b4a1c5dadf2132df963866cdfda81f6acf6b613`; Draft/Open/Unmerged.
+- Android run 732 passed unit tests, debug APK assembly, artifact verification and upload. Artifact digest/size are recorded below and in the prior checkpoint.
+- Added a large-font (1.5x) dark-theme 360dp inbox accessibility regression. Android run 733 failed at test compilation because the new test was appended outside the Robolectric test class (`composeRule` unresolved); fixed by moving it inside the class in commit `3b4a1c5dadf2132df963866cdfda81f6acf6b613`. Run 734 is validating the correction; no result yet.
+- Backend run 525 passed **73 tests**, dependency audit, Bandit and PostgreSQL 18/SQLite migrations through `0015_capture_policy_state`. Read-receipt integration and signed query canonicalization are verified.
+- Added `ui-*` feature-branch push validation to both backend and Android workflows so subsequent UI branch commits receive CI.
+- Continue assistant-executable pre-APK work; no release/final APK, merge or production deployment is claimed.
+
 ## Resume checkpoint — 1 December 2026, 18:43 Bangladesh time
 
 - PR #7 head: `21ca36ac82c3499f2f52646803a3500de91ed2af`; PR remains Draft/Open/Unmerged.
