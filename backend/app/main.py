@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -32,7 +32,7 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
+from app.chat_models import CapturePolicyState, ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
 from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
@@ -1941,6 +1941,17 @@ def _reset_device_policy_states(db: Session, fingerprints: set[str], now: dateti
         )
     )
     db.execute(
+        update(CapturePolicyState)
+        .where(CapturePolicyState.key_fingerprint.in_(fingerprints))
+        .values(
+            capture_count=0,
+            temporary_banned_until=None,
+            permanently_banned=False,
+            last_capture_at=None,
+            updated_at=now,
+        )
+    )
+    db.execute(
         update(ChatModerationState)
         .where(ChatModerationState.device_key_fingerprint.in_(fingerprints))
         .values(
@@ -2494,7 +2505,6 @@ def owner_send_chat_message(
 def recipient_list_chat_messages(
     request: Request,
     conversation_id: str,
-    mark_read: bool = Query(default=True),
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2519,11 +2529,10 @@ def recipient_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
     changed = False
-    if mark_read:
-        for row in visible_rows:
-            if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
-                row.read_at = now
-                changed = True
+    for row in visible_rows:
+        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
+            row.read_at = now
+            changed = True
     if changed or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2564,7 +2573,6 @@ def owner_list_chat_requests(
 def owner_list_chat_messages(
     request: Request,
     grant_id: str,
-    mark_read: bool = Query(default=True),
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2598,11 +2606,10 @@ def owner_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
     changed = False
-    if mark_read:
-        for row in visible_rows:
-            if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
-                row.read_at = now
-                changed = True
+    for row in visible_rows:
+        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
+            row.read_at = now
+            changed = True
     if changed or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2613,7 +2620,6 @@ def owner_list_chat_messages(
 def recipient_list_chat_review_queue(
     request: Request,
     conversation_id: str,
-    mark_read: bool = Query(default=True),
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2640,10 +2646,9 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    if mark_read:
-        for row in rows:
-            if row.read_at is None:
-                row.read_at = now
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2653,7 +2658,6 @@ def recipient_list_chat_review_queue(
 def owner_list_chat_review_queue(
     request: Request,
     grant_id: str,
-    mark_read: bool = Query(default=True),
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2674,10 +2678,9 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    if mark_read:
-        for row in rows:
-            if row.read_at is None:
-                row.read_at = now
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2707,6 +2710,75 @@ def recipient_review_owner_message(
     return _chat_message_item(row)
 
 
+@app.post("/api/v1/security/capture-event")
+@limiter.limit("5/day")
+def report_capture_event(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Record a client-reported Android recording-visibility event for its registered key.
+
+    Android does not provide universal screenshot/camera detection. This endpoint
+    accepts a signed device report and must not be described as proof of capture.
+    """
+    now = datetime.now(timezone.utc)
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+    insert_fn = pg_insert if dialect_name == "postgresql" else sqlite_insert if dialect_name == "sqlite" else None
+    if insert_fn is None:
+        raise RuntimeError(f"Unsupported database dialect for capture policy: {dialect_name}")
+
+    fingerprint = auth.device.key_fingerprint
+    statement = insert_fn(CapturePolicyState).values(
+        id=str(uuid.uuid4()),
+        key_fingerprint=fingerprint,
+        capture_count=1,
+        temporary_banned_until=None,
+        permanently_banned=False,
+        last_capture_at=now,
+        created_at=now,
+        updated_at=now,
+    ).on_conflict_do_update(
+        index_elements=[CapturePolicyState.key_fingerprint],
+        set_={
+            "capture_count": CapturePolicyState.capture_count + 1,
+            "last_capture_at": now,
+            "updated_at": now,
+        },
+    ).returning(CapturePolicyState.capture_count)
+    count = int(db.execute(statement).scalar_one())
+    state = db.scalar(
+        select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+    )
+    if state is None:
+        db.rollback()
+        raise HTTPException(status_code=500, detail={"code": "CAPTURE_POLICY_STATE_MISSING", "message": "Capture policy state could not be loaded."})
+
+    if count == 1:
+        outcome = "warning"
+        message = "Screen recording was reported. A repeated confirmed report will temporarily disable this registered key."
+    elif count == 2:
+        state.temporary_banned_until = now + timedelta(hours=24)
+        outcome = "temporary_ban"
+        message = "Access for this registered key is temporarily disabled for 24 hours after the second reported event."
+    else:
+        state.temporary_banned_until = None
+        state.permanently_banned = True
+        outcome = "permanent_ban"
+        message = "Access for this registered key is permanently disabled after another reported event following the temporary ban."
+    state.updated_at = now
+    db.commit()
+    return {
+        "status": outcome,
+        "capture_count": count,
+        "temporary_banned_until": ensure_utc(state.temporary_banned_until).isoformat() if state.temporary_banned_until else None,
+        "permanently_banned": state.permanently_banned,
+        "message": message,
+        "source": "signed_client_report_android_recording_visibility",
+    }
+
+
+@app.post("/api/v1/owner/grants/{grant_id}/capture-ban/reset", response_model=OwnerActionResponse)
 @app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
 @limiter.limit("10/hour")
 def owner_reset_chat_language_ban(
@@ -2738,6 +2810,12 @@ def owner_reset_chat_language_ban(
                 )
             ).all()
             fingerprints.update(matching_keys)
+    # Capture reports may exist without any chat moderation row. Include the
+    # registered keys attached to this grant so Owner reset can clear those too.
+    grant_fingerprints = db.scalars(
+        select(DeviceBinding.key_fingerprint).where(DeviceBinding.grant_id == grant.id)
+    ).all()
+    fingerprints.update(grant_fingerprints)
     now = datetime.now(timezone.utc)
     if fingerprints:
         states = db.scalars(
