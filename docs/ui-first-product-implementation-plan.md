@@ -1,3 +1,9 @@
+## Typography consistency implementation — 2026-12-01
+
+- Completed code change: filled all 15 Material 3 typography slots in `Type.kt` with FolioVault's Newsreader editorial display/headline styles, Plus Jakarta Sans body/label styles and JetBrains Mono metadata. Previously unspecified slots silently fell back to platform Roboto, creating inconsistency across bodySmall/titleSmall/headlineLarge and other less-used styles.
+- Commit: `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262`.
+- This is a code-level design-system improvement; keep compile/Robolectric verification pending until a workflow result validates this commit.
+
 # FolioVault — UI-First Product Implementation Checklist
 
 Status: active UI-first workstream. Physical device testing is Owner-run; assistant continues all remote/code/backend tasks before the release/final APK gate. This document does not authorize production release.
