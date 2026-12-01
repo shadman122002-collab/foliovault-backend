@@ -1188,7 +1188,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Close Chat").performClick()
         composeRule.onNodeWithText("Close this chat?").assertIsDisplayed()
-        composeRule.onNodeWithText("Close Chat").performClick()
+        composeRule.onNodeWithTag("confirm_chat_block").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(true), blockChanges)
         composeRule.onNodeWithText("Reopen Chat").performClick()
