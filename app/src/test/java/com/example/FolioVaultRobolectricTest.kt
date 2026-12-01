@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -25,7 +26,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
@@ -1643,3 +1646,53 @@ class FolioVaultRobolectricTest {
     }
 
 }
+
+    @Test
+    fun `chat inbox remains usable with enlarged font in dark theme`() {
+        composeRule.setContent {
+            val currentDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = currentDensity.density,
+                    fontScale = 1.5f,
+                ),
+            ) {
+                FolioVaultTheme(darkTheme = true) {
+                    Box(
+                        modifier = Modifier.width(360.dp).testTag("large_font_inbox_container"),
+                    ) {
+                        ChatInboxScreen(
+                            isOwner = true,
+                            isOwnerAuthenticated = true,
+                            recipientBindings = emptyList(),
+                            ownerTargets = listOf(
+                                OwnerChatTarget("grant-physics", "Alice", "Physics Notes"),
+                            ),
+                            chatUiState = ChatUiState(),
+                            onRefreshRecipientChat = { _, _ -> },
+                            onStartRecipientRequest = { _, _ -> },
+                            onDecideOwnerRequest = { _, _, _ -> },
+                            onSendRecipientMessage = { _, _, _ -> },
+                            onReviewRecipientMessage = { _, _, _ -> },
+                            onRefreshOwnerChat = { _, _ -> },
+                            onStartOwnerChat = { _, _ -> },
+                            onSendOwnerMessage = { _, _, _ -> },
+                            onReviewOwnerMessage = { _, _, _ -> },
+                            onResetOwnerLanguageBan = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        val containerBounds = composeRule.onNodeWithTag("large_font_inbox_container").fetchSemanticsNode().boundsInRoot
+        val searchBounds = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Large-font search field must stay within the 360dp dark-theme inbox",
+            searchBounds.left >= containerBounds.left && searchBounds.right <= containerBounds.right,
+        )
+    }
+
