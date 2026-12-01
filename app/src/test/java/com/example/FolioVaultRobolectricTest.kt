@@ -1921,7 +1921,40 @@ class FolioVaultRobolectricTest {
                         modifier = Modifier.width(360.dp).testTag("owner_narrow_large_text_container"),
                     ) {
                         OwnerConsoleScreen(
-                            uiState = OwnerUiState(isAuthenticated = true),
+                            uiState = OwnerUiState(
+                            isAuthenticated = true,
+                            folders = listOf(
+                                OwnerFolderDto(
+                                    folderId = "owner-folder-profile",
+                                    name = "Course Pack",
+                                    pdfCount = 1,
+                                    documents = listOf(
+                                        com.example.data.FolderDocumentDto(
+                                            documentId = "owner-folder-pdf",
+                                            title = "Course.pdf",
+                                            fileSizeBytes = 4096,
+                                            pageCount = 4,
+                                            isEnabled = true,
+                                            grants = listOf(
+                                                com.example.data.FolderGrantDto(
+                                                    grantId = "owner-folder-grant",
+                                                    recipientLabel = "Recipient A",
+                                                    isRevoked = false,
+                                                    devices = listOf(
+                                                        com.example.data.FolderDeviceDto(
+                                                            deviceId = "owner-folder-device",
+                                                            deviceLabel = "Pixel test",
+                                                            isRevoked = false,
+                                                            accessExpiresAt = "2026-12-04T00:00:00Z",
+                                                        ),
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
                             onServerUrlChange = {},
                             onPassphraseChange = {},
                             onSignIn = {},
@@ -1949,6 +1982,11 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Course Pack").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         // Owner profile and Recipient identity use the same canonical name, role and static avatar.
         composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)

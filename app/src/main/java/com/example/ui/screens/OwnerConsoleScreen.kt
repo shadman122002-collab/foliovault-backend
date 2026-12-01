@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
+import com.example.data.FolderDeviceDto
 import com.example.data.readPdfBytesBounded
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
@@ -459,6 +460,32 @@ fun OwnerConsoleScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.title, style = MaterialTheme.typography.bodyMedium)
                                         Text("${item.pageCount} pages • ${(item.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            if (item.isEnabled) "PDF enabled" else "PDF disabled",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (item.isEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                                        )
+                                        if (item.grants.isEmpty()) {
+                                            Text("Not assigned to a recipient", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        item.grants.forEach { grant ->
+                                            Text(
+                                                "Recipient: ${grant.recipientLabel} • ${if (grant.isRevoked) "Grant revoked" else "Grant active"}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (grant.isRevoked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            if (grant.devices.isEmpty()) {
+                                                Text("No approved device bound", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            grant.devices.forEach { device ->
+                                                val deviceStatus = folderDeviceStatus(device)
+                                                Text(
+                                                    "Device: ${device.deviceLabel} • $deviceStatus",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (deviceStatus == "Approved") MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                                                )
+                                            }
+                                        }
                                     }
                                     TextButton(onClick = { onRemoveDocumentFromFolder(folder.folderId, item.documentId) }, enabled = !effectiveUiState.isBusy) {
                                         Text("Remove")
@@ -1899,5 +1926,15 @@ private fun OwnerAiAutoReplyCard() {
         OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
             Text("Enable after AI setup and safety review")
         }
+    }
+}
+
+private fun folderDeviceStatus(device: FolderDeviceDto): String {
+    if (device.isRevoked) return "Revoked"
+    val expiry = device.accessExpiresAt?.takeIf { it.isNotBlank() } ?: return "Expiry unknown"
+    return try {
+        if (java.time.Instant.parse(expiry).isAfter(java.time.Instant.now())) "Approved" else "Expired"
+    } catch (_: Exception) {
+        "Status unknown"
     }
 }
