@@ -287,3 +287,12 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Corrected the Owner-profile `LaunchedEffect` placement (it had been inserted outside the composable state scope), added the missing Compose `Crossfade` import, fixed the `ChatInboxScreen` `when`/no-results structure, replaced invalid `PersistedDeviceBinding.grantId` accesses with the binding's server-issued `deviceId`, corrected activation-code font usage (`fontFamily` rather than `style`), and fixed the Recipient chat request DTO identifier to use the server-issued binding device ID.
 - These fixes were committed as `c6b58e47f773022efb283f6b272c975e1242e416`, `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`, `c6dc9e00e212878b9757d01165c831d39cacfbed`, `659fe40211e7ea19e138719db20f23ba613c19bb`, and `8ce7a643f81182aecb94b918ee3a0e6314358a73`.
 - Android run 590 `46549967691` was triggered during this series; at this checkpoint it had reached **Validate Android unit tests**. It may not include all five latest file fixes because later commits landed after the run began. Latest source is not yet verified.
+
+
+## Recipient notification binding correction — 2026-12-01
+
+- Backend recipient notification payload omits `recipient_id`, and notification authorization is scoped to the authenticated grant. The UI previously tried to match a nonexistent response recipient ID, so Mark Read could not resolve the originating binding.
+- Added a client-only transient `sourceBindingDeviceId` to the notification model; `RecipientViewModel` attaches the exact binding device ID to each notification fetched under that binding, and `DocumentVaultScreen` uses it to select the same binding for Mark Read. The field is transient and is not sent back to the server.
+- Added Compose regression coverage that verifies Mark Read uses the originating device binding and notification ID.
+- Latest source/test commit for this correction: `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`.
+- Android run 597 `46550579948` was triggered for this latest checkpoint and is in environment setup; no result/artifact yet. Run 590 remains on an earlier checkpoint with unit tests failed and APK assembly in progress; its log/artifact status is unresolved.
