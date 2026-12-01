@@ -173,3 +173,8 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Owner profile icon is Owner-only and accessible; dialog uses the compact FolioVault brand mark and explains identity, session status and registered device-key binding.
 - Dialog dismisses when navigating away from Owner.
 - Regression test added. CI run `46541604304` was still at unit-test step for the earlier test commit; subsequent UI refinements remain unverified pending workflow results.
+
+## Owner profile action regression test — 2026-12-01
+
+- Owner profile header action is a reusable composable with an accessible label; added a Compose callback test.
+- Latest application/test commit: `197e57fb9daab146a28a5ee326ed99fe5314e43d`; validation not yet available for this commit.
