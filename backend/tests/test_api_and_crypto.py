@@ -1570,6 +1570,7 @@ def test_chat_read_receipts_require_mark_read_and_signed_query_is_canonicalized(
                 )
             )
             assert opening is not None
+            opening_id = opening.id
             opening.read_at = None
             db.commit()
         owner_messages_path = f"/api/v1/owner/chat/grants/{grant_id}/messages"
@@ -1577,11 +1578,11 @@ def test_chat_read_receipts_require_mark_read_and_signed_query_is_canonicalized(
         owner_unread = client.get(owner_messages_path, params={"mark_read": "false"}, headers=owner_headers)
         assert owner_unread.status_code == 200, owner_unread.text
         with SessionLocal() as db:
-            assert db.get(ChatMessage, opening.id).read_at is None
+            assert db.get(ChatMessage, opening_id).read_at is None
         owner_read = client.get(owner_messages_path, params={"mark_read": "true"}, headers=owner_headers)
         assert owner_read.status_code == 200, owner_read.text
         with SessionLocal() as db:
-            assert db.get(ChatMessage, opening.id).read_at is not None
+            assert db.get(ChatMessage, opening_id).read_at is not None
 
         # Recipient sends a pending message; Owner review queue reads are opt-in.
         recipient_send_path = f"/api/v1/chat/conversations/{conversation_id}/messages"
