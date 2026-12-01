@@ -298,3 +298,12 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 
 - Profile header action extracted and tested for accessibility/callback; dialog content and dismissal also have a Compose test.
 - Latest application/test commit: `197e57fb9daab146a28a5ee326ed99fe5314e43d`. No workflow run result returned yet; current run 535 validates an earlier commit only.
+
+
+## Messenger continuation — 2026-12-01
+
+- Added inbox search and grant/device-keyed thread state, accepted-request composer gating, server-echo draft acknowledgement, and bounded responsive inbox presentation in earlier UI commits.
+- Latest polish removes the duplicate participant/document header from the selected thread card while retaining a Refresh action in the compact inbox-level header. Compose regression test authored.
+- Latest app/test commit: `8a062ecb666a58d708e35be25dc549c4e563f0c6`; documentation updates follow. No workflow run has been returned for the latest source commit.
+- Run 568 `46543728107` on an earlier checkpoint failed the Android unit-test step; logs are unavailable and APK assembly remains in progress. No successful build/test or verified APK is claimed. Device acceptance remains pending.
+- The compact-header changes are source-level only until Android CI and physical-device verification complete.
