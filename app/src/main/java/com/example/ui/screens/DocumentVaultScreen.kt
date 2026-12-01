@@ -379,9 +379,8 @@ private fun BoundDocumentCard(
     val secTone = PillTone.AMBER
 
     EditorialCard {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             SecurityStatusPill(
@@ -401,7 +400,7 @@ private fun BoundDocumentCard(
                     "DEVICE_POLICY_BANNED" -> "Owner review required"
                     "DEVICE_REVOKED" -> "Owner action required"
                     "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
-                    else -> if (hasActiveToken) "RAM Token Active" else "Renew on Open"
+                    else -> if (hasActiveToken) "Session active" else "Session renews on open"
                 },
                 tone = if (hasActiveToken && accessIssueCode == null) PillTone.EMERALD else PillTone.AMBER,
             )
