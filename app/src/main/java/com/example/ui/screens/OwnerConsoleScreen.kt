@@ -114,6 +114,7 @@ fun OwnerConsoleScreen(
 
     var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var isResolvingPickerMetadata by remember { mutableStateOf(false) }
     var batchUploadProgress by remember { mutableStateOf<Float?>(null) }
     var batchUploadLabel by remember { mutableStateOf<String?>(null) }
     val uploadScope = rememberCoroutineScope()
@@ -137,18 +138,41 @@ fun OwnerConsoleScreen(
             if (uris.toSet().size != uris.size) {
                 localPickerError = "The same PDF was selected more than once."
             } else {
-                pendingPdfNames = uris.map { uri ->
-                    var name = uri.lastPathSegment?.substringAfterLast('/') ?: "document.pdf"
-                    val cursor = context.contentResolver.query(uri, null, null, null, null)
-                    cursor?.use {
-                        if (it.moveToFirst()) {
-                            val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                            if (idx >= 0) name = it.getString(idx) ?: name
+                isResolvingPickerMetadata = true
+                uploadScope.launch {
+                    try {
+                        val names = withContext(Dispatchers.IO) {
+                            uris.mapIndexed { index, uri ->
+                                var name = uri.lastPathSegment?.substringAfterLast('/')
+                                    ?.takeIf { it.isNotBlank() } ?: "document-${index + 1}.pdf"
+                                try {
+                                    val cursor = context.contentResolver.query(uri, null, null, null, null)
+                                    cursor?.use {
+                                        if (it.moveToFirst()) {
+                                            val column = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                            if (column >= 0) {
+                                                name = it.getString(column)?.takeIf { value -> value.isNotBlank() } ?: name
+                                            }
+                                        }
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    // Keep the URI-derived fallback name if a provider omits metadata.
+                                }
+                                name
+                            }
                         }
+                        pendingPdfNames = names
+                        pendingPdfUris = uris
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        localPickerError = "Unable to read selected PDF details. Choose the files again or use a different document provider."
+                    } finally {
+                        isResolvingPickerMetadata = false
                     }
-                    name
                 }
-                pendingPdfUris = uris
             }
         }
     }
@@ -184,6 +208,15 @@ fun OwnerConsoleScreen(
                 OwnerAiAutoReplyCard()
                 OwnerOverviewCard(uiState = uiState)
 
+                if (isResolvingPickerMetadata) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text("Reading selected PDF details…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
