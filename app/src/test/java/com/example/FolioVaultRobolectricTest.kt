@@ -1096,4 +1096,17 @@ class FolioVaultRobolectricTest {
         assertTrue(dismissed)
     }
 
+
+    @Test
+    fun `owner profile header action is accessible and invokes callback`() {
+        var opened = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerProfileHeaderAction(onClick = { opened = true })
+            }
+        }
+        composeRule.onNodeWithContentDescription("Open Owner profile").assertIsDisplayed().performClick()
+        assertTrue(opened)
+    }
+
 }
