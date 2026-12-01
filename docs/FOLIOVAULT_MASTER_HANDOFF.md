@@ -1,6 +1,14 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026, 16:48 Bangladesh time
+**Updated:** 1 December 2026, 16:53 Bangladesh time
 Read this first when resuming FolioVault. Older checklist entries are historical unless this handoff supersedes them.
+
+## Latest code checkpoint — 2026-12-01, 16:53 Bangladesh time
+
+- New app/test commit: `85ffe75aedf54e859ca3297020aec369e7595ceb`.
+- Added inbox unread badges using server-returned `read_at` state; count includes only approved incoming messages from the other participant. Added a regression test for unread, already-read and outgoing messages.
+- Run 638 (`46630907920`) is validating this commit. Android unit tests are still in progress; job log download currently returns `BlobNotFound` while the job is active. No pass/failure or APK artifact is claimed for this change yet.
+- Prior code head `0d264a69ab39edf9361a1fff143175a12b5a676a` passed run 635. That pass validates the prior head, not this new unread-badge change.
+- Keep unread-badge validation open until run 638 completes. Do not manually rerun it. If it fails, record the exact available reason and move to independent work.
 
 ## Current state
 - Repository: `SH55052/foliovault-backend`
