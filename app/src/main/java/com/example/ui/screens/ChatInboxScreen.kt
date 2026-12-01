@@ -206,17 +206,17 @@ fun ChatInboxScreen(
                         )
                     }
                 }
-                if (searchQuery.isNotBlank() &&
-                    ((isOwner && ownerTargets.isNotEmpty() && filteredOwnerTargets.isEmpty()) ||
-                        (!isOwner && recipientBindings.isNotEmpty() && filteredRecipientBindings.isEmpty()))
-                ) {
-                    Text(
-                        "No conversations match your search.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("chat_inbox_no_results"),
-                    )
-                }
+            }
+            if (searchQuery.isNotBlank() &&
+                ((isOwner && ownerTargets.isNotEmpty() && filteredOwnerTargets.isEmpty()) ||
+                    (!isOwner && recipientBindings.isNotEmpty() && filteredRecipientBindings.isEmpty()))
+            ) {
+                Text(
+                    "No conversations match your search.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("chat_inbox_no_results"),
+                )
             }
         } else {
             val thread = when {
