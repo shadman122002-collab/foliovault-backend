@@ -29,6 +29,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
+import app.main as main_module  # noqa: E402
 from app.models import AccessEvent, ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
 from app.chat_models import CapturePolicyState, ChatMessage  # noqa: E402
 
@@ -1736,4 +1737,62 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
         assert folders.status_code == 200, folders.text
         assert all(item["folder_id"] != folder_id for item in folders.json())
 
+
+
+def test_folder_assignment_rolls_back_every_grant_when_code_issue_fails(monkeypatch):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": "Atomic assignment test"},
+        )
+        assert folder.status_code == 201, folder.text
+        folder_id = folder.json()["folder_id"]
+
+        first_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        second_doc_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=2)
+        for document_id in (first_doc_id, second_doc_id):
+            moved = client.patch(
+                f"/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+                headers=owner_headers,
+            )
+            assert moved.status_code == 200, moved.text
+
+        before = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert before.status_code == 200, before.text
+        before_counts = {
+            item["document_id"]: len(item["grants"])
+            for item in before.json()
+            if item["document_id"] in {first_doc_id, second_doc_id}
+        }
+
+        original = main_module._create_activation_code
+        calls = 0
+
+        def fail_on_second_code(db, doc, grant, settings, *, commit=True):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("simulated code generation failure")
+            return original(db, doc, grant, settings, commit=commit)
+
+        monkeypatch.setattr(main_module, "_create_activation_code", fail_on_second_code)
+        assignment = client.post(
+            f"/api/v1/owner/folders/{folder_id}/assign-recipient",
+            headers=owner_headers,
+            json={"recipient_label": "Atomic recipient"},
+        )
+        assert assignment.status_code == 500
+        assert calls == 2
+
+        after = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert after.status_code == 200, after.text
+        after_counts = {
+            item["document_id"]: len(item["grants"])
+            for item in after.json()
+            if item["document_id"] in {first_doc_id, second_doc_id}
+        }
+        assert after_counts == before_counts
 
