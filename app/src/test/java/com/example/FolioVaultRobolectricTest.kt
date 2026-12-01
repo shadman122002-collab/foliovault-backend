@@ -1934,4 +1934,61 @@ class FolioVaultRobolectricTest {
         )
     }
 
+    @Test
+    fun recipientAssignedFolderShowsOnlyItsBoundDocument() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "folder-device-1",
+            documentId = "folder-document-1",
+            activationRef = "REF-FOLDER-1",
+            recipientLabel = "Recipient",
+            documentTitle = "Folder item.pdf",
+            ownerNote = "",
+            pageCount = 3,
+            keyFingerprint = "FINGERPRINT-FOLDER-1",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        recipientFolders = listOf(
+                            RecipientFolderDto(
+                                folderId = "folder-1",
+                                name = "Course PDFs",
+                                pdfCount = 1,
+                                documents = listOf(
+                                    RecipientFolderDocumentDto(
+                                        documentId = binding.documentId,
+                                        title = binding.documentTitle,
+                                        fileSizeBytes = 4096,
+                                        pageCount = binding.pageCount,
+                                        activationRef = binding.activationRef,
+                                        accessExpiresAt = "",
+                                    ),
+                                ),
+                            ),
+                        ),
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = setOf(binding.deviceId),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Folder item.pdf").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
+    }
+
 }
