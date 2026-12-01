@@ -67,6 +67,14 @@ class VaultRepository(
         }
         return try {
             val uri = URI(trimmed)
+            if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+                return Result.failure(
+                    IllegalArgumentException("Server URL must not contain credentials, query parameters, or a fragment."),
+                )
+            }
+            if (uri.port == 0 || uri.port > 65535) {
+                return Result.failure(IllegalArgumentException("Server URL contains an invalid port."))
+            }
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.lowercase() ?: return Result.failure(
                 IllegalArgumentException("Server URL must include a valid host."),

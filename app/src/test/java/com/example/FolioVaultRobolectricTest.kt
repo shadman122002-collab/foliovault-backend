@@ -311,6 +311,10 @@ class FolioVaultRobolectricTest {
         assertTrue(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/").isSuccess)
         assertTrue(repo.currentServerUrlOrDefault("http://10.0.2.2:8000").isSuccess)
         assertFalse(repo.currentServerUrlOrDefault("http://foliovault.onrender.com").isSuccess)
+        assertFalse(repo.currentServerUrlOrDefault("https://user:pass@foliovault.onrender.com").isSuccess)
+        assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/?token=secret").isSuccess)
+        assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/#fragment").isSuccess)
+        assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com:65536").isSuccess)
     }
 
     @Test

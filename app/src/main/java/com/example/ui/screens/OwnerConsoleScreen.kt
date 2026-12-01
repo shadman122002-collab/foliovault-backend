@@ -546,7 +546,14 @@ fun OwnerConsoleScreen(
                         localPickerError = metadataError
                         return@launch
                     }
-                    val totalBytes = sizes.sum()
+                    var totalBytes = 0L
+                    for (size in sizes) {
+                        if (size > Long.MAX_VALUE - totalBytes) {
+                            localPickerError = "The selected batch total is too large to track safely. No files were uploaded."
+                            return@launch
+                        }
+                        totalBytes += size
+                    }
                     var completedBytes = 0L
                     batchUploadProgress = 0f
                     batchUploadLabel = "Preparing ${uris.size} PDF(s)"
@@ -596,6 +603,10 @@ fun OwnerConsoleScreen(
                                 batchUploadProgress = batchUploadProgressFraction(completedBytes, sent, totalBytes)
                                 batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
                             }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            false
                         } finally {
                             // The request has completed or failed; release the in-memory PDF payload.
                             bytes.fill(0)
@@ -604,7 +615,7 @@ fun OwnerConsoleScreen(
                             localPickerError = "Upload stopped at '$fileName'. Earlier files remain uploaded; no automatic retry was attempted."
                             break
                         }
-                        completedBytes = (completedBytes + expectedSize).coerceAtMost(totalBytes)
+                        completedBytes = if (expectedSize > totalBytes - completedBytes) totalBytes else completedBytes + expectedSize
                         batchUploadProgress = batchUploadProgressFraction(completedBytes, 0L, totalBytes)
                     }
                     if (completedBytes == totalBytes) {
