@@ -2194,7 +2194,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
-        composeRule.onNodeWithText("Reject").performClick()
+        composeRule.onNodeWithTag("chat_review_reject_recipient-pending-message").performClick()
         composeRule.waitForIdle()
         assertEquals("recipient-pending-message" to false, decision.get())
     }
@@ -2235,7 +2235,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Owner message.").assertIsDisplayed()
-        composeRule.onNodeWithText("Approve").performClick()
+        composeRule.onNodeWithTag("chat_review_approve_owner-pending-message").performClick()
         composeRule.waitForIdle()
         assertEquals("owner-pending-message" to true, decision.get())
     }
