@@ -200,3 +200,11 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - After a server-confirmed Close Chat / Block Chat status, the regular message composer is now hidden while the thread reports `Chat closed.` or `Chat blocked.`; the status banner remains visible. Added a regression test for composer suppression.
 - Added a Compose test for Owner close/reopen callback wiring and a test for the compact selected-thread header's Refresh action.
 - Latest application/test commit: `45a80076aadc4e714f3ae4c15f7d8eddd56e3488`. No workflow run was returned for this commit at the latest check. The earlier run 568 failed unit tests and APK assembly; logs/artifact unavailable. Latest changes remain unverified.
+
+
+## Latest validation for wired Messenger controls — 2026-12-01
+
+- Android validation run `46545223806` (run 585) is associated with source/test commit `45a80076aadc4e714f3ae4c15f7d8eddd56e3488`. It has allocated a runner and completed environment setup; **Validate Android unit tests** is still in progress at this checkpoint. No result or APK artifact is available yet.
+- This commit includes selected-thread compact header + Refresh, Owner close/reopen and Recipient block/report callback wiring, and composer suppression after confirmed chat block/close, with Compose regression tests.
+- Earlier run 568 failed unit tests and APK assembly; no artifact was produced and logs were unavailable. Run 585 is a later validation of the subsequent code checkpoint, not a manual retry of run 568.
+- No device acceptance, merge, production deployment or destructive operation has occurred.
