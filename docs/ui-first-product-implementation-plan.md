@@ -14,7 +14,8 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
 - [x] Auto-scroll the message history to the latest item and preserve a draft until the sent message is echoed by server state; a failed/unconfirmed send no longer clears it.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
-- [ ] Add useful chat inbox empty/loading/error states, unread indicators only when backed by server data, and search only if the data/API supports it.
+- [ ] Finish chat inbox empty/loading/error states and unread indicators only when backed by server data.
+- [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
 - [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
 - [x] Add an Android 15+ screen-recording visibility callback and warning dialog; it is informational only until server-backed strike/ban enforcement is implemented.
