@@ -1,3 +1,11 @@
+## Updated checkpoint — 1 December 2026, 18:25 Bangladesh time
+
+- PR #7 backend validation run 517 passed: **71 pytest tests**, dependency audit, Bandit, PostgreSQL 18 migration upgrade and SQLite migration upgrade through `0015_capture_policy_state`.
+- Migration 0014 SQLite foreign-key alteration is fixed with Alembic batch mode; migration 0015 adds persisted capture policy.
+- Capture policy is implemented and backend-tested: signed registered-key recording-visibility reports; first warning, second 24-hour temporary ban, third after expiry permanent key ban; authorization enforcement and authenticated/audited Owner reset; escalation/reset audit events.
+- Android run 726 is still validating the latest Android head `cfe4c50eead5271bdf6054e48be70948d38c04c3`; unit-test step remains in progress. No Android pass or APK artifact is claimed yet.
+- Capture reporting is limited to Android 15+ OS recording-visibility signal; it does not detect external cameras or guarantee screenshot detection on all versions.
+
 ## Current checkpoint — 1 December 2026, 18:05 Bangladesh time
 
 - PR #7 latest source/test head: `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`.
@@ -75,7 +83,7 @@
 - [ ] Continue any remaining assistant-executable Section 1–11 items listed in the execution ledger; do not discard historical unresolved items.
 
 ### 3. Backend/security work that can proceed after current UI verification
-- [ ] Complete server-authoritative capture strike policy: first warning, second temporary ban, post-expiry next confirmed attempt permanent registered-key ban; apply consistently to PDF, normal chat and AI endpoints; authenticated/audited Owner reset.
+- [ ] Capture policy is implemented in backend and Android 15+ signed recording-visibility reporting is connected. Continue current-head Android verification; do not claim external-camera or universal screenshot detection.
 - [ ] Verify the current backend read-receipt changes on the backend PR head, including signed query canonicalization and non-marking inbox/review-queue refresh.
 - [ ] Continue safe staging/API work only where not blocked by the recorded Render configuration error. No production changes.
 
