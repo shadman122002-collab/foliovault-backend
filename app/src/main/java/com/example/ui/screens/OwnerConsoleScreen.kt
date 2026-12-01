@@ -62,10 +62,9 @@ import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
+import com.example.data.readPdfBytesBounded
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
-import com.example.ui.viewmodel.ChatThreadUiState
-import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerUiState
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -105,13 +104,6 @@ fun OwnerConsoleScreen(
     onDecideRenewalRequest: (String, Boolean) -> Unit = { _, _ -> },
     onRefreshNotifications: () -> Unit = {},
     onMarkNotificationRead: (String) -> Unit = {},
-    onSetOwnerChatBlocked: (String, String, Boolean) -> Unit = { _, _, _ -> },
-    chatUiState: ChatUiState = ChatUiState(),
-    onRefreshChat: (String) -> Unit = {},
-    onStartChat: (String, String) -> Unit = { _, _ -> },
-    onSendChatMessage: (String, String, String) -> Unit = { _, _, _ -> },
-    onReviewChatMessage: (String, String, Boolean) -> Unit = { _, _, _ -> },
-    onResetChatLanguageBan: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -185,11 +177,23 @@ fun OwnerConsoleScreen(
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
                     onSignOut = onSignOut,
                 )
+                OwnerProfileCard(uiState = uiState)
+                OwnerAiAutoReplyCard()
                 OwnerOverviewCard(uiState = uiState)
 
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
+                if (uiState.isBusy && batchUploadProgress == null && uiState.uploadProgressPercent == null) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().testTag("owner_operation_progress"),
+                    )
+                    Text(
+                        "Working on your request…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 uiState.latestGeneratedCode?.let { generated ->
                     EditorialCard(borderColor = MaterialTheme.colorScheme.primary) {
@@ -252,7 +256,7 @@ fun OwnerConsoleScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            batchUploadLabel.orEmpty(),
+                            "${batchUploadLabel.orEmpty()} • ${(batchUploadProgress!!.coerceIn(0f, 1f) * 100).toInt()}%",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -419,41 +423,8 @@ fun OwnerConsoleScreen(
                     }
                 }
 
-                val activeChatGrants = uiState.documents.flatMap { doc ->
-                    doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant -> doc to grant }
-                }
-                if (activeChatGrants.isNotEmpty()) {
-                    Text("Private Recipient Chats", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Request, review and message each recipient separately. Online status updates while this screen is active.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    activeChatGrants.forEach { (doc, grant) ->
-                        val thread = chatUiState.ownerThreads[grant.grantId] ?: ChatThreadUiState()
-                        ChatThreadCard(
-                            title = grant.recipientLabel,
-                            subtitle = doc.title,
-                            thread = thread,
-                            isOwner = true,
-                            onRefresh = { onRefreshChat(grant.grantId) },
-                            onStartRequest = { message -> onStartChat(grant.grantId, message) },
-                            onSendMessage = { message ->
-                                thread.conversationId?.let { onSendChatMessage(grant.grantId, it, message) }
-                            },
-                            onReviewMessage = { messageId, approve ->
-                                onReviewChatMessage(grant.grantId, messageId, approve)
-                            },
-                            onResetLanguageBan = { onResetChatLanguageBan(grant.grantId) },
-                            onBlockChat = {
-                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, true) }
-                            },
-                            onReopenChat = {
-                                thread.conversationId?.let { onSetOwnerChatBlocked(grant.grantId, it, false) }
-                            },
-                        )
-                    }
-                }
+                // Recipient conversations are managed in the dedicated Chats inbox.
+
 
                 StorageInventoryCard(
                     inventory = uiState.storageInventory,
@@ -480,25 +451,37 @@ fun OwnerConsoleScreen(
                 pendingPdfUris = null
                 uploadScope.launch {
                     localPickerError = null
-                    val sizes = uris.map { uri ->
-                        var size = -1L
-                        val cursor = context.contentResolver.query(uri, null, null, null, null)
-                        cursor?.use {
-                            if (it.moveToFirst()) {
-                                val index = it.getColumnIndex(OpenableColumns.SIZE)
-                                if (index >= 0 && !it.isNull(index)) size = it.getLong(index)
+                    val sizes = ArrayList<Long>(uris.size)
+                    for (index in uris.indices) {
+                        val uri = uris[index]
+                        val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                        val size = try {
+                            var reportedSize = -1L
+                            val cursor = context.contentResolver.query(uri, null, null, null, null)
+                            cursor?.use {
+                                if (it.moveToFirst()) {
+                                    val sizeColumn = it.getColumnIndex(OpenableColumns.SIZE)
+                                    if (sizeColumn >= 0 && !it.isNull(sizeColumn)) reportedSize = it.getLong(sizeColumn)
+                                }
                             }
+                            if (reportedSize <= 0L) {
+                                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                                    if (afd.length > 0L) reportedSize = afd.length
+                                }
+                            }
+                            reportedSize
+                        } catch (_: Exception) {
+                            -1L
                         }
                         if (size <= 0L) {
-                            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                                if (afd.length > 0L) size = afd.length
-                            }
+                            localPickerError = "Unable to read exact file-size metadata for '$fileName'. Choose a PDF provider that exposes its size."
+                            return@launch
                         }
-                        size
-                    }
-                    if (sizes.any { it <= 0L }) {
-                        localPickerError = "The selected document provider did not report exact file sizes; choose PDFs from a provider that exposes size metadata."
-                        return@launch
+                        if (size > MAX_UPLOAD_BYTES) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. No files were uploaded."
+                            return@launch
+                        }
+                        sizes.add(size)
                     }
                     val totalBytes = sizes.sum()
                     var completedBytes = 0L
@@ -508,11 +491,22 @@ fun OwnerConsoleScreen(
                         val uri = uris[index]
                         val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
                         val expectedSize = sizes[index]
-                        val bytes = try {
-                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        if (expectedSize > MAX_UPLOAD_BYTES) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
+                            break
+                        }
+                        val readResult = try {
+                            context.contentResolver.openInputStream(uri)?.use {
+                                readPdfBytesBounded(it, MAX_UPLOAD_BYTES, expectedSize.toInt())
+                            }
                         } catch (_: Exception) {
                             null
                         }
+                        if (readResult?.exceededLimit == true) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
+                            break
+                        }
+                        val bytes = readResult?.bytes
                         if (bytes == null || bytes.isEmpty()) {
                             bytes?.fill(0)
                             localPickerError = "Unable to read '$fileName'. The remaining files were not uploaded."
@@ -530,9 +524,14 @@ fun OwnerConsoleScreen(
                         }
                         val documentTitle = if (uris.size == 1) title.trim() else fileName.removeSuffix(".pdf").removeSuffix(".PDF")
                         batchUploadLabel = "File ${index + 1}/${uris.size}: $fileName"
-                        val success = onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
-                            batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                            batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
+                        val success = try {
+                            onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
+                                batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
+                            }
+                        } finally {
+                            // The request has completed or failed; release the in-memory PDF payload.
+                            bytes.fill(0)
                         }
                         if (!success) {
                             localPickerError = "Upload stopped at '$fileName'. Earlier files remain uploaded; no automatic retry was attempted."
@@ -723,7 +722,7 @@ fun OwnerConsoleScreen(
                     Text("Share these codes privately with the approved recipient. They are shown only once.")
                     assignment.pdfs.forEach { pdf ->
                         Text(pdf.title, style = MaterialTheme.typography.labelLarge)
-                        Text(pdf.activationCode, style = MonoCode, color = MaterialTheme.colorScheme.primary)
+                        Text(pdf.activationCode, fontFamily = MonoCode, color = MaterialTheme.colorScheme.primary)
                         Text("Ref: ${pdf.activationRef} • Expires: ${pdf.expiresAt}", style = MaterialTheme.typography.labelSmall)
                     }
                     TextButton(
@@ -825,19 +824,20 @@ private fun AccessHistoryCard(
 }
 
 @Composable
-private fun StorageInventoryCard(
+internal fun StorageInventoryCard(
     inventory: com.example.data.OwnerStorageInventoryDto?,
     isBusy: Boolean,
     onRefresh: () -> Unit,
     onDeleteOrphan: (String) -> Unit,
 ) {
+    var showObjectDetails by remember { mutableStateOf(false) }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Bucket Objects • Current Branch", style = MaterialTheme.typography.titleMedium)
+            Text("Storage & privacy", style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = onRefresh, enabled = !isBusy) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
@@ -869,15 +869,23 @@ private fun StorageInventoryCard(
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                "${inventory.fileCount} document object(s) • ${inventory.objectCount} total bucket object(s) • ${inventory.untrackedFileCount} untracked",
+                "${inventory.fileCount} registered document object(s) • ${inventory.objectCount} total storage object(s) • ${inventory.untrackedFileCount} unregistered",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "Raw encrypted storage names are hidden from the main view. Registered PDFs are managed from the document library.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { showObjectDetails = !showObjectDetails }) {
+                Text(if (showObjectDetails) "Hide advanced object details" else "Show advanced object details")
+            }
 
-            if (inventory.files.isEmpty()) {
+            if (showObjectDetails && inventory.files.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("No document objects are currently stored.", style = MaterialTheme.typography.bodyMedium)
-            } else {
+            } else if (showObjectDetails) {
                 Spacer(Modifier.height(8.dp))
                 inventory.files.forEach { file ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -895,7 +903,7 @@ private fun StorageInventoryCard(
                             if (file.isRegistered) {
                                 "Registered PDF • use its document card to delete safely"
                             } else {
-                                "Untracked encrypted object • safe to remove separately"
+                                "Unregistered encrypted object • review before deletion"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (file.isRegistered) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
@@ -1033,8 +1041,6 @@ private fun OwnerDashboardHeader(
                     icon = Icons.Outlined.AdminPanelSettings,
                 )
                 Spacer(Modifier.height(8.dp))
-                VaultGuardianIdentityCard(showPresence = false)
-                Spacer(Modifier.height(8.dp))
                 Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
             }
             Row {
@@ -1111,9 +1117,9 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OwnerMetricTile(
-                label = "PDF FILES",
-                value = inventory?.fileCount?.toString() ?: "—",
-                detail = "Objects in bucket",
+                label = "REGISTERED PDFS",
+                value = uiState.documents.size.toString(),
+                detail = "Owner library records",
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricTile(
@@ -1699,5 +1705,70 @@ private fun OwnerSecurityDialog(
                 TextButton(onClick = { showRevokeAllConfirmation = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+
+@Composable
+private fun OwnerProfileCard(uiState: OwnerUiState) {
+    EditorialCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Owner profile", style = MaterialTheme.typography.titleLarge)
+                Text("FolioVault Owner", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            SecurityStatusPill(
+                label = if (uiState.isAuthenticated) "Authenticated" else "Signed out",
+                tone = if (uiState.isAuthenticated) PillTone.EMERALD else PillTone.AMBER,
+                icon = Icons.Outlined.AdminPanelSettings,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        VaultGuardianIdentityCard(showPresence = false)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Owner controls are protected by an encrypted, time-limited session. Recipient access is bound to a registered cryptographic device key; this is not an Android-wide handset lock.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+
+@Composable
+private fun OwnerAiAutoReplyCard() {
+    EditorialCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("AI auto-reply", style = MaterialTheme.typography.titleLarge)
+            SecurityStatusPill(label = "Off • not configured", tone = PillTone.AMBER)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Planned assistant languages: বাংলা, English and Banglish. The assistant may answer general questions and approved simple tasks.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Auto-reply will be optional, Owner-controlled and clearly labeled as AI. Sharing codes, approving grants, revoking access or deleting files will always require explicit Owner confirmation.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            Text("Enable after AI setup and safety review")
+        }
     }
 }

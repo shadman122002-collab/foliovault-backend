@@ -1,10 +1,19 @@
 package com.example
 
 import android.content.Context
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,13 +24,19 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
 import com.example.data.ChatMessageDto
 import com.example.data.ChatRequestDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerGrantItemDto
+import com.example.data.OwnerStorageFileDto
+import com.example.data.OwnerStorageInventoryDto
 import com.example.data.VaultRepository
+import com.example.data.readPdfBytesBounded
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
 import com.example.security.DeviceSigningBackend
@@ -36,14 +51,18 @@ import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.OfflineConnectionBanner
+import com.example.ui.screens.StorageInventoryCard
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
+import com.example.ui.viewmodel.OwnerChatTarget
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
+import com.example.ui.viewmodel.uploadProgressPercent
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -68,6 +87,69 @@ class FolioVaultRobolectricTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun editableText(tag: String): String =
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun uploadProgressPercentIsBoundedAndDoesNotFakeCompletionForUnknownSize() {
+        assertEquals(0, uploadProgressPercent(0L, 100L))
+        assertEquals(50, uploadProgressPercent(50L, 100L))
+        assertEquals(99, uploadProgressPercent(99L, 100L))
+        assertEquals(100, uploadProgressPercent(100L, 100L))
+        assertEquals(100, uploadProgressPercent(150L, 100L))
+        assertEquals(0, uploadProgressPercent(10L, 0L))
+        assertEquals(0, uploadProgressPercent(-10L, 100L))
+    }
+
+    @Test
+    fun boundedPdfReaderAcceptsAtLimitAndRejectsOversizeWithoutReadingUnbounded() {
+        val limit = 32 * 1024
+        val exactlyLimit = ByteArray(limit) { 0x41 }
+        val accepted = readPdfBytesBounded(ByteArrayInputStream(exactlyLimit), limit)
+        assertEquals(false, accepted.exceededLimit)
+        assertEquals(limit, accepted.bytes?.size)
+        assertEquals(exactlyLimit.toList(), accepted.bytes?.toList())
+
+        val oversized = ByteArray(limit + 100_000) { 0x42 }
+        val oversizedStream = ByteArrayInputStream(oversized)
+        val rejected = readPdfBytesBounded(oversizedStream, limit)
+        assertEquals(true, rejected.exceededLimit)
+        assertEquals(null, rejected.bytes)
+        // The reader must stop after the configured limit plus one detection byte.
+        assertEquals(oversized.size - limit - 1, oversizedStream.available())
+    }
+
+    @Test
+    fun boundedPdfReaderHandlesProviderZeroLengthReadsWithoutStalling() {
+        val source = ByteArrayInputStream(byteArrayOf(10, 20, 30))
+        val unusualProvider = object : InputStream() {
+            private var returnZeroOnce = true
+            override fun read(): Int = source.read()
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (returnZeroOnce) {
+                    returnZeroOnce = false
+                    return 0
+                }
+                return source.read(buffer, offset, length)
+            }
+        }
+        val result = readPdfBytesBounded(unusualProvider, 16)
+        assertEquals(false, result.exceededLimit)
+        assertEquals(listOf<Byte>(10, 20, 30), result.bytes?.toList())
+    }
+
+    @Test
+    fun boundedPdfReaderSupportsEmptyAndShortStreams() {
+        val empty = readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), 64)
+        assertEquals(false, empty.exceededLimit)
+        assertEquals(0, empty.bytes?.size)
+
+        val shortContent = byteArrayOf(1, 2, 3, 4, 5)
+        val short = readPdfBytesBounded(ByteArrayInputStream(shortContent), 64)
+        assertEquals(false, short.exceededLimit)
+        assertEquals(shortContent.toList(), short.bytes?.toList())
+    }
 
     private class JvmTestAesGcmCipher : BindingCipher {
         private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
@@ -237,6 +319,64 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun recipientNotificationMarkReadUsesItsOriginatingBinding() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "notification-device-1",
+            documentId = "notification-document-1",
+            activationRef = "REF-NOTIFICATION",
+            recipientLabel = "Recipient",
+            documentTitle = "Notification PDF",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        var markedBinding: PersistedDeviceBinding? = null
+        var markedId: String? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = setOf(binding.deviceId),
+                                tokenExpiresAtEpochSec = mapOf(binding.deviceId to 9999999999L),
+                            ),
+                        ),
+                        notifications = listOf(
+                            com.example.data.AppNotificationDto(
+                                notificationId = "notification-1",
+                                notificationType = "RENEWAL_APPROVED",
+                                title = "Access renewed",
+                                body = "Your PDF access was renewed.",
+                                isRead = false,
+                                createdAt = "2026-12-01T00:00:00Z",
+                                sourceBindingDeviceId = binding.deviceId,
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                    onMarkNotificationRead = { source, notificationId ->
+                        markedBinding = source
+                        markedId = notificationId
+                    },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("recipient_notification_mark_read").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_notification_mark_read").performClick()
+        assertEquals(binding.deviceId, markedBinding?.deviceId)
+        assertEquals("notification-1", markedId)
+    }
+
+    @Test
     fun `document vault renders revoked state clearly`() {
         val sampleBinding = PersistedDeviceBinding(
             serverUrl = "https://api.example.com",
@@ -320,6 +460,37 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `empty recipient vault explains missing assignments and offers activation`() {
+        var addDocumentCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = emptyList(),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = { addDocumentCalled = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No PDFs assigned yet").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "When the Owner shares a document with this device, it will appear in your private library here.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("empty_vault_add_document_button").performClick()
+        assertTrue(addDocumentCalled)
+    }
+
+    @Test
     fun `protected viewer hides content behind privacy veil when backgrounded`() {
         val bmp = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
         composeRule.setContent {
@@ -371,27 +542,22 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
+        composeRule.onAllNodesWithTag("viewer_prev_page_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("viewer_next_page_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("viewer_page_jump_input").assertCountEquals(0)
 
-        composeRule.setContent {}
-        pageOne.recycle()
-        pageTwo.recycle()
     }
 
     @Test
-    fun `viewer state controls FLAG_SECURE requirement cleanly`() {
+    fun `app-wide privacy policy keeps FLAG_SECURE enabled outside viewer`() {
         val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
         val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
-        assertFalse(closedState.shouldEnforceFlagSecure)
+        assertTrue(closedState.shouldEnforceFlagSecure)
         assertTrue(openState.shouldEnforceFlagSecure)
 
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             assertTrue((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0)
         } finally {
             controller.pause().stop().destroy()
@@ -467,7 +633,7 @@ class FolioVaultRobolectricTest {
                     onDeleteOrphanStorageObject = {},
                     onRefreshHistory = {},
                     onClearHistory = {},
-                    onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = { reissuedGrant = it },
@@ -483,6 +649,12 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
+        composeRule.onNodeWithText("REGISTERED PDFS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Owner library records").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("AI auto-reply").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Off • not configured").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
@@ -524,7 +696,7 @@ class FolioVaultRobolectricTest {
                     onDeleteOrphanStorageObject = {},
                     onRefreshHistory = {},
                     onClearHistory = {},
-                    onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = {},
@@ -610,7 +782,7 @@ class FolioVaultRobolectricTest {
                     onDeleteOrphanStorageObject = {},
                     onRefreshHistory = {},
                     onClearHistory = {},
-                    onUploadPdf = { _, _, _, _, _ -> },
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
                     onGenerateCode = {},
                     onCreateRecipientGrant = { _, _ -> },
                     onReissueGrantCode = {},
@@ -697,6 +869,29 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `chat state selects newest request by timestamp and accepted conversation`() {
+        val olderRejected = ChatRequestDto(
+            requestId = "request-old",
+            conversationId = "conversation-old",
+            status = "rejected",
+            initialMessage = "Earlier request",
+            createdAt = "2026-11-30T07:20:00Z",
+        )
+        val newestAccepted = ChatRequestDto(
+            requestId = "request-new",
+            conversationId = "conversation-accepted",
+            status = "accepted",
+            initialMessage = "Latest request",
+            createdAt = "2026-11-30T07:25:00Z",
+        )
+        val state = ChatThreadUiState(requests = listOf(olderRejected, newestAccepted))
+
+        assertEquals("request-new", state.latestRequest?.requestId)
+        assertEquals("conversation-accepted", state.conversationId)
+        assertTrue(state.hasAcceptedRequest)
+    }
+
+    @Test
     fun `private chat renders aligned message content and seen state`() {
         val request = ChatRequestDto(
             requestId = "request-1",
@@ -724,18 +919,105 @@ class FolioVaultRobolectricTest {
                         requests = listOf(request),
                         messages = listOf(message),
                     ),
-                    isOwner = false,
+                    isOwner = true,
                     onRefresh = {},
                     onSendMessage = {},
                 )
             }
         }
 
-        composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
-        composeRule.onNodeWithText("Seen").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithTag("chat_message_history").performScrollToIndex(0)
+        composeRule.onNodeWithText("Hello from Owner", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag("chat_message_area").assertExists()
+        composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
+        composeRule.onNodeWithTag("chat_send_message_button").performClick()
+        composeRule.onNodeWithText("Draft retained after failed send").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen").assertExists()
+        composeRule.onAllNodesWithText("Online").assertCountEquals(0)
     }
 
+
+    @Test
+    fun `inbox unread badge counts only server-unread messages from the other participant`() {
+        val messages = listOf(
+            ChatMessageDto(
+                messageId = "unread-incoming",
+                senderRole = "recipient",
+                senderLabel = "Recipient A",
+                body = "Please check this document",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:00:00Z",
+                readAt = null,
+            ),
+            ChatMessageDto(
+                messageId = "already-read-incoming",
+                senderRole = "recipient",
+                senderLabel = "Recipient A",
+                body = "Thanks",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:01:00Z",
+                readAt = "2026-12-01T10:02:00Z",
+            ),
+            ChatMessageDto(
+                messageId = "outgoing-owner",
+                senderRole = "owner",
+                senderLabel = "FolioVault Owner",
+                body = "Sent by Owner",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:03:00Z",
+                readAt = null,
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-unread", "Recipient A", "Document A")),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf(
+                        "grant-unread" to ChatThreadUiState(
+                            messages = messages,
+                            reviewQueue = listOf(
+                                ChatMessageDto(
+                                    messageId = "unread-pending-review",
+                                    senderRole = "recipient",
+                                    senderLabel = "Recipient A",
+                                    body = "Please review this message",
+                                    moderationStatus = "pending_review",
+                                    createdAt = "2026-12-01T10:04:00Z",
+                                    readAt = null,
+                                ),
+                                ChatMessageDto(
+                                    messageId = "already-read-pending-review",
+                                    senderRole = "recipient",
+                                    senderLabel = "Recipient A",
+                                    body = "Previously reviewed",
+                                    moderationStatus = "pending_review",
+                                    createdAt = "2026-12-01T10:05:00Z",
+                                    readAt = "2026-12-01T10:06:00Z",
+                                ),
+                            ),
+                        ),
+                    ),
+                    ),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("2 unread").assertIsDisplayed()
+    }
 
     @Test
     fun `recipient Chat tab explains how private conversations become available`() {
@@ -747,12 +1029,12 @@ class FolioVaultRobolectricTest {
                     recipientBindings = emptyList(),
                     ownerTargets = emptyList(),
                     chatUiState = ChatUiState(),
-                    onRefreshRecipientChat = {},
+                    onRefreshRecipientChat = { _, _ -> },
                     onStartRecipientRequest = { _, _ -> },
                     onDecideOwnerRequest = { _, _, _ -> },
                     onSendRecipientMessage = { _, _, _ -> },
                     onReviewRecipientMessage = { _, _, _ -> },
-                    onRefreshOwnerChat = {},
+                    onRefreshOwnerChat = { _, _ -> },
                     onStartOwnerChat = { _, _ -> },
                     onSendOwnerMessage = { _, _, _ -> },
                     onReviewOwnerMessage = { _, _, _ -> },
@@ -761,11 +1043,114 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Private Messages").assertIsDisplayed()
+        composeRule.onNodeWithText("Chats").assertIsDisplayed()
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Activate an assigned document on this device to access its private conversation.",
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `recipient Chats inbox shows message request action`() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "recipient-device-request-ui",
+            documentId = "recipient-document-request-ui",
+            activationRef = "REQUEST-UI-REF",
+            recipientLabel = "Recipient",
+            documentTitle = "Shared Notes.pdf",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "REQUEST-UI-FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = listOf(binding),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(
+                        recipientThreads = mapOf(binding.deviceId to ChatThreadUiState()),
+                    ),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Request message").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_request_message").performClick()
+        composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offline banner is visible when internet validation is lost`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                OfflineConnectionBanner(isInternetAvailable = false)
+            }
+        }
+
+        composeRule.onNodeWithTag("offline_connection_banner").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "No internet connection. Some actions are unavailable; unsent changes have not been saved.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `recipient inbox keeps network errors visible beside request action`() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "recipient-device-offline-ui",
+            documentId = "recipient-document-offline-ui",
+            activationRef = "OFFLINE-UI-REF",
+            recipientLabel = "Recipient",
+            documentTitle = "Shared Notes.pdf",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "OFFLINE-UI-FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = false,
+                    isOwnerAuthenticated = false,
+                    recipientBindings = listOf(binding),
+                    ownerTargets = emptyList(),
+                    chatUiState = ChatUiState(
+                        recipientThreads = mapOf(
+                            binding.deviceId to ChatThreadUiState(error = "Network unavailable. Try again when online."),
+                        ),
+                    ),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Network unavailable. Try again when online.").assertIsDisplayed()
+        composeRule.onNodeWithText("Request message").assertIsDisplayed()
     }
 
     @Test
@@ -778,12 +1163,12 @@ class FolioVaultRobolectricTest {
                     recipientBindings = emptyList(),
                     ownerTargets = emptyList(),
                     chatUiState = ChatUiState(),
-                    onRefreshRecipientChat = {},
+                    onRefreshRecipientChat = { _, _ -> },
                     onStartRecipientRequest = { _, _ -> },
                     onDecideOwnerRequest = { _, _, _ -> },
                     onSendRecipientMessage = { _, _, _ -> },
                     onReviewRecipientMessage = { _, _, _ -> },
-                    onRefreshOwnerChat = {},
+                    onRefreshOwnerChat = { _, _ -> },
                     onStartOwnerChat = { _, _ -> },
                     onSendOwnerMessage = { _, _, _ -> },
                     onReviewOwnerMessage = { _, _, _ -> },
@@ -793,6 +1178,468 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Sign in from the Owner tab to access and manage private conversations.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Messenger inbox opens one selected conversation and returns to list`() {
+        val target = OwnerChatTarget(
+            grantId = "grant-ui-1",
+            recipientLabel = "Alex Recipient",
+            documentTitle = "Physics Notes.pdf",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(target),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf("grant-ui-1" to ChatThreadUiState()),
+                    ),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Alex Recipient").performClick()
+        composeRule.onNodeWithText("No chat request from this Recipient yet.").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_back_to_inbox").performClick()
+        composeRule.onNodeWithText("Alex Recipient").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Owner Admin panel does not duplicate private chat cards`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _, _ -> false },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule.onAllNodesWithText("Private Recipient Chats").assertCountEquals(0)
+    }
+
+    @Test
+    fun `storage inventory hides raw encrypted object keys until advanced details are opened`() {
+        val inventory = OwnerStorageInventoryDto(
+            objectCount = 2,
+            fileCount = 1,
+            untrackedFileCount = 1,
+            totalSizeBytes = 8192,
+            files = listOf(
+                OwnerStorageFileDto(
+                    blobKey = "documents/unregistered-secret.enc",
+                    sizeBytes = 4096,
+                    title = "Unregistered encrypted object",
+                    isRegistered = false,
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                StorageInventoryCard(
+                    inventory = inventory,
+                    isBusy = false,
+                    onRefresh = {},
+                    onDeleteOrphan = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
+        composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
+        composeRule.onNodeWithText("Show advanced object details").performClick()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc", substring = true).assertIsDisplayed()
+    }
+
+
+    @Test
+    fun `owner profile dialog clearly explains session and device binding`() {
+        var dismissed = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerProfileDialog(
+                    isAuthenticated = true,
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner session: Authenticated").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Close").performClick()
+        assertTrue(dismissed)
+    }
+
+
+    @Test
+    fun `owner profile header action is accessible and invokes callback`() {
+        var opened = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerProfileHeaderAction(onClick = { opened = true })
+            }
+        }
+        composeRule.onNodeWithContentDescription("Open Owner profile").assertIsDisplayed().performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun `declined chat request keeps opening draft until server confirms`() {
+        var submitted: String? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-declined",
+                                conversationId = "conversation-declined",
+                                status = "rejected",
+                                initialMessage = "Previous request",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onStartRequest = { submitted = it },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("New opening message").performClick()
+        composeRule.onNodeWithText("New opening message").performTextInput("Please reconsider my request")
+        composeRule.onNodeWithText("Send New Request").performClick()
+        assertEquals("Please reconsider my request", submitted)
+        composeRule.onNodeWithText("Please reconsider my request").assertIsDisplayed()
+    }
+
+    @Test
+    fun ownerChatCloseAndReopenActionsAreConnected() {
+        val blockChanges = mutableListOf<Boolean>()
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-action", "Alice", "Physics Notes")),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf(
+                            "grant-action" to ChatThreadUiState(
+                                requests = listOf(
+                                    ChatRequestDto(
+                                        requestId = "request-action",
+                                        conversationId = "conversation-action",
+                                        status = "accepted",
+                                        initialMessage = "Open chat",
+                                        createdAt = "2026-12-01T00:00:00Z",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                    onSetOwnerChatBlocked = { _, _, blocked -> blockChanges.add(blocked) },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Alice").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Close Chat").performClick()
+        composeRule.onNodeWithText("Close this chat?").assertIsDisplayed()
+        composeRule.onNodeWithTag("confirm_chat_block").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(true), blockChanges)
+        composeRule.onNodeWithText("Reopen Chat").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(true, false), blockChanges)
+    }
+
+    @Test
+    fun selectedChatHeaderKeepsRefreshAction() {
+        var refreshCount = 0
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-one", "Alice", "Physics Notes")),
+                    chatUiState = ChatUiState(),
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { _, _ -> refreshCount++ },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Alice").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+        assertEquals(1, refreshCount) // Opening the selected thread refreshes once.
+        composeRule.onNodeWithText("Refresh").performClick()
+        assertEquals(2, refreshCount)
+    }
+
+    @Test
+    fun `chat inbox search filters recipients and document titles locally`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                Box(
+                    modifier = Modifier.width(360.dp).testTag("narrow_inbox_container"),
+                ) {
+                    ChatInboxScreen(
+                        isOwner = true,
+                        isOwnerAuthenticated = true,
+                        recipientBindings = emptyList(),
+                        ownerTargets = listOf(
+                            OwnerChatTarget("grant-physics", "Alice", "Physics Notes"),
+                            OwnerChatTarget("grant-history", "Bob", "History Notes"),
+                        ),
+                        chatUiState = ChatUiState(),
+                        onRefreshRecipientChat = { _, _ -> },
+                        onStartRecipientRequest = { _, _ -> },
+                        onDecideOwnerRequest = { _, _, _ -> },
+                        onSendRecipientMessage = { _, _, _ -> },
+                        onReviewRecipientMessage = { _, _, _ -> },
+                        onRefreshOwnerChat = { _, _ -> },
+                        onStartOwnerChat = { _, _ -> },
+                        onSendOwnerMessage = { _, _, _ -> },
+                        onReviewOwnerMessage = { _, _, _ -> },
+                        onResetOwnerLanguageBan = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val containerBounds = composeRule.onNodeWithTag("narrow_inbox_container").fetchSemanticsNode().boundsInRoot
+        val searchBounds = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
+        assertTrue("Search field must remain inside the 360dp inbox container", searchBounds.left >= containerBounds.left && searchBounds.right <= containerBounds.right)
+        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Bob").assertCountEquals(0)
+        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sent draft clears when server echoes message into review queue`() {
+        val threadState = mutableStateOf(
+            ChatThreadUiState(
+                requests = listOf(
+                    ChatRequestDto(
+                        requestId = "request-accepted",
+                        conversationId = "conversation-accepted",
+                        status = "accepted",
+                        initialMessage = "Hello",
+                        createdAt = "2026-12-01T00:00:00Z",
+                    ),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Physics Notes",
+                    thread = threadState.value,
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performClick()
+        composeRule.onNodeWithTag("chat_message_input").performTextInput("review me")
+        composeRule.onNodeWithTag("chat_send_message_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals("review me", editableText("chat_message_input"))
+
+        threadState.value = threadState.value.copy(
+            reviewQueue = listOf(
+                ChatMessageDto(
+                    messageId = "message-review-1",
+                    senderRole = "recipient",
+                    senderLabel = "Recipient",
+                    body = "review me",
+                    moderationStatus = "pending_review",
+                    createdAt = "2026-12-01T00:01:00Z",
+                ),
+            ),
+        )
+        composeRule.waitForIdle()
+        assertEquals("", editableText("chat_message_input"))
+    }
+
+    @Test
+    fun chatThreadCanHideDuplicateHeader() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Assigned PDF",
+                    thread = ChatThreadUiState(),
+                    isOwner = true,
+                    showHeader = false,
+                    onRefresh = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("FolioVault Owner").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Assigned PDF").assertCountEquals(0)
+    }
+
+    @Test
+    fun chatComposerHidesAfterConfirmedBlock() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Assigned PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-closed",
+                                conversationId = "conversation-closed",
+                                status = "accepted",
+                                initialMessage = "Open chat",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                        status = "Chat closed. PDF grant remains unchanged.",
+                    ),
+                    isOwner = true,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Chat closed. PDF grant remains unchanged.").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("chat_message_input").assertCountEquals(0)
+    }
+
+    @Test
+    fun `chat composer is hidden until request is accepted`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-pending",
+                                conversationId = "conversation-pending",
+                                status = "pending",
+                                initialMessage = "Please enable chat",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Your request is waiting for Owner approval.").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("chat_message_input").assertCountEquals(0)
+    }
+
+    @Test
+    fun `chat draft does not carry across grant device state keys`() {
+        val stateKey = mutableStateOf("device-a")
+        val acceptedThread = ChatThreadUiState(
+            requests = listOf(
+                ChatRequestDto(
+                    requestId = "request-accepted-key",
+                    conversationId = "conversation-accepted-key",
+                    status = "accepted",
+                    initialMessage = "Hello",
+                    createdAt = "2026-12-01T00:00:00Z",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Document",
+                    thread = acceptedThread,
+                    isOwner = false,
+                    stateKey = stateKey.value,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performClick()
+        composeRule.onNodeWithTag("chat_message_input").performTextInput("private draft for device A")
+        assertEquals("private draft for device A", editableText("chat_message_input"))
+        stateKey.value = "device-b"
+        composeRule.waitForIdle()
+        assertEquals("", editableText("chat_message_input"))
     }
 
 }

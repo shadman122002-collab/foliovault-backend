@@ -28,6 +28,15 @@ interface FolioVaultApi {
     @POST("api/v1/auth/token")
     suspend fun exchangeToken(@Body body: TokenExchangeRequestDto): Response<TokenExchangeResponseDto>
 
+    @POST("api/v1/security/capture-event")
+    suspend fun recipientReportCaptureEvent(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/documents/{documentId}")
     suspend fun getDocumentMeta(
         @Path("documentId") documentId: String,
@@ -236,12 +245,14 @@ interface FolioVaultApi {
     suspend fun ownerListChatMessages(
         @Header("Authorization") authorization: String,
         @Path("grantId") grantId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @GET("api/v1/owner/chat/grants/{grantId}/review-queue")
     suspend fun ownerListChatReviewQueue(
         @Header("Authorization") authorization: String,
         @Path("grantId") grantId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @POST("api/v1/owner/chat/messages/{messageId}/review")
@@ -374,6 +385,7 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @GET("api/v1/chat/conversations/{conversationId}/review-queue")
@@ -384,6 +396,7 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
         @Path("conversationId") conversationId: String,
+        @Query("mark_read") markRead: Boolean = false,
     ): Response<List<ChatMessageDto>>
 
     @POST("api/v1/chat/messages/{messageId}/review")

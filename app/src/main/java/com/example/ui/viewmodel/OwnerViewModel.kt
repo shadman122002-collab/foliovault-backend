@@ -18,6 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+internal fun uploadProgressPercent(sentBytes: Long, totalBytes: Long): Int {
+    if (totalBytes <= 0L) return 0
+    val boundedSent = sentBytes.coerceIn(0L, totalBytes)
+    return ((boundedSent * 100L) / totalBytes).toInt().coerceIn(0, 100)
+}
+
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
@@ -392,7 +398,7 @@ class OwnerViewModel(
                 recipientLabel = recipientLabel,
                 ownerNote = ownerNote,
                 onProgress = { sent, total ->
-                    val percent = if (total > 0L) ((sent * 100L) / total).toInt().coerceIn(0, 100) else 100
+                    val percent = uploadProgressPercent(sent, total)
                     _uiState.update {
                         it.copy(
                             uploadProgressPercent = percent,

@@ -30,10 +30,11 @@ data class ChatThreadUiState(
     val status: String? = null,
 ) {
     val conversationId: String?
-        get() = requests.firstOrNull()?.conversationId
+        get() = requests.firstOrNull { it.status == "accepted" }?.conversationId
+            ?: latestRequest?.conversationId
 
     val latestRequest: ChatRequestDto?
-        get() = requests.firstOrNull()
+        get() = requests.maxByOrNull { it.createdAt }
 
     val hasAcceptedRequest: Boolean
         get() = requests.any { it.status == "accepted" }
@@ -51,7 +52,7 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>) {
+    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markRead: Boolean = false) {
         if (bindings.isEmpty()) return
         viewModelScope.launch {
             for (binding in bindings) {
@@ -69,11 +70,11 @@ class ChatViewModel(
                         var presence: ChatPresenceDto? = null
                         var error: String? = null
                         if (accepted != null) {
-                            when (val result = repository.recipientListChatMessages(binding, accepted.conversationId)) {
+                            when (val result = repository.recipientListChatMessages(binding, accepted.conversationId, markRead)) {
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = result.message
                             }
-                            when (val result = repository.recipientListChatReviewQueue(binding, accepted.conversationId)) {
+                            when (val result = repository.recipientListChatReviewQueue(binding, accepted.conversationId, markRead)) {
                                 is VaultResult.Success -> reviewQueue = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
                             }
@@ -98,7 +99,7 @@ class ChatViewModel(
         }
     }
 
-    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>) {
+    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>, markRead: Boolean = false) {
         if (targets.isEmpty()) return
         viewModelScope.launch {
             for (target in targets) {
@@ -116,11 +117,11 @@ class ChatViewModel(
                         var presence: ChatPresenceDto? = null
                         var error: String? = null
                         if (accepted != null) {
-                            when (val result = repository.ownerListChatMessages(serverUrl, target.grantId)) {
+                            when (val result = repository.ownerListChatMessages(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = formatChatError(result)
                             }
-                            when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId)) {
+                            when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> reviewQueue = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
                             }
@@ -156,7 +157,7 @@ class ChatViewModel(
             setRecipientThread(binding.deviceId, current.copy(isBusy = true, error = null))
             when (val result = repository.recipientCreateChatRequest(binding, clean)) {
                 is VaultResult.Failure -> setRecipientThread(binding.deviceId, current.copy(isBusy = false, error = formatChatError(result)))
-                is VaultResult.Success -> refreshRecipientChats(listOf(binding))
+                is VaultResult.Success -> refreshRecipientChats(listOf(binding), markRead = true)
             }
         }
     }
@@ -167,7 +168,7 @@ class ChatViewModel(
             setOwnerThread(grantId, current.copy(isBusy = true, error = null))
             when (val result = repository.ownerDecideChatRequest(serverUrl, requestId, accept)) {
                 is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
-                is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")), markRead = true)
             }
         }
     }
@@ -185,6 +186,7 @@ class ChatViewModel(
                 is VaultResult.Success -> refreshOwnerChats(
                     serverUrl,
                     listOf(OwnerChatTarget(grantId, "", "")),
+                    markRead = true,
                 )
             }
         }

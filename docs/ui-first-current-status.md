@@ -1,0 +1,69 @@
+# Current checkpoint — 1 December 2026, 18:25 Bangladesh time
+
+**PR #7:** Draft / Open / Unmerged  
+**Android head under validation:** `cfe4c50eead5271bdf6054e48be70948d38c04c3`  
+**Android run 726:** unit-test step in progress; no APK artifact/pass claimed.
+
+**Backend run 517:** passed 71 tests, dependency audit, Bandit, PostgreSQL 18 and SQLite migration upgrades through `0015_capture_policy_state`.
+
+**Resolved backend work:** SQLite migration 0014 foreign-key batch-mode fix; migration 0015 persisted capture policy; first-warning / second 24-hour temporary ban / post-expiry next-report permanent registered-key ban; device authorization enforcement; Owner reset and audit trail. Android 15+ recording visibility reports are signed and connected; external cameras and universal screenshot capture are not detectable.
+
+# Current checkpoint — 1 December 2026, 18:05 Bangladesh time
+
+**PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
+**Latest source/test head:** `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`
+
+## Latest validation
+- Android run 709 (`46641375746`) failed at `Validate Android unit tests`.
+- Job-log retrieval returned Azure `BlobNotFound`; exact failing assertion cannot be determined. Run 709 was not rerun.
+- APK assemble, verification and upload were skipped after unit-test failure. No current-head APK artifact or passing test/build is claimed.
+- Earlier runs cancelled by newer commits are superseded, not failures.
+
+## Latest code changes
+- Bounded PDF ingestion rejects oversize files and avoids a second full-size byte-array allocation for exact-size input.
+- Added a narrow 360dp inbox layout regression assertion.
+- Latest app/test commit is the source/test head above.
+
+# FolioVault UI-First Current Status
+
+**Updated:** 1 December 2026, 17:53 Bangladesh time  
+**PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
+**Current code head:** `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`
+
+## Latest code work
+- Hardened bounded PDF ingestion so a known-length file can transfer the exact-sized accumulator buffer directly to the upload caller instead of allocating a second full-size copy. Short streams still return a trimmed copy; the accumulator's cleanup wipes only its own buffer.
+- This reduces peak memory for large uploads while retaining the existing 20 MiB cap and caller-side wipe after upload.
+- Commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
+
+## Current validation
+- Run **704** (`46640751109`) is queued for the exact current head above. Run 703 was superseded by this code commit; no current-head test/build/artifact result yet.
+- Run 703 had passed runner, checkout, Java, Android SDK, Gradle and signing setup; unit tests were in progress before supersession.
+- Do not claim current tests or build passed until run 704 completes. CI debug APK, if produced, is for Owner device testing only—not release APK or physical acceptance.
+
+## Completed code areas (validation still required where noted)
+- Messenger inbox/thread, request actions, Owner/Recipient moderation controls, scoped drafts, read receipts/unread badge, notification read binding.
+- Owner profile/session dialog, registered-PDF count, storage inventory with raw object names hidden by default.
+- Recipient empty library state and activation CTA.
+- Continuous protected PDF page viewer; device-level viewer/capture behavior remains Owner-tested.
+- Offline banner/connectivity monitor; system animation-scale support.
+- Sequential PDF batch upload with per-file and aggregate byte progress, bounded 20 MiB input, stop-on-failure and payload wiping.
+- Complete Material 3 typography slots, brand mark/splash, restrained motion.
+
+## Assistant work still open
+1. Finish current-head Android test/build/artifact validation and correct only concrete current failures.
+2. Complete UI polish and automated responsive/accessibility checks: 360dp/600dp/landscape, large text, dark mode, semantics, keyboard/insets and state coverage.
+3. Verify batch upload, Messenger actions/read receipts, offline/reconnect and Owner session error states through tests.
+4. Implement server-authoritative capture warning/temporary-ban/permanent registered-key-ban policy, shared across PDF/chat/AI, with authenticated Owner reset and migration.
+5. Verify backend read-receipt changes on current backend PR head; continue safe staging/API work where not blocked.
+6. Continue every assistant-executable item in Sections 1–11 ledger.
+7. Prepare final/release APK only after all assistant-executable pre-APK tasks are implemented and verified.
+
+## Preserved blockers / Owner-run tasks
+- SQLite migration 0014: `NotImplementedError` altering a foreign key in SQLite batch validation; PostgreSQL 18 migration path passed. Do not retry.
+- Render staging API: missing Dockerfile at configured context; current code-to-staging API/Neon is not verified. Do not repeat same failed service action.
+- Firebase config absent; FCM push inactive.
+- Android Key Attestation not implemented; do not claim hardware attestation or immutable handset identity.
+- AI runtime remains disabled pending eligibility, privacy, terms, safety, multilingual and cost review.
+- Owner performs physical device acceptance. No merge, production migration/deploy, secret change or destructive storage cleanup without explicit approval.
+
+Historical validation notes remain in the master checklist and handoff document.

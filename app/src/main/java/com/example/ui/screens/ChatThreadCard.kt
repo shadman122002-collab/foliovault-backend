@@ -1,11 +1,14 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import com.example.data.ChatMessageDto
 import com.example.ui.viewmodel.ChatThreadUiState
 
@@ -42,6 +49,8 @@ fun ChatThreadCard(
     subtitle: String,
     thread: ChatThreadUiState,
     isOwner: Boolean,
+    stateKey: String = title,
+    showHeader: Boolean = true,
     onRefresh: () -> Unit,
     onStartRequest: ((String) -> Unit)? = null,
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
@@ -53,39 +62,66 @@ fun ChatThreadCard(
     onReportChat: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
+    var warningDismissed by remember(stateKey, thread.error) { mutableStateOf(false) } 
     val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true 
     val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
     val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true || thread.error?.startsWith("DEVICE_POLICY_BANNED:") == true
-    var showResetConfirmation by remember(title) { mutableStateOf(false) }
-    var openingDraft by remember(title) { mutableStateOf("") }
-    var messageDraft by remember(title) { mutableStateOf("") }
-    var showChatBlockConfirmation by remember(title) { mutableStateOf(false) }
-    var showChatReportDialog by remember(title) { mutableStateOf(false) }
-    var reportReason by remember(title) { mutableStateOf("") }
+    var showResetConfirmation by remember(stateKey) { mutableStateOf(false) }
+    var openingDraft by remember(stateKey) { mutableStateOf("") }
+    var messageDraft by remember(stateKey) { mutableStateOf("") }
+    var showChatBlockConfirmation by remember(stateKey) { mutableStateOf(false) }
+    var showChatReportDialog by remember(stateKey) { mutableStateOf(false) }
+    var reportReason by remember(stateKey) { mutableStateOf("") }
+    var pendingSentDraft by remember(stateKey) { mutableStateOf<String?>(null) }
+    var pendingSentMessageIds by remember(stateKey) { mutableStateOf<Set<String>>(emptySet()) }
+    val messageListState = remember(stateKey, thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
+    val isChatClosed = thread.status?.startsWith("Chat closed.") == true || thread.status?.startsWith("Chat blocked.") == true
+    val myRole = if (isOwner) "owner" else "recipient"
+    LaunchedEffect(latest?.requestId, latest?.status) {
+        if (latest?.status == "pending" || latest?.status == "accepted") openingDraft = ""
+    }
+    LaunchedEffect(thread.messages, thread.reviewQueue) {
+        val pending = pendingSentDraft ?: return@LaunchedEffect
+        val delivered = (thread.messages + thread.reviewQueue).any { message ->
+            message.messageId !in pendingSentMessageIds &&
+                message.senderRole == myRole &&
+                message.body == pending
+        }
+        if (delivered) {
+            messageDraft = ""
+            pendingSentDraft = null
+            pendingSentMessageIds = emptySet()
+        }
+    }
+    LaunchedEffect(thread.messages.size) {
+        if (thread.messages.isNotEmpty()) {
+            messageListState.animateScrollToItem(thread.messages.lastIndex)
+        }
+    }
     val otherOnline = if (isOwner) {
         thread.presence?.recipientOnline == true
     } else {
         thread.presence?.ownerOnline == true
     }
-    val myRole = if (isOwner) "owner" else "recipient"
 
-    EditorialCard(modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = onRefresh, enabled = !thread.isBusy) {
-                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Refresh")
+    EditorialCard(modifier = modifier, fillHeight = true) {
+        if (showHeader) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = onRefresh, enabled = !thread.isBusy) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Refresh")
+                }
             }
         }
 
@@ -163,7 +199,6 @@ fun ChatThreadCard(
                 Button(
                     onClick = {
                         onStartRequest?.invoke(openingDraft.trim())
-                        openingDraft = ""
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -209,8 +244,9 @@ fun ChatThreadCard(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
+                        // Keep the user's draft until the server confirms the request by
+                        // returning a pending/accepted request state.
                         onStartRequest?.invoke(openingDraft.trim())
-                        openingDraft = ""
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -223,6 +259,26 @@ fun ChatThreadCard(
         }
 
         if (accepted) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("FolioVault AI", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "Off • not configured",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    SecurityStatusPill(label = "Unavailable", tone = PillTone.AMBER)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isOwner) {
@@ -265,6 +321,7 @@ fun ChatThreadCard(
                                 showChatBlockConfirmation = false
                                 onBlockChat?.invoke()
                             },
+                            modifier = Modifier.testTag("confirm_chat_block"),
                         ) { Text(if (isOwner) "Close Chat" else "Block Chat", color = MaterialTheme.colorScheme.error) }
                     },
                     dismissButton = {
@@ -316,13 +373,31 @@ fun ChatThreadCard(
                 )
             }
 
-            if (thread.messages.isEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Text("No approved messages yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Spacer(Modifier.height(8.dp))
-                thread.messages.forEach { message ->
-                    MessageLine(message = message, myRole = myRole)
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .heightIn(min = 120.dp)
+                    .testTag("chat_message_area"),
+            ) {
+                if (thread.messages.isEmpty()) {
+                    Text(
+                        "No approved messages yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                } else {
+                    LazyColumn(
+                        state = messageListState,
+                        modifier = Modifier.fillMaxSize().testTag("chat_message_history"),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(thread.messages, key = { it.messageId }) { message ->
+                            MessageLine(message = message, myRole = myRole)
+                        }
+                    }
                 }
             }
 
@@ -340,7 +415,7 @@ fun ChatThreadCard(
                 }
             }
 
-            if (onSendMessage != null) {
+            if (accepted && !isPermanentChatBan && !isChatClosed && onSendMessage != null) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = messageDraft,
@@ -353,15 +428,17 @@ fun ChatThreadCard(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        onSendMessage.invoke(messageDraft.trim())
-                        messageDraft = ""
+                        val submitted = messageDraft.trim()
+                        pendingSentDraft = submitted
+                        pendingSentMessageIds = (thread.messages + thread.reviewQueue).map { it.messageId }.toSet()
+                        onSendMessage.invoke(submitted)
                     },
                     enabled = !thread.isBusy && messageDraft.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().testTag("chat_send_message_button"),
                 ) { Text("Send Message") }
             }
 
-            Text("AI writing assistance is not enabled in this build.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
 
         }
     }
@@ -415,10 +492,19 @@ private fun MessageLine(
                         else -> null
                     }
                     Text(
-                        listOfNotNull(formatChatTimestamp(message.createdAt), status).joinToString("  •  "),
+                        formatChatTimestamp(message.createdAt),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (status == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    status?.let {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            it,
+                            modifier = Modifier.testTag("chat_message_status"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (it == "Rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

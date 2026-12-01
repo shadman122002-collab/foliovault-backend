@@ -409,6 +409,7 @@ data class AppNotificationDto(
     @Json(name = "related_id") val relatedId: String? = null,
     @Json(name = "is_read") val isRead: Boolean,
     @Json(name = "created_at") val createdAt: String,
+    @Transient val sourceBindingDeviceId: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

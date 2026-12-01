@@ -19,10 +19,12 @@ FolioVault does **not** require every user to be 18+. The Owner's requirement is
 - Spelling and grammar correction.
 - Rewrite / improve clarity, tone and structure.
 - Translate between Bangla and English.
-- Draft-only reply suggestions (including suggested reply ideas), not automatic sending.
+- Draft-only reply suggestions for the writing-assistance tools. The separately requested optional auto-reply mode is specified below and remains disabled until all release gates pass.
 - Preserve the original message and let the user compare/edit the suggestion before sending.
 
-## Required interaction
+## Required interaction — draft-writing tools
+
+The following preview/edit/send flow applies to **Correct**, **Improve**, **Translate** and **Suggest reply** tools. It does not define the separate optional auto-reply mode, which has its own Owner opt-in and provider/safety gates below.
 
 1. The user explicitly selects text and taps **Correct**, **Improve**, **Translate** or **Suggest reply**.
 2. Show a preview; never silently replace the draft or auto-send.
@@ -58,3 +60,16 @@ FolioVault does **not** require every user to be 18+. The Owner's requirement is
 - [ ] Add server-side authentication, per-user limits and budget ceilings if an external service is ever approved.
 - [ ] Verify no message is sent until the user explicitly presses Send.
 - [ ] Keep the feature disabled until all gates pass.
+
+
+## Expanded AI chat requirement from Owner — 2026-12-01
+
+The requested AI feature is broader than draft writing assistance: an optional in-chat assistant should understand Bengali, English and Banglish, answer general/FolioVault questions, and support a small allowlisted set of simple tasks. The Owner also requested an optional AI auto-reply mode.
+
+- AI auto-reply is Owner opt-in, off by default, visibly labeled as AI-generated, and easy to pause.
+- The assistant may answer only when it has sufficient permitted context; it must say when it does not know rather than invent a policy, document status or security fact.
+- Simple tasks are limited to non-destructive actions such as explaining app controls or summarizing available non-sensitive status. Creating or changing a grant, sharing a code, approving a request, revoking access, deleting a file, resetting a ban or changing security settings always requires a separate explicit Owner confirmation.
+- Generated replies pass the existing server-side moderation before delivery. The assistant cannot help bypass moderation.
+- Never provide the assistant PDF bytes, activation/share codes, access tokens, credentials, private keys, device fingerprints or unrelated recipient information.
+- Do not activate auto-reply until a provider/on-device model is legally and contractually eligible for the product's audience, and privacy/retention, safety, cost ceilings, rate limits and multilingual test coverage are verified. The previously documented Google Gemini API restriction remains in force for the current under-18-accessible product; do not bypass it.
+- UI may be implemented ahead of the provider, but it must show an honest disabled/setup state and must not imply live AI replies are already working.

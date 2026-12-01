@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -116,19 +117,49 @@ fun DocumentVaultScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    screen.grants.bindings.forEachIndexed { index, binding ->
-                        BoundDocumentCard(
-                            binding = binding,
-                            hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
-                            tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
-                            isBusy = uiState.isBusy,
-                            errorBanner = screen.grants.accessIssues[binding.deviceId]
-                                ?: if (index == 0) uiState.errorBanner else null,
-                            statusBanner = if (index == 0) uiState.statusBanner else null,
-                            onOpenDocument = { onOpenDocument(binding) },
-                            onRenewToken = { onRenewToken(binding) },
-                            onUnlinkDevice = { pendingUnlinkBinding = binding },
-                        )
+                    if (screen.grants.bindings.isEmpty()) {
+                        EditorialCard {
+                            Icon(
+                                imageVector = Icons.Outlined.Description,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "No PDFs assigned yet",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                "When the Owner shares a document with this device, it will appear in your private library here.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = onAddDocument,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("empty_vault_add_document_button"),
+                            ) {
+                                Text("Add document")
+                            }
+                        }
+                    } else {
+                        screen.grants.bindings.forEachIndexed { index, binding ->
+                            BoundDocumentCard(
+                                binding = binding,
+                                hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
+                                tokenExpiresAtEpochSec = screen.grants.tokenExpiresAtEpochSec[binding.deviceId] ?: 0L,
+                                isBusy = uiState.isBusy,
+                                errorBanner = screen.grants.accessIssues[binding.deviceId]
+                                    ?: if (index == 0) uiState.errorBanner else null,
+                                statusBanner = if (index == 0) uiState.statusBanner else null,
+                                onOpenDocument = { onOpenDocument(binding) },
+                                onRenewToken = { onRenewToken(binding) },
+                                onUnlinkDevice = { pendingUnlinkBinding = binding },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
@@ -205,9 +236,9 @@ fun DocumentVaultScreen(
                                 }
                                 Text(notification.body, style = MaterialTheme.typography.bodySmall)
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val notificationBinding = screen.grants.bindings.firstOrNull { it.grantId == notification.recipientId }
+                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
                                 if (!notification.isRead && notificationBinding != null) {
-                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }) {
+                                    TextButton(onClick = { onMarkNotificationRead(notificationBinding, notification.notificationId) }, modifier = Modifier.testTag("recipient_notification_mark_read")) {
                                         Text("Mark Read")
                                     }
                                 }
@@ -540,13 +571,17 @@ private fun MetadataLine(label: String, value: String, isMono: Boolean = false) 
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(0.42f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
+            modifier = Modifier.weight(0.58f),
             style = if (isMono) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            softWrap = true,
         )
     }
 }

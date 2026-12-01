@@ -1,12 +1,17 @@
 package com.example
 
 import android.os.Bundle
+import android.os.Build
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,8 +32,10 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +50,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,10 +68,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.function.Consumer
 import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
@@ -71,8 +83,10 @@ import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.FolioVaultWordmark
+import com.example.ui.screens.FolioVaultBrandMark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
@@ -82,10 +96,24 @@ import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
 
+
+private fun hasValidatedInternet(
+    connectivityManager: ConnectivityManager,
+    network: Network? = connectivityManager.activeNetwork,
+): Boolean {
+    val active = network ?: return false
+    val capabilities = connectivityManager.getNetworkCapabilities(active) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
 enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
+    private val captureWarning = MutableStateFlow<String?>(null)
+    private var screenRecordingCallback: Consumer<Int>? = null
+    private var recordingVisible = false
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
@@ -119,6 +147,38 @@ class MainActivity : ComponentActivity() {
                 systemBars.isAppearanceLightNavigationBars = !isDarkTheme
             }
             FolioVaultTheme(darkTheme = isDarkTheme) {
+                val connectivityManager = remember { getSystemService(ConnectivityManager::class.java) }
+                var isInternetAvailable by remember { mutableStateOf(hasValidatedInternet(connectivityManager)) }
+                DisposableEffect(connectivityManager) {
+                    val callback = object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            runOnUiThread {
+                                isInternetAvailable = hasValidatedInternet(connectivityManager, network)
+                            }
+                        }
+
+                        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                            runOnUiThread {
+                                isInternetAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                            }
+                        }
+
+                        override fun onLost(network: Network) {
+                            runOnUiThread {
+                                isInternetAvailable = hasValidatedInternet(connectivityManager)
+                            }
+                        }
+                    }
+                    val registered = runCatching {
+                        connectivityManager.registerDefaultNetworkCallback(callback)
+                        true
+                    }.getOrDefault(false)
+                    onDispose {
+                        if (registered) runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+                    }
+                }
+
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
                 val chatViewModel: ChatViewModel = viewModel { ChatViewModel(repository) }
@@ -126,19 +186,17 @@ class MainActivity : ComponentActivity() {
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
                 val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
+                val captureWarningMessage by captureWarning.collectAsStateWithLifecycle()
 
-                // Apply FLAG_SECURE synchronously after composition, before the next frame is drawn.
-                // A coroutine-backed LaunchedEffect could leave a frame-sized window before the flag is set.
+                // Apply app-wide FLAG_SECURE synchronously in composition, before the next frame is drawn.
                 SideEffect {
-                    if (recipientState.shouldEnforceFlagSecure) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
+                    // Secure the entire app surface: PDFs, chats, Owner/Admin and AI chat.
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
 
                 // Veil and release RAM bitmaps immediately on backgrounding or focus loss
                 val lifecycleOwner = LocalLifecycleOwner.current
+
                 DisposableEffect(lifecycleOwner) {
                     onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
                     onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
@@ -172,9 +230,57 @@ class MainActivity : ComponentActivity() {
                         themeMode = selectedMode
                         themePreferences.edit().putString("theme_mode", selectedMode).apply()
                     },
+                    isInternetAvailable = isInternetAvailable,
+                    captureWarningMessage = captureWarningMessage,
+                    onDismissCaptureWarning = { captureWarning.value = null },
                 )
             }
         }
+
+        if (Build.VERSION.SDK_INT >= 35) {
+            val capturePreferences = getSharedPreferences("foliovault_capture_policy", MODE_PRIVATE)
+            recordingVisible = capturePreferences.getBoolean("recording_visible", false)
+            val callback = Consumer<Int> { state ->
+                if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE && !recordingVisible) {
+                    recordingVisible = true
+                    capturePreferences.edit().putBoolean("recording_visible", true).apply()
+                    runOnUiThread { showCapturePolicyWarning() }
+                    lifecycleScope.launch {
+                        val result = repository.reportCaptureEventFromCurrentBinding()
+                        val serverStatus = when (result) {
+                            is com.example.data.VaultResult.Success -> result.data.status
+                            is com.example.data.VaultResult.Failure -> "report_unavailable"
+                        }
+                        captureWarning.value = when (serverStatus) {
+                            "warning" -> "Screen recording visibility was reported to FolioVault. This warning is tied to the registered key. Android does not detect external cameras."
+                            "temporary_ban" -> "A second screen-recording visibility report was received. This registered key is temporarily blocked for 24 hours."
+                            "permanent_ban" -> "A further report after the temporary-ban period resulted in a permanent registered-key ban. Contact the Owner for review."
+                            else -> "Screen recording visibility was detected, but the signed server report could not be confirmed. No server ban is claimed. Android cannot detect external cameras."
+                        }
+                    }
+                } else if (state != WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                    recordingVisible = false
+                    capturePreferences.edit().putBoolean("recording_visible", false).apply()
+                }
+            }
+            screenRecordingCallback = callback
+            runCatching { windowManager.addScreenRecordingCallback(mainExecutor, callback) }
+                .onFailure { screenRecordingCallback = null }
+        }
+    }
+
+    private fun showCapturePolicyWarning() {
+        captureWarning.value = "Screen recording visibility detected. Sending a signed report for the active registered device key…"
+    }
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= 35) {
+            screenRecordingCallback?.let { callback ->
+                runCatching { windowManager.removeScreenRecordingCallback(callback) }
+            }
+        }
+        screenRecordingCallback = null
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -198,11 +304,19 @@ fun FolioVaultAppShell(
     darkTheme: Boolean,
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
+    isInternetAvailable: Boolean = true,
+    captureWarningMessage: String? = null,
+    onDismissCaptureWarning: () -> Unit = {},
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
+    }
 
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
@@ -234,7 +348,25 @@ fun FolioVaultAppShell(
         }
     }
 
-    // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
+    captureWarningMessage?.let { warning ->
+        AlertDialog(
+            onDismissRequest = onDismissCaptureWarning,
+            title = { Text("Screen capture detected") },
+            text = { Text(warning) },
+            confirmButton = {
+                TextButton(onClick = onDismissCaptureWarning) { Text("Understood") }
+            },
+        )
+    }
+
+    if (isOwnerProfileExpanded && activeTab == AppRoleTab.OWNER) {
+        OwnerProfileDialog(
+            isAuthenticated = ownerState.isAuthenticated,
+            onDismiss = { isOwnerProfileExpanded = false },
+        )
+    }
+
+    // Protected viewer and all other app surfaces are covered by app-wide FLAG_SECURE.
     if (recipientState.viewer.isOpen) {
         val bound = recipientState.viewer.documentBinding
         ProtectedPageViewerScreen(
@@ -276,6 +408,11 @@ fun FolioVaultAppShell(
                                 },
                             )
                             Spacer(Modifier.weight(1f))
+                            if (activeTab == AppRoleTab.OWNER) {
+                                OwnerProfileHeaderAction(
+                                    onClick = { isOwnerProfileExpanded = true },
+                                )
+                            }
                             IconButton(
                                 onClick = { isThemeMenuExpanded = true },
                                 modifier = Modifier.testTag("theme_toggle"),
@@ -313,6 +450,7 @@ fun FolioVaultAppShell(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        OfflineConnectionBanner(isInternetAvailable = isInternetAvailable)
                     }
                 }
             },
@@ -399,7 +537,14 @@ fun FolioVaultAppShell(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    if (activeTab == AppRoleTab.RECIPIENT) {
+                    Crossfade(
+                        targetState = activeTab,
+                        animationSpec = androidx.compose.animation.core.tween(
+                            durationMillis = com.example.ui.screens.folioMotionDurationMillis(220),
+                        ),
+                        label = "app-tab-transition",
+                    ) { tab ->
+                    if (tab == AppRoleTab.RECIPIENT) {
                         when (recipientState.screenState) {
                             RecipientScreenState.Bootstrapping -> {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -430,8 +575,7 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
-                                        chatUiState = chatState,
-                                        onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                                                    onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onDecideChatRequest = { binding, requestId, accept ->
                                             chatViewModel.decideRecipientRequest(binding, requestId, accept)
                                         },
@@ -450,25 +594,9 @@ fun FolioVaultAppShell(
                                 }
                             }
                         }
-                    } else if (activeTab == AppRoleTab.OWNER) {
+                    } else if (tab == AppRoleTab.OWNER) {
                         OwnerConsoleScreen(
                             uiState = ownerState,
-                            chatUiState = chatState,
-                            onRefreshChat = { grantId ->
-                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
-                            },
-                            onStartChat = { grantId, message ->
-                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
-                            },
-                            onSendChatMessage = { grantId, conversationId, message ->
-                                chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
-                            },
-                            onReviewChatMessage = { grantId, messageId, approve ->
-                                chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
-                            },
-                            onResetChatLanguageBan = { grantId ->
-                                chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
-                            },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
@@ -501,9 +629,6 @@ fun FolioVaultAppShell(
                             onDecideRenewalRequest = ownerViewModel::decideRenewalRequest,
                             onRefreshNotifications = ownerViewModel::refreshOwnerNotifications,
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
-                            onSetOwnerChatBlocked = { grantId, conversationId, blocked ->
-                                chatViewModel.setOwnerChatBlocked(ownerState.serverUrl, grantId, conversationId, blocked)
-                            },
                         )
                     } else {
                         val recipientBindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
@@ -519,7 +644,7 @@ fun FolioVaultAppShell(
                             recipientBindings = recipientBindings,
                             ownerTargets = ownerTargets,
                             chatUiState = chatState,
-                            onRefreshRecipientChat = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                            onRefreshRecipientChat = { binding, markRead -> chatViewModel.refreshRecipientChats(listOf(binding), markRead) },
                             onStartRecipientRequest = { binding, message ->
                                 chatViewModel.startRecipientChat(binding, message)
                             },
@@ -532,8 +657,8 @@ fun FolioVaultAppShell(
                             onReviewRecipientMessage = { binding, messageId, approve ->
                                 chatViewModel.reviewRecipientMessage(binding, messageId, approve)
                             },
-                            onRefreshOwnerChat = { grantId ->
-                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                            onRefreshOwnerChat = { grantId, markRead ->
+                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")), markRead)
                             },
                             onStartOwnerChat = { grantId, message ->
                                 chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
@@ -547,10 +672,70 @@ fun FolioVaultAppShell(
                             onResetOwnerLanguageBan = { grantId ->
                                 chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
                             },
+                            onBlockRecipientChat = chatViewModel::blockRecipientChat,
+                            onReportRecipientChat = { binding, conversationId, reason ->
+                                chatViewModel.reportRecipientChat(binding, conversationId, reason)
+                            },
+                            onSetOwnerChatBlocked = { grantId, conversationId, blocked ->
+                                chatViewModel.setOwnerChatBlocked(ownerState.serverUrl, grantId, conversationId, blocked)
+                            },
                         )
+                    }
                     }
                 }
             }
         }
+    }
+}
+
+
+@Composable
+fun OwnerProfileDialog(
+    isAuthenticated: Boolean,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            FolioVaultBrandMark(size = 40.dp)
+        },
+        title = { Text("FolioVault Owner") },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    if (isAuthenticated) "Owner session: Authenticated" else "Owner session: Signed out",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
+}
+
+
+@Composable
+fun OwnerProfileHeaderAction(
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag("owner_profile_action"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.AccountCircle,
+            contentDescription = "Open Owner profile",
+        )
     }
 }

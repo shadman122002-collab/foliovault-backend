@@ -62,8 +62,9 @@ data class RecipientUiState(
     val notifications: List<AppNotificationDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
 ) {
+    // FLAG_SECURE is applied app-wide to protect PDFs, chats, and Owner surfaces.
     val shouldEnforceFlagSecure: Boolean
-        get() = viewer.isOpen
+        get() = true
 }
 
 class RecipientViewModel(
@@ -113,7 +114,9 @@ class RecipientViewModel(
     private suspend fun refreshRecipientNotifications(binding: PersistedDeviceBinding) {
         if (!repository.hasValidRecipientTokenInMemory(binding)) return
         when (val result = repository.recipientListNotifications(binding)) {
-            is VaultResult.Success -> _uiState.update { it.copy(notifications = result.data) }
+            is VaultResult.Success -> _uiState.update { state ->
+                state.copy(notifications = result.data.map { it.copy(sourceBindingDeviceId = binding.deviceId) })
+            }
             is VaultResult.Failure -> {
                 // Notifications are supplemental and must not block PDF access.
             }

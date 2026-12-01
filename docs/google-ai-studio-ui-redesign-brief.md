@@ -28,7 +28,7 @@ The interface should feel like a polished, calm, modern privacy product—not a 
    - “Add another document” starts the existing activation flow; it must not ask the user to re-enter an already-consumed code for an existing grant.
 2. **Protected PDF**
    - Preserve server-rendered watermarked page images, FLAG_SECURE, privacy veil and memory-only page display.
-   - Clean document top bar, page counter, previous/next and page jump, zoom/reset.
+   - Clean document top bar and a continuous vertical, lazy-loaded page list. Do not add Prev/Next or page-jump controls; preserve the current viewer's continuous-scroll interaction. Keep the existing zoom/reset gesture behavior where available.
    - No share, print, export, download or screenshot controls.
    - Loading, retry, network, expired session and device-ban states must explain the next safe action.
 3. **Private Chat**
@@ -65,8 +65,8 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 
 ## Branding, splash and motion
 
-- Create an original FolioVault mark: an abstract folded page / protected vault motif, not a copied shield or stock lock.
-- Use a simple FV monogram as a fallback icon and adaptive Android launcher icon.
+- Preserve and refine the existing original FolioVault shield/open-folio vector mark; do not replace it with stock imagery or a copied third-party logo.
+- Keep the same mark across the in-app wordmark, splash and adaptive Android launcher icon; use a simple FV fallback only if required by a system surface.
 - Splash: short mark reveal and product name; no long blocking animation or fake progress.
 - Use subtle 150–240 ms transitions for card expansion, tab changes and dialog entrances.
 - Respect Android system “Remove animations” / reduced-motion preferences. Never delay document access for a decorative animation.
@@ -99,3 +99,55 @@ The interface should feel like a polished, calm, modern privacy product—not a 
 - [x] Destructive Owner actions (PDF deletion, grant/device revocation, document enable/disable, orphan deletion, history clearing, activation-code replacement, credential rotation and session revocation) require explicit confirmation; chat-ban reset also requires Owner confirmation. Recipient local unlink is also confirmed in Bound, Revoked and Disabled states, with a clear warning that local removal does not revoke server-side access.
 - [ ] Existing security controls and API contracts are unchanged.
 - [ ] Android unit tests and debug APK build pass before physical-device review.
+
+
+## UI-first Owner update — 2026-12-01
+
+The Owner has explicitly reprioritized product work: finish and polish the user-facing Android experience before resuming unrelated server/staging tasks.
+
+### Messenger-style conversation UX
+
+- The Chats tab must open an inbox list first, not render every full chat thread one after another.
+- Each inbox row shows the participant/avatar, the document/grant context, a truthful last-message/request preview, and a backed status (pending/open/declined/loading). Do not fabricate unread counts or message delivery states.
+- Tapping a row opens one dedicated conversation view with a clear back-to-inbox action, participant header, online/last-active only when server-reported, scrollable message history, incoming/outgoing bubbles, timestamps/Seen, moderation review, request states and a keyboard-safe composer.
+- Owner and Recipient inboxes remain separate. Each thread is scoped to its grant/device authorization. Preserve all current request direction and authorization rules; do not introduce an Owner-started request if the server contract requires Recipient initiation.
+
+### Owner profile
+
+- Build a discoverable profile panel/page using the canonical identity **FolioVault Owner** and role **FOUNDER & SOLE OWNER**.
+- Keep the static Vault Guardian avatar and verified indicator; do not add profile-image upload or image storage.
+- Display only real account/session/security state. Explain that device binding is tied to the registered cryptographic key, not an immutable hardware ID.
+
+### AI chat assistant and auto-reply
+
+- The product requirement is an optional AI assistant inside chat that understands Bengali, English and Banglish (including mixed-language text), answers general questions and FolioVault FAQs, and can perform a small allowlisted set of simple non-destructive tasks.
+- Optional Owner-controlled auto-reply may send a clearly labeled AI-generated response only when the Owner explicitly enables it. It is off by default and must have a visible pause/disable control.
+- AI must not silently create grants, share codes, approve requests, revoke devices, delete files, reset bans or perform other security-sensitive actions. Such actions require a separate explicit Owner confirmation.
+- AI must not receive PDF contents, activation/share codes, tokens, credentials, private keys, device fingerprints or unrelated recipient data. Only the minimum message context required for a permitted response may be processed.
+- AI-generated text must pass through the same server moderation before delivery. AI may not rewrite abusive content to evade moderation.
+- Do not wire a provider until its current age eligibility, terms, privacy, retention, data region, budget and safety review permits this app's intended audience. The existing project review rules out Google Gemini API for the current under-18-accessible product; do not use false age information or borrowed accounts to bypass provider terms. A permitted on-device model or another eligible provider must be selected and tested before claiming AI functionality.
+
+### Upload and storage UI
+
+- PDF upload must show truthful per-file and total batch percentage, file name, progress bar, success/failure and the failed item. Folder operations show progress only when an actual operation is running.
+- The Owner's document library shows registered PDF records, not raw encrypted storage object names. Raw encrypted/orphan/test objects belong only in a separate inventory view, with no automatic deletion.
+
+### Current code status
+
+- The Chats screen has been changed on the UI-first branch to show an inbox list and open one selected thread at a time. Android compilation, UI tests and physical-device acceptance are still pending.
+- Owner identity already exists as a shared static identity card; a complete discoverable profile panel/page remains to be built and tested.
+- Upload percentage code exists from the earlier branch; accuracy and physical-device behavior remain unverified.
+
+
+## Visual identity and interaction continuation — 2026-12-01
+
+- Replace the previous lock/document pictogram with the original FolioVault shield + open-folio vector. Use midnight navy for splash/adaptive launcher background and a restrained cobalt gradient container for the mark.
+- Use subtle logo entrance motion and a short crossfade between Recipient, Owner and Chats sections. Keep motion restrained, avoid fake progress/forced splash delay, and verify reduced-motion/accessibility behavior.
+- Chats selected-thread view should fill available height: message history flexes/scrolls independently, composer remains after history and above the IME. Preserve unsent text until server-confirmed success; errors must not erase the draft.
+- These UI changes are code-level and await Android compilation, Robolectric tests and device review.
+
+
+## Owner clarification — current viewer and brand (2026-12-01)
+
+- The protected viewer is a continuous vertical LazyColumn of server-rendered page images. Prev/Next and page-jump controls are intentionally absent; the redesign must not reintroduce them.
+- The original shield/open-folio vector mark and midnight-navy splash/adaptive icon already exist in the UI-first branch. Refine consistency rather than replacing the mark or adding external image assets.

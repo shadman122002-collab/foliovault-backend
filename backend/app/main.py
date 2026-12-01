@@ -2505,6 +2505,7 @@ def owner_send_chat_message(
 def recipient_list_chat_messages(
     request: Request,
     conversation_id: str,
+    mark_read: bool = False,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2529,10 +2530,11 @@ def recipient_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
     changed = False
-    for row in visible_rows:
-        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
+    if mark_read:
+        for row in visible_rows:
+            if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
+                row.read_at = now
+                changed = True
     if changed or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2573,6 +2575,7 @@ def owner_list_chat_requests(
 def owner_list_chat_messages(
     request: Request,
     grant_id: str,
+    mark_read: bool = False,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2606,10 +2609,11 @@ def owner_list_chat_messages(
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
     changed = False
-    for row in visible_rows:
-        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
+    if mark_read:
+        for row in visible_rows:
+            if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
+                row.read_at = now
+                changed = True
     if changed or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
@@ -2620,6 +2624,7 @@ def owner_list_chat_messages(
 def recipient_list_chat_review_queue(
     request: Request,
     conversation_id: str,
+    mark_read: bool = False,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2646,9 +2651,10 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    if mark_read:
+        for row in rows:
+            if row.read_at is None:
+                row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2658,6 +2664,7 @@ def recipient_list_chat_review_queue(
 def owner_list_chat_review_queue(
     request: Request,
     grant_id: str,
+    mark_read: bool = False,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2678,9 +2685,10 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    if mark_read:
+        for row in rows:
+            if row.read_at is None:
+                row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
