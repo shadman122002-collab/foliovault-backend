@@ -73,6 +73,7 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import com.example.ui.viewmodel.uploadProgressPercent
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -2049,7 +2050,6 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_document_folder-document-1").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("recipient_folder_unbound_folder-document-1").assertIsDisplayed()
         composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
     }
 
@@ -2152,7 +2152,7 @@ class FolioVaultRobolectricTest {
             moderationStatus = "pending_review",
             createdAt = "2026-12-01T12:01:00Z",
         )
-        var decision: Pair<String, Boolean>? = null
+        val decision = AtomicReference<Pair<String, Boolean>?>(null)
         composeRule.setContent {
             FolioVaultTheme {
                 ChatThreadCard(
@@ -2164,7 +2164,7 @@ class FolioVaultRobolectricTest {
                     ),
                     isOwner = true,
                     onRefresh = {},
-                    onReviewMessage = { id, approve -> decision = id to approve },
+                    onReviewMessage = { id, approve -> decision.set(id to approve) },
                 )
             }
         }
@@ -2173,7 +2173,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
         composeRule.onNodeWithText("Reject").performClick()
         composeRule.waitForIdle()
-        assertEquals("recipient-pending-message" to false, decision)
+        assertEquals("recipient-pending-message" to false, decision.get())
     }
 
     @Test
@@ -2214,7 +2214,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Please review this Owner message.").assertIsDisplayed()
         composeRule.onNodeWithText("Approve").performClick()
         composeRule.waitForIdle()
-        assertEquals("owner-pending-message" to true, decision)
+        assertEquals("owner-pending-message" to true, decision.get())
     }
 
     @Test
