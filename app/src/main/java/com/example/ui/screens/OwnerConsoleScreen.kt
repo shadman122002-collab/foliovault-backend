@@ -456,7 +456,7 @@ fun OwnerConsoleScreen(
                     localPickerError = null
                     // ContentResolver metadata queries can block for remote document providers.
                     // Run the entire preflight off the UI thread, while keeping Compose state
-                    updates on the launcher's main coroutine.
+                    // updates on the launcher's main coroutine.
                     val (sizes, metadataError) = withContext(Dispatchers.IO) {
                         val collected = ArrayList<Long>(uris.size)
                         var error: String? = null
