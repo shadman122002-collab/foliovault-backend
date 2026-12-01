@@ -1227,6 +1227,25 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun chatThreadCanHideDuplicateHeader() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Assigned PDF",
+                    thread = ChatThreadUiState(),
+                    isOwner = true,
+                    showHeader = false,
+                    onRefresh = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("FolioVault Owner").assertDoesNotExist()
+        composeRule.onNodeWithText("Assigned PDF").assertDoesNotExist()
+    }
+
+    @Test
     fun `chat composer is hidden until request is accepted`() {
         composeRule.setContent {
             FolioVaultTheme {
