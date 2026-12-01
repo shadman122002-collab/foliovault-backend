@@ -245,6 +245,64 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun recipientNotificationMarkReadUsesItsOriginatingBinding() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "notification-device-1",
+            documentId = "notification-document-1",
+            activationRef = "REF-NOTIFICATION",
+            recipientLabel = "Recipient",
+            documentTitle = "Notification PDF",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        var markedBinding: PersistedDeviceBinding? = null
+        var markedId: String? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = setOf(binding.deviceId),
+                                tokenExpiresAtEpochSec = mapOf(binding.deviceId to 9999999999L),
+                            ),
+                        ),
+                        notifications = listOf(
+                            com.example.data.AppNotificationDto(
+                                notificationId = "notification-1",
+                                notificationType = "RENEWAL_APPROVED",
+                                title = "Access renewed",
+                                body = "Your PDF access was renewed.",
+                                isRead = false,
+                                createdAt = "2026-12-01T00:00:00Z",
+                                sourceBindingDeviceId = binding.deviceId,
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                    onMarkNotificationRead = { source, notificationId ->
+                        markedBinding = source
+                        markedId = notificationId
+                    },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("recipient_notification_mark_read").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_notification_mark_read").performClick()
+        assertEquals(binding.deviceId, markedBinding?.deviceId)
+        assertEquals("notification-1", markedId)
+    }
+
+    @Test
     fun `document vault renders revoked state clearly`() {
         val sampleBinding = PersistedDeviceBinding(
             serverUrl = "https://api.example.com",
