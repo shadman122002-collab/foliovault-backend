@@ -68,10 +68,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.function.Consumer
 import com.example.data.VaultRepository
@@ -111,6 +113,7 @@ class MainActivity : ComponentActivity() {
 
     private val captureWarning = MutableStateFlow<String?>(null)
     private var screenRecordingCallback: Consumer<Int>? = null
+    private var recordingVisible = false
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
@@ -236,8 +239,24 @@ class MainActivity : ComponentActivity() {
 
         if (Build.VERSION.SDK_INT >= 35) {
             val callback = Consumer<Int> { state ->
-                if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE && !recordingVisible) {
+                    recordingVisible = true
                     runOnUiThread { showCapturePolicyWarning() }
+                    lifecycleScope.launch {
+                        val result = repository.reportCaptureEventFromCurrentBinding()
+                        val serverStatus = when (result) {
+                            is com.example.data.VaultResult.Success -> result.data.status
+                            is com.example.data.VaultResult.Failure -> "report_unavailable"
+                        }
+                        captureWarning.value = when (serverStatus) {
+                            "warning" -> "Screen recording visibility was reported to FolioVault. This warning is tied to the registered key. Android does not detect external cameras."
+                            "temporary_ban" -> "A second screen-recording visibility report was received. This registered key is temporarily blocked for 24 hours."
+                            "permanent_ban" -> "A further report after the temporary-ban period resulted in a permanent registered-key ban. Contact the Owner for review."
+                            else -> "Screen recording visibility was detected, but the signed server report could not be confirmed. No server ban is claimed. Android cannot detect external cameras."
+                        }
+                    }
+                } else if (state != WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                    recordingVisible = false
                 }
             }
             screenRecordingCallback = callback
@@ -247,14 +266,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showCapturePolicyWarning() {
-        val preferences = getSharedPreferences("foliovault_capture_policy", MODE_PRIVATE)
-        val count = preferences.getInt("detected_recording_sessions", 0) + 1
-        preferences.edit().putInt("detected_recording_sessions", count).apply()
-        captureWarning.value = when (count) {
-            1 -> "Screen recording was detected. FLAG_SECURE protects ordinary app capture, but this event is currently a local warning only; server-side strike enforcement is not active."
-            2 -> "Another screen-recording session was detected. Server-side temporary-ban enforcement is not connected, so this event cannot impose a temporary ban yet."
-            else -> "Repeated screen recording was detected. Permanent registered-device-key enforcement is not active; a local counter cannot enforce a device ban."
-        }
+        captureWarning.value = "Screen recording visibility detected. Sending a signed report for the active registered device key…"
     }
 
     override fun onDestroy() {
