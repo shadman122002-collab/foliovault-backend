@@ -130,3 +130,9 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Added a profile action in the Owner top bar; it is shown only while the Owner workspace is active and opens a compact identity/session/security dialog.
 - Dialog states the canonical Owner identity and role, current session authentication state, and distinguishes Owner session protection from recipient cryptographic device binding.
 - Added a Compose regression test for dialog content and dismissal. Android validation run `46541543555` was triggered by the UI code change and is currently progressing through Gradle setup; test commit follows this update and will need its own validation result.
+
+## Owner profile implementation detail — 2026-12-01
+
+- Profile entry is Owner-only in the top header, with an accessible content description and test tag. The dialog uses the compact brand mark, canonical Owner role, session status and device-binding explanation.
+- Dialog state resets when leaving the Owner workspace, preventing it from reopening unexpectedly on return.
+- Compose regression test covers dialog text and dismissal. Validation run `46541604304` is still pending at Android unit-test step for the test commit; later app changes have not yet returned a workflow run.
