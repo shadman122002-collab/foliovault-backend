@@ -1,3 +1,9 @@
+## Upload progress correction — 2026-12-01
+
+- Upload percent is now calculated by a pure bounded helper. Unknown total size reports 0% rather than fake 100%; sent bytes are clamped to the declared total.
+- Regression test added for start, midpoint, 99%, complete, overrun, negative byte count and unknown total.
+- Code/test commits: `040665772604228f6ba1e8db4030f2100223440e`, `703f03773751296a68c8e7121efb08dc9b99fae2`. Android CI verification pending.
+
 ## Latest read-receipt and accessibility implementation — 2026-12-01
 
 - Inbox refresh uses explicit non-marking `mark_read=false` on message history and moderation review queue; opening a selected thread opts in with `mark_read=true`. Recipient requests are device-PoP signed with canonical query parameters; Owner requests use the authenticated session. Unread count includes unread approved incoming messages and pending moderation messages.
@@ -74,7 +80,7 @@ Status: active UI-first workstream. Physical device testing is Owner-run; assist
 ## Priority 4 — Upload and storage presentation
 
 - [x] Add byte-level upload progress callback and UI percentage for individual and batch PDF uploads in the current code branch.
-- [ ] Verify percentage accuracy and state transitions in automated Android tests. Owner-run physical device confirmation is separate and does not block assistant pre-APK work.
+- [ ] Upload percentage bounds/unknown-total behavior and regression test are implemented. Verify current-head Android CI and state transitions; Owner-run physical confirmation remains separate.
 - [ ] Show file name, per-file percentage, total batch percentage, success/failure, and the exact file that failed.
 - [ ] Folder upload/assignment progress must be visible where it performs actual network work; do not show fake progress.
 - [ ] Owner-facing document library must show registered PDF records only, not raw encrypted bucket object names/extensions.
