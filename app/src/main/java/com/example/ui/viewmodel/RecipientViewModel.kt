@@ -24,6 +24,7 @@ data class BoundGrantState(
     val activeTokenDeviceIds: Set<String>,
     val tokenExpiresAtEpochSec: Map<String, Long>,
     val accessIssues: Map<String, String> = emptyMap(),
+    val accessIssueCodes: Map<String, String> = emptyMap(),
 )
 
 sealed class RecipientScreenState {
@@ -135,6 +136,7 @@ class RecipientViewModel(
     private fun screenStateFor(
         bindings: List<PersistedDeviceBinding>,
         accessIssues: Map<String, String> = emptyMap(),
+        accessIssueCodes: Map<String, String> = emptyMap(),
     ): RecipientScreenState {
         if (bindings.isEmpty()) return RecipientScreenState.NeedsActivation
         val activeTokens = bindings.filter(repository::hasValidRecipientTokenInMemory)
@@ -147,6 +149,7 @@ class RecipientViewModel(
                 activeTokenDeviceIds = activeTokens,
                 tokenExpiresAtEpochSec = expiryMap,
                 accessIssues = accessIssues,
+                accessIssueCodes = accessIssueCodes,
             ),
         )
     }
@@ -206,7 +209,7 @@ class RecipientViewModel(
                             isAddingDocument = false,
                             statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
                             errorBanner = null,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
                         )
                     }
                     refreshAssignedFolders(res.data)
@@ -246,7 +249,7 @@ class RecipientViewModel(
                         it.copy(
                             isBusy = false,
                             statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
                         )
                     }
                     repository.loadBindings().firstOrNull(repository::hasValidRecipientTokenInMemory)?.let {
@@ -271,7 +274,7 @@ class RecipientViewModel(
                         it.copy(
                             isBusy = false,
                             isAddingDocument = false,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
+                            screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId, currentAccessIssueCodes() - updatedBinding.deviceId),
                             viewer = ViewerState(
                                 isOpen = true,
                                 isPrivacyVeilActive = false,
@@ -464,7 +467,7 @@ class RecipientViewModel(
                     isBusy = false,
                     errorBanner = null,
                     statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
-                    screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                    screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId, currentAccessIssueCodes() - binding.deviceId),
                     isAddingDocument = false,
                 )
             }
@@ -474,20 +477,25 @@ class RecipientViewModel(
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
 
+    private fun currentAccessIssueCodes(): Map<String, String> =
+        (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssueCodes.orEmpty()
+
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
         if (
             failure.code == "DEVICE_REVOKED" ||
             failure.code == "DEVICE_POLICY_BANNED" ||
+            failure.code == "CAPTURE_TEMPORARY_BAN" ||
             failure.code == "DOCUMENT_DISABLED"
         ) {
             repository.clearRecipientToken(binding)
             val bindings = repository.loadBindings()
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
+            val issueCodes = currentAccessIssueCodes() + (binding.deviceId to failure.code)
             _uiState.update {
                 it.copy(
                     isBusy = false,
                     errorBanner = null,
-                    screenState = screenStateFor(bindings, issues),
+                    screenState = screenStateFor(bindings, issues, issueCodes),
                 )
             }
         } else {

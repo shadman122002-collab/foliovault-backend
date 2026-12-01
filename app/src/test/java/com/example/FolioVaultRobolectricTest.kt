@@ -1787,4 +1787,49 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
     }
 
+
+    @Test
+    fun captureTemporaryBanIsShownAsBlockedInsteadOfAuthorized() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-capture-temp",
+            documentId = "document-capture-temp",
+            activationRef = "REF-TEMP",
+            recipientLabel = "Recipient",
+            documentTitle = "Temporary hold test",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-TEMP",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = setOf(binding.deviceId),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                                accessIssues = mapOf(
+                                    binding.deviceId to "FolioVault access is temporarily disabled after a reported screen-capture event.",
+                                ),
+                                accessIssueCodes = mapOf(binding.deviceId to "CAPTURE_TEMPORARY_BAN"),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Temporary hold").assertIsDisplayed()
+        composeRule.onNodeWithText("Temporary policy hold • 24h").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
+    }
+
 }

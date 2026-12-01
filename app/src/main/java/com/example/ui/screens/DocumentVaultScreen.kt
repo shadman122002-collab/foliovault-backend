@@ -154,6 +154,7 @@ fun DocumentVaultScreen(
                                 isBusy = uiState.isBusy,
                                 errorBanner = screen.grants.accessIssues[binding.deviceId]
                                     ?: if (index == 0) uiState.errorBanner else null,
+                                accessIssueCode = screen.grants.accessIssueCodes[binding.deviceId],
                                 statusBanner = if (index == 0) uiState.statusBanner else null,
                                 onOpenDocument = { onOpenDocument(binding) },
                                 onRenewToken = { onRenewToken(binding) },
@@ -350,6 +351,7 @@ private fun BoundDocumentCard(
     tokenExpiresAtEpochSec: Long,
     isBusy: Boolean,
     errorBanner: String?,
+    accessIssueCode: String?,
     statusBanner: String?,
     onOpenDocument: () -> Unit,
     onRenewToken: () -> Unit,
@@ -366,13 +368,25 @@ private fun BoundDocumentCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             SecurityStatusPill(
-                label = "Authorized • ${binding.activationRef}",
-                tone = PillTone.COBALT,
+                label = when (accessIssueCode) {
+                    "CAPTURE_TEMPORARY_BAN" -> "Temporary hold"
+                    "DEVICE_POLICY_BANNED" -> "Registered key blocked"
+                    "DEVICE_REVOKED" -> "Device revoked"
+                    "DOCUMENT_DISABLED" -> "Access paused"
+                    else -> "Authorized • ${binding.activationRef}"
+                },
+                tone = if (accessIssueCode == null) PillTone.COBALT else PillTone.AMBER,
                 icon = Icons.Outlined.Description,
             )
             SecurityStatusPill(
-                label = if (hasActiveToken) "RAM Token Active" else "Renew on Open",
-                tone = if (hasActiveToken) PillTone.EMERALD else PillTone.AMBER,
+                label = when (accessIssueCode) {
+                    "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold • 24h"
+                    "DEVICE_POLICY_BANNED" -> "Owner review required"
+                    "DEVICE_REVOKED" -> "Owner action required"
+                    "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
+                    else -> if (hasActiveToken) "RAM Token Active" else "Renew on Open"
+                },
+                tone = if (hasActiveToken && accessIssueCode == null) PillTone.EMERALD else PillTone.AMBER,
             )
         }
 
@@ -459,7 +473,9 @@ private fun BoundDocumentCard(
         ) {
             OutlinedButton(
                 onClick = onRenewToken,
-                enabled = !isBusy,
+                enabled = !isBusy && accessIssueCode !in setOf(
+                    "CAPTURE_TEMPORARY_BAN", "DEVICE_POLICY_BANNED", "DEVICE_REVOKED", "DOCUMENT_DISABLED",
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
