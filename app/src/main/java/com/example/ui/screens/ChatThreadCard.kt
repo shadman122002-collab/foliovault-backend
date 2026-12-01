@@ -239,8 +239,9 @@ fun ChatThreadCard(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
+                        // Keep the user's draft until the server confirms the request by
+                        // returning a pending/accepted request state.
                         onStartRequest?.invoke(openingDraft.trim())
-                        openingDraft = ""
                     },
                     enabled = !thread.isBusy && openingDraft.isNotBlank() && onStartRequest != null,
                     modifier = Modifier.fillMaxWidth(),
