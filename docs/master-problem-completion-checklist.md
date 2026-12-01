@@ -1,237 +1,118 @@
-# FolioVault Master Problem & Completion Checklist
+## Updated checkpoint — 1 December 2026, 18:25 Bangladesh time
 
-## Additional code checkpoint — 2026-12-01
+- PR #7 backend validation run 517 passed: **71 pytest tests**, dependency audit, Bandit, PostgreSQL 18 migration upgrade and SQLite migration upgrade through `0015_capture_policy_state`.
+- Migration 0014 SQLite foreign-key alteration is fixed with Alembic batch mode; migration 0015 adds persisted capture policy.
+- Capture policy is implemented and backend-tested: signed registered-key recording-visibility reports; first warning, second 24-hour temporary ban, third after expiry permanent key ban; authorization enforcement and authenticated/audited Owner reset; escalation/reset audit events.
+- Android run 726 is still validating the latest Android head `cfe4c50eead5271bdf6054e48be70948d38c04c3`; unit-test step remains in progress. No Android pass or APK artifact is claimed yet.
+- Capture reporting is limited to Android 15+ OS recording-visibility signal; it does not detect external cameras or guarantee screenshot detection on all versions.
 
-The implementation checkpoint `5a9a5a43594a262f08e31f0d40999f8e7c8dae4a` adds Recipient/Owner chat block-report-close-reopen actions, grant-scoped in-app notifications/read receipts, sequential multi-PDF upload with byte-level per-file and overall progress, and server-side sequential duplicate-PDF rejection. Tests were authored/updated for these flows, but no current-head CI status or workflow run was returned; passing tests are not claimed. FCM push, concurrent duplicate race-safety, manual retry UX, staging API verification, physical-device acceptance and APK artifact verification remain pending. The SQLite migration 0014 and Render staging configuration errors were skipped without retry.
+## Current checkpoint — 1 December 2026, 18:05 Bangladesh time
 
-## Current implementation continuation — 2026-12-01
+- PR #7 latest source/test head: `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`.
+- Android run 709 (`46641375746`) completed **failed** at `Validate Android unit tests`. Job-log retrieval returned Azure `BlobNotFound`; exact failing assertion is unavailable. Per Owner's no-retry rule, run 709 was not rerun.
+- APK assemble, verification and upload did not execute after the test failure. No current-head APK artifact or pass is claimed.
+- Latest code/test changes include bounded PDF read and exact-size buffer transfer to reduce peak memory, and a 360dp inbox layout regression test.
+- Active incomplete list below remains applicable. The earlier run 704 checkpoint is historical and superseded.
 
-PR #4 head `d6440be10614b6c7789813d71628900cd4da52aa` now includes Android Owner folder management and batch upload progress, Recipient folder grouping, Owner-approved renewal requests, Owner/Recipient in-app notifications, chat block/report/close/reopen controls, and sequential duplicate-PDF rejection. Backend and Android tests were added/updated for renewal approval, chat safety/notifications and duplicate upload prevention.
+## Latest checkpoint — 1 December 2026, 17:53 Bangladesh time
 
-These changes are **code-level implementation only** until CI is available. The current head returned no CI status/workflow run evidence; do not mark the tests passed. The known SQLite migration 0014 and Render staging configuration errors were skipped without retry. FCM remains unavailable without Firebase configuration. Physical-device acceptance and APK artifact verification remain pending. See the execution ledger for limitations and exact scope.
+- PR #7 current application commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
+- Reduced peak PDF upload memory by transferring the exact-sized bounded-reader buffer instead of making a second full-size copy. Short streams remain trimmed; cleanup wipes the accumulator or caller-owned upload bytes as appropriate.
+- Run 704 (`46640751109`) was queued for that code commit. Current-head tests/build/artifact remain pending; do not claim a pass.
+- Current-status summary: `docs/ui-first-current-status.md`. Continue assistant-executable pre-APK tasks; Owner physical acceptance remains separate.
 
-Last consolidated: 2026-12-01. This is the working release checklist. “Implemented” means code exists; it is not equivalent to physical-device or production verification.
+## Fresh checkpoint — 1 December 2026, 11:40 UTC
 
-## Active execution record — 2026-11-30
+- PR #7 head: `7e6b13b658f633db22ffd789915c3df658848aed`.
+- Android validation run 696 (`46638530994`) is pending for that exact head. The earlier runs 692–695 were cancelled by newer commits (not test failures). No current test/build/artifact pass is claimed.
+- Upload input is now bounded even if a content provider lies about its declared file size: `readPdfBytesBounded` reads no more than 20 MiB plus one detection byte, rejects oversize streams, and has tests for exactly-at-limit, oversize, empty and short streams.
+- The selected PDF byte buffer is cleared in a `finally` block after upload completion/failure. Existing metadata pre-check and post-read size consistency checks remain.
+- Changes: `07b88fdec13a97b67097642e4d32b90581ba0626` (bounded reader), `52c90a0bb37d0148811ecdeb17c6601033589125` (integrate), `efe7c80b42c0b8189b0cccbba65756e01db6ed9f` (tests), `7e6b13b658f633db22ffd789915c3df658848aed` (clear payload).
+- Continue assistant-executable tasks; physical device tests remain Owner-run. Do not retry cancelled/failed CI runs manually.
 
-The current Sections 1–11 work is being tracked on branch `fix/core-ux-owner-session-20261130` in Draft PR #4. The authoritative per-section status, current CI evidence, staging inventory, and skipped blockers are maintained in [`docs/section-1-to-11-execution-ledger.md`](section-1-to-11-execution-ledger.md). Do not treat the older snapshot below as newer than that ledger. The Recipient-initiated/Owner-approved chat correction has been committed to PR #4. Backend run `46482154611` passed dependency audit, Bandit, 66 pytest tests and PostgreSQL 18 migrations, but the overall workflow failed at SQLite migration 0014 (`op.create_foreign_key` unsupported without batch mode). Android run `46482853237` is still in progress at the latest check. Prior CI evidence in the historical snapshot does not validate the latest Android changes. No direct APK build was initiated; the current Android workflow automatically attempts `assembleDebug` after unit tests. Production has not been deployed or migrated.
+## Resume checkpoint — 1 December 2026
 
-Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ] pending.
+- PR #7 latest app head: `29864a916fdd29bbdeefaaa309933c6acb3a48de`.
+- Android run 690 (`46637362003`) is validating that head. At last check, checkout and Java setup passed; Android SDK setup was in progress. No current-head test/build/artifact result is claimed.
+- Added pre-read PDF size rejection: files whose provider-reported size exceeds 20 MiB are now rejected before opening/reading the stream, preventing a known oversized PDF from being fully loaded into memory. The existing post-read size check remains as a defensive consistency check.
+- Android workflow concurrency now groups by PR/branch rather than commit SHA, so newer commits supersede older runs. Assemble, verify and upload steps are guarded against cancellation.
+- Backend PR #4 run 489: dependency audit, Bandit, **69 pytest tests**, and PostgreSQL 18 migration validation passed; overall run failed only at SQLite migration validation 0014 with `NotImplementedError` for foreign-key alteration. Do not retry the skipped SQLite migration task.
+- Previous run 688/689 were cancelled by newer commits; they are not test failures and must not be treated as current validation.
 
-## Latest verified implementation snapshot — 2026-11-30
+## Android CI concurrency correction — 1 December 2026
 
-- Last validated application-code head: `a2f9bd84b5a836395a6f7e21f839fec18c31dd91`; branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf` contains documentation-only consolidation after that code head.
-- Backend run [46354421292](https://github.com/SH55052/foliovault-backend/actions/runs/46354421292): **success** on branch head `0a6e7c07a9cdcabc8f80afa69fd1cefe6c3bffbf`. Dependency audit, Bandit and **55 pytest tests** passed (3 warnings); PostgreSQL 18 and SQLite Alembic migrations both reached `0013_device_policy_state`.
-- Android run [46354421314](https://github.com/SH55052/foliovault-backend/actions/runs/46354421314): **in progress at last check** in `testDebugUnitTest assembleDebug`; SDK/Gradle setup completed, but the build/test step and artifact upload were still pending. No latest-head APK artifact is claimed.
-- Latest application code includes explicit confirmation for Owner grant/device revoke, document enable/disable, new activation-code issue, Owner credential rotation, all-session revoke, and Recipient local unlink in Bound/Revoked/Disabled states. Compose regression tests cover these flows and ban reset.
-- Viewer cleanup cancels active fetch and next-page prefetch jobs. Android CI actions were updated, the KSP plugin was upgraded to 2.3.14, and CI jobs have least-privilege contents-read permission and bounded timeouts.
-- FolioVault has **no blanket 18+ app-use requirement**. The Owner's safety requirement is chat-content moderation: first Recipient violation is blocked with a Hadith warning; the second strike across grants permanently blocks that registered public key from Recipient access until Owner review/reset. No age-verification gate should be added for this requirement.
-- AI writing assistance remains disabled. No chat message is sent to an AI service. Any future provider must be suitable for the app's actual audience and meet its own current age, terms, privacy and permitted-use requirements; Google Gemini API has independent 18+ API-user/developer and under-18-client restrictions, so do not assume it is usable here.
-- Backend/Android CI is automated validation, not physical-device acceptance. No physical-device test, production migration, production backup/restore, deployment or PR merge was performed.
-- PR #3 remains Draft/open/unmerged. Render remains on its base branch with auto-deploy off; Neon production remains at `0005_device_access_expiry`. Production is untouched pending independent review and explicit release approval.
+- Found why superseded Android runs accumulated: workflow concurrency group included `github.sha`, making every commit a different group despite `cancel-in-progress: true`.
+- Changed group to branch/PR identity (`github.head_ref || github.ref_name`) in commit `cdafe93e0ac5b79da3e050497687383f9138fcde`; guarded assemble/verify/upload against cancellation in `b62eff1a012d448483825e76923875a2951e6c34`.
+- Superseded run 682 (`46635568281`) was cancelled during setup; its always-run debug assemble failed and produced no verified artifact. Run 686 was cancelled by the subsequent checklist commit; run 687 is the active validation. Do not manually rerun old runs.
 
-## Step 1 — Existing security and access-control problems
+# FolioVault — Master Incomplete Task Checklist
 
-### Device identity, binding and tokens
-- [x] Android Keystore EC P-256 signing key; StrongBox attempt with fallback to TEE/software, with security level reported.
-- [x] One app-wide default signing-key alias is used across grant bindings; recipient requests use per-request ECDSA proof-of-possession.
-- [x] Server binds each grant to one active device binding; DB uniqueness closes concurrent activation races.
-- [x] Token is scoped to device, document, grant and activation reference.
-- [x] Request timestamp, canonical request signing, nonce uniqueness and replay rejection.
-- [x] Access token is RAM-only; encrypted binding metadata persists.
-- [x] 24-hour grant window and signed on-demand renewal using the original device key.
-- [~] User-reported repeated activation/token prompt: code path auto-renews on reopen/expiry; physical reproduction after background, process death and 24-hour expiry remains required.
-- [x] Device identity is the full 256-bit SHA-256 digest of the registered EC P-256 public key, shared consistently by Android and server.
-- [~] This is still an app-key identity, not proof of an immutable physical handset. A reinstall/new key may evade a fingerprint-only ban.
-- [~] Server-side Android Key Attestation is not implemented. It needs trusted Google roots, certificate-chain and revocation-list validation, a server challenge bound to the key, and a supported-device policy; a new/reinstalled key also cannot prove the same physical handset without managed enrollment.
-- [x] Activation no longer trusts the app-supplied TEE/StrongBox label: the server stores EC_P256_SHA256 and UNKNOWN until attestation is verified. The request field is retained only for client compatibility.
-- [ ] Test same handset, multiple grants, multiple key aliases, reinstall, backup/restore, key deletion and different handset.
+**Last updated:** 1 December 2026  
+**Source of truth:** this checklist + `docs/section-1-to-11-execution-ledger.md`  
+**PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
+**PR #4:** Draft / Open / Unmerged — `fix/core-ux-owner-session-20261130`
 
-### Protected PDF
-- [x] Server-side decrypt/render; Android receives watermarked page images, not original PDF bytes or DEK.
-- [x] FLAG_SECURE, privacy veil, no export/share/print controls.
-- [x] Bounded server page/decrypted-PDF caches and bounded Android memory page cache.
-- [x] Render Free-friendly defaults: 320 MB worker address-space cap, 2,800-pixel render dimension, 32 MiB page cache, 16 MiB decrypted-PDF cache, and one concurrent worker.
-- [x] Authorization dependency runs before server cache access; cache responses are no-store.
-- [x] Android page cache now includes device binding and activation reference to prevent cross-grant/watermark reuse.
-- [~] Cold page rendering remains CPU-dependent; measure first-page and next-page latency on a production-capable deployed service.
-- [~] Added grant-scoped Android next-page prefetch and reduced render dimensions/cache budgets for memory safety. Further watermark/render algorithm changes need cold/warm latency and memory benchmarks to avoid trading speed for weaker watermarking.
-- [ ] Verify fast scrolling, page jump, large PDFs, low-memory phones and cold/warm cache.
-- [x] Code review confirms isolated PDF subprocess, sanitized environment, bounded memory/CPU/time, input limits and RAM-only Android page cache; [~] hostile-PDF and low-memory behavior still need runtime verification.
+## Execution rules
+- Continue in saved checklist order through every assistant-executable task before the release/final APK gate. Do not stop at the UI phase.
+- Physical Android testing is Owner-run and must not block assistant work.
+- Remove an item from the active incomplete list only after implementation and required verification are complete without error.
+- If a task errors, record the exact available error once, skip it without repeated retries, and continue the next independent task.
+- Do not merge, deploy production, run production migrations, change production secrets, or delete storage objects without explicit Owner approval.
+- CI may automatically assemble a debug APK. That is a device-testing artifact, not the release/final APK gate.
 
-### Owner, activation and infrastructure security
-- [x] Owner bootstrap, credential rotation, session revoke and logout paths.
-- [x] Activation code expiry, one-time consumption, invalidation and grant/device association.
-- [x] Owner document disable/delete revokes grants/devices and purges relevant caches.
-- [x] Release policy documented: no unreliable heuristic root-blocking; keep API reachable for changing mobile IPs and rely on activation + per-request key proof; first client scope is Android only, with no Windows viewer claim. [~] Stronger integrity still needs attestation/managed enrollment.
-- [~] Live Render secret values were not exposed for verification; public HTTPS configuration and private Neon bucket exist, but production migration and restart/sleep behavior remain deployment checks.
-- [x] Confirmed Render Free plan exposes 512 MB RAM; reduced default worker/cache budgets to reserve headroom.
-- [~] Actual memory headroom, large-file behavior and service stability still require deployed performance/load checks.
+## Current checkpoint
+- PR #7 current head at this checkpoint: `92d2877d79aca267faf8ed2a0d140a37116170ab` (subsequent checklist/status-only commits may follow).
+- Android run 687 (`46636589329`) is validating PR #7 head `90144e3c35d33c3d3ae548ef826ed7b40ed44eb6`. Setup, checkout, Java, Android SDK, Gradle and temporary debug signing passed; `Validate Android unit tests` is in progress. No test/build/artifact result is claimed yet.
+- Current code includes the unread-message/read-receipt correction, system animator-scale support, truthful capture-policy warning text, and upload-progress bounds/unknown-total behavior. Regression tests were added; current Android validation remains pending.
+- Backend PR #4 run 489 (`46634417808`): dependency audit, Bandit, **69 pytest tests**, and PostgreSQL 18 migration validation passed. SQLite migration validation failed at migration 0014 (`NotImplementedError` while altering a foreign key). Keep this blocker skipped; do not retry it under the current workflow.
 
-## Step 2 — User testing issues and requested additions
+## Active assistant pre-APK tasks
 
-### Admin / Owner Panel
-- [x] Upload/add PDF; registered document list; delete registered PDF through safe revoke/delete flow.
-- [x] Storage object inventory with file size, total bytes, object count and configured/reference quota.
-- [x] Orphan storage object removal; raw deletion rejects registered document objects.
-- [x] Access history view and clear action (clears audit rows only, not access).
-- [~] Storage quota is a configured or plan-reference estimate, not a live billing meter; verify current provider/account quota.
-- [x] Owner Panel displays estimated remaining bytes when a quota reference/configuration is available.
-- [~] Remaining-space value is based on configured/plan-reference quota, not a live billing meter; provider quota clarification remains.
-- [ ] Physical Owner Panel test for upload/remove/storage refresh/history clear and confirmation dialogs.
+### 1. Current Android validation
+- [ ] Current run 709 failed in Android unit tests; exact assertion is unavailable because job logs returned BlobNotFound. Do not retry this run. Continue independent tasks, and only rely on a later naturally triggered CI run for new code.
+- [ ] If a concrete code/test failure is reported, record the exact failing item and move to independent tasks; do not manually rerun the failed run.
+- [ ] Confirm debug APK verification/upload only as CI evidence; do not call it a release APK or physical-device acceptance.
 
-### Viewer / session UX
-- [x] Protected PDF pages render in one continuous vertical list; no Prev/Next or page-jump controls are shown.
-- [x] Token renewal flow is automatic through device-key challenge; tokens remain memory-only by design.
-- [x] Viewer bitmap cache is grant/device/watermark scoped.
-- [~] Reopen flow and token prompt bug need physical reproduction; never ask user to re-enter a consumed activation code for an already-bound device.
-- [x] Prefetch the next page in the Android viewer into the bounded, grant-scoped memory cache.
-- [~] Benchmark cold/warm page latency and tune cache/rendering on a deployed service and physical device.
-- [x] Missing or unavailable Keystore signing key now produces Owner-revoke + fresh-activation-code recovery guidance; consumed codes are not reused.
+### 2. UI/product implementation and code-level verification
+- [ ] Complete the premium design system consistently across Owner and Recipient dashboards, library, profile, folders, storage, security, Messenger and protected PDF viewer.
+- [ ] Finish loading, empty, success, warning, error, revoked, disabled, renewal-pending and device-ban states; ensure error/retry copy is accurate and no fake progress is shown.
+- [ ] Complete remote Compose/static accessibility checks: semantics/content descriptions, large-font wrapping, responsive 360dp/600dp/landscape layouts, dark mode and keyboard/insets where testable without a device.
+- [ ] Verify chat request/accept/reject, block/report/close/reopen, message review, ban review/reset and unread badge/read receipts through current-head automated tests.
+- [ ] Verify upload progress and batch states: per-file and overall percentage, exact failed filename, earlier successful files retained, stop-on-failure, no automatic retry. Upload percentage helper and tests are implemented; current-head CI verification is pending.
+- [ ] Verify offline/reconnect, network failure, upload failure and Owner session error states in automated tests/code review.
+- [ ] Continue any remaining assistant-executable Section 1–11 items listed in the execution ledger; do not discard historical unresolved items.
 
-### Appearance
-- [x] Light and dark color palettes existed.
-- [x] App follows Android system dark mode by default; protected viewer chrome uses theme colors.
-- [x] Added persistent System / Light / Dark selector; System follows OS appearance.
-- [x] Static review found no hard-coded light/dark screen colors outside the theme palette; status and navigation bar icon brightness follows the selected theme. [~] Pixel-level review still needs the user-excluded device test.
+### 3. Backend/security work that can proceed after current UI verification
+- [ ] Capture policy is implemented in backend and Android 15+ signed recording-visibility reporting is connected. Continue current-head Android verification; do not claim external-camera or universal screenshot detection.
+- [ ] Verify the current backend read-receipt changes on the backend PR head, including signed query canonicalization and non-marking inbox/review-queue refresh.
+- [ ] Continue safe staging/API work only where not blocked by the recorded Render configuration error. No production changes.
 
-### Chat / language policy
-- [~] Owner–Recipient text chat per grant, Seen, presence and manual review are implemented. PR #4 now changes request direction to Recipient initiates and Owner accepts/rejects across backend API, Android repository/ViewModel/UI, and regression coverage; latest CI is pending, and physical-device verification remains required.
-- [x] No audio message or audio storage.
-- [x] Rule-based English/Bangla/Banglish filter blocks flagged outgoing text; first Recipient violation displays a Bangla/English warning with the Sahih al-Bukhari 6018 reminder; second strike triggers a global registered-key FolioVault Recipient ban across grants.
-- [x] Persistent Recipient strike counter is global across grants for the full registered key fingerprint; atomic upsert prevents concurrent count races.
-- [x] Server rejects a banned key on protected PDF endpoints, activation, challenge and token renewal; Owner reset clears global and linked grant strike states and records an audit event.
-- [x] Regression tests require device proof-of-possession for every Recipient document/chat API, Owner sessions for every Owner API, and global ban checks for activation/challenge/token exchange.
-- [~] This ban is enforced across FolioVault for the registered key, not at Android OS level; new/replaced key and physical-device identification still require attestation/managed enrollment.
-- [x] Owner reset records a device-policy-ban reset event in access history.
-- [x] Owner grant revoke, device revoke, document enable/disable, new activation-code issue, credential rotation and revoke-all-session actions now require explicit confirmation dialogs.
-- [x] Recipient local unlink confirmation explains that clearing app-local grant details does not revoke the server-side grant; confirmation is applied to Bound, Revoked and Disabled states.
-- [x] Backend regression test verifies the first warning, second-strike ban across separate grants, and Owner reset of the global key state. The ban is by registered public-key identity, not a guaranteed physical-device or Android OS ban.
-- [~] End-to-end endpoint enforcement and audit event still need production/physical verification.
-- [~] Existing English/Bangla/Banglish normalization tests and cross-grant policy tests pass; the maintained rules are not exhaustive, so false-positive/missed-transliteration review remains.
+## Blocked/skipped tasks — preserve, do not repeatedly retry
+- [ ] **SQLite migration 0014:** backend CI SQLite migration step raises `NotImplementedError` for the foreign-key alteration (`op.create_foreign_key` without batch mode). PostgreSQL 18 migration validation passed. This task was skipped; do not retry unless Owner explicitly reopens it.
+- [ ] **Render staging API:** `foliovault-staging-api` build failed with `failed to read dockerfile: open Dockerfile: no such file or directory`; service root/context/Dockerfile settings mismatch. Available Render controls did not permit correcting the service config. The separate test API deploys an old base-branch commit, not current PR code. Staging API/Neon connection is not current-code verified. Do not repeat the same failed service action.
+- [ ] **FCM push notifications:** Firebase project configuration/`google-services.json` is absent; push delivery is inactive. Do not claim notifications are pushed.
+- [ ] **Android Key Attestation:** trusted root/revocation/challenge validation is not implemented. Device key security level is not verified hardware attestation; do not claim an immutable handset or OS-level ban.
+- [ ] **AI chat/provider:** runtime AI remains disabled. Do not connect an external provider until product eligibility, terms, age, privacy/retention, data region, safety, multilingual quality and cost gates are approved. Never send PDFs, keys, activation/share codes, tokens or credentials to AI.
+- [ ] **Current Android CI diagnostic failures:** run 647 failed the unread-badge test at line 925 because the test asserted text on a tagged Surface instead of its text semantics node; corrected in commit `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`. Run 660 failed compile with an accidental unresolved `queryItems` reference in an unrelated request; corrected in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 652 detailed logs returned `BlobNotFound`, exact cause unavailable. These old runs are not to be manually rerun; run 679 is current validation.
 
-### Final visual polish (after backend/security)
-- [x] Created docs/google-ai-studio-ui-redesign-brief.md with product direction, Owner/Recipient screen requirements, branding/splash/motion and security-preserving acceptance criteria.
-- [x] Started the in-app implementation: vector brand, adaptive launcher integration, native/fallback splash, branded header and entry screens, live Owner metrics and document-first Recipient home.
-- [x] Added an original vector FolioVault mark and applied it to the adaptive launcher foreground and in-app wordmark.
-- [x] Replaced the obsolete Cloudflare R2 empty-state copy with provider-neutral private object-storage wording.
-- [x] Added a brief native Android 12+ splash experience with a compatible pre-Android 12 fallback theme.
-- [~] Applied brand lockup to the global header, activation and Owner sign-in; redesigned Recipient home to prioritize assigned PDFs; added live Owner workspace summary tiles (actual object/storage counts, grants and bound devices).
-- [~] Full premium-screen acceptance remains: motion/reduced-motion review, 360/600 dp and large-font visual review, expanded security/activity sections and Google AI Studio sign-off. No physical-device test has been performed.
-- [x] Added Android unit tests asserting that legacy STRONGBOX/TEE values are never treated as server-verified hardware security.
+## Owner-run physical Android acceptance — separate from assistant work
+The Owner will perform these after the assistant completes pre-APK work:
+- [ ] Full Owner/Recipient flows, activation, one-grant/one-device binding, session restore and 24-hour renewal.
+- [ ] Protected PDF continuous scroll/zoom, long files, low memory, cold/warm rendering and process restart.
+- [ ] Owner upload/delete/storage/history confirmation; chat moderation/block/report/ban reset.
+- [ ] Notifications, keyboard/IME/insets, screen-recording warning/capture behavior on supported Android versions.
+- [ ] 360dp/600dp/landscape, large text, dark mode, screen reader and accessibility review.
 
-### Optional managed-device deployment
-- [ ] Decide whether to support Android Enterprise fully managed Device Owner/DPC enrollment.
-- [ ] If required, build and document explicit provisioning, compliance checks and recovery on a dedicated managed test device.
-- [x] Do not claim OS-level device ban for the ordinary app; documentation and UI consistently disclose registered-key-level enforcement only.
+## Final release gate — not started
+- [ ] Only after all assistant-executable pre-APK tasks are complete and verified: prepare the release/final APK, verify signing/configuration, artifact integrity and release checklist.
+- [ ] Owner performs physical acceptance and explicitly approves release/merge/deployment separately.
 
-### AI writing assistance
-- [x] Created docs/ai-writing-assistance-design.md defining draft-only controls, user-triggered correction/rewrite/translation/reply suggestions, privacy boundaries and release gates.
-- [x] Confirmed no blanket 18+ app-use requirement. The product safety rule is the chat moderation and two-strike Recipient key-ban behavior documented above; do not add an age gate as a substitute.
-- [x] No third-party AI provider currently receives chat text; no user message is sent to an AI service.
-- [~] Gemini API/AI Studio is not approved for this project. Its API-user/developer 18+ requirement and restrictions on clients directed to or likely accessed by under-18 users are independent provider terms; evaluate a provider only if its terms allow the real audience and use case.
-- [ ] Choose a compliant on-device model or explicitly eligible provider; record its current age/terms, privacy, data-retention and permitted-use review.
-- [ ] Implement and test Bangla, English and Banglish correction, rewrite, translation and reply suggestions; never auto-send or help users evade the existing chat safety filter.
-- [x] Audio messages remain excluded due storage/free-tier constraints.
+## Implemented code/features (not active checklist items)
+These are no longer open implementation tasks; current-head CI or physical confirmation is still required where stated:
+- Owner profile/session dialog; Recipient library/activation/device binding; server-rendered protected PDF pages and continuous vertical viewer.
+- Owner document/grant/folder controls, renewal approval, confirmation dialogs, storage inventory and access history.
+- Messenger inbox/thread, request CTA, Owner/Recipient block/report/close/reopen, review queues, presence/read receipts, notifications and scoped drafts.
+- Sequential multi-PDF upload, real byte-level progress, duplicate-content rejection, offline banner and validated connectivity monitor.
+- App-wide `FLAG_SECURE`, Android 15+ recording-visibility warning (informational only), original shield/open-folio brand, splash/adaptive icon, complete typography scale and restrained motion.
+- Backend PR #4 run 489 verified 69 tests and PostgreSQL 18 migration path; SQLite migration 0014 remains the documented failure.
 
-## Step 3 — Build, deployment and release verification
-- [x] Added backend/scripts/backup_database.py for passphrase-encrypted manual PostgreSQL backup and safe restore into a new empty database; encryption, tamper, wrong-passphrase, truncation and connection-option tests are included.
-- [x] Added a GitHub Actions PostgreSQL 18 service integration test that creates an encrypted pg_dump, restores it into a fresh disposable database, verifies restored rows and cleans up both test databases.
-- [x] Added docs/database-backup-recovery.md. [~] No production dump or restore was executed; no automatic schedule/off-site destination is configured.
-- [~] Neon PostgreSQL and private uploads Object Storage exist; prior upload/list/read test reported complete. Free-plan history retention is 6 hours; no manual snapshot schedule or independent encrypted off-site backup is configured.
-- [~] Render API is configured on Free plan, on base branch with auto-deploy off. Production health and environment secrets are not fully verified; Free is a test/hobby tier, not production-grade.
-- [x] Added docs/production-release-runbook.md for backup, restore rehearsal, staging migration, Render staging, promotion and rollback.
-- [ ] Apply migrations through 0013_device_policy_state only after explicit release approval; live production is intentionally still at 0005.
-- [x] Backend CI run 46344715060 on code head 638506eec551d1ef59a84395927993b8dbc232cf passed: dependency audit, Bandit, 55 pytest tests (including real PostgreSQL encrypted backup/restore integration) and SQLite Alembic upgrade through 0013_device_policy_state.
-- [x] Historical note: Android CI run 46344715573 was still running at that earlier checkpoint. The later final-head run 46351331319 succeeded; see the latest verified build snapshot above.
-- [ ] Download/install the latest CI debug APK and run complete Owner + Recipient end-to-end tests on a physical device.
-- [ ] Test device ban -> all FolioVault recipient endpoints denied; Owner review/reset -> access restored only after approval.
-- [ ] Test same-device reopen, process death, token renewal, 24-hour boundary and different-device rejection.
-- [x] Added route-level regression checks requiring device proof-of-possession on all Recipient PDF/chat routes, Owner sessions on all Owner routes, and global ban checks on activation/challenge/token exchange.
-- [~] Owner storage/history, page controls, cache scoping and theme code are implemented; live storage behavior and latency still need approved deployment/device tests.
-- [x] Added docs/android-key-attestation-design.md documenting complete server-side trust-root, CRL, challenge, app-id and key-binding requirements; attestation itself remains unimplemented.
-- [x] Added docs/google-ai-studio-ui-redesign-brief.md, docs/ai-writing-assistance-design.md, docs/database-backup-recovery.md and docs/production-release-runbook.md.
-- [ ] Final independent security review, production-grade hosting/backup decision, staged migration/restore rehearsal and explicit Owner approval; PR stays Draft, with no merge/deploy without explicit instruction.
-- [x] Added confirmation dialogs before Owner grant revocation, device revocation, document enable/disable changes and revocation of all Owner sessions; regression UI tests cover these confirmations and Owner ban reset.
-
-## Current working notes
-- Owner storage inventory, file add/remove, storage-byte display and access-history clear already exist in the codebase; validate on live server rather than reimplementing blindly.
-- Server and Android page caches already exist. The Android cache-key correction prevents reuse of a page image across different grant/device/activation-reference contexts; next-page prefetch is implemented, but performance still needs physical-device benchmarking
-- The policy ban is enforced within FolioVault for the registered full SHA-256 public-key fingerprint; a new key can bypass it until attestation or managed enrollment is implemented. It does not lock or manage Android OS.
-- Android Enterprise Device Owner/DPC is a separate opt-in managed-device deployment; an ordinary app cannot lock or control the whole Android OS.
-- PR #3 remains Draft, unmerged and undeployed. Live Neon production remains at migration 0005_device_access_expiry, and Render still points at the base branch with auto-deploy disabled; do not apply migrations or switch the service without explicit release approval.
-
-
-## Current non-device verification snapshot — 2026-11-30
-- Neon project FolioVault has a private uploads bucket. Read-only inventory showed the production Alembic revision is 0005_device_access_expiry; PR migrations through 0013_device_policy_state have not been applied there. The project API reports a 6-hour history-retention window (matching Neon Free Instant Restore); no manual snapshot objects or scheduled snapshot jobs were configured at inspection time.
-- Render service foliovault-api is on the base branch feature/multi-recipient-grants, Free plan, region Oregon, and auto-deploy is off. The currently live deploy is from the base branch; the PR was not deployed.
-- Neon Free plan now lists 1 GB PostgreSQL storage per project, 5 GB object storage per project, and up to 6 hours of Instant Restore; the UI's 5 GB label applies only as an Object Storage reference, not database storage. Beyond the 6-hour restore window, no independent encrypted off-site database backup was configured.
-- The Owner storage inventory reports actual bucket object sizes/counts but its free-plan quota is a reference/configuration estimate, not a live billing/quota API. Render Free is a testing/hobby tier, not recommended for production use.
-- The PDF worker uses a separate subprocess, sanitized environment, 320 MB address-space limit, 15-second CPU limit, 25-second parent timeout and a single-worker semaphore; caches are capped at 48 MiB total. Render Free has a 512 MB service RAM limit and 15-minute idle spin-down, so maximum-size PDF performance and OOM headroom still require a deployed benchmark.
-- Manual encrypted database backup utility, tests, backup/recovery guide and production release runbook were added to the repo; a backup has not been executed against production.
-- Current PR includes migration 0013_device_policy_state, which expands device fingerprint storage to the full 64-character SHA-256 hex digest and adds global per-key Recipient strike state.
-
-
-## Release decisions and non-device blockers
-- Android is the initial supported Recipient client. There is no Windows viewer in this release scope.
-- Do not add IP allowlists that would lock out recipients whose mobile/cellular IP changes; keep the API publicly reachable but require signed device-key authorization for protected routes.
-- Rooted-device detection based only on files/process names is not a reliable security boundary. Current behavior documents residual risk rather than pretending it is blocked.
-- Key Attestation remains a security enhancement, not implemented: Android's official guidance requires server-side certificate-chain trust validation, checking the current trusted roots and revocation status, and binding the attestation challenge to the requested key. The backend does not yet do that.
-- Neon Free provides a six-hour Instant Restore window. No snapshot schedule or independent encrypted off-site backup was set because that could add usage/storage costs; a longer-term backup destination/retention policy needs a cost-approved target.
-- Render Free is not suitable for production. Keep the current service untouched until a durable production hosting/availability plan is approved.
-- AI writing assistance remains disabled. No third-party provider receives Recipient messages; provider choice, age eligibility, data transfer and privacy review are prerequisites.
-- Premium branding, splash, transitions and dashboard redesign remain intentionally deferred until the backend/security release path is approved.
-
-
-## Latest non-device implementation additions — 2026-11-30
-- [x] Migration 0013 backfills legacy 16-hex device fingerprints to the full SHA-256 SPKI digest, merges per-grant Recipient strikes into one persistent per-key counter, and preserves legacy bans; migration tests cover this upgrade.
-- [x] Migration 0013 refuses destructive downgrade while device policy rows exist.
-- [x] Recipient moderation UI warning matches server semantics: second Recipient strike blocks that registered key across all FolioVault Recipient access, including PDFs and chats, until Owner review/reset.
-- [x] Owner API route authentication and Recipient proof-of-possession route coverage have regression tests.
-- [x] Manual encrypted database backup helper preserves TLS/channel-binding/connection options, writes encrypted backup files only, and refuses non-private output folders. It has not been used against production.
-- [x] UI redesign, AI writing assistance, Android Key Attestation, database recovery and controlled production release guides are documented.
-- [x] Backend and Android workflows were checked against current head 797fad76936d23af789b4bf2591f60e0a38c638e; both completed successfully and Android APK artifact 15346722282 was uploaded.
-
-
-## Validation update — 2026-11-30 (latest code head 638506eec551d1ef59a84395927993b8dbc232cf)
-- Backend run 46344715060: success. Python dependency audit reported no known vulnerabilities; Bandit reported no issues; pytest reported 55 passed, 3 warnings; Alembic upgraded SQLite through 0013_device_policy_state.
-- The 55-test run includes the new PostgreSQL 18 integration test for encrypted backup creation and restoration into an empty disposable database, with restored rows verified.
-- Android run 46344715573: still in progress at the last check during `testDebugUnitTest assembleDebug`; no APK artifact is claimed until the upload step completes.
-- The previous Android attempt on SHA 4851bb6 failed because `postSplashScreenTheme` was incorrectly namespaced as an Android framework attribute. The style item was corrected and the latest run uses that fix.
-- No production database migration, backup/restore, Render deployment, merge or physical-device test was run.
-
-- Backend GitHub Actions run 46340011991, head 719d1d0e871469608e6eeeb261eed1967039a9c5: success. Dependency audit, Bandit, 54 pytest tests, and SQLite migration upgrade through 0013 all passed.
-- Android GitHub Actions run 46340011989: attempt 1 failed only because Maven Central returned HTTP 429 while fetching org.robolectric:nativeruntime-dist-compat:1.0.18; not a source compilation or test assertion failure. Attempt 2 was manually retried and remained in progress at last check.
-- pypdfium2 is pinned to 5.15.2 to avoid the yanked 4.30.1 release; its PDF rendering/watermark tests passed in the current successful backend run.
-- No production database migration, backup/restore, Render deployment, merge, or physical-device test was run.
-
-
-## Latest pre-device work — 2026-11-30
-- [x] Original vector FolioVault mark, adaptive launcher foreground, native Android 12+ splash and pre-12 fallback theme.
-- [x] Applied the branded wordmark to the global app bar and activation/Owner sign-in screens.
-- [x] Recipient home now prioritizes its assigned PDFs and puts per-grant private chats in a separate section.
-- [x] Owner workspace overview reads actual object inventory size/count, active grant count and distinct active bound devices; quota text remains a reference/estimate.
-- [x] Removed obsolete Cloudflare R2 copy from the Owner empty state; current storage implementation is private object storage.
-- [x] Backend activation ignores client-supplied TEE/StrongBox labels and stores UNKNOWN until server-side Key Attestation exists.
-- [x] Legacy client-reported hardware values are presented in Android as reported/not server-verified; regression tests added.
-- [x] Encrypted backup/recovery tested end-to-end in disposable PostgreSQL 18 CI: 55 pytest tests passed, dependency audit and Bandit passed, Alembic SQLite upgrade through 0013 passed on code head 638506eec551d1ef59a84395927993b8dbc232cf.
-- [x] Final-head Android unit tests and debug APK build passed in run 46351331319; artifact 15346722282 is available for the later device-testing phase. [ ] Physical APK installation/acceptance is still intentionally deferred.
-
-## Focused core-UX and Owner-session correction — PR #4 (2026-11-30)
-
-Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/chat-ai-foundation`. No merge or deployment has occurred.
-
-- [x] Apply `statusBarsPadding()` to the custom app-shell top bar; the previous custom top bar did not consume the Android status-bar inset.
-- [x] Replace the one-bitmap-at-a-time protected viewer layout with a continuous vertical LazyColumn of individual watermarked page images. No Prev/Next or page-jump controls remain in the new viewer UI.
-- [x] Request visible/near-visible page images lazily from the existing server-side page-render endpoint; retain the bounded three-page RAM cache and grant/device/activation-scoped cache key. The original PDF and decryption key remain server-side.
-- [x] Add concurrent page-fetch limiting, per-page loading/error state, cache eviction handling, and privacy-background cache purge for the continuous viewer.
-- [x] Persist the Owner session token only as AES-GCM ciphertext encrypted by the Android Keystore-backed binding cipher; restore it after app process recreation, clear it on logout/revocation/expiry, and keep Recipient access tokens RAM-only.
-- [x] Change the default Owner session lifetime from 2 hours to 24 hours. Existing already-issued sessions retain their original server-side expiry; the new lifetime applies to sessions issued after the updated backend is deployed.
-- [x] Add Android regression tests for continuous page scrolling/no navigation controls and encrypted Owner-session restoration after recreating the store.
-- [x] Add backend regression coverage for the 24-hour default.
-- [~] CI on the latest PR head must complete successfully before these changes are considered build-verified. A prior PR head passed backend CI; the latest head is being revalidated.
-- [ ] Confirm whether the reported second activation used a replacement code for the same grant or a newly created grant. Same-grant duplicate active-device binding is rejected by the backend. Separate grants currently allow the same signing key/device, which is required by the existing multi-PDF-per-recipient model; enforcing one recipient identity across grants requires a stable recipient identity model.
-- [ ] Physical-device verification of status-bar layout, continuous fast scrolling, zoom, long PDFs, low-memory behavior, app process restart, Owner session restoration and 24-hour expiry.
-- [ ] Staging must be proven to use the Neon PostgreSQL branch and private Neon Object Storage before any staging API integration is called complete. A healthy HTTP endpoint alone is insufficient.
-- [ ] Physical-device ban remains a registered public-key/FolioVault identity ban, not a guaranteed physical-handset or Android OS ban. Server-side Android Key Attestation and managed-device enrollment are not implemented; ordinary apps cannot guarantee an OS-wide handset ban.
-- [ ] AI writing assistance remains disabled. Current chat moderation is rule-based English/Bangla/Banglish filtering, not an AI moderation model. A compliant on-device or provider option and age/privacy review remain release gates.
