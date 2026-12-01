@@ -1,16 +1,18 @@
 # FolioVault — Master Handoff
 
-**Updated:** 1 December 2026, 19:35 Bangladesh time  
+**Updated:** 1 December 2026, 19:56 Bangladesh time  
 **Repository:** `SH55052/foliovault-backend`  
 **PR #7:** Draft/Open/Unmerged — `ui-first-messenger-profile-20261201`  
-**Current branch:** `ui-first-messenger-profile-20261201` (subsequent commits after the validated app/test commit are documentation-only)  
-**Latest app/test commit:** `aef42def6b03935dbfa06ef486d443c83cbc7314`
+**Current branch:** `ui-first-messenger-profile-20261201` (app code has new fixes awaiting current-head CI)  
+**Latest app/test commit:** `8d9b4775f43bd37d0a4ef346020e60e2c3fe2f8b`
 
 ## Latest status
 
-Android run **735** (`46650679025`) passed unit tests, debug APK assembly, verification and upload for the latest app/test commit. Artifact: [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46650679025/artifacts/15490560391), 21,456,350 bytes, uploaded artifact SHA-256 `4cf754ab748705b2486fb191fdd2cde21a991684a40dd2e78e0f16ba009c14cb`. This is a debug/device-testing artifact, not a release APK and not physically accepted.
+Android run **735** (`46650679025`) passed unit tests, debug APK assembly, verification and upload for commit `aef42def6b03935dbfa06ef486d443c83cbc7314`. Current run **742** (`46661155180`) was validating newer code; unit tests were in progress and APK assembly/verification/upload were not yet complete. Do not treat the new code fixes as verified until current-head CI succeeds. Artifact: [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46650679025/artifacts/15490560391), 21,456,350 bytes, uploaded artifact SHA-256 `4cf754ab748705b2486fb191fdd2cde21a991684a40dd2e78e0f16ba009c14cb`. This is a debug/device-testing artifact, not a release APK and not physically accepted.
 
 Backend run **525** passed 73 pytest tests, dependency audit, Bandit, PostgreSQL 18 migration validation and SQLite migration upgrade through `0015_capture_policy_state`.
+
+- New app code awaiting run 742 validation: per-page isolated viewer zoom/pan; cancellation propagation; Owner upload Busy/progress cleanup; overflow-safe progress percentage; cancellation-safe batch file metadata/read.
 
 ## Completed work removed from active task list
 
