@@ -1,4 +1,16 @@
 # FolioVault — Master Status & Handoff
+**Updated:** 1 December 2026
+
+## Resume checkpoint
+- PR #7 app head: `29864a916fdd29bbdeefaaa309933c6acb3a48de`.
+- Android run 690 (`46637362003`) is validating that head; SDK setup in progress at last check. Do not claim tests/build/artifact passed yet.
+- Upload memory-safety fix: reject a PDF above 20 MiB using provider-reported size before reading bytes; retain post-read size checks. Code commit: `29864a916fdd29bbdeefaaa309933c6acb3a48de`.
+- CI concurrency now groups by branch/PR identity and skips artifact assembly/verification/upload after cancellation.
+- Backend PR #4 run 489: 69 pytest tests, dependency audit, Bandit and PostgreSQL 18 migration validation passed; SQLite migration validation failed at known migration 0014 (`NotImplementedError` altering foreign key). No retry.
+- Owner-run physical acceptance remains separate; assistant continues all remote pre-release tasks.
+- No merge, production deployment/migration, or destructive storage action.
+
+# FolioVault — Master Status & Handoff
 **Updated:** 1 December 2026, current checkpoint
 
 ## Current execution
