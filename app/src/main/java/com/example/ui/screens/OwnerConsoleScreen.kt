@@ -140,7 +140,7 @@ fun OwnerConsoleScreen(
     var pickerMetadataJob by remember { mutableStateOf<Job?>(null) }
     var batchUploadJob by remember { mutableStateOf<Job?>(null) }
     val effectiveUiState = uiState.copy(
-        isBusy = ownerOperationsBusy(effectiveUiState.isBusy, batchUploadJob?.isActive == true),
+        isBusy = ownerOperationsBusy(uiState.isBusy, batchUploadJob?.isActive == true),
     )
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
