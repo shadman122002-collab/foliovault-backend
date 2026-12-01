@@ -1915,6 +1915,11 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        // Owner profile and Recipient identity use the same canonical name, role and static avatar.
+        composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
+        composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("Verified Owner").assertCountEquals(1)
         composeRule.onNodeWithText("Protected Documents").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
@@ -2069,6 +2074,10 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
+        composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("Verified Owner").assertCountEquals(1)
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_document_REF-FOLDER-1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-FOLDER-1").performClick()
