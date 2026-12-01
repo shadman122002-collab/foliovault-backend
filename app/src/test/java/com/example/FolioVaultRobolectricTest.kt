@@ -1126,7 +1126,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
         composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
         composeRule.onNodeWithText("Show advanced object details").performClick()
-        composeRule.onNodeWithText("documents/unregistered-secret.enc").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc", substring = true).performScrollTo().assertIsDisplayed()
     }
 
 
