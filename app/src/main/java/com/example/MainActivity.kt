@@ -651,6 +651,13 @@ fun FolioVaultAppShell(
                             onResetOwnerLanguageBan = { grantId ->
                                 chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
                             },
+                            onBlockRecipientChat = chatViewModel::blockRecipientChat,
+                            onReportRecipientChat = { binding, conversationId, reason ->
+                                chatViewModel.reportRecipientChat(binding, conversationId, reason)
+                            },
+                            onSetOwnerChatBlocked = { grantId, conversationId, blocked ->
+                                chatViewModel.setOwnerChatBlocked(ownerState.serverUrl, grantId, conversationId, blocked)
+                            },
                         )
                     }
                     }
