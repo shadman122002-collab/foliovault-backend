@@ -17,7 +17,8 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Key chat drafts, dialog state and scroll state by grant/device identity to prevent state leakage between threads with the same display title.
 - [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
-- [ ] Finish chat inbox empty/loading/error states and unread indicators only when backed by server data.
+- [x] Add inbox empty states, per-thread loading status and visible network-error previews; add search no-results state.
+- [ ] Add unread indicators only when backed by server data.
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
 - [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
