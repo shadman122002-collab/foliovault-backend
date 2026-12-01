@@ -21,7 +21,7 @@ from app.crypto import (
     verify_ecdsa_p256_signature,
 )
 from app.database import get_db
-from app.chat_models import ChatModerationState, DevicePolicyState
+from app.chat_models import CapturePolicyState, ChatModerationState, DevicePolicyState
 from app.models import (
     DeviceBinding,
     Document,
@@ -51,7 +51,7 @@ class AuthorizedOwnerContext:
 
 
 def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
-    """Reject recipient API access for a key fingerprint with an active FolioVault ban."""
+    """Reject recipient API access for a key with an active language or capture ban."""
     global_ban = db.scalar(
         select(DevicePolicyState.id).where(
             DevicePolicyState.key_fingerprint == key_fingerprint,
@@ -64,12 +64,31 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
             ChatModerationState.permanently_banned.is_(True),
         ).limit(1)
     )
-    if global_ban is not None or legacy_ban is not None:
+    capture_state = db.scalar(
+        select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == key_fingerprint)
+    )
+    now = datetime.now(timezone.utc)
+    capture_permanent = capture_state is not None and capture_state.permanently_banned
+    capture_temporary = (
+        capture_state is not None
+        and capture_state.temporary_banned_until is not None
+        and ensure_utc(capture_state.temporary_banned_until) > now
+    )
+    if global_ban is not None or legacy_ban is not None or capture_permanent:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "DEVICE_POLICY_BANNED",
-                "message": "FolioVault access is disabled for this registered device key after repeated policy violations. Contact the Owner for review.",
+                "message": "FolioVault access is disabled for this registered device key after a policy ban. Contact the Owner for review.",
+            },
+        )
+    if capture_temporary:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "CAPTURE_TEMPORARY_BAN",
+                "message": "FolioVault access is temporarily disabled after a reported screen-capture event.",
+                "retry_at": ensure_utc(capture_state.temporary_banned_until).isoformat(),
             },
         )
 
