@@ -49,3 +49,12 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 - FLAG_SECURE blocks screenshots but suppresses Android's screenshot callback; no screenshot-attempt warning can be guaranteed. External cameras cannot be detected.
 - AI remains disabled until provider/model age eligibility, terms, privacy, safety and multilingual review are satisfied.
 - Device acceptance has not been performed.
+
+
+## Latest validation — run 604 (2026-12-01)
+
+- Run 604 `46555625276` validates PR head `a61ba2477e425f9c67aef0fe14fa75603ac640f6`.
+- Android main-source compilation succeeded, and debug APK assembly, verification and artifact upload succeeded. APK artifact was produced; it is for device testing only.
+- Robolectric completed **50 tests, 9 failed**. Failing tests: `selectedChatHeaderKeepsRefreshAction`, `chat draft does not carry across grant device state keys`, `owner revoke grant device and disable actions require confirmation`, `sent draft clears when server echoes message into review queue`, `protected PDF viewer presents pages in one continuous vertical list without navigation controls`, `recipientNotificationMarkReadUsesItsOriginatingBinding`, `storage inventory hides raw encrypted object keys until advanced details are opened`, `viewer state controls FLAG_SECURE requirement cleanly`, and `private chat renders aligned message content and seen state`.
+- Per the no-retry workflow, run 604 was not rerun. This result is recorded as a test failure; it is not a passing validation. The assembled APK does not prove the failed UI behaviors work.
+- Device acceptance remains pending. Continue with independent checklist items; do not mark UI phase complete until failures are resolved through the approved workflow and device acceptance is done.
