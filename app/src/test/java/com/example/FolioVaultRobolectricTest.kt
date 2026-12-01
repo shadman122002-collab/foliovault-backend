@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -1829,6 +1830,9 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Temporary hold").assertIsDisplayed()
         composeRule.onNodeWithText("Temporary policy hold • 24h").assertIsDisplayed()
+        composeRule.onNodeWithText("Temporarily unavailable").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
         composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
     }
 
