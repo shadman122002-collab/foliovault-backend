@@ -931,6 +931,20 @@ class VaultRepository(
         )
     }
 
+    suspend fun reportCaptureEventFromCurrentBinding(): VaultResult<OwnerActionResponseDto> {
+        val binding = loadBindings().firstOrNull(::hasValidRecipientTokenInMemory)
+            ?: return VaultResult.Failure("RECIPIENT_BINDING_UNAVAILABLE", "No active recipient device binding is available to report this event.")
+        return recipientChatCall(
+            binding = binding,
+            method = "POST",
+            path = "/api/v1/security/capture-event",
+        ) { api, h ->
+            api.recipientReportCaptureEvent(
+                h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            )
+        }
+    }
+
     suspend fun recipientMarkNotificationRead(
         binding: PersistedDeviceBinding,
         notificationId: String,
