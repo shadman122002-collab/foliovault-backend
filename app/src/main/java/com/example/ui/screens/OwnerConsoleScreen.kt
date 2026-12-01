@@ -1090,7 +1090,7 @@ private fun OwnerSignInCard(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Authenticating...")
+                Text(if (uiState.isSigningOut) "Signing out..." else "Authenticating...")
             } else {
                 Text(stringResource(R.string.owner_signin_cta))
             }

@@ -37,6 +37,7 @@ data class OwnerUiState(
     val credentialVersion: Int = 0,
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
+    val isSigningOut: Boolean = false,
     val uploadProgressPercent: Int? = null,
     val uploadProgressText: String? = null,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
@@ -89,7 +90,7 @@ class OwnerViewModel(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            _uiState.update { it.copy(isBusy = true, isSigningOut = false, errorBanner = null, statusBanner = null) }
             when (val res = repository.ownerLogin(current.serverUrl, current.passphraseInput)) {
                 is VaultResult.Failure -> {
                     _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
@@ -390,8 +391,8 @@ class OwnerViewModel(
         _uiState.update {
             it.copy(
                 isBusy = true,
-                uploadProgressPercent = 0,
-                uploadProgressText = "Uploading $fileName",
+                uploadProgressPercent = null,
+                uploadProgressText = "Preparing $fileName",
                 errorBanner = null,
                 statusBanner = null,
             )
@@ -405,11 +406,16 @@ class OwnerViewModel(
                 recipientLabel = recipientLabel,
                 ownerNote = ownerNote,
                 onProgress = { sent, total ->
-                    val percent = uploadProgressPercent(sent, total)
+                    val percent = if (total <= 0L) null else uploadProgressPercent(sent, total)
+                    val progressText = if (total <= 0L) {
+                        "Uploading $fileName • waiting for byte progress"
+                    } else {
+                        "Uploading $fileName • $sent / $total bytes"
+                    }
                     _uiState.update {
                         it.copy(
                             uploadProgressPercent = percent,
-                            uploadProgressText = "Uploading $fileName • $sent / $total bytes",
+                            uploadProgressText = progressText,
                         )
                     }
                     onBatchProgress(sent, total)
@@ -633,6 +639,7 @@ class OwnerViewModel(
                 credentialVersion = 0,
                 sessionExpiresAtEpoch = 0L,
                 isBusy = true,
+                isSigningOut = true,
                 uploadProgressPercent = null,
                 uploadProgressText = null,
                 documents = emptyList(),
@@ -651,13 +658,13 @@ class OwnerViewModel(
             try {
                 repository.ownerLogout(serverUrl)
                 _uiState.update {
-                    it.copy(isBusy = false, statusBanner = "Signed out on this device.", errorBanner = null)
+                    it.copy(isBusy = false, isSigningOut = false, statusBanner = "Signed out on this device.", errorBanner = null)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 _uiState.update {
-                    it.copy(isBusy = false, statusBanner = "Signed out locally. Server sign-out could not be confirmed.", errorBanner = null)
+                    it.copy(isBusy = false, isSigningOut = false, statusBanner = "Signed out locally. Server sign-out could not be confirmed.", errorBanner = null)
                 }
             }
         }
@@ -674,6 +681,7 @@ class OwnerViewModel(
         _uiState.update {
             it.copy(
                 isBusy = false,
+                isSigningOut = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
                 passphraseInput = if (sessionExpired) "" else it.passphraseInput,
                 credentialVersion = if (sessionExpired) 0 else it.credentialVersion,
