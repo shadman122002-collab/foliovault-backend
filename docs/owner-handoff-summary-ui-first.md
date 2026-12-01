@@ -246,3 +246,12 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - **Assemble debug APK** was still in progress at the latest check; artifact verification/upload had not started and the run had no listed artifact. Do not claim APK creation or successful compilation.
 - No retry was initiated. Continue with independent UI tasks; preserve the failed validation as an unresolved blocker under the Owner's no-retry rule.
 - Physical-device, keyboard/IME, large-font, landscape, screen-reader, dark-mode and reduced-motion acceptance remain unperformed.
+
+
+## Compact chat header continuation — 2026-12-01
+
+- Removed the duplicate participant/document header from the selected Messenger thread card; the inbox-level header remains the single participant header.
+- Preserved a Refresh action in that compact header so hiding the card's duplicate header does not remove refresh functionality.
+- Added a Compose regression test for `ChatThreadCard(showHeader = false)`.
+- Latest app/test source commits: `b5e7b59c14f056f9876843a6f99a41a490a573e5`, `53dc80f5f1fe5cbb8c6394571871ee147c0d7f98`, `80dbc3b80b0311b142820f30605661b23fa445b2`, and `8a062ecb666a58d708e35be25dc549c4e563f0c6`.
+- No workflow run was returned for the newest commits at this check. Run 568 remains on an earlier checkpoint with unit tests failed and APK assembly in progress; its logs/artifacts are unavailable. The new compact-header code/test is unverified.
