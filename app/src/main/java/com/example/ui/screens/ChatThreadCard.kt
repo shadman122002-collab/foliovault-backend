@@ -50,6 +50,7 @@ fun ChatThreadCard(
     thread: ChatThreadUiState,
     isOwner: Boolean,
     stateKey: String = title,
+    showHeader: Boolean = true,
     onRefresh: () -> Unit,
     onStartRequest: ((String) -> Unit)? = null,
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
@@ -105,19 +106,21 @@ fun ChatThreadCard(
     }
 
     EditorialCard(modifier = modifier, fillHeight = true) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = onRefresh, enabled = !thread.isBusy) {
-                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Refresh")
+        if (showHeader) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = onRefresh, enabled = !thread.isBusy) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Refresh")
+                }
             }
         }
 
