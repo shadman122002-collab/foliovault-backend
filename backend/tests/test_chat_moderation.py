@@ -29,7 +29,7 @@ def test_recipient_second_strike_bans_across_grants_and_owner_reset_clears_globa
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import Session
 
-    from app.chat_models import ChatModerationState, DevicePolicyState
+    from app.chat_models import CapturePolicyState, ChatModerationState, DevicePolicyState
     from app.main import _enforce_chat_language, _reset_device_policy_states
     from app.security import ensure_device_not_banned
 
@@ -37,6 +37,7 @@ def test_recipient_second_strike_bans_across_grants_and_owner_reset_clears_globa
     engine = create_engine("sqlite+pysqlite:///:memory:")
     ChatModerationState.__table__.create(engine)
     DevicePolicyState.__table__.create(engine)
+    CapturePolicyState.__table__.create(engine)
 
     with Session(engine) as db:
         for grant_number in range(1, 3):
