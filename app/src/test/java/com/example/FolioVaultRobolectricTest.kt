@@ -1874,4 +1874,64 @@ class FolioVaultRobolectricTest {
         composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
     }
 
+
+    @Test
+    fun `Owner dashboard header remains reachable on narrow large-text dark display`() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.5f)) {
+                FolioVaultTheme(darkTheme = true) {
+                    Box(
+                        modifier = Modifier.width(360.dp).testTag("owner_narrow_large_text_container"),
+                    ) {
+                        OwnerConsoleScreen(
+                            uiState = OwnerUiState(isAuthenticated = true),
+                            onServerUrlChange = {},
+                            onPassphraseChange = {},
+                            onSignIn = {},
+                            onRefresh = {},
+                            onRefreshStorage = {},
+                            onDeleteOrphanStorageObject = {},
+                            onRefreshHistory = {},
+                            onClearHistory = {},
+                            onUploadPdf = { _, _, _, _, _, _ -> false },
+                            onGenerateCode = {},
+                            onCreateRecipientGrant = { _, _ -> },
+                            onReissueGrantCode = {},
+                            onRevokeRecipientGrant = {},
+                            onDismissGeneratedCode = {},
+                            onToggleDocumentAccess = { _, _ -> },
+                            onDeleteDocument = {},
+                            onRevokeDevice = {},
+                            onRotateCredential = { _, _ -> },
+                            onRevokeAllSessions = {},
+                            onSignOut = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Protected Documents").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Sign out").assertIsDisplayed()
+
+        val container = composeRule.onNodeWithTag("owner_narrow_large_text_container")
+            .fetchSemanticsNode().boundsInRoot
+        val title = composeRule.onNodeWithText("Protected Documents")
+            .fetchSemanticsNode().boundsInRoot
+        val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Owner dashboard title must remain inside the 360dp viewport",
+            title.left >= container.left && title.right <= container.right,
+        )
+        assertTrue(
+            "Owner upload CTA must remain inside the 360dp viewport",
+            upload.left >= container.left && upload.right <= container.right,
+        )
+    }
+
 }
