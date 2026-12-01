@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
@@ -470,6 +471,8 @@ fun OwnerConsoleScreen(
                                 }
                             }
                             reportedSize
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (_: Exception) {
                             -1L
                         }
@@ -499,6 +502,8 @@ fun OwnerConsoleScreen(
                             context.contentResolver.openInputStream(uri)?.use {
                                 readPdfBytesBounded(it, MAX_UPLOAD_BYTES, expectedSize.toInt())
                             }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (_: Exception) {
                             null
                         }
