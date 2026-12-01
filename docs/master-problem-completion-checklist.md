@@ -1,3 +1,13 @@
+## Resume checkpoint — 1 December 2026, 18:36 Bangladesh time
+
+- PR #7 head: `dd67fa2951084a22a6cf2ca577afdf466e766bac`; PR remains Draft/Open/Unmerged.
+- Android run 732 (`46647551669`): **Validate Android unit tests passed**. Debug APK assembly is in progress; artifact verification/upload and integrity are not yet confirmed.
+- Android run 730 failed at test compilation because one `onRefreshOwnerChat` test lambda had the wrong arity. Fixed in commit `c7f828a448020a313bcfb9f3c72646d54f09bd99`; run 732 includes that fix. Do not rerun old failed run 730.
+- Backend run 523 (`46647551719`) passed dependency audit, Bandit, **71 pytest tests**, PostgreSQL 18 migration validation and SQLite migration upgrade through `0015_capture_policy_state`. It validated the `mark_read` backend implementation, but predates the newly added read-receipt integration/canonical-query regression tests.
+- Found and fixed a real read-receipt contract mismatch: Android sends signed `mark_read=false/true`, but the four backend messages/review-queue GET endpoints previously ignored it and always marked items read. The backend now accepts the query flag and only marks approved messages/review-queue items when `mark_read=true`. The signed query uses the existing sorted percent-encoded canonicalization.
+- Added an integration test for all four read-receipt endpoints and signed `mark_read` query verification, plus a canonical query ordering/encoding regression test. These latest tests are **not yet validated by a backend run**; preserve that status.
+- Continue all assistant-executable pre-APK work. Owner physical acceptance is separate. Debug APK, if produced, is for device testing only—not release/final APK.
+
 ## Updated checkpoint — 1 December 2026, 18:25 Bangladesh time
 
 - PR #7 backend validation run 517 passed: **71 pytest tests**, dependency audit, Bandit, PostgreSQL 18 migration upgrade and SQLite migration upgrade through `0015_capture_policy_state`.
