@@ -1,3 +1,10 @@
+## Fresh checkpoint — 2026-12-01 11:40 UTC
+
+- Current PR #7 head: `7e6b13b658f633db22ffd789915c3df658848aed`; Android run 696 (`46638530994`) is pending. Earlier runs 692–695 were cancelled by superseding commits, not test failures.
+- PDF upload now uses a bounded stream reader (20 MiB maximum plus one detection byte), with regression tests for boundary, oversized, empty and short streams. Provider size metadata is checked before opening the stream, then actual bytes are checked against the expected size.
+- The upload byte array is zeroed in `finally` after the upload coroutine returns or throws.
+- CI is not yet verified for these changes; wait for run 696 before marking the task complete.
+
 ## Resume checkpoint — 2026-12-01
 
 - Oversized PDF upload now checks provider-reported size against the 20 MiB per-file limit before reading the stream into a ByteArray; post-read byte-count and limit checks remain in place.
