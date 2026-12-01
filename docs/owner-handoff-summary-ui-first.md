@@ -215,3 +215,11 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - The Messenger inbox content is constrained to a centered 760dp maximum width on wider displays while preserving full-height thread layout.
 - Added a Compose regression test for draft isolation between two device keys.
 - Latest app/test commit: `bcc6539eb9aa92200c9724b4e76839b1822cd757`. No workflow run was returned for this latest commit. Validation is pending.
+
+
+## Latest responsive/accessibility source checkpoint — 2026-12-01
+
+- Recipient document metadata rows now wrap long values within allocated label/value widths.
+- Messenger content is centered and capped on wider displays; the Owner and Recipient document workspaces already use bounded content widths.
+- Latest code commit for this source checkpoint: `45efd8fc032902384f755f31e9b2018d6cf5e96b` (followed by documentation commits).
+- Android validation run `46543547771` (run 564) was queued behind earlier run 554. Device, keyboard, large-font, landscape, screen-reader and reduced-motion acceptance remain unperformed.
