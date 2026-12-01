@@ -2767,6 +2767,17 @@ def report_capture_event(
         outcome = "permanent_ban"
         message = "Access for this registered key is permanently disabled after another reported event following the temporary ban."
     state.updated_at = now
+    _record_access_event(
+        db,
+        {
+            "warning": "capture_policy_warning",
+            "temporary_ban": "capture_policy_temporary_ban",
+            "permanent_ban": "capture_policy_permanent_ban",
+        }[outcome],
+        auth.document,
+        auth.grant,
+        auth.device,
+    )
     db.commit()
     return {
         "status": outcome,
