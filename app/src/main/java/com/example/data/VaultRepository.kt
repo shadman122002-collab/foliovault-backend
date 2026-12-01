@@ -279,7 +279,7 @@ class VaultRepository(
             val payload = RequestProofSigner.buildCanonicalRequestPayload(
                 method = "GET",
                 path = path,
-                queryItems = queryItems,
+                queryItems = emptyList(),
                 deviceId = binding.deviceId,
                 rawToken = token,
                 timestampSeconds = ts,
@@ -854,7 +854,7 @@ class VaultRepository(
             val payload = RequestProofSigner.buildCanonicalRequestPayload(
                 method = method,
                 path = path,
-                queryItems = emptyList(),
+                queryItems = queryItems,
                 deviceId = activeBinding.deviceId,
                 rawToken = token,
                 timestampSeconds = timestamp,
