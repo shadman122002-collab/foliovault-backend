@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 internal fun uploadProgressPercent(sentBytes: Long, totalBytes: Long): Int {
@@ -380,6 +382,7 @@ class OwnerViewModel(
         onBatchProgress: (Long, Long) -> Unit = { _, _ -> },
     ): Boolean {
         val serverUrl = _uiState.value.serverUrl
+        var resultHandled = false
         _uiState.update {
             it.copy(
                 isBusy = true,
@@ -389,8 +392,8 @@ class OwnerViewModel(
                 statusBanner = null,
             )
         }
-        return when (
-            val res = repository.ownerUploadPdf(
+        try {
+            val result = repository.ownerUploadPdf(
                 serverUrl = serverUrl,
                 pdfBytes = pdfBytes,
                 fileName = fileName,
@@ -408,23 +411,42 @@ class OwnerViewModel(
                     onBatchProgress(sent, total)
                 },
             )
-        ) {
-            is VaultResult.Failure -> {
-                _uiState.update { it.copy(uploadProgressPercent = null, uploadProgressText = null) }
-                handleOwnerFailure(res)
-                false
+            resultHandled = true
+            return when (result) {
+                is VaultResult.Failure -> {
+                    _uiState.update { it.copy(uploadProgressPercent = null, uploadProgressText = null) }
+                    handleOwnerFailure(result)
+                    false
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            uploadProgressPercent = null,
+                            uploadProgressText = null,
+                            statusBanner = "Encrypted '${result.data.title}' (${result.data.pageCount} pages) to cloud storage.",
+                        )
+                    }
+                    refreshDocuments()
+                    true
+                }
             }
-            is VaultResult.Success -> {
+        } finally {
+            // The Owner screen is conditionally composed; switching tabs cancels its
+            // coroutine scope. Do not leave the persistent ViewModel stuck in Busy.
+            if (!resultHandled) {
+                val wasCancelled = !currentCoroutineContext().isActive
                 _uiState.update {
                     it.copy(
                         isBusy = false,
                         uploadProgressPercent = null,
                         uploadProgressText = null,
-                        statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                        errorBanner = if (wasCancelled) null else "Upload stopped unexpectedly. Check the document list before retrying.",
+                        statusBanner = if (wasCancelled) {
+                            "Upload was interrupted. Any earlier successful PDFs remain available; check the library before retrying."
+                        } else it.statusBanner,
                     )
                 }
-                refreshDocuments()
-                true
             }
         }
     }
