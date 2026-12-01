@@ -1,6 +1,6 @@
 # FolioVault — Master Handoff
 
-**Updated:** 1 December 2026, 20:00 Bangladesh time  
+**Updated:** 1 December 2026, 20:02 Bangladesh time  
 **Repository:** `SH55052/foliovault-backend`  
 **PR #7:** Draft/Open/Unmerged — `ui-first-messenger-profile-20261201`  
 **Current branch:** `ui-first-messenger-profile-20261201` (app code has new fixes awaiting current-head CI)  
@@ -8,7 +8,7 @@
 
 ## Latest status
 
-Android run **735** (`46650679025`) passed unit tests, debug APK assembly, verification and upload for commit `aef42def6b03935dbfa06ef486d443c83cbc7314`. Current run **743** (`46662240264`) is queued for the latest code; run 742 (`46661155180`) was still validating unit tests on the previous commit. Do not treat new code fixes as verified until current-head CI succeeds. Artifact: [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46650679025/artifacts/15490560391), 21,456,350 bytes, uploaded artifact SHA-256 `4cf754ab748705b2486fb191fdd2cde21a991684a40dd2e78e0f16ba009c14cb`. This is a debug/device-testing artifact, not a release APK and not physically accepted.
+Android run **735** (`46650679025`) passed unit tests, debug APK assembly, verification and upload for commit `aef42def6b03935dbfa06ef486d443c83cbc7314`. Current run **743** (`46662240264`) is in progress on the latest code; unit tests are running. Run 742 (`46661155180`) was cancelled by the newer code commit. Do not treat new code fixes as verified until current-head CI succeeds. Artifact: [foliovault-debug-apk](https://github.com/SH55052/foliovault-backend/actions/runs/46650679025/artifacts/15490560391), 21,456,350 bytes, uploaded artifact SHA-256 `4cf754ab748705b2486fb191fdd2cde21a991684a40dd2e78e0f16ba009c14cb`. This is a debug/device-testing artifact, not a release APK and not physically accepted.
 
 Backend run **525** passed 73 pytest tests, dependency audit, Bandit, PostgreSQL 18 migration validation and SQLite migration upgrade through `0015_capture_policy_state`.
 
