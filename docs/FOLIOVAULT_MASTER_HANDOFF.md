@@ -48,7 +48,15 @@ FolioVault has substantial backend and Android implementation. It is **not finis
 - Keep PRs Draft/Open until validation is actually complete.
 
 ## Next action for the next chat
-**Resume from the latest GitHub CI run 617 (ID `46604534850`) on PR #7.** Check whether it completed; inspect its unit-test result and logs. Then continue the remaining work in order, recording exact blockers. Do not ask the user to re-explain this project or paste the old checklist.
+**Resume from PR #7 head `6dcac037d32fde460115d0a2054e36392fdf9f42`.** A source correction replaced deprecated/incompatible `fetchSemanticsNodes()` assertions with Compose `assertExists()` / `assertCountEquals(0)` assertions. No CI result has yet been returned for this fix. Check the normal validation triggered by this new commit; do not rerun the failed run 618. Continue remaining work in the prescribed order and update this handoff.
 
 ## Honest completion rule
 Mark a task DONE only when its implementation and required verification are confirmed. Mark it PARTIAL when code exists but tests/integration/device acceptance remain. Mark it BLOCKED with the exact reason when an external dependency or error prevents progress. The project is not complete while latest CI, staging and physical-device acceptance remain unresolved.
+
+
+## Continuation — Compose test API correction (2026-12-01)
+
+- Run 616 exposed a Kotlin test-compilation issue: the current Compose test API returns `SelectionResult` from `fetchSemanticsNodes()` and requires an argument. Replaced the five affected assertions in `app/src/test/java/com/example/FolioVaultRobolectricTest.kt` with supported `assertExists()` / `assertCountEquals(0)` assertions.
+- Commit: `6dcac037d32fde460115d0a2054e36392fdf9f42`.
+- Run 618 was already validating the prior docs-only head; its unit-test step failed and log retrieval returned `BlobNotFound`. Its APK assembly was still running at the latest check. It is not a validation of the correction and will not be rerun.
+- Current source fix is committed but not verified. PR #7 remains Draft/Open/Unmerged; no device acceptance, merge, production migration/deploy or destructive storage action was performed.
