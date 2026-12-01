@@ -216,6 +216,7 @@ fun DocumentVaultScreen(
                                                     "Not bound on this device",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier.testTag("recipient_folder_unbound_${pdf.documentId}"),
                                                 )
                                             }
                                         }
