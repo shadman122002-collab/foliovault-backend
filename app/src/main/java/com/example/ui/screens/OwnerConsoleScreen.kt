@@ -512,9 +512,14 @@ fun OwnerConsoleScreen(
                         }
                         val documentTitle = if (uris.size == 1) title.trim() else fileName.removeSuffix(".pdf").removeSuffix(".PDF")
                         batchUploadLabel = "File ${index + 1}/${uris.size}: $fileName"
-                        val success = onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
-                            batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                            batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
+                        val success = try {
+                            onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
+                                batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
+                            }
+                        } finally {
+                            // The request has completed or failed; release the in-memory PDF payload.
+                            bytes.fill(0)
                         }
                         if (!success) {
                             localPickerError = "Upload stopped at '$fileName'. Earlier files remain uploaded; no automatic retry was attempted."
