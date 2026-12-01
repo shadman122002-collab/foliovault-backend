@@ -5,7 +5,7 @@ Status: active UI-first workstream. Physical device testing is Owner-run; assist
 ## Latest CI evidence
 
 - Current PR #7 app head before this documentation update: `e94782afe578fecb54644f3258b9a571aed46383`.
-- Run 641 (`46631134059`) is in progress at Android unit tests; setup/checkout/JDK/SDK/Gradle passed. No conclusion or artifact yet.
+- Run 641 (`46631134059`) ended its Android unit-test step with failure on app/test head `e94782afe578fecb54644f3258b9a571aed46383`. Log retrieval returned `BlobNotFound`, so exact failing test/error cannot be retrieved. Per Owner rule, do not rerun this failed task. Keep unread badge validation unverified; move to independent pre-APK tasks.
 - Run 635 (`46625961010`) passed an earlier head and does not validate current source.
 - Physical device tests are Owner-run and not part of assistant execution. Continue remote/code-level UI, backend and checklist tasks before release/final APK; debug assemble may occur automatically in CI and is not the release APK gate.
 
@@ -25,7 +25,7 @@ Status: active UI-first workstream. Physical device testing is Owner-run; assist
 - [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
 - [ ] Owner-run physical acceptance: keyboard-safe composer and IME behavior. Assistant continues static/Compose responsive and accessibility checks remotely.
 - [x] Add inbox empty states, per-thread loading status and visible network-error previews; add search no-results state.
-- [ ] Validate server-backed unread inbox badge (new implementation; run 638 pending).
+- [ ] Server-backed unread inbox badge implementation is present, but run 641 unit-test validation failed and detailed logs were unavailable (`BlobNotFound`). Keep behavior unverified; no retry of that failed run.
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
 - [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
