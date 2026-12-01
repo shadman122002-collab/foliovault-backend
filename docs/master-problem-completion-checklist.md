@@ -2,7 +2,7 @@
 
 - Found why superseded Android runs accumulated: workflow concurrency group included `github.sha`, making every commit a different group despite `cancel-in-progress: true`.
 - Changed group to branch/PR identity (`github.head_ref || github.ref_name`) in commit `cdafe93e0ac5b79da3e050497687383f9138fcde`; guarded assemble/verify/upload against cancellation in `b62eff1a012d448483825e76923875a2951e6c34`.
-- Superseded run 682 (`46635568281`) was cancelled during setup; its always-run debug assemble failed and produced no verified artifact. Current run 686 is the active validation; do not manually rerun old runs.
+- Superseded run 682 (`46635568281`) was cancelled during setup; its always-run debug assemble failed and produced no verified artifact. Run 686 was cancelled by the subsequent checklist commit; run 687 is the active validation. Do not manually rerun old runs.
 
 # FolioVault — Master Incomplete Task Checklist
 
@@ -21,7 +21,7 @@
 
 ## Current checkpoint
 - PR #7 current head at this checkpoint: `92d2877d79aca267faf8ed2a0d140a37116170ab` (subsequent checklist/status-only commits may follow).
-- Android run 686 (`46635862000`) is validating PR #7 head `92d2877d79aca267faf8ed2a0d140a37116170ab`. Setup, checkout, Java, Android SDK, Gradle and temporary debug signing passed; `Validate Android unit tests` is in progress. No test/build/artifact result is claimed yet.
+- Android run 687 (`46636589329`) is validating PR #7 head `90144e3c35d33c3d3ae548ef826ed7b40ed44eb6`. Setup, checkout, Java, Android SDK, Gradle and temporary debug signing passed; `Validate Android unit tests` is in progress. No test/build/artifact result is claimed yet.
 - Current code includes the unread-message/read-receipt correction, system animator-scale support, truthful capture-policy warning text, and upload-progress bounds/unknown-total behavior. Regression tests were added; current Android validation remains pending.
 - Backend PR #4 run 489 (`46634417808`): dependency audit, Bandit, **69 pytest tests**, and PostgreSQL 18 migration validation passed. SQLite migration validation failed at migration 0014 (`NotImplementedError` while altering a foreign key). Keep this blocker skipped; do not retry it under the current workflow.
 
