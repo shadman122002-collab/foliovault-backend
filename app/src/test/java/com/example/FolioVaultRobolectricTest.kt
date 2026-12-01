@@ -475,10 +475,10 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `viewer state controls FLAG_SECURE requirement cleanly`() {
+    fun `app-wide privacy policy keeps FLAG_SECURE enabled outside viewer`() {
         val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
         val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
-        assertFalse(closedState.shouldEnforceFlagSecure)
+        assertTrue(closedState.shouldEnforceFlagSecure)
         assertTrue(openState.shouldEnforceFlagSecure)
 
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
