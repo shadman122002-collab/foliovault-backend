@@ -1,9 +1,9 @@
 # FolioVault — Master Incomplete Task Checklist
 
-**Updated:** 1 December 2026, 19:35 Bangladesh time  
+**Updated:** 1 December 2026, 19:56 Bangladesh time  
 **Repository:** `SH55052/foliovault-backend`  
 **PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
-**Latest app/test commit:** `aef42def6b03935dbfa06ef486d443c83cbc7314` (run 735 passed this commit; subsequent PR commits update documentation only).
+**Latest app/test commit:** `8d9b4775f43bd37d0a4ef346020e60e2c3fe2f8b` (run 742 is validating current Android code; result pending at update time).
 
 ## Verified progress
 
@@ -15,6 +15,9 @@
 - [x] Read receipts: signed `mark_read=false/true` contract and query canonicalization passed integration coverage across four message/review endpoints. Inbox refresh does not mark read; opening the thread does.
 - [x] Capture-policy implementation: signed Android 15+ recording-visibility report; first report warning, second 24-hour temporary registered-key ban, next report after expiry permanent registered-key ban; authorization enforcement and authenticated/audited Owner reset.
 - [x] Earlier Android failures were corrected/superseded: run 733 compilation error (`composeRule` unresolved because test was outside test class) fixed in subsequent code; run 735 passed. Do not rerun old failures/cancellations.
+
+- [ ] Current-head run **742** (`46661155180`) is validating the latest Android changes; do not mark them verified until unit tests, APK assemble, artifact verification and upload all finish successfully.
+- [ ] Recent code changes awaiting run 742: per-page isolated viewer zoom/pan; propagate coroutine cancellation instead of swallowing it; reset Owner upload Busy/progress state on cancellation; overflow-safe upload percentage with 100% only at exact completion; propagate cancellation during batch PDF metadata/read preparation.
 
 ## Active assistant-executable work (continue in order)
 
