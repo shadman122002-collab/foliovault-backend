@@ -1226,4 +1226,33 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("chat_message_input").assertTextEquals("")
     }
 
+    @Test
+    fun `chat composer is hidden until request is accepted`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-pending",
+                                conversationId = "conversation-pending",
+                                status = "pending",
+                                initialMessage = "Please enable chat",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Your request is waiting for Owner approval.").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_input").assertDoesNotExist()
+    }
+
 }
