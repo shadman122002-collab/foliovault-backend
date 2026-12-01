@@ -82,12 +82,14 @@ fun EditorialCard(
 ) {
     Surface(
         color = containerColor ?: MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.extraLarge,
+        border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(20.dp),
+            modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(22.dp),
             content = content,
         )
     }
