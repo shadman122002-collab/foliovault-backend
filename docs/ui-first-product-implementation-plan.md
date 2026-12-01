@@ -1,3 +1,10 @@
+## Latest read-receipt and accessibility implementation — 2026-12-01
+
+- Inbox refresh uses explicit non-marking `mark_read=false` on message history and moderation review queue; opening a selected thread opts in with `mark_read=true`. Recipient requests are device-PoP signed with canonical query parameters; Owner requests use the authenticated session. Unread count includes unread approved incoming messages and pending moderation messages.
+- Backend PR #4 run 489: dependency audit, Bandit, 69 pytest tests and PostgreSQL 18 migration validation passed; SQLite validation failed at existing migration 0014 (`NotImplementedError`). Do not rerun the skipped migration task.
+- Android PR #7 run 671 is validating head `c627c4a656e9c081276b8ed902c08d0bef58bfd5`; setup in progress. Run 647 unread badge semantics assertion and run 660 accidental unresolved queryItems compile error were corrected in later commits. Current-head validation remains pending.
+- Motion now honors system animator scale for the brand mark, request CTA and app-tab transition. Capture warning text no longer implies server enforcement is active.
+
 ## Typography consistency implementation — 2026-12-01
 
 - Completed code change: filled all 15 Material 3 typography slots in `Type.kt` with FolioVault's Newsreader editorial display/headline styles, Plus Jakarta Sans body/label styles and JetBrains Mono metadata. Previously unspecified slots silently fell back to platform Roboto, creating inconsistency across bodySmall/titleSmall/headlineLarge and other less-used styles.
@@ -31,7 +38,7 @@ Status: active UI-first workstream. Physical device testing is Owner-run; assist
 - [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
 - [ ] Owner-run physical acceptance: keyboard-safe composer and IME behavior. Assistant continues static/Compose responsive and accessibility checks remotely.
 - [x] Add inbox empty states, per-thread loading status and visible network-error previews; add search no-results state.
-- [ ] Server-backed unread inbox badge implementation is present, but run 641 unit-test validation failed and detailed logs were unavailable (`BlobNotFound`). Keep behavior unverified; no retry of that failed run.
+- [ ] Unread inbox badge and read-receipt code is implemented, including pending moderation items and explicit mark-read intent. Validate current Android head in run 671; do not remove this item until tests pass.
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
 - [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
@@ -84,7 +91,7 @@ Status: active UI-first workstream. Physical device testing is Owner-run; assist
 - [ ] Ensure chat composer remains visible above the keyboard and the message list scrolls independently.
 - [ ] Complete code/Compose checks for light/dark mode, 360dp/600dp, landscape, large-font and accessibility where automated/static verification is possible. Owner-run physical confirmation is separate.
 - [ ] Validate current source with Android unit/Robolectric tests; record exact run, totals/failures. Run 641 is pending at this checkpoint.
-- [ ] Verify reduced-motion/accessibility behavior for new animations through code/tests where possible; physical-device confirmation is Owner-run.
+- [x] Brand, chat request CTA and app-tab transitions honor system animator scale in code. Current-head CI verification is pending; physical-device confirmation is Owner-run.
 - [ ] Keep release/final APK build gated until all assistant-executable pre-APK checklist tasks are complete. CI debug assembly can be automatic.
 
 ## Deferred until UI priorities are complete
