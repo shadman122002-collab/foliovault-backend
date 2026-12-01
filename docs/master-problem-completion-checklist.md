@@ -1,3 +1,13 @@
+## Current work checkpoint — 1 December 2026
+
+- PR #7 current app head: `c627c4a656e9c081276b8ed902c08d0bef58bfd5`.
+- Inbox/read-receipt correction implemented: inbox refresh explicitly requests `mark_read=false` for both message history and moderation review queue; opening a selected thread requests `mark_read=true`. Inbox badge now counts unread approved incoming messages plus unread incoming pending-review messages. The server only writes `read_at` when the signed/authorized request opts in. This prevents background inbox refresh from silently marking every incoming message as read.
+- Added reduced-motion behavior for FolioVault brand entrance, chat request transition and app-tab crossfade by honoring Android's animator scale. Capture warning copy now clearly states that the strike/ban policy is not active yet and local counters do not enforce bans.
+- Backend PR #4 head: `a73512963ecabd1b6afe2e181095aed593476cfb`. Backend run 489 (`46634417808`) passed dependency audit, Bandit, **69 pytest tests**, and PostgreSQL 18 migration validation. SQLite migration validation failed at the known 0014 foreign-key alteration (`NotImplementedError`); this is the previously skipped migration blocker, not retried.
+- Android run 671 (`46634614789`) is validating app head `c627c4a656e9c081276b8ed902c08d0bef58bfd5`; setup is still in progress. Do not mark Android code/test complete until this run finishes.
+- Earlier concrete Android failures were addressed in new commits: run 647 failed the unread-badge test because it asserted text on a tagged Surface rather than the text semantics node; corrected in `40e5ae96e3d69c5bb5a28907bf6aad83e86da531`. Run 660 failed compilation on an accidental unresolved `queryItems` reference in an unrelated request; corrected in `c627c4a656e9c081276b8ed902c08d0bef58bfd5`. Run 652's detailed log returned `BlobNotFound`; exact cause unavailable. Do not manually rerun these old runs.
+- Physical Android acceptance remains Owner-run and is not a blocker for assistant pre-APK tasks.
+
 ## Current automated validation — run 647
 
 - Run 647 (`46632315510`) is validating typography code commit `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262`.
