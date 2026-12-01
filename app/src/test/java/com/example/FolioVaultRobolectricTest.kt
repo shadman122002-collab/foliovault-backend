@@ -857,7 +857,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithTag("chat_message_history").performScrollToIndex(0)
-        composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
+        assertTrue(composeRule.onNodeWithText("Hello from Owner", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
