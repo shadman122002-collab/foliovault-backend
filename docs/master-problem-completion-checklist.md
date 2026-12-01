@@ -1,3 +1,12 @@
+## Fresh checkpoint — 1 December 2026, 11:40 UTC
+
+- PR #7 head: `7e6b13b658f633db22ffd789915c3df658848aed`.
+- Android validation run 696 (`46638530994`) is pending for that exact head. The earlier runs 692–695 were cancelled by newer commits (not test failures). No current test/build/artifact pass is claimed.
+- Upload input is now bounded even if a content provider lies about its declared file size: `readPdfBytesBounded` reads no more than 20 MiB plus one detection byte, rejects oversize streams, and has tests for exactly-at-limit, oversize, empty and short streams.
+- The selected PDF byte buffer is cleared in a `finally` block after upload completion/failure. Existing metadata pre-check and post-read size consistency checks remain.
+- Changes: `07b88fdec13a97b67097642e4d32b90581ba0626` (bounded reader), `52c90a0bb37d0148811ecdeb17c6601033589125` (integrate), `efe7c80b42c0b8189b0cccbba65756e01db6ed9f` (tests), `7e6b13b658f633db22ffd789915c3df658848aed` (clear payload).
+- Continue assistant-executable tasks; physical device tests remain Owner-run. Do not retry cancelled/failed CI runs manually.
+
 ## Resume checkpoint — 1 December 2026
 
 - PR #7 latest app head: `29864a916fdd29bbdeefaaa309933c6acb3a48de`.
