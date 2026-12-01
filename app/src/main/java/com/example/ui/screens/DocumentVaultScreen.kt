@@ -209,6 +209,7 @@ fun DocumentVaultScreen(
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier
+                                            .widthIn(max = 560.dp)
                                             .fillMaxWidth()
                                             .testTag("recipient_folder_document_${pdf.activationRef}"),
                                     ) {
