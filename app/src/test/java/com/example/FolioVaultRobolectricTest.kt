@@ -6,6 +6,10 @@ import java.io.InputStream
 import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
@@ -1434,29 +1439,38 @@ class FolioVaultRobolectricTest {
     fun `chat inbox search filters recipients and document titles locally`() {
         composeRule.setContent {
             FolioVaultTheme {
-                ChatInboxScreen(
-                    isOwner = true,
-                    isOwnerAuthenticated = true,
-                    recipientBindings = emptyList(),
-                    ownerTargets = listOf(
-                        OwnerChatTarget("grant-physics", "Alice", "Physics Notes"),
-                        OwnerChatTarget("grant-history", "Bob", "History Notes"),
-                    ),
-                    chatUiState = ChatUiState(),
-                    onRefreshRecipientChat = {},
-                    onStartRecipientRequest = { _, _ -> },
-                    onDecideOwnerRequest = { _, _, _ -> },
-                    onSendRecipientMessage = { _, _, _ -> },
-                    onReviewRecipientMessage = { _, _, _ -> },
-                    onRefreshOwnerChat = {},
-                    onStartOwnerChat = { _, _ -> },
-                    onSendOwnerMessage = { _, _, _ -> },
-                    onReviewOwnerMessage = { _, _, _ -> },
-                    onResetOwnerLanguageBan = {},
-                )
+                Box(
+                    modifier = Modifier.width(360.dp).testTag("narrow_inbox_container"),
+                ) {
+                    ChatInboxScreen(
+                        isOwner = true,
+                        isOwnerAuthenticated = true,
+                        recipientBindings = emptyList(),
+                        ownerTargets = listOf(
+                            OwnerChatTarget("grant-physics", "Alice", "Physics Notes"),
+                            OwnerChatTarget("grant-history", "Bob", "History Notes"),
+                        ),
+                        chatUiState = ChatUiState(),
+                        onRefreshRecipientChat = {},
+                        onStartRecipientRequest = { _, _ -> },
+                        onDecideOwnerRequest = { _, _, _ -> },
+                        onSendRecipientMessage = { _, _, _ -> },
+                        onReviewRecipientMessage = { _, _, _ -> },
+                        onRefreshOwnerChat = {},
+                        onStartOwnerChat = { _, _ -> },
+                        onSendOwnerMessage = { _, _, _ -> },
+                        onReviewOwnerMessage = { _, _, _ -> },
+                        onResetOwnerLanguageBan = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
         composeRule.waitForIdle()
+        val containerBounds = composeRule.onNodeWithTag("narrow_inbox_container").fetchSemanticsNode().boundsInRoot
+        val searchBounds = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
+        assertTrue("Search field must remain inside the 360dp inbox container", searchBounds.left >= containerBounds.left && searchBounds.right <= containerBounds.right)
+        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
         composeRule.onAllNodesWithText("Bob").assertCountEquals(0)
