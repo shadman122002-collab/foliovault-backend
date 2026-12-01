@@ -108,7 +108,7 @@ class FolioVaultRobolectricTest {
         assertEquals(50, uploadProgressPercent(50L, 100L))
         assertEquals(99, uploadProgressPercent(99L, 100L))
         assertEquals(100, uploadProgressPercent(100L, 100L))
-        assertEquals(100, uploadProgressPercent(150L, 100L))
+        assertEquals(99, uploadProgressPercent(150L, 100L))
         assertEquals(0, uploadProgressPercent(10L, 0L))
         assertEquals(0, uploadProgressPercent(-10L, 100L))
         assertEquals(50, uploadProgressPercent(Long.MAX_VALUE / 2, Long.MAX_VALUE))

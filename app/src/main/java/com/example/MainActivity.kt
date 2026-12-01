@@ -326,6 +326,13 @@ fun FolioVaultAppShell(
         }
     }
 
+    LaunchedEffect(chatState.ownerSessionExpired) {
+        if (chatState.ownerSessionExpired) {
+            ownerViewModel.signOut()
+            chatViewModel.consumeOwnerSessionExpired()
+        }
+    }
+
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

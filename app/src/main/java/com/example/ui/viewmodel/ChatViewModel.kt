@@ -46,6 +46,7 @@ data class ChatThreadUiState(
 data class ChatUiState(
     val recipientThreads: Map<String, ChatThreadUiState> = emptyMap(),
     val ownerThreads: Map<String, ChatThreadUiState> = emptyMap(),
+    val ownerSessionExpired: Boolean = false,
 )
 
 class ChatViewModel(
@@ -66,6 +67,18 @@ class ChatViewModel(
         ownerSessionJob.cancel()
         ownerSessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
         _uiState.update { it.copy(ownerThreads = emptyMap()) }
+    }
+
+    fun consumeOwnerSessionExpired() {
+        _uiState.update { it.copy(ownerSessionExpired = false) }
+    }
+
+    private fun handleOwnerSessionFailure(failure: VaultResult.Failure): Boolean {
+        if (failure.code !in OWNER_SESSION_FAILURE_CODES) return false
+        ownerSessionJob.cancel()
+        ownerSessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        _uiState.update { it.copy(ownerThreads = emptyMap(), ownerSessionExpired = true) }
+        return true
     }
 
     fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markRead: Boolean = false) {
@@ -123,6 +136,7 @@ class ChatViewModel(
                 setOwnerThread(target.grantId, previous.copy(isBusy = true, error = null))
                 when (val requestsResult = repository.ownerListChatRequests(serverUrl, target.grantId)) {
                     is VaultResult.Failure -> {
+                        if (handleOwnerSessionFailure(requestsResult)) return@launchOwner
                         setOwnerThread(target.grantId, previous.copy(isBusy = false, error = requestsResult.message))
                     }
                     is VaultResult.Success -> {
@@ -135,15 +149,24 @@ class ChatViewModel(
                         if (accepted != null) {
                             when (val result = repository.ownerListChatMessages(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> messages = result.data
-                                is VaultResult.Failure -> error = formatChatError(result)
+                                is VaultResult.Failure -> {
+                                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                                    error = formatChatError(result)
+                                }
                             }
                             when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> reviewQueue = result.data
-                                is VaultResult.Failure -> if (error == null) error = result.message
+                                is VaultResult.Failure -> {
+                                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                                    if (error == null) error = result.message
+                                }
                             }
                             when (val result = repository.ownerChatPresence(serverUrl, accepted.conversationId)) {
                                 is VaultResult.Success -> presence = result.data
-                                is VaultResult.Failure -> if (error == null) error = result.message
+                                is VaultResult.Failure -> {
+                                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                                    if (error == null) error = result.message
+                                }
                             }
                         }
                         setOwnerThread(
@@ -183,7 +206,10 @@ class ChatViewModel(
             val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
             setOwnerThread(grantId, current.copy(isBusy = true, error = null))
             when (val result = repository.ownerDecideChatRequest(serverUrl, requestId, accept)) {
-                is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
+                }
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")), markRead = true)
             }
         }
@@ -198,7 +224,10 @@ class ChatViewModel(
         launchOwner {
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
             when (val result = repository.ownerCreateChatRequest(serverUrl, grantId, clean)) {
-                is VaultResult.Failure -> setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = formatChatError(result)))
+                }
                 is VaultResult.Success -> refreshOwnerChats(
                     serverUrl,
                     listOf(OwnerChatTarget(grantId, "", "")),
@@ -244,7 +273,10 @@ class ChatViewModel(
         if (clean.isEmpty()) return
         launchOwner {
             when (val result = repository.ownerSendChatMessage(serverUrl, conversationId, clean)) {
-                is VaultResult.Failure -> setOwnerError(grantId, formatChatError(result))
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerError(grantId, formatChatError(result))
+                }
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
             }
         }
@@ -253,7 +285,10 @@ class ChatViewModel(
     fun reviewOwnerMessage(serverUrl: String, grantId: String, messageId: String, approve: Boolean) {
         launchOwner {
             when (val result = repository.ownerReviewChatMessage(serverUrl, messageId, approve)) {
-                is VaultResult.Failure -> setOwnerError(grantId, result.message)
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerError(grantId, result.message)
+                }
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
             }
         }
@@ -263,7 +298,10 @@ class ChatViewModel(
         launchOwner {
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
             when (val result = repository.ownerResetChatLanguageBan(serverUrl, grantId)) {
-                is VaultResult.Failure -> setOwnerError(grantId, result.message)
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerError(grantId, result.message)
+                }
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
             }
         }
@@ -303,7 +341,10 @@ class ChatViewModel(
         launchOwner {
             setOwnerThread(grantId, current.copy(isBusy = true, error = null, status = null))
             when (val result = repository.ownerSetChatBlocked(serverUrl, conversationId, blocked)) {
-                is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
+                is VaultResult.Failure -> {
+                    if (handleOwnerSessionFailure(result)) return@launchOwner
+                    setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
+                }
                 is VaultResult.Success -> setOwnerThread(
                     grantId,
                     current.copy(
@@ -313,6 +354,15 @@ class ChatViewModel(
                 )
             }
         }
+    }
+
+    private companion object {
+        val OWNER_SESSION_FAILURE_CODES = setOf(
+            "OWNER_AUTH_REQUIRED",
+            "OWNER_SESSION_REVOKED",
+            "OWNER_SESSION_EXPIRED",
+            "OWNER_CREDENTIAL_REVOKED",
+        )
     }
 
     private fun formatChatError(failure: VaultResult.Failure): String =

@@ -1137,6 +1137,7 @@ private fun OwnerDashboardHeader(
                 }
                 IconButton(
                     onClick = onSignOut,
+                    enabled = !uiState.isBusy,
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
