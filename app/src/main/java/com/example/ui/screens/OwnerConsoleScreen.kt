@@ -70,6 +70,20 @@ import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
 import com.example.ui.viewmodel.OwnerUiState
 
+internal fun batchUploadProgressFraction(
+    completedBytes: Long,
+    currentFileBytes: Long,
+    totalBytes: Long,
+): Float {
+    if (totalBytes <= 0L) return 0f
+    val completed = completedBytes.coerceIn(0L, totalBytes)
+    val remaining = totalBytes - completed
+    val current = currentFileBytes.coerceIn(0L, remaining)
+    val fraction = (completed.toDouble() + current.toDouble()) / totalBytes.toDouble()
+    // Reserve 100% for the confirmed successful completion of the whole batch.
+    return fraction.coerceIn(0.0, 0.999).toFloat()
+}
+
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 @Composable
@@ -579,7 +593,7 @@ fun OwnerConsoleScreen(
                         batchUploadLabel = "File ${index + 1}/${uris.size}: $fileName"
                         val success = try {
                             onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
-                                batchUploadProgress = ((completedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                batchUploadProgress = batchUploadProgressFraction(completedBytes, sent, totalBytes)
                                 batchUploadLabel = "Overall ${(batchUploadProgress!! * 100).toInt()}% • File ${index + 1}/${uris.size} • $fileName • $sent / $expectedSize bytes"
                             }
                         } finally {
@@ -590,8 +604,8 @@ fun OwnerConsoleScreen(
                             localPickerError = "Upload stopped at '$fileName'. Earlier files remain uploaded; no automatic retry was attempted."
                             break
                         }
-                        completedBytes += expectedSize
-                        batchUploadProgress = (completedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                        completedBytes = (completedBytes + expectedSize).coerceAtMost(totalBytes)
+                        batchUploadProgress = batchUploadProgressFraction(completedBytes, 0L, totalBytes)
                     }
                     if (completedBytes == totalBytes) {
                         batchUploadProgress = null

@@ -51,6 +51,7 @@ import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
+import com.example.ui.screens.batchUploadProgressFraction
 import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.StorageInventoryCard
 import com.example.ui.theme.FolioVaultTheme
@@ -90,6 +91,16 @@ class FolioVaultRobolectricTest {
 
     private fun editableText(tag: String): String =
         composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun batchProgressNeverClaimsCompletionBeforeBatchSuccessAndAvoidsOverflow() {
+        assertEquals(0f, batchUploadProgressFraction(0L, 0L, 100L))
+        assertEquals(0.5f, batchUploadProgressFraction(25L, 25L, 100L))
+        assertEquals(0.999f, batchUploadProgressFraction(99L, 1L, 100L))
+        assertEquals(0.999f, batchUploadProgressFraction(Long.MAX_VALUE / 2, Long.MAX_VALUE / 2, Long.MAX_VALUE))
+        assertEquals(0.999f, batchUploadProgressFraction(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE))
+        assertEquals(0f, batchUploadProgressFraction(10L, 10L, 0L))
+    }
 
     @Test
     fun uploadProgressPercentIsBoundedAndDoesNotFakeCompletionForUnknownSize() {
