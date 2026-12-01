@@ -1,3 +1,35 @@
+# FolioVault — Sections 1–11 Execution Ledger
+
+## 1 December 2026 — consolidated pre-APK checkpoint
+
+Current implementation/test head: `ec6f8351f4e3d640cf45cc454f7a065a54b24082`. Checklist: `docs/master-problem-completion-checklist.md`.
+
+### Implemented since the prior checkpoint
+- Added responsive/accessibility regression coverage for Owner and Recipient at 360dp and 600dp/landscape with dark theme and large text.
+- Added Recipient folder row fallback so an assigned PDF remains visible when its local binding is unavailable; added a stable semantics tag.
+- Added permanent device-key ban and disabled-document recovery UI coverage.
+- Added Owner/Recipient chat moderation review queue UI tests and backend request-rejection/moderation integration tests.
+- Made folder recipient assignment atomic across all per-PDF grants/codes; rollback on any failure.
+- Added backend tests for folder device binding, safe folder deletion, duplicate/rejected renewal requests, and chat request rejection.
+- Prevented overlapping Owner batch uploads/actions during per-file busy-state gaps; sign-out remains available to cancel the batch.
+- Backend validation run `46688472026` passed 78 tests and associated dependency/security/migration checks.
+
+### Current verification
+- Android run `46692746733` is the current test/build/artifact verification for the latest app/test commit. Do not mark Android complete until unit tests, debug APK assembly, artifact verification and upload all succeed.
+- Run `46691250428` failed four newly added UI assertions; the assertions were adjusted in `ec6f8351f4e3d640cf45cc454f7a065a54b24082`. This is a superseded failure, not current validation.
+- Release APK/signing and physical device acceptance remain unstarted.
+
+### PR #4 / PR #7 integration review
+PR #4 targets `feature/chat-ai-foundation`; PR #7 targets `fix/core-ux-owner-session-20261130`. They diverged after their common base. Read receipts and capture-policy/migration changes from PR #4 have been ported into PR #7 and passed backend validation. Both PRs remain Draft/Open/Unmerged; no merge or deployment was performed.
+
+### Remaining external/Owner tasks
+- Render staging still has the Dockerfile path failure (`failed to read dockerfile: open Dockerfile: no such file or directory`); the available Render connector does not expose a safe service build-context/Dockerfile update.
+- Owner-run physical Android acceptance remains required for device binding, PDF rendering/low memory/process restart, capture behavior, notifications, accessibility and complete Owner/Recipient flows.
+- Firebase/FCM config is absent; Android Key Attestation trust-root/revocation/challenge verification is not implemented; AI remains disabled pending privacy/eligibility/safety/cost gates.
+- Folder item-to-grant exact activation-reference mapping remains unverified; its earlier patch failed before writing and was skipped under the no-repeat execution rule.
+
+---
+
 ## Latest checkpoint — 1 December 2026, 20:03 Bangladesh time
 
 - PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `ab1255be1983357b75e2b7f018980cacc5e1a365`.
