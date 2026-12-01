@@ -398,12 +398,23 @@ private fun ConversationListRow(
     }
 }
 
-private fun unreadMessageCount(thread: ChatThreadUiState, isOwner: Boolean): Int =
-    thread.messages.count { message ->
+private fun unreadMessageCount(thread: ChatThreadUiState, isOwner: Boolean): Int {
+    val incomingRole = if (isOwner) "recipient" else "owner"
+    val unreadApproved = thread.messages.count { message ->
         message.readAt == null &&
             message.moderationStatus == "approved" &&
-            message.senderRole.equals(if (isOwner) "recipient" else "owner", ignoreCase = true)
+            message.senderRole.equals(incomingRole, ignoreCase = true)
     }
+    // Pending moderation messages are incoming and require the participant's review.
+    // Review-queue GET is explicitly non-marking during inbox refresh; opening the
+    // selected thread opts into mark_read=true.
+    val unreadPendingReview = thread.reviewQueue.count { message ->
+        message.readAt == null &&
+            message.moderationStatus == "pending_review" &&
+            message.senderRole.equals(incomingRole, ignoreCase = true)
+    }
+    return unreadApproved + unreadPendingReview
+}
 
 private fun conversationPreview(thread: ChatThreadUiState, isRecipient: Boolean = false): String {
     thread.error?.let { return it }
