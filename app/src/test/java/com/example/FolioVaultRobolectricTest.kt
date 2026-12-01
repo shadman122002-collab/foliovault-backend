@@ -296,7 +296,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("recipient_notification_mark_read").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_notification_mark_read").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_notification_mark_read").performClick()
         assertEquals(binding.deviceId, markedBinding?.deviceId)
         assertEquals("notification-1", markedId)
@@ -472,9 +472,6 @@ class FolioVaultRobolectricTest {
         assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
 
-        composeRule.setContent {}
-        pageOne.recycle()
-        pageTwo.recycle()
     }
 
     @Test
@@ -487,8 +484,6 @@ class FolioVaultRobolectricTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             assertTrue((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0)
         } finally {
             controller.pause().stop().destroy()
@@ -582,10 +577,10 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
-        composeRule.onNodeWithText("REGISTERED PDFS").assertIsDisplayed()
-        composeRule.onNodeWithText("Owner library records").assertIsDisplayed()
-        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
-        composeRule.onNodeWithText("Authenticated").assertIsDisplayed()
+        composeRule.onNodeWithText("REGISTERED PDFS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Owner library records").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Authenticated").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("AI auto-reply").assertIsDisplayed()
         composeRule.onNodeWithText("Off • not configured").assertIsDisplayed()
 
@@ -859,7 +854,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("Hello from Owner").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
@@ -1131,7 +1126,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
         composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
         composeRule.onNodeWithText("Show advanced object details").performClick()
-        composeRule.onNodeWithText("documents/unregistered-secret.enc").assertIsDisplayed()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc").performScrollTo().assertIsDisplayed()
     }
 
 
@@ -1282,8 +1277,9 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Alice").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
+        assertEquals(1, refreshCount) // Opening the selected thread refreshes once.
         composeRule.onNodeWithText("Refresh").performClick()
-        assertEquals(1, refreshCount)
+        assertEquals(2, refreshCount)
     }
 
     @Test
@@ -1347,6 +1343,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performClick()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("review me")
         composeRule.onNodeWithTag("chat_send_message_button").performClick()
         composeRule.waitForIdle()
@@ -1474,6 +1471,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performClick()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("private draft for device A")
         composeRule.onNodeWithTag("chat_message_input").assertTextEquals("private draft for device A")
         stateKey.value = "device-b"
