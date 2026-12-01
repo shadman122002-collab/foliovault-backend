@@ -83,3 +83,11 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 - Corrected all five `fetchSemanticsNodes()` usages in `app/src/test/java/com/example/FolioVaultRobolectricTest.kt` to supported `assertExists()` / `assertCountEquals(0)` assertions. Code commit: `6dcac037d32fde460115d0a2054e36392fdf9f42`.
 - Run 618 `46605048403` was already testing the prior docs head `4bb1d9da4c07beba3bdc53e5d9b8f07f3054cf13`; its unit-test step failed, logs returned `BlobNotFound`, and APK assembly was still in progress at last check. Do not rerun it; it does not include the correction.
 - Latest branch head after handoff update: `a9b19e80a174a7739cf84d33106dd4591bcd4c3a`. No validation result has yet been returned for the test correction. Tests/build/device acceptance remain unverified.
+
+
+## Current validation — 2026-12-01, 15:15 Bangladesh time
+
+- Run 625 `46613960692`: compile succeeded; 50 Robolectric tests, 1 failed: chat “Seen” assertion at test line 866. APK assembly/verification/upload succeeded; artifact ID `15469348418` (21,445,373 bytes), built before the latest test fixture change.
+- Cause: test used Recipient role for an Owner-sent message with readAt. “Seen” is correctly visible to the sender; corrected test fixture to Owner role in commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`.
+- Run 626 `46615261634` validates the correction; unit tests are in progress. No current-head pass claimed.
+- No complete checklist task is removed as DONE based on this failed test run. Code-level features remain implemented/partial until verification. Physical device acceptance and server/staging blockers remain open.
