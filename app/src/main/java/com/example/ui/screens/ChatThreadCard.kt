@@ -321,6 +321,7 @@ fun ChatThreadCard(
                                 showChatBlockConfirmation = false
                                 onBlockChat?.invoke()
                             },
+                            modifier = Modifier.testTag("confirm_chat_block"),
                         ) { Text(if (isOwner) "Close Chat" else "Block Chat", color = MaterialTheme.colorScheme.error) }
                     },
                     dismissButton = {
