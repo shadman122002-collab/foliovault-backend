@@ -23,7 +23,10 @@ import kotlinx.coroutines.launch
 internal fun uploadProgressPercent(sentBytes: Long, totalBytes: Long): Int {
     if (totalBytes <= 0L) return 0
     val boundedSent = sentBytes.coerceIn(0L, totalBytes)
-    return ((boundedSent.toDouble() / totalBytes.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+    if (boundedSent == totalBytes) return 100
+    // Double can round a value just below Long.MAX_VALUE up to 100%; cap incomplete
+    // uploads at 99 so only an exact byte-count match reports completion.
+    return ((boundedSent.toDouble() / totalBytes.toDouble()) * 100.0).toInt().coerceIn(0, 99)
 }
 
 data class OwnerUiState(
