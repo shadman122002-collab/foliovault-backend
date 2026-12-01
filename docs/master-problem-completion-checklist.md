@@ -26,7 +26,7 @@
 
 - [ ] Complete current Android run **46692746733**. If successful, verify the debug APK artifact and record its SHA-256/size. If it fails, record the exact failure and proceed according to the no-repeat task workflow.
 - [ ] Staging validation remains blocked: Render `staging-api` previously failed with `failed to read dockerfile: open Dockerfile: no such file or directory`. The available Render connector does not expose a safe service build-context/Dockerfile update action. Do not change production.
-- [ ] Folder item-to-grant binding by exact activation reference remains unverified; the earlier patch attempt failed before writing and was skipped under the execution rule. Do not claim this mapping is complete.
+- [x] Folder item-to-grant activation-reference mapping inspected and confirmed: assignment returns each PDF's grant and activation reference; recipient inventory joins the exact grant to its bound device and returns that device's activation reference. Added a regression assertion comparing recipient-folder references to each activation response in commit `230acdefe4fc2a13071b5ad0cb3c49290860a705`. The new assertion still requires CI execution before verification is marked passed.
 
 ## Backend PR integration — reviewed, not merged
 
