@@ -192,6 +192,10 @@ class MainActivity : ComponentActivity() {
 
                 // Veil and release RAM bitmaps immediately on backgrounding or focus loss
                 val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
+    }
                 DisposableEffect(lifecycleOwner) {
                     onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
                     onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
