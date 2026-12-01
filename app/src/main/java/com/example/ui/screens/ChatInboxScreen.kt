@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -356,8 +357,10 @@ private fun ConversationListRow(
                 Text(preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 AnimatedVisibility(
                     visible = actionLabel != null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(animationSpec = tween(folioMotionDurationMillis(180))) +
+                        expandVertically(animationSpec = tween(folioMotionDurationMillis(180))),
+                    exit = fadeOut(animationSpec = tween(folioMotionDurationMillis(120))) +
+                        shrinkVertically(animationSpec = tween(folioMotionDurationMillis(120))),
                 ) {
                     actionLabel?.let { label ->
                         TextButton(
