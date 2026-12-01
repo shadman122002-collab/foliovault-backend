@@ -592,6 +592,40 @@ class FolioVaultRobolectricTest {
 
     }
 
+
+    @Test
+    fun protectedViewerRetriesTheExactFailedPageAndClosesBackToCaller() {
+        val requestedPages = mutableListOf<Int>()
+        var retryCurrentPageCalled = false
+        var closed = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Retry PDF",
+                    activationRef = "REF-RETRY",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 2,
+                        pageErrors = mapOf(2 to "Temporary page rendering failure."),
+                    ),
+                    onNavigatePage = { requestedPages.add(it) },
+                    onRetryPage = { retryCurrentPageCalled = true },
+                    onClose = { closed = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Temporary page rendering failure.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Retry this page").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, requestedPages.last())
+        assertFalse(retryCurrentPageCalled)
+
+        composeRule.onNodeWithContentDescription("Close protected viewer").performClick()
+        assertTrue(closed)
+    }
+
     @Test
     fun `app-wide privacy policy keeps FLAG_SECURE enabled outside viewer`() {
         val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
