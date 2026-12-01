@@ -113,7 +113,9 @@ class RecipientViewModel(
     private suspend fun refreshRecipientNotifications(binding: PersistedDeviceBinding) {
         if (!repository.hasValidRecipientTokenInMemory(binding)) return
         when (val result = repository.recipientListNotifications(binding)) {
-            is VaultResult.Success -> _uiState.update { it.copy(notifications = result.data) }
+            is VaultResult.Success -> _uiState.update { state ->
+                state.copy(notifications = result.data.map { it.copy(sourceBindingDeviceId = binding.deviceId) })
+            }
             is VaultResult.Failure -> {
                 // Notifications are supplemental and must not block PDF access.
             }
