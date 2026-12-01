@@ -218,18 +218,40 @@ fun DocumentVaultScreen(
                                             Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             if (binding == null) {
                                                 Text(
-                                                    "Not bound on this device",
+                                                    "Not bound on this device • Activate this PDF on the approved device.",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.error,
                                                     modifier = Modifier.testTag("recipient_folder_unbound_${pdf.activationRef}"),
                                                 )
+                                            } else {
+                                                val accessIssue = screen.grants.accessIssues[binding.deviceId]
+                                                val accessIssueCode = screen.grants.accessIssueCodes[binding.deviceId]
+                                                if (accessIssueCode != null || !accessIssue.isNullOrBlank()) {
+                                                    val visibleIssue = accessIssue?.takeIf { it.isNotBlank() }
+                                                        ?: "Access unavailable. Contact the Owner."
+                                                    Text(
+                                                        "Access unavailable • $visibleIssue",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.testTag("recipient_folder_access_status_${pdf.activationRef}"),
+                                                    )
+                                                } else {
+                                                    val expiry = formatRecipientFolderAccessExpiry(pdf.accessExpiresAt)
+                                                    Text(
+                                                        if (expiry.isBlank()) "Access active" else "Access active • Expires $expiry",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.tertiary,
+                                                        modifier = Modifier.testTag("recipient_folder_access_status_${pdf.activationRef}"),
+                                                    )
+                                                }
                                             }
                                         }
                                         if (binding != null) {
                                             Button(
                                                 onClick = { onOpenDocument(binding) },
                                                 enabled = !uiState.isBusy &&
-                                                    screen.grants.accessIssueCodes[binding.deviceId] == null,
+                                                    screen.grants.accessIssueCodes[binding.deviceId] == null &&
+                                                    screen.grants.accessIssues[binding.deviceId].isNullOrBlank(),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .testTag("recipient_folder_open_${pdf.activationRef}"),
@@ -624,5 +646,16 @@ private fun MetadataLine(label: String, value: String, isMono: Boolean = false) 
             textAlign = TextAlign.End,
             softWrap = true,
         )
+    }
+}
+
+private fun formatRecipientFolderAccessExpiry(raw: String): String {
+    if (raw.isBlank()) return ""
+    return try {
+        DateTimeFormatter.ofPattern("dd MMM, HH:mm")
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.parse(raw))
+    } catch (_: Exception) {
+        raw.take(16)
     }
 }

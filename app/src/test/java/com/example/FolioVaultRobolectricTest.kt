@@ -2074,6 +2074,9 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("recipient_folder_access_status_REF-FOLDER-1")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Access active", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
@@ -2104,6 +2107,23 @@ class FolioVaultRobolectricTest {
             FolioVaultTheme(darkTheme = true) {
                 DocumentVaultScreen(
                     uiState = RecipientUiState(
+                        recipientFolders = listOf(
+                            RecipientFolderDto(
+                                folderId = "folder-permanent",
+                                name = "Blocked folder",
+                                pdfCount = 1,
+                                documents = listOf(
+                                    RecipientFolderDocumentDto(
+                                        documentId = binding.documentId,
+                                        title = binding.documentTitle,
+                                        fileSizeBytes = 4096,
+                                        pageCount = binding.pageCount,
+                                        activationRef = binding.activationRef,
+                                        accessExpiresAt = "2026-12-04T00:00:00Z",
+                                    ),
+                                ),
+                            ),
+                        ),
                         screenState = RecipientScreenState.BoundVault(
                             BoundGrantState(
                                 bindings = listOf(binding),
@@ -2122,6 +2142,10 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("recipient_folder_access_status_REF-PERMANENT")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Access unavailable", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_open_REF-PERMANENT").assertIsNotEnabled()
         composeRule.onNodeWithText("Registered key blocked").assertIsDisplayed()
         composeRule.onNodeWithText("Owner review required").assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
