@@ -46,6 +46,7 @@
 ## Section 8 — Mobile UI, Fonts & Text Layout
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
+- [ ] Premium UI redesign and final Owner/Recipient dashboard visual pass remain in the Google AI Studio handoff brief; not complete and must precede final/release APK.
 - [ ] Android run 815 pending; keyboard/IME and physical-device acceptance remain Owner-run.
 
 ## Section 9 — Protected PDF Viewer
@@ -71,8 +72,8 @@
 
 ## Section 12 — Android CI & APK Verification
 - [x] Android run 815 (46730708047) failed Kotlin compilation: duplicate FolderDeviceDto import and missing Boolean return after upload refresh. Fixed in commit 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
-- [ ] Android run 816 (46731650523) is still in progress for pre-refresh-cleanup source head 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
-- [ ] Android run 817 (46732378919) is pending for the current source head 35ca57981cb7b35baf665738d7a5a6e348afa5fe, including the duplicate-refresh cleanup; this is the verification run to use for final status.
+- [x] Android run 816 (46731650523) was cancelled when the current-source refresh cleanup was committed; no result is claimed.
+- [ ] Android run 817 (46732378919) is in progress for current source head 35ca57981cb7b35baf665738d7a5a6e348afa5fe, including duplicate-refresh cleanup; this is the verification run to use for final status.
 - [x] Backend run 541 (46731518202) passed current backend tests, dependency/security checks and PostgreSQL 18/SQLite migration validation through 0015; bounded query-count regression passed.
 - [x] Backend run 540 failed because a duplicate renewal-test block referenced undefined trusted_private; removed the two erroneous blocks in commit dfb497ea142d28d6400941024181277972af0ffb. Do not rerun run 540.
 - [ ] Do not claim current debug APK/artifact until run 815 finishes and artifact verification succeeds.
