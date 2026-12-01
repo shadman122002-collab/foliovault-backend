@@ -1,3 +1,28 @@
+# Current checkpoint — 1 December 2026, 18:43 Bangladesh time
+
+**PR #7:** Draft / Open / Unmerged  
+**Latest PR source:** `21ca36ac82c3499f2f52646803a3500de91ed2af`
+
+## Verified validation
+- Android run 732 (`46647551669`) passed unit tests, debug APK assembly, artifact verification and upload.
+- Artifact: `foliovault-debug-apk`, 21,456,348 bytes; SHA-256 `29cb793245996540b1ea50c0ada4923de12f6abb013b307d237bdf57256af633`.
+- Download artifact from GitHub Actions: https://github.com/SH55052/foliovault-backend/actions/runs/46647551669/artifacts/15489240890
+- Backend run 525 (`46648686439`) passed **73 tests**, dependency audit, Bandit, PostgreSQL 18 and SQLite migrations through `0015_capture_policy_state`.
+- Read receipt is now opt-in via signed `mark_read` query on all four message/review-queue endpoints. Inbox refresh does not mark read; selected-thread refresh does. Integration tests and query canonicalization passed.
+
+## Remaining assistant work
+- Complete remaining responsive/accessibility UI checks beyond the 360dp inbox regression.
+- Verify batch upload failure/stop behavior and additional error/edge states through tests/code review.
+- Continue the remaining assistant-executable Sections 1–11 tasks and safe staging work.
+- Final/release APK remains gated. This CI APK is only for device testing; Owner physical acceptance is separate.
+
+## Preserved blockers
+- Render staging API Dockerfile/context mismatch; current-code-to-Neon staging remains unverified.
+- FCM inactive without Firebase config.
+- Android Key Attestation not implemented.
+- AI runtime disabled pending privacy, eligibility, terms, safety, multilingual and cost review.
+- No production changes, merge, or destructive storage operations without explicit Owner approval.
+
 ## Resume checkpoint — 1 December 2026, 18:36 Bangladesh time
 
 - PR #7 head: `dd67fa2951084a22a6cf2ca577afdf466e766bac`; PR remains Draft/Open/Unmerged.
