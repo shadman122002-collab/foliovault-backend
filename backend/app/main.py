@@ -412,19 +412,25 @@ def owner_assign_folder_to_recipient(
     if any(not doc.is_enabled for doc in docs):
         raise HTTPException(status_code=409, detail={"code": "FOLDER_HAS_DISABLED_PDF", "message": "Enable all PDFs before assigning this Folder."})
     issued = []
-    for doc in docs:
-        grant = RecipientGrant(document_id=doc.id, recipient_label=recipient_label)
-        db.add(grant)
-        db.flush()
-        code = _create_activation_code(db, doc, grant, settings)
-        issued.append({
-            "document_id": doc.id,
-            "title": doc.title,
-            "grant_id": code.grant_id,
-            "activation_ref": code.activation_ref,
-            "activation_code": code.activation_code,
-            "expires_at": code.expires_at,
-        })
+    try:
+        for doc in docs:
+            grant = RecipientGrant(document_id=doc.id, recipient_label=recipient_label)
+            db.add(grant)
+            db.flush()
+            code = _create_activation_code(db, doc, grant, settings, commit=False)
+            issued.append({
+                "document_id": doc.id,
+                "title": doc.title,
+                "grant_id": code.grant_id,
+                "activation_ref": code.activation_ref,
+                "activation_code": code.activation_code,
+                "expires_at": code.expires_at,
+            })
+        # All per-PDF grants and activation codes are committed as one folder assignment.
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return {"folder_id": folder.id, "folder_name": folder.name, "recipient_label": recipient_label, "assigned_pdf_count": len(issued), "pdfs": issued}
 
 
@@ -1153,7 +1159,14 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     return items
 
 
-def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, settings: Settings):
+def _create_activation_code(
+    db: Session,
+    doc: Document,
+    grant: RecipientGrant,
+    settings: Settings,
+    *,
+    commit: bool = True,
+):
     if grant.document_id != doc.id or grant.is_revoked:
         raise HTTPException(status_code=409, detail={"code": "GRANT_REVOKED", "message": "Recipient grant is revoked."})
     active = db.scalar(select(DeviceBinding.id).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).limit(1))
@@ -1165,7 +1178,10 @@ def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, s
     expiry = datetime.now(timezone.utc) + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
     entry = ActivationCode(document_id=doc.id, grant_id=grant.id, code_hash=hash_activation_code(code, settings.activation_pepper_bytes), activation_ref=ref, expires_at=expiry)
     db.add(entry)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return GenerateActivationCodeResponse(document_id=doc.id, grant_id=grant.id, activation_ref=ref, activation_code=code, expires_at=expiry)
 
 
