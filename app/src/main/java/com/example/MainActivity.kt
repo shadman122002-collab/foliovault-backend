@@ -391,15 +391,9 @@ fun FolioVaultAppShell(
                             )
                             Spacer(Modifier.weight(1f))
                             if (activeTab == AppRoleTab.OWNER) {
-                                IconButton(
+                                OwnerProfileHeaderAction(
                                     onClick = { isOwnerProfileExpanded = true },
-                                    modifier = Modifier.testTag("owner_profile_action"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.AccountCircle,
-                                        contentDescription = "Open Owner profile",
-                                    )
-                                }
+                                )
                             }
                             IconButton(
                                 onClick = { isThemeMenuExpanded = true },
@@ -700,4 +694,20 @@ fun OwnerProfileDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
+}
+
+
+@Composable
+fun OwnerProfileHeaderAction(
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag("owner_profile_action"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.AccountCircle,
+            contentDescription = "Open Owner profile",
+        )
+    }
 }
