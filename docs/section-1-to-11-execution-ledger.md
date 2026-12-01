@@ -5,6 +5,7 @@
 - Current code fixes awaiting validation: per-page zoom/pan isolation; cancellation propagation from repository API calls and batch file metadata/reading; Owner upload progress/Busy cleanup on cancellation; overflow-safe upload percentage.
 - Render workspace access requires the user to choose a workspace; no workspace was selected or modified. Keep staging blocked until an explicit workspace choice or safe config-only path.
 - No merge, release, production deploy/migration, production secret change or destructive storage action.
+- The older per-section Open bullets below are historical snapshots; the current active list in `docs/master-problem-completion-checklist.md` supersedes them and is the only task-status source of truth.
 
 ---
 
