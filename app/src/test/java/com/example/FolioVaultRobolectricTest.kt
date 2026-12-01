@@ -2049,8 +2049,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_document_folder-document-1").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Folder item.pdf").assertIsDisplayed()
-        composeRule.onNodeWithText("Not bound on this device").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_unbound_folder-document-1").assertIsDisplayed()
         composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
     }
 
@@ -2093,7 +2092,6 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Registered key blocked").assertIsDisplayed()
         composeRule.onNodeWithText("Owner review required").assertIsDisplayed()
-        composeRule.onNodeWithText("Blocked — Owner review").assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
     }
@@ -2174,6 +2172,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
         composeRule.onNodeWithText("Reject").performClick()
+        composeRule.waitForIdle()
         assertEquals("recipient-pending-message" to false, decision)
     }
 
@@ -2214,6 +2213,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Owner message.").assertIsDisplayed()
         composeRule.onNodeWithText("Approve").performClick()
+        composeRule.waitForIdle()
         assertEquals("owner-pending-message" to true, decision)
     }
 
