@@ -922,7 +922,7 @@ class FolioVaultRobolectricTest {
                 )
             }
         }
-        composeRule.onNodeWithTag("chat_unread_badge").assertTextEquals("1 unread")
+        composeRule.onNodeWithText("1 unread").assertIsDisplayed()
     }
 
     @Test
