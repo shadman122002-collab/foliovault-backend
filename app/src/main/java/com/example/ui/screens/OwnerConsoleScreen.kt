@@ -517,8 +517,9 @@ fun OwnerConsoleScreen(
             onConfirm = { title, recipientLabel, ownerNote ->
                 pendingPdfUris = null
                 uploadScope.launch {
-                    localPickerError = null
-                    // ContentResolver metadata queries can block for remote document providers.
+                    try {
+                        localPickerError = null
+                        // ContentResolver metadata queries can block for remote document providers.
                     // Run the entire preflight off the UI thread, while keeping Compose state
                     // updates on the launcher's main coroutine.
                     val (sizes, metadataError) = withContext(Dispatchers.IO) {
@@ -636,10 +637,10 @@ fun OwnerConsoleScreen(
                         batchUploadProgress = batchUploadProgressFraction(completedBytes, 0L, totalBytes)
                     }
                     if (completedBytes == totalBytes) {
-                        batchUploadProgress = null
-                        batchUploadLabel = null
                         localPickerError = null
-                    } else {
+                    }
+                    } finally {
+                        // Cancellation (including Owner sign-out) must not leave stale local progress visible.
                         batchUploadProgress = null
                         batchUploadLabel = null
                     }
