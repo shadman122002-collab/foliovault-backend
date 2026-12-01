@@ -1,3 +1,11 @@
+## Latest execution result — run 641 (2026-12-01)
+
+- Run 641 (`46631134059`) validates PR #7 app/test head `e94782afe578fecb54644f3258b9a571aed46383`.
+- Android unit-test step concluded **failure**. Job-log retrieval returned GitHub `BlobNotFound`; exact failing test/compiler message is unavailable. Record the blocker as: `Android unit-test step failed; detailed log unavailable (BlobNotFound), exact failure unknown`.
+- Per Owner's no-repeat rule, this failed validation task is skipped; do not manually rerun run 641 or claim unread-badge validation passed.
+- The independent CI debug APK assemble step was still in progress at last check; no artifact/checksum is claimed until it finishes. This debug assemble is not the release/final APK gate.
+- Continue with independent pre-APK tasks. Physical device acceptance is Owner-run and excluded from assistant work.
+
 ## Owner scope correction and active checkpoint — 2026-12-01
 
 - Physical Android device testing/acceptance is the Owner's responsibility. Assistant execution excludes physical-only tasks; do not keep them as a blocker to the assistant's pre-APK implementation work. Preserve a separate Owner-run acceptance section for when the Owner performs it.
