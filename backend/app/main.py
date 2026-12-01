@@ -2613,6 +2613,7 @@ def owner_list_chat_messages(
 def recipient_list_chat_review_queue(
     request: Request,
     conversation_id: str,
+    mark_read: bool = Query(default=True),
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
@@ -2639,9 +2640,10 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    if mark_read:
+        for row in rows:
+            if row.read_at is None:
+                row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2651,6 +2653,7 @@ def recipient_list_chat_review_queue(
 def owner_list_chat_review_queue(
     request: Request,
     grant_id: str,
+    mark_read: bool = Query(default=True),
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2671,9 +2674,10 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    if mark_read:
+        for row in rows:
+            if row.read_at is None:
+                row.read_at = now
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
