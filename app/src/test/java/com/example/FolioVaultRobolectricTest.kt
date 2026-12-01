@@ -159,6 +159,24 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun boundedPdfReaderRejectsUnrepresentableLimitAndInvalidInitialCapacity() {
+        val unrepresentableLimit = runCatching {
+            readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), Int.MAX_VALUE)
+        }.exceptionOrNull()
+        assertTrue(unrepresentableLimit is IllegalArgumentException)
+
+        val invalidCapacity = runCatching {
+            readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), 8, initialCapacity = 0)
+        }.exceptionOrNull()
+        assertTrue(invalidCapacity is IllegalArgumentException)
+
+        val invalidLimit = runCatching {
+            readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), 0)
+        }.exceptionOrNull()
+        assertTrue(invalidLimit is IllegalArgumentException)
+    }
+
+    @Test
     fun boundedPdfReaderSupportsEmptyAndShortStreams() {
         val empty = readPdfBytesBounded(ByteArrayInputStream(byteArrayOf()), 64)
         assertEquals(false, empty.exceededLimit)
