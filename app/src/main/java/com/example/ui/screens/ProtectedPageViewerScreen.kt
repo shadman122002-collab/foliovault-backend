@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -221,6 +223,9 @@ fun ProtectedPageViewerScreen(
                                             }
                                         },
                                     )
+                                }
+                                .semantics {
+                                    stateDescription = if (pageScale > 1.05f) "Zoomed in" else "Default zoom"
                                 }
                                 .testTag("protected_page_$pageNumber"),
                         ) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -2732,6 +2733,39 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Two PDF folder").assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-B").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF B").assertIsDisplayed()
+    }
+
+
+    @Test
+    fun protectedPdfPageSupportsDoubleTapZoomAndReset() {
+        val bitmap = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Zoom PDF",
+                    activationRef = "REF-ZOOM",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 1,
+                        pageBitmaps = mapOf(1 to bitmap),
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val page = composeRule.onNodeWithTag("protected_page_1")
+        assertEquals("Default zoom", page.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        page.performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+        assertEquals("Zoomed in", page.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        page.performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+        assertEquals("Default zoom", page.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        bitmap.recycle()
     }
 
 }
