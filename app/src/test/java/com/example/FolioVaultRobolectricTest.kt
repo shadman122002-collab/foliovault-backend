@@ -472,9 +472,9 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("protected_page_1").assertIsDisplayed()
         composeRule.onNodeWithTag("protected_pdf_continuous_viewer").performScrollToIndex(1)
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithTag("viewer_prev_page_button").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("viewer_next_page_button").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("viewer_page_jump_input").fetchSemanticsNodes().isEmpty())
+        composeRule.onAllNodesWithTag("viewer_prev_page_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("viewer_next_page_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("viewer_page_jump_input").assertCountEquals(0)
 
     }
 
@@ -857,14 +857,14 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithTag("chat_message_history").performScrollToIndex(0)
-        assertTrue(composeRule.onNodeWithText("Hello from Owner", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        composeRule.onNodeWithText("Hello from Owner", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
         composeRule.onNodeWithTag("chat_send_message_button").performClick()
         composeRule.onNodeWithText("Draft retained after failed send").assertIsDisplayed()
         composeRule.onNodeWithText("Seen").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("Online").fetchSemanticsNodes().isEmpty())
+        composeRule.onAllNodesWithText("Online").assertCountEquals(0)
     }
 
 
