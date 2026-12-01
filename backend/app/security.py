@@ -64,6 +64,16 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
             ChatModerationState.permanently_banned.is_(True),
         ).limit(1)
     )
+    # Fail fast before querying capture state; besides reducing DB work this
+    # keeps the helper's existing scalar-only test doubles compatible.
+    if global_ban is not None or legacy_ban is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "DEVICE_POLICY_BANNED",
+                "message": "FolioVault access is disabled for this registered device key after a policy ban. Contact the Owner for review.",
+            },
+        )
     capture_state = db.scalar(
         select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == key_fingerprint)
     )
