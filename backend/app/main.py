@@ -783,6 +783,7 @@ def owner_storage_inventory(
 
     documents = db.scalars(select(Document)).all()
     documents_by_key = {doc.blob_key: doc for doc in documents}
+    folder_names = {folder.id: folder.name for folder in db.scalars(select(Folder)).all()}
     document_objects = [obj for obj in stored_objects if obj.key.startswith("documents/")]
     files: list[OwnerStorageObject] = []
     untracked_count = 0
@@ -801,6 +802,7 @@ def owner_storage_inventory(
                 title=doc.title if doc else obj.key.rsplit("/", 1)[-1],
                 recipient_label=doc.recipient_label if doc else None,
                 is_registered=is_registered,
+                folder_name=folder_names.get(doc.folder_id) if doc and doc.folder_id else None,
             )
         )
 

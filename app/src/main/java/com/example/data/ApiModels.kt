@@ -202,6 +202,7 @@ data class OwnerStorageFileDto(
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String? = null,
     @Json(name = "is_registered") val isRegistered: Boolean,
+    @Json(name = "folder_name") val folderName: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

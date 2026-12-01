@@ -230,6 +230,7 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "Folder renamed to '${res.data.name}'.") }
                     refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         }
@@ -249,6 +250,7 @@ class OwnerViewModel(
                         )
                     }
                     refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         }
@@ -263,6 +265,7 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "PDF added to folder.") }
                     refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         }
@@ -277,6 +280,7 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "PDF removed from folder; document and grant remain active.") }
                     refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         }
@@ -440,7 +444,7 @@ class OwnerViewModel(
                         )
                     }
                     refreshDocuments()
-                    true
+                    refreshStorageInventory()
                 }
             }
         } finally {
@@ -522,6 +526,8 @@ class OwnerViewModel(
                         it.copy(isBusy = false, statusBanner = "PDF deleted from server and all recipient access revoked.")
                     }
                     refreshDocuments()
+                    refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         }

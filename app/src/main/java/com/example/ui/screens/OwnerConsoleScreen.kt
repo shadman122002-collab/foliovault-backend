@@ -68,6 +68,7 @@ import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
 import com.example.data.FolderDeviceDto
+import com.example.data.FolderDeviceDto
 import com.example.data.readPdfBytesBounded
 import com.example.security.KeySecurityLevel
 import com.example.ui.theme.MonoCode
@@ -435,9 +436,22 @@ fun OwnerConsoleScreen(
                         Text("No folders created yet.", style = MaterialTheme.typography.bodySmall)
                     }
                     uiState.folders.forEach { folder ->
+                        val folderDocumentIds = folder.documents.map { it.documentId }.toSet()
+                        val folderStorageFiles = uiState.storageInventory?.files.orEmpty().filter {
+                            it.isRegistered && it.documentId != null && it.documentId in folderDocumentIds
+                        }
                         EditorialCard {
                             Text(folder.name, style = MaterialTheme.typography.titleMedium)
                             Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                if (uiState.storageInventory == null) {
+                                    "Storage mapping not loaded • Refresh Storage & privacy"
+                                } else {
+                                    "${folderStorageFiles.size} storage object(s) • ${formatStorageBytes(folderStorageFiles.sumOf { it.sizeBytes })}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 TextButton(onClick = {
                                     pendingRenameFolder = folder
@@ -1037,6 +1051,16 @@ internal fun StorageInventoryCard(
                         )
                         Text(
                             "${formatStorageBytes(file.sizeBytes)} • ${file.blobKey}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val folderLabel = when {
+                            !file.isRegistered -> "Unregistered"
+                            file.folderName.isNullOrBlank() -> "Unfiled"
+                            else -> file.folderName
+                        }
+                        Text(
+                            "Folder: $folderLabel",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

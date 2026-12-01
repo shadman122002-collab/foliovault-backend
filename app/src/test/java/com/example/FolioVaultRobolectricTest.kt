@@ -37,6 +37,7 @@ import com.example.data.DeviceSummaryDto
 import com.example.data.ChatMessageDto
 import com.example.data.ChatRequestDto
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerFolderDto
 import com.example.data.OwnerGrantItemDto
 import com.example.data.OwnerStorageFileDto
 import com.example.data.OwnerStorageInventoryDto
@@ -1331,14 +1332,23 @@ class FolioVaultRobolectricTest {
     @Test
     fun `storage inventory hides raw encrypted object keys until advanced details are opened`() {
         val inventory = OwnerStorageInventoryDto(
-            objectCount = 2,
-            fileCount = 1,
+            objectCount = 3,
+            fileCount = 2,
             untrackedFileCount = 1,
-            totalSizeBytes = 8192,
+            totalSizeBytes = 12288,
             files = listOf(
                 OwnerStorageFileDto(
-                    blobKey = "documents/unregistered-secret.enc",
+                    blobKey = "documents/course-pack.pdf.enc",
                     sizeBytes = 4096,
+                    documentId = "doc-course-pack",
+                    title = "Course pack PDF",
+                    recipientLabel = "Recipient A",
+                    isRegistered = true,
+                    folderName = "Course Pack",
+                ),
+                OwnerStorageFileDto(
+                    blobKey = "documents/unregistered-secret.enc",
+                    sizeBytes = 8192,
                     title = "Unregistered encrypted object",
                     isRegistered = false,
                 ),
@@ -1359,6 +1369,8 @@ class FolioVaultRobolectricTest {
         composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
         composeRule.onNodeWithText("Show advanced object details").performClick()
         composeRule.onNodeWithText("documents/unregistered-secret.enc", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Folder: Course Pack").assertIsDisplayed()
+        composeRule.onNodeWithText("Folder: Unregistered").assertIsDisplayed()
     }
 
 
@@ -1923,6 +1935,23 @@ class FolioVaultRobolectricTest {
                         OwnerConsoleScreen(
                             uiState = OwnerUiState(
                             isAuthenticated = true,
+                            storageInventory = OwnerStorageInventoryDto(
+                                objectCount = 1,
+                                fileCount = 1,
+                                untrackedFileCount = 0,
+                                totalSizeBytes = 4096,
+                                files = listOf(
+                                    OwnerStorageFileDto(
+                                        blobKey = "documents/owner-folder-pdf.enc",
+                                        sizeBytes = 4096,
+                                        documentId = "owner-folder-pdf",
+                                        title = "Course.pdf",
+                                        recipientLabel = "Recipient A",
+                                        isRegistered = true,
+                                        folderName = "Course Pack",
+                                    ),
+                                ),
+                            ),
                             folders = listOf(
                                 OwnerFolderDto(
                                     folderId = "owner-folder-profile",
@@ -1984,6 +2013,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course Pack").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 storage object(s) • 4.00 KB").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()

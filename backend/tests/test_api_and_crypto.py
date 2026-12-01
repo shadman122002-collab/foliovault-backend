@@ -909,6 +909,17 @@ def test_owner_storage_inventory_lists_physical_files_and_deletes_only_orphans(m
         store.put_encrypted_blob(orphan_key, b"orphan-ciphertext")
 
         headers = {"Authorization": f"Bearer {owner_token}"}
+        folder = client.post(
+            "/api/v1/owner/folders",
+            headers=headers,
+            json={"name": "Storage mapped folder"},
+        )
+        assert folder.status_code == 201, folder.text
+        moved = client.patch(
+            f"/api/v1/owner/folders/{folder.json()['folder_id']}/documents/{doc_id}",
+            headers=headers,
+        )
+        assert moved.status_code == 200, moved.text
         inventory = client.get("/api/v1/owner/storage", headers=headers)
         assert inventory.status_code == 200
         payload = inventory.json()
@@ -918,7 +929,9 @@ def test_owner_storage_inventory_lists_physical_files_and_deletes_only_orphans(m
         objects_by_key = {item["blob_key"]: item for item in payload["files"]}
         assert objects_by_key[registered_key]["is_registered"] is True
         assert objects_by_key[registered_key]["title"] == "Q4 Confidential Brief"
+        assert objects_by_key[registered_key]["folder_name"] == "Storage mapped folder"
         assert objects_by_key[orphan_key]["is_registered"] is False
+        assert objects_by_key[orphan_key]["folder_name"] is None
 
         protected_delete = client.request(
             "DELETE",

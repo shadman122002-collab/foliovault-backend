@@ -216,6 +216,7 @@ class OwnerStorageObject(BaseModel):
     title: str
     recipient_label: str | None = None
     is_registered: bool
+    folder_name: str | None = None
 
 
 class OwnerStorageInventoryResponse(BaseModel):
