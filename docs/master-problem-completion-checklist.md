@@ -1,3 +1,9 @@
+## Android CI concurrency correction — 1 December 2026
+
+- Found why superseded Android runs accumulated: workflow concurrency group included `github.sha`, making every commit a different group despite `cancel-in-progress: true`.
+- Changed group to branch/PR identity (`github.head_ref || github.ref_name`) in commit `cdafe93e0ac5b79da3e050497687383f9138fcde`. This should cancel older runs from the same branch after the new workflow revision is active; verify the current run.
+- PR #7 current head at this update: `cdafe93e0ac5b79da3e050497687383f9138fcde`. Run 682 (`46635568281`) was queued at last check; no validation result yet.
+
 # FolioVault — Master Incomplete Task Checklist
 
 **Last updated:** 1 December 2026  
