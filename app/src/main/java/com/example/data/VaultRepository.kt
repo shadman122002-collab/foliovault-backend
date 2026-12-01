@@ -279,7 +279,7 @@ class VaultRepository(
             val payload = RequestProofSigner.buildCanonicalRequestPayload(
                 method = "GET",
                 path = path,
-                queryItems = emptyList(),
+                queryItems = queryItems,
                 deviceId = binding.deviceId,
                 rawToken = token,
                 timestampSeconds = ts,
@@ -838,6 +838,7 @@ class VaultRepository(
         binding: PersistedDeviceBinding,
         method: String,
         path: String,
+        queryItems: List<Pair<String, String>> = emptyList(),
         request: suspend (FolioVaultApi, RecipientChatProofHeaders) -> Response<T>,
     ): VaultResult<T> = withContext(Dispatchers.IO) {
         var activeBinding = binding
@@ -1003,7 +1004,8 @@ class VaultRepository(
     ): VaultResult<List<ChatMessageDto>> = recipientChatCall(
         binding = binding,
         method = "GET",
-        path = "/api/v1/chat/conversations/$conversationId/messages" + if (markRead) "?mark_read=true" else "",
+        path = "/api/v1/chat/conversations/$conversationId/messages",
+        queryItems = listOf("mark_read" to markRead.toString()),
     ) { api, h ->
         api.recipientListChatMessages(h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature, conversationId, markRead)
     }
