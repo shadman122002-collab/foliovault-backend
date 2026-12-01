@@ -445,6 +445,7 @@ class OwnerViewModel(
                     }
                     refreshDocuments()
                     refreshStorageInventory()
+                    true
                 }
             }
         } finally {
