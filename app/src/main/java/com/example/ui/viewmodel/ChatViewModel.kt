@@ -74,7 +74,7 @@ class ChatViewModel(
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = result.message
                             }
-                            when (val result = repository.recipientListChatReviewQueue(binding, accepted.conversationId)) {
+                            when (val result = repository.recipientListChatReviewQueue(binding, accepted.conversationId, markRead)) {
                                 is VaultResult.Success -> reviewQueue = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
                             }
@@ -121,7 +121,7 @@ class ChatViewModel(
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = formatChatError(result)
                             }
-                            when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId)) {
+                            when (val result = repository.ownerListChatReviewQueue(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> reviewQueue = result.data
                                 is VaultResult.Failure -> if (error == null) error = result.message
                             }
