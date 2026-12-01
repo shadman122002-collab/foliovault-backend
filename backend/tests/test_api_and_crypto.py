@@ -1904,3 +1904,73 @@ def test_folder_assignment_rejects_empty_folder_and_disabled_pdf():
         assert disabled_assignment.status_code == 409
         assert disabled_assignment.json()["detail"]["code"] == "FOLDER_HAS_DISABLED_PDF"
 
+
+def test_owner_rejection_blocks_repeat_access_renewal_request():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "TEE",
+                "device_label": "Renewal rejection test",
+            },
+        )
+        assert activation.status_code == 200, activation.text
+        device_id = activation.json()["device_id"]
+
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            device.access_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        def request_renewal():
+            challenge = client.post(
+                "/api/v1/auth/challenge",
+                json={"device_id": device_id, "document_id": document_id},
+            )
+            assert challenge.status_code == 200, challenge.text
+            data = challenge.json()
+            timestamp = datetime.now(timezone.utc).isoformat()
+            payload = build_challenge_signing_payload(
+                data["nonce_b64"], device_id, document_id, timestamp
+            )
+            signature = base64.b64encode(
+                private_key.sign(payload, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            return client.post(
+                "/api/v1/auth/token",
+                json={
+                    "device_id": device_id,
+                    "document_id": document_id,
+                    "nonce_id": data["nonce_id"],
+                    "timestamp_iso": timestamp,
+                    "signature_b64": signature,
+                },
+            )
+
+        first_request = request_renewal()
+        assert first_request.status_code == 403
+        assert first_request.json()["detail"]["code"] == "RENEWAL_REQUESTED"
+        pending = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
+        assert pending.status_code == 200, pending.text
+        assert len(pending.json()) == 1
+        request_id = pending.json()[0]["request_id"]
+
+        rejected = client.post(
+            f"/api/v1/owner/renewal-requests/{request_id}/decision",
+            headers=owner_headers,
+            json={"approve": False},
+        )
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["status"] == "REJECTED"
+
+        repeated = request_renewal()
+        assert repeated.status_code == 403
+        assert repeated.json()["detail"]["code"] == "RENEWAL_REJECTED"
+
