@@ -27,6 +27,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
 import com.example.data.ChatMessageDto
@@ -1743,6 +1746,45 @@ class FolioVaultRobolectricTest {
             "Search field must remain within the wider inbox container",
             search.left >= container.left && search.right <= container.right,
         )
+    }
+
+
+    @Test
+    fun `chat inbox remains reachable with enlarged system text`() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.5f)) {
+                FolioVaultTheme {
+                    Box(
+                        modifier = Modifier.width(360.dp).testTag("large_text_inbox_container"),
+                    ) {
+                        ChatInboxScreen(
+                            isOwner = true,
+                            isOwnerAuthenticated = true,
+                            recipientBindings = emptyList(),
+                            ownerTargets = listOf(
+                                OwnerChatTarget("grant-large-text", "Alice", "Physics Notes"),
+                            ),
+                            chatUiState = ChatUiState(),
+                            onRefreshRecipientChat = { _, _ -> },
+                            onStartRecipientRequest = { _, _ -> },
+                            onDecideOwnerRequest = { _, _, _ -> },
+                            onSendRecipientMessage = { _, _, _ -> },
+                            onReviewRecipientMessage = { _, _, _ -> },
+                            onRefreshOwnerChat = { _, _ -> },
+                            onStartOwnerChat = { _, _ -> },
+                            onSendOwnerMessage = { _, _, _ -> },
+                            onReviewOwnerMessage = { _, _, _ -> },
+                            onResetOwnerLanguageBan = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
     }
 
 }
