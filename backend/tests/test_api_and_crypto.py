@@ -1785,6 +1785,17 @@ def test_folder_assignment_issues_separate_codes_and_folder_delete_preserves_doc
             first_doc_id,
             second_doc_id,
         }
+        # The folder inventory must expose each grant's exact device-bound
+        # activation reference, not a document-level or recipient-level alias.
+        returned_refs = {
+            item["document_id"]: item["activation_ref"]
+            for item in recipient_payload[0]["documents"]
+        }
+        expected_refs = {
+            activation["document"]["document_id"]: activation["activation_ref"]
+            for activation in activated
+        }
+        assert returned_refs == expected_refs
 
         deleted = client.delete(
             f"/api/v1/owner/folders/{folder_id}",
