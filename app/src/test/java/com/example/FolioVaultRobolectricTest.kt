@@ -1419,7 +1419,7 @@ class FolioVaultRobolectricTest {
                     onDecideOwnerRequest = { _, _, _ -> },
                     onSendRecipientMessage = { _, _, _ -> },
                     onReviewRecipientMessage = { _, _, _ -> },
-                    onRefreshOwnerChat = { refreshCount++ },
+                    onRefreshOwnerChat = { _, _ -> refreshCount++ },
                     onStartOwnerChat = { _, _ -> },
                     onSendOwnerMessage = { _, _, _ -> },
                     onReviewOwnerMessage = { _, _, _ -> },
