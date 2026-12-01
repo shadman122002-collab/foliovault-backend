@@ -1109,4 +1109,37 @@ class FolioVaultRobolectricTest {
         assertTrue(opened)
     }
 
+    @Test
+    fun `declined chat request keeps opening draft until server confirms`() {
+        var submitted: String? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(
+                            ChatRequestDto(
+                                requestId = "request-declined",
+                                conversationId = "conversation-declined",
+                                status = "rejected",
+                                initialMessage = "Previous request",
+                                createdAt = "2026-12-01T00:00:00Z",
+                            ),
+                        ),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onStartRequest = { submitted = it },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("New opening message").performClick()
+        composeRule.onNodeWithText("New opening message").performTextInput("Please reconsider my request")
+        composeRule.onNodeWithText("Send New Request").performClick()
+        assertEquals("Please reconsider my request", submitted)
+        composeRule.onNodeWithText("Please reconsider my request").assertIsDisplayed()
+    }
+
 }
