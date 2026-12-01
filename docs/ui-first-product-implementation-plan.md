@@ -6,7 +6,7 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 
 - Run 635 (`46625961010`) passed on PR #7 head `0d264a69ab39edf9361a1fff143175a12b5a676a`: Android `testDebugUnitTest`, `assembleDebug`, APK verification and upload.
 - Artifact `15475976292` is a debug/device-testing APK only; physical-device acceptance is still open.
-- The automated compile/test task is complete for this exact head and has been removed from active incomplete items. Re-run only after a new code change.
+- The automated compile/test task completed for the prior head and was removed from active incomplete items. A new unread-count badge/test was then committed; run 638 is pending for that new code, so keep this specific validation task open until it finishes.
 
 
 ## Priority 1 — Messenger-style chat experience
@@ -24,7 +24,7 @@ Status: active UI-first workstream. Current-head Android CI passed on 2026-12-01
 - [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
 - [x] Add inbox empty states, per-thread loading status and visible network-error previews; add search no-results state.
-- [ ] Add unread indicators only when backed by server data.
+- [ ] Validate server-backed unread inbox badge (new implementation; run 638 pending).
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
 - [x] Recipient library now explains the empty assigned-PDF state and offers an Add document action; regression test authored (execution pending).
 - [x] Apply app-wide `FLAG_SECURE` so screenshots and ordinary screen recording cannot capture app surfaces.
