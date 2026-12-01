@@ -1,3 +1,13 @@
+# Latest handoff checkpoint — 1 December 2026, 17:53 Bangladesh time
+
+- PR #7 current application commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
+- PDF bounded-reader now transfers its exact-sized internal buffer to avoid a second full-size byte-array allocation; short streams are trimmed. The upload caller wipes the payload after completion/failure.
+- Run 704 (`46640751109`) was queued for that code commit. The subsequent handoff/checklist documentation commits may trigger a newer validation run; always inspect the latest PR head and matching workflow run.
+- No latest-head Android test/build pass is established. Continue remaining assistant-executable pre-APK tasks; physical device acceptance is Owner-run.
+- Current concise status: `docs/ui-first-current-status.md`. Master active checklist: `docs/master-problem-completion-checklist.md`.
+
+---
+
 # FolioVault — Master Status & Handoff
 **Updated:** 1 December 2026, 11:40 UTC
 
