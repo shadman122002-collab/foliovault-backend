@@ -693,7 +693,7 @@ fun OwnerConsoleScreen(
                     Text("Share these codes privately with the approved recipient. They are shown only once.")
                     assignment.pdfs.forEach { pdf ->
                         Text(pdf.title, style = MaterialTheme.typography.labelLarge)
-                        Text(pdf.activationCode, style = MonoCode, color = MaterialTheme.colorScheme.primary)
+                        Text(pdf.activationCode, fontFamily = MonoCode, color = MaterialTheme.colorScheme.primary)
                         Text("Ref: ${pdf.activationRef} • Expires: ${pdf.expiresAt}", style = MaterialTheme.typography.labelSmall)
                     }
                     TextButton(
