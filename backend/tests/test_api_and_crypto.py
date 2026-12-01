@@ -1344,6 +1344,19 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         assert owner_decision.status_code == 200, owner_decision.text
         assert owner_decision.json()["status"] == "accepted"
 
+        # The opening request is already read when Owner approves it. Add a later
+        # Recipient message to verify inbox refresh does not mark it read.
+        recipient_send_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages"
+        recipient_send_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "POST", recipient_send_path
+        )
+        recipient_sent = client.post(
+            recipient_send_path,
+            headers=recipient_send_headers,
+            json={"body": "Follow-up unread"},
+        )
+        assert recipient_sent.status_code == 201, recipient_sent.text
+
         # Inbox refresh must not mark messages as read; opening the thread opts in.
         owner_messages_path = f"/api/v1/owner/chat/grants/{grant_id}/messages"
         owner_unread_path = owner_messages_path + "?mark_read=false"
@@ -1352,7 +1365,8 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
             headers={"Authorization": f"Bearer {owner_token}"},
         )
         assert owner_unread.status_code == 200, owner_unread.text
-        assert owner_unread.json()[0]["read_at"] is None
+        follow_up = next(item for item in owner_unread.json() if item["body"] == "Follow-up unread")
+        assert follow_up["read_at"] is None
 
         owner_open_path = owner_messages_path + "?mark_read=true"
         owner_opened = client.get(
@@ -1360,7 +1374,8 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
             headers={"Authorization": f"Bearer {owner_token}"},
         )
         assert owner_opened.status_code == 200, owner_opened.text
-        assert owner_opened.json()[0]["read_at"] is not None
+        follow_up = next(item for item in owner_opened.json() if item["body"] == "Follow-up unread")
+        assert follow_up["read_at"] is not None
 
         owner_send_path = f"/api/v1/owner/chat/conversations/{request_item['conversation_id']}/messages"
         owner_sent = client.post(
