@@ -135,6 +135,7 @@ fun OwnerConsoleScreen(
     var batchUploadLabel by remember { mutableStateOf<String?>(null) }
     val uploadScope = rememberCoroutineScope()
     var pickerMetadataJob by remember { mutableStateOf<Job?>(null) }
+    var batchUploadJob by remember { mutableStateOf<Job?>(null) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -226,6 +227,8 @@ fun OwnerConsoleScreen(
                     onPickPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
                     isResolvingPickerMetadata = isResolvingPickerMetadata,
                     onSignOut = {
+                        batchUploadJob?.cancel()
+                        batchUploadJob = null
                         pickerMetadataJob?.cancel()
                         pickerMetadataJob = null
                         isResolvingPickerMetadata = false
@@ -516,7 +519,7 @@ fun OwnerConsoleScreen(
             onDismiss = { pendingPdfUris = null },
             onConfirm = { title, recipientLabel, ownerNote ->
                 pendingPdfUris = null
-                uploadScope.launch {
+                val uploadJob = uploadScope.launch {
                     try {
                         localPickerError = null
                         // ContentResolver metadata queries can block for remote document providers.
@@ -643,8 +646,12 @@ fun OwnerConsoleScreen(
                         // Cancellation (including Owner sign-out) must not leave stale local progress visible.
                         batchUploadProgress = null
                         batchUploadLabel = null
+                        if (batchUploadJob === currentCoroutineContext()[Job]) {
+                            batchUploadJob = null
+                        }
                     }
                 }
+                batchUploadJob = uploadJob
             },
         )
     }
