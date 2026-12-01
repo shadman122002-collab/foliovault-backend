@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
@@ -291,6 +292,7 @@ fun FolioVaultAppShell(
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
@@ -331,6 +333,13 @@ fun FolioVaultAppShell(
             confirmButton = {
                 TextButton(onClick = onDismissCaptureWarning) { Text("Understood") }
             },
+        )
+    }
+
+    if (isOwnerProfileExpanded && activeTab == AppRoleTab.OWNER) {
+        OwnerProfileDialog(
+            isAuthenticated = ownerState.isAuthenticated,
+            onDismiss = { isOwnerProfileExpanded = false },
         )
     }
 
@@ -376,6 +385,17 @@ fun FolioVaultAppShell(
                                 },
                             )
                             Spacer(Modifier.weight(1f))
+                            if (activeTab == AppRoleTab.OWNER) {
+                                IconButton(
+                                    onClick = { isOwnerProfileExpanded = true },
+                                    modifier = Modifier.testTag("owner_profile_action"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AccountCircle,
+                                        contentDescription = "Open Owner profile",
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = { isThemeMenuExpanded = true },
                                 modifier = Modifier.testTag("theme_toggle"),
@@ -639,4 +659,40 @@ fun FolioVaultAppShell(
             }
         }
     }
+}
+
+
+@Composable
+fun OwnerProfileDialog(
+    isAuthenticated: Boolean,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            FolioVaultWordmark(contextLabel = "OWNER IDENTITY")
+        },
+        title = { Text("FolioVault Owner") },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    if (isAuthenticated) "Owner session: Authenticated" else "Owner session: Signed out",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
 }
