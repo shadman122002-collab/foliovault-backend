@@ -1,3 +1,11 @@
+## Current checkpoint — 1 December 2026, 18:05 Bangladesh time
+
+- PR #7 latest source/test head: `78a96f396cc3f35a567d0b23dbe2b5db81e2accc`.
+- Android run 709 (`46641375746`) completed **failed** at `Validate Android unit tests`. Job-log retrieval returned Azure `BlobNotFound`; exact failing assertion is unavailable. Per Owner's no-retry rule, run 709 was not rerun.
+- APK assemble, verification and upload did not execute after the test failure. No current-head APK artifact or pass is claimed.
+- Latest code/test changes include bounded PDF read and exact-size buffer transfer to reduce peak memory, and a 360dp inbox layout regression test.
+- Active incomplete list below remains applicable. The earlier run 704 checkpoint is historical and superseded.
+
 ## Latest checkpoint — 1 December 2026, 17:53 Bangladesh time
 
 - PR #7 current application commit: `ba8b48f60a58fc1ed2a43d22496fda24e96eab37`.
@@ -53,7 +61,7 @@
 ## Active assistant pre-APK tasks
 
 ### 1. Current Android validation
-- [ ] Complete the newest Android validation run for the current PR head (run 704 at this checkpoint; later docs/code commits may supersede it) and inspect exact test/build/artifact results.
+- [ ] Current run 709 failed in Android unit tests; exact assertion is unavailable because job logs returned BlobNotFound. Do not retry this run. Continue independent tasks, and only rely on a later naturally triggered CI run for new code.
 - [ ] If a concrete code/test failure is reported, record the exact failing item and move to independent tasks; do not manually rerun the failed run.
 - [ ] Confirm debug APK verification/upload only as CI evidence; do not call it a release APK or physical-device acceptance.
 
