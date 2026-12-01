@@ -1,62 +1,58 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026  
-**Purpose:** One short source of truth for the user and any future ChatGPT conversation. Read this before continuing FolioVault work.
+**Updated:** 1 December 2026, 15:15 Bangladesh time  
+**Read this first in a new chat.** This is the compact, current source of truth; older entries in the long execution ledger are historical unless this document says otherwise.
 
-## Simple summary
-FolioVault has substantial backend and Android implementation. It is **not finished or release-ready yet**. Do not restart from scratch and do not tell the user it is complete until the remaining checks below are actually done.
-
-## Current GitHub state
+## Current state
 - Repository: `SH55052/foliovault-backend`
+- PR #7: Draft / Open / Unmerged; branch `ui-first-messenger-profile-20261201`
 - PR #4: Draft / Open / Unmerged
-- PR #7: Draft / Open / Unmerged
-- UI-first branch: `ui-first-messenger-profile-20261201`
-- Latest PR #7 head at this update: `985115643ce78bd89181b60845fa7bd1e95fe9e7`
-- Latest CI run: **617**, run ID `46604534850`; Android unit tests were still running when checked.
-- Previous run 616: unit tests failed; debug APK assembly, artifact verification and upload succeeded. This means an APK artifact exists from that run, but tests did not pass.
-- Do not merge, deploy to production, apply production migrations, or perform destructive storage actions without the user's explicit approval.
+- Latest code/test correction: `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`
+- Android validation run 625 (`46613960692`) tested previous head `e5ad5d9c49935aa14c76868b10b8f0eac8364e8a`: Kotlin compilation succeeded; 50 Robolectric tests ran, 1 failed. Failure: `private chat renders aligned message content and seen state`, assertion at test line 866.
+- Root cause confirmed from test fixture: the message is sent by Owner (`senderRole="owner"`) and has `readAt`, but the test rendered the thread as Recipient (`isOwner=false`). Recipient should not see Owner's own message as “Seen”; the status is shown to the sender.
+- Corrected the fixture to `isOwner=true` in commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`. This is a test expectation/role correction, not a production UI behavior change.
+- Run 626 (`46615261634`) is the normal CI validation for that commit; it was still in Android SDK setup at the last check. Do not rerun older failed runs.
+- Run 625 debug APK assembly, verification and upload succeeded. Artifact ID `15469348418`, 21,445,373 bytes, retained until 8 Dec 2026. This artifact predates the latest test-only correction and is not a passing-test release build.
+- No merge, production migration/deploy, or destructive storage action was performed.
 
-## What has been implemented (not all fully verified)
-- Owner identity/profile: “FolioVault Owner”, “FOUNDER & SOLE OWNER”; Owner profile/session dialog.
-- Recipient PDF library, activation flow, device-bound access and notification UI.
-- Server-rendered protected PDF viewer with watermark and resource limits.
-- Owner dashboard, PDF registration/upload/listing, grants and management controls.
-- Messenger request/chat flows, search, draft isolation, block/report/close/reopen UI/API wiring.
-- Folder management, renewal requests, upload progress and duplicate-upload checks.
-- Session persistence, device-key proof-of-possession and backend security controls.
-- UI improvements: empty states, responsive width, message status, long fingerprint wrapping, notification read binding correction.
-- Regression tests have been added and corrected repeatedly; **latest-head test pass is not yet confirmed**.
+## Implemented in code (not yet all validated)
+- Owner identity/profile and Owner-only session/security dialog.
+- Recipient library, activation and device-bound access.
+- Server-rendered protected PDF pages; no original PDF/key sent to Android.
+- Owner document/grant management, folder management and renewal approval flow.
+- Messenger request/chat, grant-scoped drafts, search, block/report/close/reopen wiring and read receipts.
+- Sequential multi-PDF upload with real per-file/overall byte progress; server rejects sequential duplicate content.
+- Recipient notification read binding, offline banner and validated network monitor.
+- App-wide `FLAG_SECURE`, Android 15+ recording visibility warning (detection limitations noted below).
+- Original shield/open-folio vector mark, midnight-navy splash/adaptive icon, motion and crossfade.
+- Continuous vertical PDF viewer; do not reintroduce Prev/Next or page-jump controls.
+- Compose regression tests exist for the above; latest full run has not passed yet.
 
-## Main work still incomplete
-1. Finish latest Android CI run 617. If it fails, read the exact failing test/log and fix only the real current-head issue. Do not treat old run failures as latest.
-2. Obtain a passing unit-test/build validation on the current source checkpoint.
-3. Install and test on a real Android device: Owner and Recipient workflows, activation/device binding, PDF viewing, chat, notification, screen recording warning, keyboard/insets, accessibility and large text.
-4. Complete server-authoritative screen-capture strike/ban policy. `FLAG_SECURE` blocks screenshots; Android 15+ recording visibility can show a warning, but client-side warning/counter is not authoritative enforcement.
-5. Repair Render staging service configuration (previously missing Dockerfile/root-directory configuration); validate the current PR against staging.
-6. Resolve or explicitly document SQLite migration 0014 limitation: SQLite constraint alteration raised `NotImplementedError`; PostgreSQL migration validation had passed earlier.
-7. Configure Firebase/FCM before push notifications can work.
-8. Implement and validate Android Key Attestation if it remains a required security feature.
-9. Complete the earlier Sections 1–11 checklist and extra features as an integrated release—not merely as separate code in draft PRs.
-10. Only after all validation and user approval: prepare merge/release/production steps.
+## Remaining work — keep these open until verified
+1. Check run 626 on the latest code; fix only a concrete failure and wait for the normal CI triggered by the new commit.
+2. Achieve a passing current-head Android unit/Robolectric run and successful debug APK assemble/verify/upload.
+3. Physical Android device acceptance: Owner/Recipient, activation/device binding, PDF scroll/render, chat/request/moderation, notifications, keyboard/IME/insets, capture warning, accessibility and large text.
+4. Finish premium UI design/review across Owner and Recipient surfaces; responsive 360dp/600dp/landscape, dark mode, screen reader, loading/error/empty/revoked/ban states.
+5. Server-authoritative capture policy: first warning, second confirmed attempt temporary ban, post-expiry next attempt permanent registered-key ban, shared across PDF/chat/AI endpoints and Owner-reviewed reset. Client counter is not security enforcement.
+6. Render staging configuration repair (previous missing Dockerfile/root path) and current-PR staging API verification.
+7. Resolve SQLite migration 0014 constraint alteration error (`NotImplementedError` on SQLite); PostgreSQL migration validation passed earlier.
+8. Configure Firebase/FCM; push notifications are not active without project/config.
+9. Android Key Attestation if retained as a required security feature; verify trusted roots/revocation/challenge/device policy.
+10. Return to the historical Sections 1–11 ledger after UI-first Phases A–D; preserve old skipped/error tasks and their reasons.
+11. Only after approval: merge/release/production operations.
 
-## Important product/security requirements
-- A document grant is for one recipient and one approved cryptographic device key. Rebinding requires Owner reset/approval.
-- Do not use IMEI or hidden hardware fingerprinting.
+## Security/product invariants
+- One grant = one recipient + one approved cryptographic device key; rebind only by Owner reset/approval.
+- No IMEI or hidden hardware fingerprinting.
 - Never send PDF bytes, document keys, activation/share codes, tokens, credentials or private keys to AI.
-- AI chat remains **off/not configured** until provider age eligibility, privacy and safety requirements are satisfied.
-- No fake upload progress; show real per-file and total progress.
-- Owner library should show registered PDFs; do not expose raw object keys by default or auto-delete unregistered storage objects.
-- Keep PRs Draft/Open until validation is actually complete.
+- AI remains disabled/unconfigured until audience eligibility, privacy, safety, provider terms and cost are validated.
+- Do not expose raw object keys by default; never auto-delete unregistered storage objects.
+- Real upload progress only; do not invent percentages.
+- Mark DONE only after implementation plus required verification. Keep partial code/test tasks open.
 
-## Next action for the next chat
-**Resume from PR #7 head `6dcac037d32fde460115d0a2054e36392fdf9f42`.** A source correction replaced deprecated/incompatible `fetchSemanticsNodes()` assertions with Compose `assertExists()` / `assertCountEquals(0)` assertions. No CI result has yet been returned for this fix. Check the normal validation triggered by this new commit; do not rerun the failed run 618. Continue remaining work in the prescribed order and update this handoff.
+## Detection limitations
+- `FLAG_SECURE` blocks Android screenshots, but Android's screenshot-attempt callback is not fired while the flag is active; cannot promise a screenshot-warning event.
+- Android 15+ screen-recording visibility callback can warn when the app is visible in a recording session; external cameras cannot be detected.
+- Local warning/counter is not authoritative and cannot impose a server-wide ban.
 
-## Honest completion rule
-Mark a task DONE only when its implementation and required verification are confirmed. Mark it PARTIAL when code exists but tests/integration/device acceptance remain. Mark it BLOCKED with the exact reason when an external dependency or error prevents progress. The project is not complete while latest CI, staging and physical-device acceptance remain unresolved.
-
-
-## Continuation — Compose test API correction (2026-12-01)
-
-- Run 616 exposed a Kotlin test-compilation issue: the current Compose test API returns `SelectionResult` from `fetchSemanticsNodes()` and requires an argument. Replaced the five affected assertions in `app/src/test/java/com/example/FolioVaultRobolectricTest.kt` with supported `assertExists()` / `assertCountEquals(0)` assertions.
-- Commit: `6dcac037d32fde460115d0a2054e36392fdf9f42`.
-- Run 618 was already validating the prior docs-only head; its unit-test step failed and log retrieval returned `BlobNotFound`. Its APK assembly was still running at the latest check. It is not a validation of the correction and will not be rerun.
-- Current source fix is committed but not verified. PR #7 remains Draft/Open/Unmerged; no device acceptance, merge, production migration/deploy or destructive storage action was performed.
+## Resume instruction
+Start from PR #7 latest head and run 626. Continue through the remaining open tasks in order; skip an error once, record its exact reason, and move to independent work. Do not repeat completed work or ask the user to re-explain FolioVault.
