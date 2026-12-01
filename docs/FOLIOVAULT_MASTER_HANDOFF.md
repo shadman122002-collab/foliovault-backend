@@ -1,58 +1,55 @@
 # FolioVault — Master Status & Handoff
-**Updated:** 1 December 2026, 15:15 Bangladesh time  
-**Read this first in a new chat.** This is the compact, current source of truth; older entries in the long execution ledger are historical unless this document says otherwise.
+**Updated:** 1 December 2026, 16:20 Bangladesh time  
+Read this first when resuming FolioVault. Older checklist entries are historical unless this handoff supersedes them.
 
 ## Current state
 - Repository: `SH55052/foliovault-backend`
 - PR #7: Draft / Open / Unmerged; branch `ui-first-messenger-profile-20261201`
 - PR #4: Draft / Open / Unmerged
-- Latest code/test correction: `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`
-- Android validation run 625 (`46613960692`) tested previous head `e5ad5d9c49935aa14c76868b10b8f0eac8364e8a`: Kotlin compilation succeeded; 50 Robolectric tests ran, 1 failed. Failure: `private chat renders aligned message content and seen state`, assertion at test line 866.
-- Root cause confirmed from test fixture: the message is sent by Owner (`senderRole="owner"`) and has `readAt`, but the test rendered the thread as Recipient (`isOwner=false`). Recipient should not see Owner's own message as “Seen”; the status is shown to the sender.
-- Corrected the fixture to `isOwner=true` in commit `7ff8d3c9e5ad8ad5fa51b1ef27845e5971358005`. This is a test expectation/role correction, not a production UI behavior change.
-- Run 626 (`46615261634`) is the normal CI validation for that commit; it was still in Android SDK setup at the last check. Do not rerun older failed runs.
-- Run 625 debug APK assembly, verification and upload succeeded. Artifact ID `15469348418`, 21,445,373 bytes, retained until 8 Dec 2026. This artifact predates the latest test-only correction and is not a passing-test release build.
+- Latest PR #7 head at verification: `85c80f916e485e5f7ae4d25cbb2ff5fdff84b85e`
+- **Android CI passed on the latest PR head.** Run 634 (`46617062880`): Android unit/Robolectric validation, debug APK assembly, artifact verification and upload all succeeded.
+- Verified debug APK artifact: `15471142844`, 21,445,373 bytes, SHA-256 `0b276de159b22466f49031dc35d36806fee5858170009e92730a52da1df48ab7`; expires 8 December 2026. Device-testing build only, not release-signed or device-accepted.
+- Run 631 (`46616642600`) also passed Android validation and artifact steps on test-fix commit `91a2be1e0e4f91289cdf437788d600ddf6ad6801`.
+- Earlier run 626 failed one Seen-state assertion; it was superseded by the corrected test and passing later CI. No manual rerun was made.
 - No merge, production migration/deploy, or destructive storage action was performed.
 
-## Implemented in code (not yet all validated)
+## Implemented in code (CI-validated at latest head; device validation still pending)
 - Owner identity/profile and Owner-only session/security dialog.
 - Recipient library, activation and device-bound access.
 - Server-rendered protected PDF pages; no original PDF/key sent to Android.
-- Owner document/grant management, folder management and renewal approval flow.
+- Owner document/grant management, folders and renewal approval.
 - Messenger request/chat, grant-scoped drafts, search, block/report/close/reopen wiring and read receipts.
-- Sequential multi-PDF upload with real per-file/overall byte progress; server rejects sequential duplicate content.
+- Sequential multi-PDF upload with real per-file/overall byte progress; sequential duplicate-content rejection.
 - Recipient notification read binding, offline banner and validated network monitor.
-- App-wide `FLAG_SECURE`, Android 15+ recording visibility warning (detection limitations noted below).
+- App-wide `FLAG_SECURE`, Android 15+ recording visibility warning (limitations below).
 - Original shield/open-folio vector mark, midnight-navy splash/adaptive icon, motion and crossfade.
-- Continuous vertical PDF viewer; do not reintroduce Prev/Next or page-jump controls.
-- Compose regression tests exist for the above; latest full run has not passed yet.
+- Continuous vertical PDF viewer; no Prev/Next or page-jump controls.
+- Current-head Android validation and debug APK artifact succeeded.
 
-## Remaining work — keep these open until verified
-1. Check run 626 on the latest code; fix only a concrete failure and wait for the normal CI triggered by the new commit.
-2. Achieve a passing current-head Android unit/Robolectric run and successful debug APK assemble/verify/upload.
-3. Physical Android device acceptance: Owner/Recipient, activation/device binding, PDF scroll/render, chat/request/moderation, notifications, keyboard/IME/insets, capture warning, accessibility and large text.
-4. Finish premium UI design/review across Owner and Recipient surfaces; responsive 360dp/600dp/landscape, dark mode, screen reader, loading/error/empty/revoked/ban states.
-5. Server-authoritative capture policy: first warning, second confirmed attempt temporary ban, post-expiry next attempt permanent registered-key ban, shared across PDF/chat/AI endpoints and Owner-reviewed reset. Client counter is not security enforcement.
-6. Render staging configuration repair (previous missing Dockerfile/root path) and current-PR staging API verification.
-7. Resolve SQLite migration 0014 constraint alteration error (`NotImplementedError` on SQLite); PostgreSQL migration validation passed earlier.
-8. Configure Firebase/FCM; push notifications are not active without project/config.
-9. Android Key Attestation if retained as a required security feature; verify trusted roots/revocation/challenge/device policy.
-10. Return to the historical Sections 1–11 ledger after UI-first Phases A–D; preserve old skipped/error tasks and their reasons.
-11. Only after approval: merge/release/production operations.
+## Remaining work — only open tasks
+1. Physical Android device acceptance: Owner/Recipient, activation/device binding, PDF scroll/render, chat/request/moderation, notifications, keyboard/IME/insets, capture warning, accessibility and large text.
+2. Finish premium UI review across Owner/Recipient: 360dp/600dp/landscape, dark mode, screen reader, large font, loading/error/empty/revoked/ban states, motion and keyboard-safe composer.
+3. Implement and verify server-authoritative capture policy: first confirmed attempt warning; second confirmed attempt temporary ban (configured duration); after expiry, next confirmed attempt permanent registered-key ban; shared across protected PDF/chat/AI endpoints; Owner-approved authenticated/audited reset.
+4. Repair Render staging configuration (previous missing Dockerfile/root path) and verify the current PR against staging.
+5. Resolve SQLite migration 0014 constraint alteration error (`NotImplementedError` on SQLite); PostgreSQL migration validation passed earlier.
+6. Configure Firebase/FCM; push notifications are inactive without project/configuration.
+7. If Android Key Attestation remains required, implement trusted roots, certificate/revocation checks, server challenge and device policy.
+8. Return to historical Sections 1–11 ledger after UI-first Phases A–D; preserve old skipped/error tasks and exact reasons.
+9. Merge/release/production operations only with explicit approval.
 
-## Security/product invariants
+## Security invariants
 - One grant = one recipient + one approved cryptographic device key; rebind only by Owner reset/approval.
 - No IMEI or hidden hardware fingerprinting.
 - Never send PDF bytes, document keys, activation/share codes, tokens, credentials or private keys to AI.
-- AI remains disabled/unconfigured until audience eligibility, privacy, safety, provider terms and cost are validated.
+- AI remains disabled until audience eligibility, privacy, safety, provider terms, multilingual quality and cost are validated.
 - Do not expose raw object keys by default; never auto-delete unregistered storage objects.
-- Real upload progress only; do not invent percentages.
-- Mark DONE only after implementation plus required verification. Keep partial code/test tasks open.
+- Real upload progress only.
+- Mark DONE only after implementation plus required verification.
 
 ## Detection limitations
-- `FLAG_SECURE` blocks Android screenshots, but Android's screenshot-attempt callback is not fired while the flag is active; cannot promise a screenshot-warning event.
+- `FLAG_SECURE` blocks Android screenshots, but screenshot-attempt callbacks do not fire while it is active; do not promise screenshot warning events.
 - Android 15+ screen-recording visibility callback can warn when the app is visible in a recording session; external cameras cannot be detected.
-- Local warning/counter is not authoritative and cannot impose a server-wide ban.
+- A local warning/counter is not authoritative and cannot enforce a server-wide ban.
 
-## Resume instruction
-Start from PR #7 latest head and run 626. Continue through the remaining open tasks in order; skip an error once, record its exact reason, and move to independent work. Do not repeat completed work or ask the user to re-explain FolioVault.
+## Resume
+Start with the remaining items above in order. CI is complete for the current PR head; do not repeat it unless new code changes. Physical-device acceptance requires an actual Android device. Skip a failed task once with its exact reason, then continue independent tasks. Do not merge, deploy, migrate production or perform destructive storage operations without approval.
