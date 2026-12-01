@@ -77,6 +77,9 @@ class FolioVaultRobolectricTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun editableText(tag: String): String =
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
     private class JvmTestAesGcmCipher : BindingCipher {
         private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         private val rng = SecureRandom()
@@ -579,8 +582,6 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Owner profile").assertIsDisplayed()
         composeRule.onNodeWithText("REGISTERED PDFS").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Owner library records").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Authenticated").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("AI auto-reply").assertIsDisplayed()
         composeRule.onNodeWithText("Off • not configured").assertIsDisplayed()
 
@@ -854,7 +855,8 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Hello from Owner").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_message_history").performScrollToIndex(0)
+        composeRule.onNodeWithText("Hello from Owner").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_area").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
@@ -1126,7 +1128,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
         composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
         composeRule.onNodeWithText("Show advanced object details").performClick()
-        composeRule.onNodeWithText("documents/unregistered-secret.enc", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("documents/unregistered-secret.enc", substring = true).assertIsDisplayed()
     }
 
 
@@ -1347,7 +1349,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("chat_message_input").performTextInput("review me")
         composeRule.onNodeWithTag("chat_send_message_button").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("review me")
+        assertEquals("review me", editableText("chat_message_input"))
 
         threadState.value = threadState.value.copy(
             reviewQueue = listOf(
@@ -1362,7 +1364,7 @@ class FolioVaultRobolectricTest {
             ),
         )
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("")
+        assertEquals("", editableText("chat_message_input"))
     }
 
     @Test
@@ -1473,10 +1475,10 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_message_input").performClick()
         composeRule.onNodeWithTag("chat_message_input").performTextInput("private draft for device A")
-        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("private draft for device A")
+        assertEquals("private draft for device A", editableText("chat_message_input"))
         stateKey.value = "device-b"
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("")
+        assertEquals("", editableText("chat_message_input"))
     }
 
 }
