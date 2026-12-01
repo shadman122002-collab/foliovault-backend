@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.runtime.mutableStateOf
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
 import com.example.data.ChatMessageDto
@@ -1173,6 +1175,55 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
         composeRule.onNodeWithText("Bob").assertDoesNotExist()
         composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sent draft clears when server echoes message into review queue`() {
+        val threadState = mutableStateOf(
+            ChatThreadUiState(
+                requests = listOf(
+                    ChatRequestDto(
+                        requestId = "request-accepted",
+                        conversationId = "conversation-accepted",
+                        status = "accepted",
+                        initialMessage = "Hello",
+                        createdAt = "2026-12-01T00:00:00Z",
+                    ),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Owner",
+                    subtitle = "Physics Notes",
+                    thread = threadState.value,
+                    isOwner = false,
+                    onRefresh = {},
+                    onSendMessage = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").performTextInput("review me")
+        composeRule.onNodeWithTag("chat_send_message_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("review me")
+
+        threadState.value = threadState.value.copy(
+            reviewQueue = listOf(
+                ChatMessageDto(
+                    messageId = "message-review-1",
+                    senderRole = "recipient",
+                    senderLabel = "Recipient",
+                    body = "review me",
+                    moderationStatus = "pending_review",
+                    createdAt = "2026-12-01T00:01:00Z",
+                ),
+            ),
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_message_input").assertTextEquals("")
     }
 
 }
