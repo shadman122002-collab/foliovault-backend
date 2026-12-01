@@ -28,7 +28,7 @@ from app.crypto import (  # noqa: E402
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
+from app.models import AccessEvent, ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
 from app.chat_models import CapturePolicyState  # noqa: E402
 
 
@@ -1477,6 +1477,15 @@ def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
         assert third.status_code == 200, third.text
         assert third.json()["status"] == "permanent_ban"
         assert third.json()["permanently_banned"] is True
+        with SessionLocal() as db:
+            event_types = set(db.scalars(
+                select(AccessEvent.event_type).where(AccessEvent.document_id == document_id)
+            ).all())
+        assert {
+            "capture_policy_warning",
+            "capture_policy_temporary_ban",
+            "capture_policy_permanent_ban",
+        } <= event_types
 
         permanent_headers = _sign_pop_headers(
             private_key, device_id, access_token, "GET", document_path
@@ -1490,6 +1499,13 @@ def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
             headers={"Authorization": f"Bearer {owner_token}"},
         )
         assert reset.status_code == 200, reset.text
+        with SessionLocal() as db:
+            assert db.scalar(
+                select(AccessEvent.id).where(
+                    AccessEvent.document_id == document_id,
+                    AccessEvent.event_type == "device_policy_ban_reset",
+                )
+            ) is not None
         with SessionLocal() as db:
             state = db.scalar(
                 select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
