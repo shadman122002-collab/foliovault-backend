@@ -1974,3 +1974,82 @@ def test_owner_rejection_blocks_repeat_access_renewal_request():
         assert repeated.status_code == 403
         assert repeated.json()["detail"]["code"] == "RENEWAL_REJECTED"
 
+
+def test_owner_rejects_chat_request_and_recipient_cannot_send_before_acceptance():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_security_level": "UNKNOWN",
+                "device_label": "Rejected chat request test",
+            },
+        )
+        assert activation.status_code == 200, activation.text
+        device_id = activation.json()["device_id"]
+        access_token = activation.json()["access_token"]
+        with SessionLocal() as db:
+            grant_id = db.get(DeviceBinding, device_id).grant_id
+
+        request_path = "/api/v1/chat/requests"
+        request_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", request_path
+        )
+        created = client.post(
+            request_path,
+            headers=request_headers,
+            json={"grant_id": grant_id, "initial_message": "Please enable a conversation."},
+        )
+        assert created.status_code == 201, created.text
+        request_item = created.json()
+        owner_pending = client.get(
+            f"/api/v1/owner/chat/grants/{grant_id}/requests",
+            headers=owner_headers,
+        )
+        assert owner_pending.status_code == 200, owner_pending.text
+        assert any(item["request_id"] == request_item["request_id"] for item in owner_pending.json())
+
+        decision_path = f"/api/v1/owner/chat/requests/{request_item['request_id']}/decision"
+        rejected = client.post(
+            decision_path,
+            headers=owner_headers,
+            json={"accept": False},
+        )
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["status"] == "rejected"
+
+        duplicate_decision = client.post(
+            decision_path,
+            headers=owner_headers,
+            json={"accept": True},
+        )
+        assert duplicate_decision.status_code == 409
+        assert duplicate_decision.json()["detail"]["code"] == "CHAT_REQUEST_ALREADY_DECIDED"
+
+        recipient_list_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "GET", request_path
+        )
+        listed = client.get(request_path, headers=recipient_list_headers)
+        assert listed.status_code == 200, listed.text
+        assert next(
+            item for item in listed.json()
+            if item["request_id"] == request_item["request_id"]
+        )["status"] == "rejected"
+
+        message_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages"
+        message_headers = _sign_pop_headers(
+            private_key, device_id, access_token, "POST", message_path
+        )
+        denied_message = client.post(
+            message_path,
+            headers=message_headers,
+            json={"body": "This must not be sent before approval."},
+        )
+        assert denied_message.status_code == 403
+        assert denied_message.json()["detail"]["code"] == "CHAT_NOT_ACCEPTED"
+
