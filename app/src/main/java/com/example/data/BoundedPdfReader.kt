@@ -19,13 +19,16 @@ private class WipeableByteAccumulator(
     private var size = 0
 
     fun write(source: ByteArray, offset: Int, length: Int) {
-        ensureCapacity(size + length)
+        require(offset >= 0 && length >= 0 && offset <= source.size - length) {
+            "Source range is outside the input buffer."
+        }
+        ensureCapacity(size.toLong() + length.toLong())
         source.copyInto(buffer, destinationOffset = size, startIndex = offset, endIndex = offset + length)
         size += length
     }
 
     fun write(singleByte: Int) {
-        ensureCapacity(size + 1)
+        ensureCapacity(size.toLong() + 1L)
         buffer[size++] = singleByte.toByte()
     }
 
@@ -48,10 +51,11 @@ private class WipeableByteAccumulator(
         size = 0
     }
 
-    private fun ensureCapacity(required: Int) {
-        if (required <= buffer.size) return
-        require(required <= maxCapacity) { "Read exceeded configured capacity." }
-        val nextCapacity = minOf(maxCapacity, maxOf(required, buffer.size * 2))
+    private fun ensureCapacity(required: Long) {
+        if (required <= buffer.size.toLong()) return
+        require(required <= maxCapacity.toLong()) { "Read exceeded configured capacity." }
+        val doubledCapacity = (buffer.size.toLong() * 2L).coerceAtMost(maxCapacity.toLong())
+        val nextCapacity = maxOf(required, doubledCapacity).toInt()
         val next = ByteArray(nextCapacity)
         buffer.copyInto(next, endIndex = size)
         buffer.fill(0)
@@ -64,7 +68,8 @@ fun readPdfBytesBounded(
     maxBytes: Int,
     initialCapacity: Int = minOf(maxBytes, 8192),
 ): BoundedPdfReadResult {
-    require(maxBytes > 0) { "maxBytes must be positive" }
+    // total needs to represent maxBytes + the one-byte oversize detection sentinel.
+    require(maxBytes in 1 until Int.MAX_VALUE) { "maxBytes must be positive and below Int.MAX_VALUE" }
     require(initialCapacity in 1..maxBytes) { "initialCapacity must be within the byte limit" }
     val output = WipeableByteAccumulator(initialCapacity, maxBytes)
     val buffer = ByteArray(8192)
@@ -73,7 +78,10 @@ fun readPdfBytesBounded(
     try {
         while (true) {
             // Read one extra byte once the limit is reached so oversize files are detected.
-            val allowedRead = minOf(buffer.size, maxBytes - total + 1)
+            val allowedRead = minOf(
+                buffer.size.toLong(),
+                maxBytes.toLong() - total.toLong() + 1L,
+            ).toInt()
             val count = input.read(buffer, 0, allowedRead)
             if (count < 0) break
             if (count == 0) {
