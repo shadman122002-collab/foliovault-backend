@@ -196,9 +196,12 @@ fun ChatInboxScreen(
                         )
                     }
                 }
-                if ((isOwner && filteredOwnerTargets.isEmpty()) || (!isOwner && filteredRecipientBindings.isEmpty())) {
+                if (searchQuery.isNotBlank() &&
+                    ((isOwner && ownerTargets.isNotEmpty() && filteredOwnerTargets.isEmpty()) ||
+                        (!isOwner && recipientBindings.isNotEmpty() && filteredRecipientBindings.isEmpty()))
+                ) {
                     Text(
-                        if (searchQuery.isBlank()) "No conversations to show yet." else "No conversations match your search.",
+                        "No conversations match your search.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("chat_inbox_no_results"),
