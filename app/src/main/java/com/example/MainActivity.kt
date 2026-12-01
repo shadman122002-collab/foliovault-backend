@@ -318,6 +318,14 @@ fun FolioVaultAppShell(
         if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
     }
 
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (!ownerState.isAuthenticated) {
+            // Owner session expiry/logout must drop cached chat text and cancel in-flight
+            // Owner-only requests; Recipient threads remain independent.
+            chatViewModel.clearOwnerChats()
+        }
+    }
+
     LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

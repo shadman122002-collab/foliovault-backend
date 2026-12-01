@@ -8,6 +8,9 @@ import com.example.data.ChatRequestDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.PersistedDeviceBinding
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +54,19 @@ class ChatViewModel(
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+
+    private var ownerSessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+
+    private fun launchOwner(block: suspend CoroutineScope.() -> Unit) {
+        viewModelScope.launch(ownerSessionJob, block = block)
+    }
+
+    /** Cancel pending Owner requests and discard cached private Owner messages on logout/session expiry. */
+    fun clearOwnerChats() {
+        ownerSessionJob.cancel()
+        ownerSessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        _uiState.update { it.copy(ownerThreads = emptyMap()) }
+    }
 
     fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markRead: Boolean = false) {
         if (bindings.isEmpty()) return
@@ -101,7 +117,7 @@ class ChatViewModel(
 
     fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>, markRead: Boolean = false) {
         if (targets.isEmpty()) return
-        viewModelScope.launch {
+        launchOwner {
             for (target in targets) {
                 val previous = _uiState.value.ownerThreads[target.grantId] ?: ChatThreadUiState()
                 setOwnerThread(target.grantId, previous.copy(isBusy = true, error = null))
@@ -163,7 +179,7 @@ class ChatViewModel(
     }
 
     fun decideOwnerRequest(serverUrl: String, grantId: String, requestId: String, accept: Boolean) {
-        viewModelScope.launch {
+        launchOwner {
             val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
             setOwnerThread(grantId, current.copy(isBusy = true, error = null))
             when (val result = repository.ownerDecideChatRequest(serverUrl, requestId, accept)) {
@@ -179,7 +195,7 @@ class ChatViewModel(
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(error = "Write an opening message first."))
             return
         }
-        viewModelScope.launch {
+        launchOwner {
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
             when (val result = repository.ownerCreateChatRequest(serverUrl, grantId, clean)) {
                 is VaultResult.Failure -> setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = false, error = formatChatError(result)))
@@ -226,7 +242,7 @@ class ChatViewModel(
     fun sendOwnerMessage(serverUrl: String, grantId: String, conversationId: String, message: String) {
         val clean = message.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch {
+        launchOwner {
             when (val result = repository.ownerSendChatMessage(serverUrl, conversationId, clean)) {
                 is VaultResult.Failure -> setOwnerError(grantId, formatChatError(result))
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
@@ -235,7 +251,7 @@ class ChatViewModel(
     }
 
     fun reviewOwnerMessage(serverUrl: String, grantId: String, messageId: String, approve: Boolean) {
-        viewModelScope.launch {
+        launchOwner {
             when (val result = repository.ownerReviewChatMessage(serverUrl, messageId, approve)) {
                 is VaultResult.Failure -> setOwnerError(grantId, result.message)
                 is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
@@ -244,7 +260,7 @@ class ChatViewModel(
     }
 
     fun resetOwnerLanguageBan(serverUrl: String, grantId: String) {
-        viewModelScope.launch {
+        launchOwner {
             setOwnerThread(grantId, (_uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()).copy(isBusy = true, error = null))
             when (val result = repository.ownerResetChatLanguageBan(serverUrl, grantId)) {
                 is VaultResult.Failure -> setOwnerError(grantId, result.message)
@@ -284,7 +300,7 @@ class ChatViewModel(
 
     fun setOwnerChatBlocked(serverUrl: String, grantId: String, conversationId: String, blocked: Boolean) {
         val current = _uiState.value.ownerThreads[grantId] ?: ChatThreadUiState()
-        viewModelScope.launch {
+        launchOwner {
             setOwnerThread(grantId, current.copy(isBusy = true, error = null, status = null))
             when (val result = repository.ownerSetChatBlocked(serverUrl, conversationId, blocked)) {
                 is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
