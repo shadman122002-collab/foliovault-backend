@@ -207,3 +207,11 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - The message composer is now rendered only when the request is accepted and the thread is not marked permanently banned. Pending/declined requests use their request-specific controls instead of exposing a regular message composer.
 - Added a Compose regression test asserting that a pending request cannot display the chat composer.
 - Latest app/test commit: `5a110f9464925796bdbf3013c182ec6424659615`. Android validation for this commit has not been returned; this is a source-level correction, not a verified build.
+
+
+## Grant/device chat-state isolation and responsive inbox — 2026-12-01
+
+- ChatThreadCard now keys drafts, pending-send acknowledgement, report/block/reset dialogs, warning dismissal and message-list scroll state by the grant/device state key rather than the shared display title. This prevents Recipient drafts/dialog state from carrying between different document/device threads with the same “FolioVault Owner” title.
+- The Messenger inbox content is constrained to a centered 760dp maximum width on wider displays while preserving full-height thread layout.
+- Added a Compose regression test for draft isolation between two device keys.
+- Latest app/test commit: `bcc6539eb9aa92200c9724b4e76839b1822cd757`. No workflow run was returned for this latest commit. Validation is pending.
