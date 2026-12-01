@@ -1,3 +1,81 @@
+# Current execution checkpoint — 2 December 2026
+
+**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Do not restart from Section 1 after an isolated error; record the reason once, skip that blocked task, and continue. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
+
+## Section 1 — Owner Profile & Identity
+- [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
+- [ ] Owner/Recipient identity regression and compact-layout tests — Android run 815 pending.
+
+## Section 2 — Folder-Based PDF Management
+- [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
+- [x] Upload progress uses real bounded byte counts; 100% is reserved for confirmed batch success.
+- [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
+- [ ] Backend run 540 pending for current folder/storage/performance changes.
+
+## Section 3 — Recipient Folder Interface
+- [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
+- [x] Exact activation-reference-to-binding mapping preserved.
+- [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
+- [ ] Android run 815 pending.
+
+## Section 4 — Owner Folder Dashboard
+- [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
+- [x] Per-folder storage object count and actual object size are mapped by document ID.
+- [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
+- [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
+- [ ] Android run 815 and backend run 540 pending.
+
+## Section 5 — 24-Hour Access Renewal with Owner Approval
+- [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
+- [x] Owner renewal notification Open action presents the exact request in an approval dialog.
+- [x] Backend regression asserts repeated pending renewal attempts do not duplicate the Owner notification.
+- [ ] Android run 815 and backend run 540 pending.
+
+## Section 6 — Notification System
+- [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
+- [x] Owner renewal notification Open routes to the matching approval dialog.
+- [x] Duplicate pending-renewal notification regression added.
+- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; do not repeat the prior failed configuration attempt.
+- [ ] Android notification permission and physical push acceptance are Owner-run.
+
+## Section 7 — Chat System Remaining Tasks
+- Existing core text-chat/request flow remains in scope.
+- AI-integrated chat, violation handling/moderation and banning remain OFF/DEFERRED per Owner instruction; retain them on the checklist and do not implement during current core pass.
+
+## Section 8 — Mobile UI, Fonts & Text Layout
+- [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
+- [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
+- [ ] Android run 815 pending; keyboard/IME and physical-device acceptance remain Owner-run.
+
+## Section 9 — Protected PDF Viewer
+- [x] Continuous vertical list with no Prev/Next/page-jump controls.
+- [x] Exact failed-page retry and close-to-caller tests added.
+- [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
+- [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
+- [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
+- [ ] Android run 815 pending; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
+
+## Section 10 — Owner Session & Access Security
+- [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
+- [ ] Android Key Attestation trusted-root/revocation/challenge validation is BLOCKED/not implemented; do not claim hardware attestation.
+- [ ] Reinstall/key-loss/rebind and physical access acceptance are Owner-run.
+
+## Section 11 — Neon, Render & Storage Integration
+- [x] Owner folder and document inventory endpoints changed from per-item N+1 reads to bounded batch queries.
+- [x] Query-count regression added using three PDFs/grants/devices.
+- [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
+- [x] Neon private uploads bucket upload/list/read was previously verified.
+- [ ] Current backend run 540 pending.
+- [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
+
+## Section 12 — Android CI & APK Verification
+- [ ] Android run 815 (46730708047) pending/in progress for current Android source/test head 1afe75205ce1a5ec0de61d921de2f2c65caba4d8.
+- [ ] Backend run 540 (46731082041) pending/in progress for current backend head 8e834f03d5e51cd1ef1faad1093471ba0d6ae667.
+- [ ] Do not claim current debug APK/artifact until run 815 finishes and artifact verification succeeds.
+- [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
+
+---
+
 # FolioVault — Remaining Task Checklist
 
 **Updated:** 1 December 2026, Bangladesh time  
