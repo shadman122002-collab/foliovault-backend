@@ -77,6 +77,7 @@ fun ChatThreadCard(
     val messageListState = remember(stateKey, thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
+    val isChatClosed = thread.status?.startsWith("Chat closed.") == true || thread.status?.startsWith("Chat blocked.") == true
     val myRole = if (isOwner) "owner" else "recipient"
     LaunchedEffect(latest?.requestId, latest?.status) {
         if (latest?.status == "pending" || latest?.status == "accepted") openingDraft = ""
@@ -413,7 +414,7 @@ fun ChatThreadCard(
                 }
             }
 
-            if (accepted && !isPermanentChatBan && onSendMessage != null) {
+            if (accepted && !isPermanentChatBan && !isChatClosed && onSendMessage != null) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = messageDraft,
