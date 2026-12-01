@@ -1850,15 +1850,11 @@ private fun OwnerProfileCard(uiState: OwnerUiState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Owner profile", style = MaterialTheme.typography.titleLarge)
-                Text("FolioVault Owner", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "FOUNDER & SOLE OWNER",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            Text(
+                "Owner profile",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
             SecurityStatusPill(
                 label = if (uiState.isAuthenticated) "Authenticated" else "Signed out",
                 tone = if (uiState.isAuthenticated) PillTone.EMERALD else PillTone.AMBER,
