@@ -231,3 +231,11 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 
 - Run 590 `46549967691` completed with failure in unit tests and debug APK assembly. Retrieved logs show it checked out merge commit `5b2b8a4`, created from source commit `5a059bc3b9d58baeeca3246c3fe0d2c54f4f14c8`—before the subsequent ChatInbox, DocumentVault and OwnerConsole compiler fixes landed. Its Kotlin errors were the earlier malformed inbox `when` block, invalid notification binding property, and MonoCode font argument; these are corrected in later branch commits. No APK artifact was produced.
 - This run was not retried. Latest checkpoint run 597 `46550579948` is validating source/test commit `4512bc9b99d96c1b56c4ccbf0e07b6668260f598`; unit tests are in progress at this observation.
+
+
+## Latest validation — run 604 (2026-12-01)
+
+- Run 604 `46555625276` on PR source head `a61ba2477e425f9c67aef0fe14fa75603ac640f6` passed Android main-source compilation and debug APK assembly/verification/upload.
+- Robolectric completed 50 tests; 9 failed: selected chat Refresh; grant/device draft isolation; Owner revoke confirmation; review-queue draft acknowledgement; continuous viewer test; notification originating-binding test; storage advanced-object visibility; FLAG_SECURE state test; private chat Seen/status test.
+- Exact test failure names and source lines are recorded in `docs/ui-first-current-status.md`. No retry of run 604 was initiated. Under the execution rule, the validation task is marked ERROR and is not repeated; proceed only with independent tasks.
+- The APK artifact is available for device testing, but the UI workstream is not verified or complete. Physical-device, keyboard/IME, responsive, accessibility and reduced-motion acceptance remain pending.
