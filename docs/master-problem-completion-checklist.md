@@ -284,3 +284,12 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - Main sections crossfade, brand mark entrance and request CTA transitions are animated. Reduced-motion and device accessibility review remains pending.
 - Added request ordering test, draft-retention test and offline banner/network error UI tests.
 - Capture detection remains limited: app-wide `FLAG_SECURE` blocks screenshots; Android 15+ screen-recording visibility can trigger a warning. Server ban state is not yet implemented.
+
+## UI-first continuation checkpoint — 2026-12-01
+
+- Added Recipient library zero-assignment empty state and Add document CTA; regression test authored.
+- Owner overview metric now counts registered Owner document records rather than bucket objects; regression assertion authored.
+- Added Owner-only profile action in the main header and compact profile/session/security dialog. It uses the brand mark, accessible label and resets when navigating away; Compose test authored.
+- Latest application-code commit: `3c0079a6c046231be5aac79dd71167114fae9494`.
+- Android validation run [46541726184](https://github.com/SH55052/foliovault-backend/actions/runs/46541726184) (run 535) is active at the latest check; test step is pending/in progress. Do not mark the UI verified until its result and latest-head validation are available.
+- PR #7 remains Draft/open/unmerged. Production operations remain approval-gated.
