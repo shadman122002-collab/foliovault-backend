@@ -53,12 +53,12 @@ fun ChatInboxScreen(
     recipientBindings: List<PersistedDeviceBinding>,
     ownerTargets: List<OwnerChatTarget>,
     chatUiState: ChatUiState,
-    onRefreshRecipientChat: (PersistedDeviceBinding) -> Unit,
+    onRefreshRecipientChat: (PersistedDeviceBinding, Boolean) -> Unit,
     onStartRecipientRequest: (PersistedDeviceBinding, String) -> Unit,
     onDecideOwnerRequest: (String, String, Boolean) -> Unit,
     onSendRecipientMessage: (PersistedDeviceBinding, String, String) -> Unit,
     onReviewRecipientMessage: (PersistedDeviceBinding, String, Boolean) -> Unit,
-    onRefreshOwnerChat: (String) -> Unit,
+    onRefreshOwnerChat: (String, Boolean) -> Unit,
     onStartOwnerChat: (String, String) -> Unit,
     onSendOwnerMessage: (String, String, String) -> Unit,
     onReviewOwnerMessage: (String, String, Boolean) -> Unit,
@@ -139,8 +139,8 @@ fun ChatInboxScreen(
                 }
                 TextButton(
                     onClick = {
-                        if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId) }
-                        else recipientBindings.forEach(onRefreshRecipientChat)
+                        if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId, false) }
+                        else recipientBindings.forEach { onRefreshRecipientChat(it, false) }
                     },
                     enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
                 ) { Text("Refresh") }
@@ -177,7 +177,7 @@ fun ChatInboxScreen(
                             initials = initials(target.recipientLabel),
                             onClick = {
                                 selectedThreadKey = target.grantId
-                                onRefreshOwnerChat(target.grantId)
+                                onRefreshOwnerChat(target.grantId, true)
                             },
                         )
                     }
@@ -203,7 +203,7 @@ fun ChatInboxScreen(
                             actionLabel = requestActionLabel,
                             onClick = {
                                 selectedThreadKey = binding.deviceId
-                                onRefreshRecipientChat(binding)
+                                onRefreshRecipientChat(binding, true)
                             },
                         )
                     }
@@ -242,8 +242,8 @@ fun ChatInboxScreen(
                 TextButton(
                     onClick = {
                         when {
-                            selectedOwnerTarget != null -> onRefreshOwnerChat(selectedOwnerTarget.grantId)
-                            selectedRecipientBinding != null -> onRefreshRecipientChat(selectedRecipientBinding)
+                            selectedOwnerTarget != null -> onRefreshOwnerChat(selectedOwnerTarget.grantId, true)
+                            selectedRecipientBinding != null -> onRefreshRecipientChat(selectedRecipientBinding, true)
                         }
                     },
                     enabled = !thread.isBusy,
