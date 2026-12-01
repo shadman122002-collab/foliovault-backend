@@ -25,7 +25,29 @@ val MonoCode = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Medium),
 )
 
+/**
+ * Complete type scale for FolioVault.
+ *
+ * Defining every Material 3 slot avoids silently falling back to platform
+ * Roboto for less frequently used styles (bodySmall/titleSmall/headlineLarge),
+ * which previously made cards, metadata and dialog text feel inconsistent.
+ * Sizes remain in sp so system font scaling is respected.
+ */
 val Typography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 40.sp,
+        lineHeight = 46.sp,
+        letterSpacing = (-0.5).sp,
+    ),
+    displayMedium = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.4).sp,
+    ),
     displaySmall = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.SemiBold,
@@ -33,12 +55,25 @@ val Typography = Typography(
         lineHeight = 36.sp,
         letterSpacing = (-0.3).sp,
     ),
+    headlineLarge = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.2).sp,
+    ),
     headlineMedium = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
     ),
     titleLarge = TextStyle(
         fontFamily = EditorialSerif,
@@ -52,6 +87,12 @@ val Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 22.sp,
     ),
+    titleSmall = TextStyle(
+        fontFamily = SansBody,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
     bodyLarge = TextStyle(
         fontFamily = SansBody,
         fontWeight = FontWeight.Normal,
@@ -63,6 +104,12 @@ val Typography = Typography(
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
+    ),
+    bodySmall = TextStyle(
+        fontFamily = SansBody,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = SansBody,
