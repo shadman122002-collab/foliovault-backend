@@ -191,3 +191,12 @@ Code changes are not equivalent to verified behavior. If a task errors, record t
 - Android run `46543728107` finished with job failure. Both **Validate Android unit tests** and **Assemble debug APK** concluded `failure`; artifact verification and upload were skipped, and no artifact was published.
 - The log download remains unavailable (`BlobNotFound`), so the exact test/build failure output cannot be diagnosed. This run did not produce a usable APK.
 - No retry was initiated. Latest compact-header source/test commits occurred after this run and have no workflow run returned at the current check; they remain unverified.
+
+
+## Chat control wiring continuation — 2026-12-01
+
+- Connected Owner Close Chat / Reopen Chat controls to the existing server repository action through `ChatViewModel.setOwnerChatBlocked`.
+- Connected Recipient Block Chat and Report controls to the existing Recipient block/report actions. These controls were previously present but disabled in the selected Messenger thread because the callbacks were not passed through `ChatInboxScreen`.
+- After a server-confirmed Close Chat / Block Chat status, the regular message composer is now hidden while the thread reports `Chat closed.` or `Chat blocked.`; the status banner remains visible. Added a regression test for composer suppression.
+- Added a Compose test for Owner close/reopen callback wiring and a test for the compact selected-thread header's Refresh action.
+- Latest application/test commit: `45a80076aadc4e714f3ae4c15f7d8eddd56e3488`. No workflow run was returned for this commit at the latest check. The earlier run 568 failed unit tests and APK assembly; logs/artifact unavailable. Latest changes remain unverified.
