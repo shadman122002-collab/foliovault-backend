@@ -66,13 +66,13 @@ fun ChatThreadCard(
     val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
     val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true || thread.error?.startsWith("DEVICE_POLICY_BANNED:") == true
     var showResetConfirmation by remember(stateKey) { mutableStateOf(false) }
-    var openingDraft by remember(title) { mutableStateOf("") }
-    var messageDraft by remember(title) { mutableStateOf("") }
-    var showChatBlockConfirmation by remember(title) { mutableStateOf(false) }
-    var showChatReportDialog by remember(title) { mutableStateOf(false) }
-    var reportReason by remember(title) { mutableStateOf("") }
-    var pendingSentDraft by remember(title) { mutableStateOf<String?>(null) }
-    var pendingSentMessageIds by remember(title) { mutableStateOf<Set<String>>(emptySet()) }
+    var openingDraft by remember(stateKey) { mutableStateOf("") }
+    var messageDraft by remember(stateKey) { mutableStateOf("") }
+    var showChatBlockConfirmation by remember(stateKey) { mutableStateOf(false) }
+    var showChatReportDialog by remember(stateKey) { mutableStateOf(false) }
+    var reportReason by remember(stateKey) { mutableStateOf("") }
+    var pendingSentDraft by remember(stateKey) { mutableStateOf<String?>(null) }
+    var pendingSentMessageIds by remember(stateKey) { mutableStateOf<Set<String>>(emptySet()) }
     val messageListState = remember(stateKey, thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
