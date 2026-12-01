@@ -364,3 +364,13 @@ Branch: `fix/core-ux-owner-session-20261130`. Draft PR: #4, targeting `feature/c
 - The APK exists for device testing, but the unit-test suite failed. The UI phase is not verified or complete.
 - No rerun of run 604 was initiated, following the Owner's no-retry-on-error workflow. Record this validation as failed and move to independent work; do not treat the APK build as a test pass.
 - PR #7 remains Draft/Open/Unmerged. No production deploy, migration or destructive action occurred.
+
+
+## Current continuation override — 2026-12-01
+
+- Current Android test source correction is committed at `6dcac037d32fde460115d0a2054e36392fdf9f42`: five incompatible `fetchSemanticsNodes()` assertions were replaced with `assertExists()` / `assertCountEquals(0)`.
+- Run 616 `46564031707` failed Kotlin test compilation at line 860; no tests executed. APK assembly/upload succeeded, but test validation failed.
+- Run 618 `46605048403` validates an earlier docs head; unit tests failed, logs returned `BlobNotFound`, and APK assembly was still running at last observation. It does not include the correction and is not being rerun.
+- No CI result has yet been returned for the correction. Keep Android validation unchecked until the new source checkpoint completes all tests/build steps. Physical device acceptance is still pending.
+- PR #7 code includes Recipient Block/Report and Owner Close/Reopen chat action wiring; older ledger notes saying these callbacks are absent are superseded, but integration/device validation is not complete.
+- This update does not mark any unverified task DONE. The Render staging configuration error, SQLite migration 0014 limitation, missing FCM configuration, capture-ban server enforcement, Key Attestation and original Sections 1–11 tasks remain open/blocked.
