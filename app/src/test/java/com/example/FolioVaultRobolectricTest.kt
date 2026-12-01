@@ -105,9 +105,12 @@ class FolioVaultRobolectricTest {
         assertEquals(exactlyLimit.toList(), accepted.bytes?.toList())
 
         val oversized = ByteArray(limit + 100_000) { 0x42 }
-        val rejected = readPdfBytesBounded(ByteArrayInputStream(oversized), limit)
+        val oversizedStream = ByteArrayInputStream(oversized)
+        val rejected = readPdfBytesBounded(oversizedStream, limit)
         assertEquals(true, rejected.exceededLimit)
         assertEquals(null, rejected.bytes)
+        // The reader must stop after the configured limit plus one detection byte.
+        assertEquals(oversized.size - limit - 1, oversizedStream.available())
     }
 
     @Test
