@@ -32,7 +32,7 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
+from app.chat_models import CapturePolicyState, ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
 from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
@@ -1941,6 +1941,17 @@ def _reset_device_policy_states(db: Session, fingerprints: set[str], now: dateti
         )
     )
     db.execute(
+        update(CapturePolicyState)
+        .where(CapturePolicyState.key_fingerprint.in_(fingerprints))
+        .values(
+            capture_count=0,
+            temporary_banned_until=None,
+            permanently_banned=False,
+            last_capture_at=None,
+            updated_at=now,
+        )
+    )
+    db.execute(
         update(ChatModerationState)
         .where(ChatModerationState.device_key_fingerprint.in_(fingerprints))
         .values(
@@ -2697,6 +2708,74 @@ def recipient_review_owner_message(
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
+
+
+@app.post("/api/v1/security/capture-event")
+@limiter.limit("5/day")
+def report_capture_event(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Record a client-reported Android recording-visibility event for its registered key.
+
+    Android does not provide universal screenshot/camera detection. This endpoint
+    accepts a signed device report and must not be described as proof of capture.
+    """
+    now = datetime.now(timezone.utc)
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+    insert_fn = pg_insert if dialect_name == "postgresql" else sqlite_insert if dialect_name == "sqlite" else None
+    if insert_fn is None:
+        raise RuntimeError(f"Unsupported database dialect for capture policy: {dialect_name}")
+
+    fingerprint = auth.device.key_fingerprint
+    statement = insert_fn(CapturePolicyState).values(
+        id=str(uuid.uuid4()),
+        key_fingerprint=fingerprint,
+        capture_count=1,
+        temporary_banned_until=None,
+        permanently_banned=False,
+        last_capture_at=now,
+        created_at=now,
+        updated_at=now,
+    ).on_conflict_do_update(
+        index_elements=[CapturePolicyState.key_fingerprint],
+        set_={
+            "capture_count": CapturePolicyState.capture_count + 1,
+            "last_capture_at": now,
+            "updated_at": now,
+        },
+    ).returning(CapturePolicyState.capture_count)
+    count = int(db.execute(statement).scalar_one())
+    state = db.scalar(
+        select(CapturePolicyState).where(CapturePolicyState.key_fingerprint == fingerprint)
+    )
+    if state is None:
+        db.rollback()
+        raise HTTPException(status_code=500, detail={"code": "CAPTURE_POLICY_STATE_MISSING", "message": "Capture policy state could not be loaded."})
+
+    if count == 1:
+        outcome = "warning"
+        message = "Screen recording was reported. A repeated confirmed report will temporarily disable this registered key."
+    elif count == 2:
+        state.temporary_banned_until = now + timedelta(hours=24)
+        outcome = "temporary_ban"
+        message = "Access for this registered key is temporarily disabled for 24 hours after the second reported event."
+    else:
+        state.temporary_banned_until = None
+        state.permanently_banned = True
+        outcome = "permanent_ban"
+        message = "Access for this registered key is permanently disabled after another reported event following the temporary ban."
+    state.updated_at = now
+    db.commit()
+    return {
+        "status": outcome,
+        "capture_count": count,
+        "temporary_banned_until": ensure_utc(state.temporary_banned_until).isoformat() if state.temporary_banned_until else None,
+        "permanently_banned": state.permanently_banned,
+        "message": message,
+        "source": "signed_client_report_android_recording_visibility",
+    }
 
 
 @app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
