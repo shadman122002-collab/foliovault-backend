@@ -1,7 +1,7 @@
-## Latest checkpoint — 1 December 2026, 20:02 Bangladesh time
+## Latest checkpoint — 1 December 2026, 20:03 Bangladesh time
 
-- PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `22f3622598170dfbf310f4da99db94f224e442da`.
-- Android run 743 (`46662240264`) is in progress on latest code; unit tests are running. Run 742 (`46661155180`) was cancelled by the newer commit; latest code is not verified.
+- PR #7 remains Draft/Open/Unmerged. Latest app/test commit: `ab1255be1983357b75e2b7f018980cacc5e1a365`.
+- Android run 743 (`46662240264`) failed compile at OwnerConsoleScreen.kt:459 because a comment lacked `//`; fixed in `ab1255be1983357b75e2b7f018980cacc5e1a365`. Run 744 (`46662893781`) queued; run 742 cancelled. Current code is not verified.
 - Current code fixes awaiting validation: per-page zoom/pan isolation; cancellation propagation from repository API calls and batch file metadata/reading; Owner upload progress/Busy cleanup on cancellation; overflow-safe upload percentage; ContentResolver metadata queries and bounded PDF reads moved off the UI thread.
 - Render workspace access requires the user to choose a workspace; no workspace was selected or modified. Keep staging blocked until an explicit workspace choice or safe config-only path.
 - No merge, release, production deploy/migration, production secret change or destructive storage action.
