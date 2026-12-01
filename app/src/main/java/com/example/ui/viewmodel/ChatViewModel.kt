@@ -157,7 +157,7 @@ class ChatViewModel(
             setRecipientThread(binding.deviceId, current.copy(isBusy = true, error = null))
             when (val result = repository.recipientCreateChatRequest(binding, clean)) {
                 is VaultResult.Failure -> setRecipientThread(binding.deviceId, current.copy(isBusy = false, error = formatChatError(result)))
-                is VaultResult.Success -> refreshRecipientChats(listOf(binding))
+                is VaultResult.Success -> refreshRecipientChats(listOf(binding), markRead = true)
             }
         }
     }
@@ -168,7 +168,7 @@ class ChatViewModel(
             setOwnerThread(grantId, current.copy(isBusy = true, error = null))
             when (val result = repository.ownerDecideChatRequest(serverUrl, requestId, accept)) {
                 is VaultResult.Failure -> setOwnerThread(grantId, current.copy(isBusy = false, error = formatChatError(result)))
-                is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                is VaultResult.Success -> refreshOwnerChats(serverUrl, listOf(OwnerChatTarget(grantId, "", "")), markRead = true)
             }
         }
     }
@@ -186,6 +186,7 @@ class ChatViewModel(
                 is VaultResult.Success -> refreshOwnerChats(
                     serverUrl,
                     listOf(OwnerChatTarget(grantId, "", "")),
+                    markRead = true,
                 )
             }
         }
