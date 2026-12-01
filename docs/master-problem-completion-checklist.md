@@ -1,3 +1,12 @@
+## Resume checkpoint — 1 December 2026
+
+- PR #7 latest app head: `29864a916fdd29bbdeefaaa309933c6acb3a48de`.
+- Android run 690 (`46637362003`) is validating that head. At last check, checkout and Java setup passed; Android SDK setup was in progress. No current-head test/build/artifact result is claimed.
+- Added pre-read PDF size rejection: files whose provider-reported size exceeds 20 MiB are now rejected before opening/reading the stream, preventing a known oversized PDF from being fully loaded into memory. The existing post-read size check remains as a defensive consistency check.
+- Android workflow concurrency now groups by PR/branch rather than commit SHA, so newer commits supersede older runs. Assemble, verify and upload steps are guarded against cancellation.
+- Backend PR #4 run 489: dependency audit, Bandit, **69 pytest tests**, and PostgreSQL 18 migration validation passed; overall run failed only at SQLite migration validation 0014 with `NotImplementedError` for foreign-key alteration. Do not retry the skipped SQLite migration task.
+- Previous run 688/689 were cancelled by newer commits; they are not test failures and must not be treated as current validation.
+
 ## Android CI concurrency correction — 1 December 2026
 
 - Found why superseded Android runs accumulated: workflow concurrency group included `github.sha`, making every commit a different group despite `cancel-in-progress: true`.
