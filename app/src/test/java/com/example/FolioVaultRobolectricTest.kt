@@ -849,7 +849,7 @@ class FolioVaultRobolectricTest {
                         requests = listOf(request),
                         messages = listOf(message),
                     ),
-                    isOwner = false,
+                    isOwner = true,
                     onRefresh = {},
                     onSendMessage = {},
                 )
