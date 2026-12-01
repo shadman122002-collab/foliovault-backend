@@ -2216,4 +2216,84 @@ class FolioVaultRobolectricTest {
         assertEquals("owner-pending-message" to true, decision)
     }
 
+    @Test
+    fun ownerBatchUploadKeepsDashboardBusyBetweenSequentialFiles() {
+        assertFalse(ownerOperationsBusy(isViewModelBusy = false, isBatchUploadActive = false))
+        assertTrue(ownerOperationsBusy(isViewModelBusy = false, isBatchUploadActive = true))
+        assertTrue(ownerOperationsBusy(isViewModelBusy = true, isBatchUploadActive = false))
+        assertTrue(ownerOperationsBusy(isViewModelBusy = true, isBatchUploadActive = true))
+    }
+
+    @Test
+    fun recipientFolderLayoutStaysWithin600dpLandscapeViewport() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "recipient-landscape-device",
+            documentId = "recipient-landscape-document",
+            activationRef = "REF-LANDSCAPE",
+            recipientLabel = "Recipient",
+            documentTitle = "Landscape course.pdf",
+            ownerNote = "",
+            pageCount = 5,
+            keyFingerprint = "FINGERPRINT-LANDSCAPE",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.3f)) {
+                FolioVaultTheme(darkTheme = true) {
+                    Box(
+                        modifier = Modifier.width(600.dp).height(360.dp)
+                            .testTag("recipient_landscape_container"),
+                    ) {
+                        DocumentVaultScreen(
+                            uiState = RecipientUiState(
+                                recipientFolders = listOf(
+                                    RecipientFolderDto(
+                                        folderId = "recipient-landscape-folder",
+                                        name = "Landscape folder",
+                                        pdfCount = 1,
+                                        documents = listOf(
+                                            RecipientFolderDocumentDto(
+                                                documentId = binding.documentId,
+                                                title = binding.documentTitle,
+                                                fileSizeBytes = 8192,
+                                                pageCount = binding.pageCount,
+                                                activationRef = binding.activationRef,
+                                                accessExpiresAt = "",
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                                screenState = RecipientScreenState.BoundVault(
+                                    BoundGrantState(
+                                        bindings = listOf(binding),
+                                        activeTokenDeviceIds = setOf(binding.deviceId),
+                                        tokenExpiresAtEpochSec = emptyMap(),
+                                    ),
+                                ),
+                            ),
+                            onOpenDocument = {},
+                            onRenewToken = {},
+                            onUnlinkDevice = {},
+                            onAddDocument = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Landscape folder").performScrollTo().assertIsDisplayed()
+        val container = composeRule.onNodeWithTag("recipient_landscape_container")
+            .fetchSemanticsNode().boundsInRoot
+        val folderRow = composeRule.onNodeWithTag(
+            "recipient_folder_document_recipient-landscape-document",
+        ).performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Recipient folder row must remain within a 600dp landscape viewport",
+            folderRow.left >= container.left && folderRow.right <= container.right,
+        )
+    }
+
 }
