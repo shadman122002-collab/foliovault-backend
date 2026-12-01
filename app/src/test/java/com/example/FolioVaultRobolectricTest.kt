@@ -1074,4 +1074,26 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("documents/unregistered-secret.enc").assertIsDisplayed()
     }
 
+
+    @Test
+    fun `owner profile dialog clearly explains session and device binding`() {
+        var dismissed = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerProfileDialog(
+                    isAuthenticated = true,
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner session: Authenticated").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Close").performClick()
+        assertTrue(dismissed)
+    }
+
 }
