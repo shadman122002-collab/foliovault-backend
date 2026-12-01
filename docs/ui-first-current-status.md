@@ -75,3 +75,11 @@ Compose tests cover inbox search, request CTA/draft behavior, composer gating, m
 - Android main source compiled and `assembleDebug` succeeded; debug APK artifact `15447063186` uploaded (21,445,375 bytes, SHA-256 `919b7d5b68ec9e4482a76074b7ad24628c5e05d374230ac728605ec2a4a5c337`). This is a test APK, not device-accepted/release verified.
 - Unit tests did not execute because Kotlin test compilation failed at `FolioVaultRobolectricTest.kt:860`: `fetchSemanticsNodes()` now requires `atLeastOneRootRequired`, and its return type is `SelectionResult`, so `.isNotEmpty()` is invalid. No Robolectric pass is claimed. This is the latest known blocker; do not mark UI/Sections 1–11 complete.
 - PR #7 remains Draft/open/unmerged. Physical-device acceptance, capture-ban server enforcement, Render staging repair, SQLite migration 0014, FCM, production approval gates and the original Sections 1–11 unresolved tasks remain open.
+
+
+## Latest continuation — 2026-12-01
+
+- Run 616 `46564031707` failed at Kotlin test compilation (`FolioVaultRobolectricTest.kt:860`): Compose `fetchSemanticsNodes()` now returns `SelectionResult` and requires an argument. No Robolectric tests executed; APK assembly/upload succeeded for that run, but it is not a test pass.
+- Corrected all five `fetchSemanticsNodes()` usages in `app/src/test/java/com/example/FolioVaultRobolectricTest.kt` to supported `assertExists()` / `assertCountEquals(0)` assertions. Code commit: `6dcac037d32fde460115d0a2054e36392fdf9f42`.
+- Run 618 `46605048403` was already testing the prior docs head `4bb1d9da4c07beba3bdc53e5d9b8f07f3054cf13`; its unit-test step failed, logs returned `BlobNotFound`, and APK assembly was still in progress at last check. Do not rerun it; it does not include the correction.
+- Latest branch head after handoff update: `a9b19e80a174a7739cf84d33106dd4591bcd4c3a`. No validation result has yet been returned for the test correction. Tests/build/device acceptance remain unverified.
