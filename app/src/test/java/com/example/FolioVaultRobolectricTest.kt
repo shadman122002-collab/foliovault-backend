@@ -869,6 +869,63 @@ class FolioVaultRobolectricTest {
 
 
     @Test
+    fun `inbox unread badge counts only server-unread messages from the other participant`() {
+        val messages = listOf(
+            ChatMessageDto(
+                messageId = "unread-incoming",
+                senderRole = "recipient",
+                senderLabel = "Recipient A",
+                body = "Please check this document",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:00:00Z",
+                readAt = null,
+            ),
+            ChatMessageDto(
+                messageId = "already-read-incoming",
+                senderRole = "recipient",
+                senderLabel = "Recipient A",
+                body = "Thanks",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:01:00Z",
+                readAt = "2026-12-01T10:02:00Z",
+            ),
+            ChatMessageDto(
+                messageId = "outgoing-owner",
+                senderRole = "owner",
+                senderLabel = "FolioVault Owner",
+                body = "Sent by Owner",
+                moderationStatus = "approved",
+                createdAt = "2026-12-01T10:03:00Z",
+                readAt = null,
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(OwnerChatTarget("grant-unread", "Recipient A", "Document A")),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf("grant-unread" to ChatThreadUiState(messages = messages)),
+                    ),
+                    onRefreshRecipientChat = {},
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = {},
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("chat_unread_badge").assertTextEquals("1 unread")
+    }
+
+    @Test
     fun `recipient Chat tab explains how private conversations become available`() {
         composeRule.setContent {
             FolioVaultTheme {
