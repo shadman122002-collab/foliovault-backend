@@ -2047,10 +2047,173 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Folder item.pdf").performScrollTo().assertIsDisplayed()
-        val openAction = composeRule.onNodeWithText("Open").performScrollTo().fetchSemanticsNode()
-        assertFalse(openAction.config.contains(SemanticsProperties.Disabled))
+        composeRule.onNodeWithTag("recipient_folder_document_folder-document-1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Folder item.pdf").assertIsDisplayed()
+        composeRule.onNodeWithText("Not bound on this device").assertIsDisplayed()
         composeRule.onNodeWithText("Unfiled Documents").assertDoesNotExist()
+    }
+
+    @Test
+    fun recipientPermanentDeviceBanShowsOwnerReviewAndDisablesProtectedActions() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-permanent-ban",
+            documentId = "document-permanent-ban",
+            activationRef = "REF-PERMANENT",
+            recipientLabel = "Recipient",
+            documentTitle = "Permanent policy hold",
+            ownerNote = "",
+            pageCount = 4,
+            keyFingerprint = "FINGERPRINT-PERMANENT",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme(darkTheme = true) {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = setOf(binding.deviceId),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                                accessIssues = mapOf(binding.deviceId to "Access disabled for this registered device key."),
+                                accessIssueCodes = mapOf(binding.deviceId to "DEVICE_POLICY_BANNED"),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Registered key blocked").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner review required").assertIsDisplayed()
+        composeRule.onNodeWithText("Blocked — Owner review").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun recipientDisabledDocumentStateProvidesWorkingAvailabilityRetry() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-disabled-state",
+            documentId = "document-disabled-state",
+            activationRef = "REF-DISABLED",
+            recipientLabel = "Recipient",
+            documentTitle = "Disabled document",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-DISABLED",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        var retryCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.Disabled(
+                            binding = binding,
+                            reason = "The Owner temporarily disabled this PDF.",
+                        ),
+                    ),
+                    onOpenDocument = { retryCalled = it.documentId == binding.documentId },
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("disabled_state_card").assertIsDisplayed()
+        composeRule.onNodeWithText("The Owner temporarily disabled this PDF.").assertIsDisplayed()
+        composeRule.onNodeWithTag("retry_disabled_doc_button").performClick()
+        assertTrue(retryCalled)
+    }
+
+    @Test
+    fun ownerCanReviewRecipientMessageFromPendingChatQueue() {
+        val request = ChatRequestDto(
+            requestId = "request-review-owner",
+            conversationId = "conversation-review-owner",
+            status = "accepted",
+            initialMessage = "Hello Owner",
+            createdAt = "2026-12-01T12:00:00Z",
+        )
+        val pendingMessage = ChatMessageDto(
+            messageId = "recipient-pending-message",
+            senderRole = "recipient",
+            senderLabel = "Recipient",
+            body = "Please review this Recipient message.",
+            moderationStatus = "pending_review",
+            createdAt = "2026-12-01T12:01:00Z",
+        )
+        var decision: Pair<String, Boolean>? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Recipient",
+                    subtitle = "Course PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(request),
+                        reviewQueue = listOf(pendingMessage),
+                    ),
+                    isOwner = true,
+                    onRefresh = {},
+                    onReviewMessage = { id, approve -> decision = id to approve },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
+        composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
+        composeRule.onNodeWithText("Reject").performClick()
+        assertEquals("recipient-pending-message" to false, decision)
+    }
+
+    @Test
+    fun recipientCanReviewOwnerMessageFromPendingChatQueue() {
+        val request = ChatRequestDto(
+            requestId = "request-review-recipient",
+            conversationId = "conversation-review-recipient",
+            status = "accepted",
+            initialMessage = "Hello Recipient",
+            createdAt = "2026-12-01T12:00:00Z",
+        )
+        val pendingMessage = ChatMessageDto(
+            messageId = "owner-pending-message",
+            senderRole = "owner",
+            senderLabel = "FolioVault Owner",
+            body = "Please review this Owner message.",
+            moderationStatus = "pending_review",
+            createdAt = "2026-12-01T12:01:00Z",
+        )
+        var decision: Pair<String, Boolean>? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "FolioVault Owner",
+                    subtitle = "Course PDF",
+                    thread = ChatThreadUiState(
+                        requests = listOf(request),
+                        reviewQueue = listOf(pendingMessage),
+                    ),
+                    isOwner = false,
+                    onRefresh = {},
+                    onReviewMessage = { id, approve -> decision = id to approve },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
+        composeRule.onNodeWithText("Please review this Owner message.").assertIsDisplayed()
+        composeRule.onNodeWithText("Approve").performClick()
+        assertEquals("owner-pending-message" to true, decision)
     }
 
 }
