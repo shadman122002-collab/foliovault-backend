@@ -2194,7 +2194,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Recipient message.").assertIsDisplayed()
-        composeRule.onNodeWithTag("chat_review_reject_recipient-pending-message").performClick()
+        composeRule.onNodeWithTag("chat_review_reject_recipient-pending-message").assertIsEnabled().performClick()
         composeRule.waitForIdle()
         assertEquals("recipient-pending-message" to false, decision.get())
     }
@@ -2235,7 +2235,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Messages awaiting your review").assertIsDisplayed()
         composeRule.onNodeWithText("Please review this Owner message.").assertIsDisplayed()
-        composeRule.onNodeWithTag("chat_review_approve_owner-pending-message").performClick()
+        composeRule.onNodeWithTag("chat_review_approve_owner-pending-message").assertIsEnabled().performClick()
         composeRule.waitForIdle()
         assertEquals("owner-pending-message" to true, decision.get())
     }
@@ -2311,12 +2311,17 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Landscape folder").performScrollTo().assertIsDisplayed()
         val container = composeRule.onNodeWithTag("recipient_landscape_container")
             .fetchSemanticsNode().boundsInRoot
-        val folderRow = composeRule.onNodeWithTag(
-            "recipient_folder_document_recipient-landscape-document",
-        ).performScrollTo().fetchSemanticsNode().boundsInRoot
+        val folderTitle = composeRule.onNodeWithText("Landscape course.pdf")
+            .performScrollTo().fetchSemanticsNode().boundsInRoot
+        val folderOpenButton = composeRule.onNodeWithTag("recipient_folder_open_REF-LANDSCAPE")
+            .performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "Recipient folder row must remain within a 600dp landscape viewport",
-            folderRow.left >= container.left && folderRow.right <= container.right,
+            "Folder title must remain within the 600dp landscape viewport: $folderTitle vs $container",
+            folderTitle.left >= container.left && folderTitle.right <= container.right,
+        )
+        assertTrue(
+            "Folder open action must remain within the 600dp landscape viewport: $folderOpenButton vs $container",
+            folderOpenButton.left >= container.left && folderOpenButton.right <= container.right,
         )
     }
 
