@@ -29,7 +29,19 @@ private class WipeableByteAccumulator(
         buffer[size++] = singleByte.toByte()
     }
 
-    fun toByteArray(): ByteArray = buffer.copyOf(size)
+    /**
+     * Transfers the backing array when it is already exactly sized, avoiding a second
+     * full-size allocation for known-length PDF uploads. Otherwise returns a trimmed copy.
+     */
+    fun takeByteArray(): ByteArray {
+        if (size == buffer.size) {
+            val result = buffer
+            buffer = ByteArray(1)
+            size = 0
+            return result
+        }
+        return buffer.copyOf(size).also { wipe() }
+    }
 
     fun wipe() {
         buffer.fill(0)
@@ -82,7 +94,7 @@ fun readPdfBytesBounded(
             output.write(buffer, 0, count)
         }
 
-        return BoundedPdfReadResult(bytes = output.toByteArray(), exceededLimit = false)
+        return BoundedPdfReadResult(bytes = output.takeByteArray(), exceededLimit = false)
     } finally {
         output.wipe()
         buffer.fill(0)
