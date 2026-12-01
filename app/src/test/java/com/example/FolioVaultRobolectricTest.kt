@@ -53,6 +53,7 @@ import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerChatTarget
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
+import com.example.ui.viewmodel.uploadProgressPercent
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -80,6 +81,17 @@ class FolioVaultRobolectricTest {
 
     private fun editableText(tag: String): String =
         composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun uploadProgressPercentIsBoundedAndDoesNotFakeCompletionForUnknownSize() {
+        assertEquals(0, uploadProgressPercent(0L, 100L))
+        assertEquals(50, uploadProgressPercent(50L, 100L))
+        assertEquals(99, uploadProgressPercent(99L, 100L))
+        assertEquals(100, uploadProgressPercent(100L, 100L))
+        assertEquals(100, uploadProgressPercent(150L, 100L))
+        assertEquals(0, uploadProgressPercent(10L, 0L))
+        assertEquals(0, uploadProgressPercent(-10L, 100L))
+    }
 
     private class JvmTestAesGcmCipher : BindingCipher {
         private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
