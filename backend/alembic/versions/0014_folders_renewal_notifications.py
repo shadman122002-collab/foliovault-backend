@@ -24,14 +24,16 @@ def upgrade() -> None:
         sa.UniqueConstraint("name", name="uq_folders_name"),
     )
     op.add_column("documents", sa.Column("folder_id", sa.String(length=36), nullable=True))
-    op.create_foreign_key(
-        "fk_documents_folder_id_folders",
-        "documents",
-        "folders",
-        ["folder_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
+    # SQLite cannot add a foreign key directly; batch mode rebuilds the table
+    # while preserving existing columns and data. PostgreSQL uses native ALTER.
+    with op.batch_alter_table("documents") as batch_op:
+        batch_op.create_foreign_key(
+            "fk_documents_folder_id_folders",
+            "folders",
+            ["folder_id"],
+            ["id"],
+            ondelete="SET NULL",
+        )
     op.create_index("ix_documents_folder_id", "documents", ["folder_id"])
 
     op.create_table(
