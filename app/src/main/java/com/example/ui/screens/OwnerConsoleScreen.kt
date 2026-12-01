@@ -478,6 +478,10 @@ fun OwnerConsoleScreen(
                         val uri = uris[index]
                         val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
                         val expectedSize = sizes[index]
+                        if (expectedSize > MAX_UPLOAD_BYTES) {
+                            localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
+                            break
+                        }
                         val bytes = try {
                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         } catch (_: Exception) {
