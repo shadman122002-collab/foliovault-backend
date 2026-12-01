@@ -95,3 +95,18 @@ AI writing assistance is intentionally not enabled in this build. FolioVault doe
 - A flagged message is not saved or delivered. The first Recipient violation returns a warning with a Hadith reminder. A second violation permanently blocks that registered key across FolioVault protected API access, including PDF page/meta access, activation, challenge and token renewal. The strike counter is shared across every grant for the same registered public-key fingerprint, so using another grant does not reset the count.
 - Owner can review/reset the key-bound FolioVault ban with POST /api/v1/owner/chat/grants/{grant_id}/language-ban/reset; the Android Owner chat card requires confirmation. Reset clears the global key counter and every linked per-grant strike/ban state for that registered key, and records an access-history event.
 - This is an app-level key ban, not Android OS Device Owner lockdown or guaranteed physical-handset identity. A new/replaced key can evade fingerprint-only enforcement until key attestation or managed-device enrollment is implemented and tested. Owner-sent message violations remain tracked per grant/role because Owner sessions are not bound to the Recipient device key.
+
+
+## Capture-event policy (Android 15+ recording visibility)
+
+Recipient devices may submit a signed event:
+
+- `POST /api/v1/security/capture-event`
+- Requires the normal recipient bearer token, device ID, timestamp, nonce and ECDSA proof-of-possession headers.
+- First report: warning.
+- Second report: 24-hour temporary ban for that registered key.
+- After the temporary period expires, a subsequent report: permanent registered-key ban.
+- The ban is checked by the common recipient device authorization dependency, so it applies to protected PDF and other recipient API routes.
+- Owner reset: `POST /api/v1/owner/grants/{grant_id}/capture-ban/reset` (Owner session required). Reset and escalation events are written to Owner access history.
+
+Limitations: this is a signed client report triggered by Android 15+ screen-recording visibility. Android does not provide universal screenshot detection, and external cameras cannot be detected. A registered public-key fingerprint is not immutable physical-device identity; trusted hardware attestation is not implemented.
