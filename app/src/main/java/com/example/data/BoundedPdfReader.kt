@@ -12,21 +12,36 @@ data class BoundedPdfReadResult(
     val exceededLimit: Boolean,
 )
 
+private class WipeableByteArrayOutputStream(initialSize: Int) : ByteArrayOutputStream(initialSize) {
+    fun wipe() {
+        buf.fill(0)
+        reset()
+    }
+}
+
 fun readPdfBytesBounded(input: InputStream, maxBytes: Int): BoundedPdfReadResult {
     require(maxBytes > 0) { "maxBytes must be positive" }
-    val output = ByteArrayOutputStream(minOf(maxBytes, 8192))
+    val output = WipeableByteArrayOutputStream(minOf(maxBytes, 8192))
     val buffer = ByteArray(8192)
     var total = 0
 
-    while (true) {
-        // Read one extra byte once the limit is reached so oversize files are detected.
-        val allowedRead = minOf(buffer.size, maxBytes - total + 1)
-        val count = input.read(buffer, 0, allowedRead)
-        if (count < 0) break
-        total += count
-        if (total > maxBytes) return BoundedPdfReadResult(bytes = null, exceededLimit = true)
-        output.write(buffer, 0, count)
-    }
+    try {
+        while (true) {
+            // Read one extra byte once the limit is reached so oversize files are detected.
+            val allowedRead = minOf(buffer.size, maxBytes - total + 1)
+            val count = input.read(buffer, 0, allowedRead)
+            if (count < 0) break
+            total += count
+            if (total > maxBytes) {
+                return BoundedPdfReadResult(bytes = null, exceededLimit = true)
+            }
+            output.write(buffer, 0, count)
+        }
 
-    return BoundedPdfReadResult(bytes = output.toByteArray(), exceededLimit = false)
+        // Return a separate exact-sized payload, then wipe both temporary buffers in finally.
+        return BoundedPdfReadResult(bytes = output.toByteArray(), exceededLimit = false)
+    } finally {
+        output.wipe()
+        buffer.fill(0)
+    }
 }
