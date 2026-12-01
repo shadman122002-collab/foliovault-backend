@@ -492,6 +492,7 @@ private fun MessageLine(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     status?.let {
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             it,
                             modifier = Modifier.testTag("chat_message_status"),
