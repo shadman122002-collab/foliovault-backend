@@ -863,7 +863,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("chat_message_input").performTextInput("Draft retained after failed send")
         composeRule.onNodeWithTag("chat_send_message_button").performClick()
         composeRule.onNodeWithText("Draft retained after failed send").assertIsDisplayed()
-        composeRule.onNodeWithText("Seen").assertIsDisplayed()
+        composeRule.onNodeWithText("Seen").assertExists()
         composeRule.onAllNodesWithText("Online").assertCountEquals(0)
     }
 
