@@ -424,7 +424,12 @@ private fun BoundDocumentCard(
                     "DEVICE_POLICY_BANNED" -> "Owner review required"
                     "DEVICE_REVOKED" -> "Owner action required"
                     "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
-                    else -> if (hasActiveToken) "Session active" else "Session renews on open"
+                    else -> when {
+                        hasActiveToken -> "Session active"
+                        tokenExpiresAtEpochSec > 0L && tokenExpiresAtEpochSec <= java.time.Instant.now().epochSecond ->
+                            "Session expired • Owner approval required"
+                        else -> "Session renews on open"
+                    }
                 },
                 tone = if (hasActiveToken && accessIssueCode == null) PillTone.EMERALD else PillTone.AMBER,
             )
@@ -530,7 +535,7 @@ private fun BoundDocumentCard(
             ) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Renew Key")
+                Text(if (hasActiveToken) "Renew Access" else "Request Renewal")
             }
 
             TextButton(

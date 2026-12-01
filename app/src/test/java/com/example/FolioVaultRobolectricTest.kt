@@ -2456,4 +2456,46 @@ class FolioVaultRobolectricTest {
         )
     }
 
+
+    @Test
+    fun recipientExpiredSessionExplainsOwnerApprovalAndRequestsRenewalForItsDevice() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "renewal-request-device",
+            documentId = "renewal-request-document",
+            activationRef = "REF-RENEWAL-REQUEST",
+            recipientLabel = "Recipient",
+            documentTitle = "Renewal course PDF",
+            ownerNote = "",
+            pageCount = 6,
+            keyFingerprint = "FINGERPRINT-RENEWAL-REQUEST",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        var requestedDevice: String? = null
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = mapOf(binding.deviceId to 1L),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = { requestedDevice = it.deviceId },
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Session expired • Owner approval required").assertIsDisplayed()
+        composeRule.onNodeWithTag("renew_token_button").assertIsDisplayed().performClick()
+        assertEquals(binding.deviceId, requestedDevice)
+    }
+
 }
