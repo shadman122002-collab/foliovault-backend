@@ -6,7 +6,7 @@ import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -1098,7 +1098,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Private Recipient Chats").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Private Recipient Chats").assertCountEquals(0)
     }
 
     @Test
@@ -1129,7 +1129,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Storage & privacy").assertIsDisplayed()
-        composeRule.onNodeWithText("documents/unregistered-secret.enc").assertDoesNotExist()
+        composeRule.onAllNodesWithText("documents/unregistered-secret.enc").assertCountEquals(0)
         composeRule.onNodeWithText("Show advanced object details").performClick()
         composeRule.onNodeWithText("documents/unregistered-secret.enc").assertIsDisplayed()
     }
@@ -1315,7 +1315,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
-        composeRule.onNodeWithText("Bob").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Bob").assertCountEquals(0)
         composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
     }
 
@@ -1383,8 +1383,8 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("FolioVault Owner").assertDoesNotExist()
-        composeRule.onNodeWithText("Assigned PDF").assertDoesNotExist()
+        composeRule.onAllNodesWithText("FolioVault Owner").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Assigned PDF").assertCountEquals(0)
     }
 
     @Test
@@ -1414,7 +1414,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Chat closed. PDF grant remains unchanged.").assertIsDisplayed()
-        composeRule.onNodeWithTag("chat_message_input").assertDoesNotExist()
+        composeRule.onAllNodesWithTag("chat_message_input").assertCountEquals(0)
     }
 
     @Test
@@ -1443,7 +1443,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Your request is waiting for Owner approval.").assertIsDisplayed()
-        composeRule.onNodeWithTag("chat_message_input").assertDoesNotExist()
+        composeRule.onAllNodesWithTag("chat_message_input").assertCountEquals(0)
     }
 
     @Test
