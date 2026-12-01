@@ -13,6 +13,9 @@ Status: active UI-first workstream. This checklist intentionally takes priority 
 - [x] Add a bounded, independently scrollable message-history area and expose timestamp/Seen/moderation status as separate accessible text.
 - [x] Use a full-height selected-thread layout with flexible message history and composer positioned after history; the app Scaffold applies IME padding.
 - [x] Auto-scroll the message history to the latest item and preserve a draft until the sent message is echoed by server state; a failed/unconfirmed send no longer clears it.
+- [x] Keep regular message composer hidden until request acceptance; pending/declined requests use request-specific controls.
+- [x] Key chat drafts, dialog state and scroll state by grant/device identity to prevent state leakage between threads with the same display title.
+- [x] Clear sent-message drafts when the server echoes the message into either approved history or moderation review queue.
 - [ ] Verify keyboard-safe composer behavior on device, plus compact participant header and full responsive/accessibility review.
 - [ ] Finish chat inbox empty/loading/error states and unread indicators only when backed by server data.
 - [x] Add local inbox search across recipient, document title and existing thread preview; no new endpoint or cross-grant data access is introduced.
