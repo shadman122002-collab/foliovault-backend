@@ -305,7 +305,6 @@ class OwnerViewModel(
                             statusBanner = "Created ${res.data.assignedPdfCount} separate PDF grant(s). Activation codes are shown once below.",
                         )
                     }
-                    refreshFolders()
                     refreshDocuments()
                 }
             }
@@ -444,7 +443,6 @@ class OwnerViewModel(
                         )
                     }
                     refreshDocuments()
-                    refreshStorageInventory()
                     true
                 }
             }
@@ -527,8 +525,6 @@ class OwnerViewModel(
                         it.copy(isBusy = false, statusBanner = "PDF deleted from server and all recipient access revoked.")
                     }
                     refreshDocuments()
-                    refreshFolders()
-                    refreshStorageInventory()
                 }
             }
         }
