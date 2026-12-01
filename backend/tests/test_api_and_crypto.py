@@ -1344,8 +1344,7 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
         assert owner_decision.status_code == 200, owner_decision.text
         assert owner_decision.json()["status"] == "accepted"
 
-        # The opening request is already read when Owner approves it. Add a later
-        # Recipient message to verify inbox refresh does not mark it read.
+        # Inbox refresh must not mark pending moderation messages as read.
         recipient_send_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages"
         recipient_send_headers = _sign_pop_headers(
             private_key, activation["device_id"], activation["access_token"], "POST", recipient_send_path
@@ -1355,26 +1354,24 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
             headers=recipient_send_headers,
             json={"body": "Follow-up unread"},
         )
-        assert recipient_sent.status_code == 201, recipient_sent.text
+        assert recipient_sent.status_code == 200, recipient_sent.text
 
-        # Inbox refresh must not mark messages as read; opening the thread opts in.
-        owner_messages_path = f"/api/v1/owner/chat/grants/{grant_id}/messages"
-        owner_unread_path = owner_messages_path + "?mark_read=false"
-        owner_unread = client.get(
-            owner_unread_path,
+        owner_review_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue?mark_read=false"
+        owner_review_queue = client.get(
+            owner_review_queue_path,
             headers={"Authorization": f"Bearer {owner_token}"},
         )
-        assert owner_unread.status_code == 200, owner_unread.text
-        follow_up = next(item for item in owner_unread.json() if item["body"] == "Follow-up unread")
+        assert owner_review_queue.status_code == 200, owner_review_queue.text
+        follow_up = next(item for item in owner_review_queue.json() if item["body"] == "Follow-up unread")
         assert follow_up["read_at"] is None
 
-        owner_open_path = owner_messages_path + "?mark_read=true"
-        owner_opened = client.get(
-            owner_open_path,
+        owner_open_queue_path = f"/api/v1/owner/chat/grants/{grant_id}/review-queue?mark_read=true"
+        owner_open_queue = client.get(
+            owner_open_queue_path,
             headers={"Authorization": f"Bearer {owner_token}"},
         )
-        assert owner_opened.status_code == 200, owner_opened.text
-        follow_up = next(item for item in owner_opened.json() if item["body"] == "Follow-up unread")
+        assert owner_open_queue.status_code == 200, owner_open_queue.text
+        follow_up = next(item for item in owner_open_queue.json() if item["body"] == "Follow-up unread")
         assert follow_up["read_at"] is not None
 
         owner_send_path = f"/api/v1/owner/chat/conversations/{request_item['conversation_id']}/messages"
@@ -1383,24 +1380,30 @@ def test_recipient_initiates_chat_and_owner_approves_or_rejects():
             headers={"Authorization": f"Bearer {owner_token}"},
             json={"body": "Owner response"},
         )
-        assert owner_sent.status_code == 201, owner_sent.text
+        assert owner_sent.status_code == 200, owner_sent.text
 
-        recipient_unread_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages?mark_read=false"
-        recipient_unread_headers = _sign_pop_headers(
-            private_key, activation["device_id"], activation["access_token"], "GET", recipient_unread_path
+        recipient_review_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue?mark_read=false"
+        recipient_review_headers = _sign_pop_headers(
+            private_key, activation["device_id"], activation["access_token"], "GET", recipient_review_queue_path
         )
-        recipient_unread = client.get(recipient_unread_path, headers=recipient_unread_headers)
-        assert recipient_unread.status_code == 200, recipient_unread.text
-        owner_response = next(item for item in recipient_unread.json() if item["body"] == "Owner response")
+        recipient_review_queue = client.get(
+            recipient_review_queue_path,
+            headers=recipient_review_headers,
+        )
+        assert recipient_review_queue.status_code == 200, recipient_review_queue.text
+        owner_response = next(item for item in recipient_review_queue.json() if item["body"] == "Owner response")
         assert owner_response["read_at"] is None
 
-        recipient_open_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/messages?mark_read=true"
+        recipient_open_queue_path = f"/api/v1/chat/conversations/{request_item['conversation_id']}/review-queue?mark_read=true"
         recipient_open_headers = _sign_pop_headers(
-            private_key, activation["device_id"], activation["access_token"], "GET", recipient_open_path
+            private_key, activation["device_id"], activation["access_token"], "GET", recipient_open_queue_path
         )
-        recipient_opened = client.get(recipient_open_path, headers=recipient_open_headers)
-        assert recipient_opened.status_code == 200, recipient_opened.text
-        owner_response = next(item for item in recipient_opened.json() if item["body"] == "Owner response")
+        recipient_open_queue = client.get(
+            recipient_open_queue_path,
+            headers=recipient_open_headers,
+        )
+        assert recipient_open_queue.status_code == 200, recipient_open_queue.text
+        owner_response = next(item for item in recipient_open_queue.json() if item["body"] == "Owner response")
         assert owner_response["read_at"] is not None
 
         list_path = "/api/v1/chat/requests"
