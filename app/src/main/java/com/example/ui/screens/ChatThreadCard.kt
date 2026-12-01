@@ -49,6 +49,7 @@ fun ChatThreadCard(
     subtitle: String,
     thread: ChatThreadUiState,
     isOwner: Boolean,
+    stateKey: String = title,
     onRefresh: () -> Unit,
     onStartRequest: ((String) -> Unit)? = null,
     onDecideRequest: ((String, Boolean) -> Unit)? = null,
@@ -60,11 +61,11 @@ fun ChatThreadCard(
     onReportChat: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var warningDismissed by remember(thread.error) { mutableStateOf(false) } 
+    var warningDismissed by remember(stateKey, thread.error) { mutableStateOf(false) } 
     val isLanguageWarning = thread.error?.startsWith("CHAT_LANGUAGE_WARNING:") == true 
     val languageWarningText = thread.error?.removePrefix("CHAT_LANGUAGE_WARNING:")?.trim().orEmpty() 
     val isPermanentChatBan = thread.error?.startsWith("CHAT_PERMANENTLY_BANNED:") == true || thread.error?.startsWith("DEVICE_POLICY_BANNED:") == true
-    var showResetConfirmation by remember(title) { mutableStateOf(false) }
+    var showResetConfirmation by remember(stateKey) { mutableStateOf(false) }
     var openingDraft by remember(title) { mutableStateOf("") }
     var messageDraft by remember(title) { mutableStateOf("") }
     var showChatBlockConfirmation by remember(title) { mutableStateOf(false) }
@@ -72,7 +73,7 @@ fun ChatThreadCard(
     var reportReason by remember(title) { mutableStateOf("") }
     var pendingSentDraft by remember(title) { mutableStateOf<String?>(null) }
     var pendingSentMessageIds by remember(title) { mutableStateOf<Set<String>>(emptySet()) }
-    val messageListState = remember(thread.conversationId) { LazyListState() }
+    val messageListState = remember(stateKey, thread.conversationId) { LazyListState() }
     val latest = thread.latestRequest
     val accepted = thread.hasAcceptedRequest
     val myRole = if (isOwner) "owner" else "recipient"
