@@ -52,7 +52,7 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>) {
+    fun refreshRecipientChats(bindings: List<PersistedDeviceBinding>, markRead: Boolean = false) {
         if (bindings.isEmpty()) return
         viewModelScope.launch {
             for (binding in bindings) {
@@ -70,7 +70,7 @@ class ChatViewModel(
                         var presence: ChatPresenceDto? = null
                         var error: String? = null
                         if (accepted != null) {
-                            when (val result = repository.recipientListChatMessages(binding, accepted.conversationId)) {
+                            when (val result = repository.recipientListChatMessages(binding, accepted.conversationId, markRead)) {
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = result.message
                             }
@@ -99,7 +99,7 @@ class ChatViewModel(
         }
     }
 
-    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>) {
+    fun refreshOwnerChats(serverUrl: String, targets: List<OwnerChatTarget>, markRead: Boolean = false) {
         if (targets.isEmpty()) return
         viewModelScope.launch {
             for (target in targets) {
@@ -117,7 +117,7 @@ class ChatViewModel(
                         var presence: ChatPresenceDto? = null
                         var error: String? = null
                         if (accepted != null) {
-                            when (val result = repository.ownerListChatMessages(serverUrl, target.grantId)) {
+                            when (val result = repository.ownerListChatMessages(serverUrl, target.grantId, markRead)) {
                                 is VaultResult.Success -> messages = result.data
                                 is VaultResult.Failure -> error = formatChatError(result)
                             }
