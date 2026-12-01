@@ -1849,10 +1849,10 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Temporary hold").assertIsDisplayed()
         composeRule.onNodeWithText("Temporary policy hold • 24h").assertIsDisplayed()
-        composeRule.onNodeWithText("Temporarily unavailable").assertIsDisplayed()
+        composeRule.onNodeWithText("Temporarily unavailable").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
-        composeRule.onNodeWithText("Open").assertIsNotEnabled()
+        composeRule.onNodeWithText("Open").performScrollTo().assertIsNotEnabled()
         composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
     }
 
