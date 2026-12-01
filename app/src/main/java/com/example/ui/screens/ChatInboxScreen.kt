@@ -261,7 +261,7 @@ fun ChatInboxScreen(
                     showHeader = false,
                     isOwner = true,
                     stateKey = selectedOwnerTarget.grantId,
-                    onRefresh = { onRefreshOwnerChat(selectedOwnerTarget.grantId) },
+                    onRefresh = { onRefreshOwnerChat(selectedOwnerTarget.grantId, true) },
                     onDecideRequest = { requestId, accept ->
                         onDecideOwnerRequest(selectedOwnerTarget.grantId, requestId, accept)
                     },
@@ -294,7 +294,7 @@ fun ChatInboxScreen(
                     showHeader = false,
                     isOwner = false,
                     stateKey = selectedRecipientBinding.deviceId,
-                    onRefresh = { onRefreshRecipientChat(selectedRecipientBinding) },
+                    onRefresh = { onRefreshRecipientChat(selectedRecipientBinding, true) },
                     onStartRequest = { message -> onStartRecipientRequest(selectedRecipientBinding, message) },
                     onSendMessage = { message ->
                         thread.conversationId?.let { conversationId ->
