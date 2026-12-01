@@ -186,3 +186,10 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Added a Compose regression test that submits a declined-request draft and asserts the text remains visible before server confirmation.
 - Code commits: `8c363b0504e93603120142f2e68352fd3ee61e08` (UI fix), `db4658b874f3db7797dcc5b736fbc6f93c4f5ed5` (test).
 - Android run `46541920749` on the earlier app/test checkpoint reported the unit-test step failed; the log download returned `BlobNotFound`, so the exact failing assertion is unknown. Its APK assemble step was still running at last check and no artifact was listed. No test/build pass is claimed for the latest commits.
+
+
+## Messenger inbox search — 2026-12-01
+
+- Added local inbox filtering by recipient name, document title and existing thread preview. It performs no network request and does not change grant/device authorization.
+- Added a Compose regression test for matching and nonmatching conversation rows.
+- Latest app/test head: `07f578099a5f5aca1b36bb272254b6bb99e79b18`. No workflow run was returned for this commit at the last check; test execution is pending/unverified.
