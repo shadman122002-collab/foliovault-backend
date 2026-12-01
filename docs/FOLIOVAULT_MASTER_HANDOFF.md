@@ -69,8 +69,10 @@
 - [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
 
 ## Section 12 — Android CI & APK Verification
-- [ ] Android run 815 (46730708047) pending/in progress for current Android source/test head 1afe75205ce1a5ec0de61d921de2f2c65caba4d8.
-- [ ] Backend run 540 (46731082041) pending/in progress for current backend head 8e834f03d5e51cd1ef1faad1093471ba0d6ae667.
+- [x] Android run 815 (46730708047) failed Kotlin compilation: duplicate FolderDeviceDto import and missing Boolean return after upload refresh. Fixed in commit 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
+- [ ] Android run 816 (46731650523) is the current validation for Android source/test head 1590cbdb4a516e7515dec26d9e154fd3786c8c83; still in progress.
+- [x] Backend run 541 (46731518202) passed current backend tests, dependency/security checks and PostgreSQL 18/SQLite migration validation through 0015; bounded query-count regression passed.
+- [x] Backend run 540 failed because a duplicate renewal-test block referenced undefined trusted_private; removed the two erroneous blocks in commit dfb497ea142d28d6400941024181277972af0ffb. Do not rerun run 540.
 - [ ] Do not claim current debug APK/artifact until run 815 finishes and artifact verification succeeds.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
