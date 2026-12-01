@@ -1,3 +1,11 @@
+## Latest execution checkpoint — 1 December 2026
+
+- Physical device acceptance is Owner-run and excluded from assistant task execution. Continue all assistant-executable pre-APK checklist work without waiting for device tests.
+- Run 641 (`46631134059`) on app head `e94782afe578fecb54644f3258b9a571aed46383`: Android unit tests failed; log retrieval returned `BlobNotFound`, so exact test failure is unavailable. Do not rerun.
+- Run 641's debug APK assembly, verification and upload succeeded despite unit-test failure. Artifact `15479644115`, 21,448,093 bytes, SHA-256 `69a834af40340f42f28ff4f8b71f2ae0f2aff96bd3f6d827f7aeb3fbda3da744`; expires 8 Dec 2026. This does not count as passing CI or a release/final APK.
+- Added complete Material 3 typography coverage (Newsreader, Plus Jakarta Sans, JetBrains Mono) in code commit `a0525f9c3312e6ac5b12ad85bd1d4d19fd535262`. Current code awaits CI; unread badge validation remains unverified after run 641 failure.
+- Continue next independent pre-APK task per GitHub Master Checklist. No merge/production/destructive operation without explicit approval.
+
 ## Latest verified checkpoint — 2026-12-01 16:48 Bangladesh time
 
 - PR #7 head: `0d264a69ab39edf9361a1fff143175a12b5a676a`.
