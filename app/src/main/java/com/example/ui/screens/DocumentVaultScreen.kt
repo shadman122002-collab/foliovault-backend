@@ -412,7 +412,19 @@ fun DocumentVaultScreen(
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
                         if (uiState.notifications.isEmpty()) {
-                            Text("No notifications yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            EditorialCard {
+                                Text(
+                                    "You're all caught up",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Access updates, renewal decisions and document notices will appear here when the Owner sends them.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         if (uiState.notifications.isNotEmpty()) {
                         Text("Notifications", style = MaterialTheme.typography.titleLarge)

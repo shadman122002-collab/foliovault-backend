@@ -725,3 +725,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Shared status pills now keep labels on one line with ellipsis to prevent long status text from expanding narrow cards.
 - [x] Chat inbox search no-results state is now a clear editorial empty state with a one-tap **Clear search** action; existing search filtering and conversation routing are unchanged.
 - [ ] Source-only implementation; no build, tests or device visual acceptance run. Final A-to-Z verification remains pending.
+
+
+## Completed implementation item — Recipient notification empty state
+
+- [x] Replaced the bare empty-notification sentence with a styled editorial state and clear explanation of which access, renewal and document updates appear in the inbox. Notification routing and read-state behavior are unchanged.
+- [ ] Source-only UI change; no build/tests/device acceptance run. Final A-to-Z verification remains pending.
