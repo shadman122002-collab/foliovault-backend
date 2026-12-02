@@ -649,3 +649,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Owner grant countdown now receives a local epoch timestamp that updates once per second while the Owner is viewing the Documents workspace. Under one hour, it displays minutes and seconds; server expiry timestamp remains the source of truth and is still shown alongside the countdown. This display never extends/re-authorizes access.
 - Commits: `fe845def0bd903560fb6c7ff5a503391f663dac5`, `a472091c5609d541bb84d211e809abdc4da8775e`. Source-only; no build/test/physical acceptance.
+
+## Owner dashboard live-summary refinement
+
+- Owner Overview now includes live reader count from fresh server heartbeat state and pending renewal-request count, alongside PDF/grant/device/storage metrics. The UI does not infer activity from local client state; it uses the server-returned `isActivelyReading` status.
+- Commit: `8222b419651fff42346e3e368f31059cc6e9a4c1`. Source-only; no build/tests or physical acceptance.
