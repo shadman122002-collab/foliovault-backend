@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Bundle
 import android.os.Build
 import android.net.ConnectivityManager
@@ -116,8 +117,16 @@ private fun hasValidatedInternet(
 
 enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
+internal data class NotificationLaunch(
+    val notificationType: String,
+    val relatedId: String?,
+    val grantId: String?,
+    val notificationId: String?,
+)
+
 class MainActivity : ComponentActivity() {
 
+    private val notificationLaunch = MutableStateFlow<NotificationLaunch?>(null)
     private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val captureWarning = MutableStateFlow<String?>(null)
     private var screenRecordingCallback: Consumer<Int>? = null
@@ -128,6 +137,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        captureNotificationIntent(intent)
         enableEdgeToEdge()
         createNotificationChannel()
 
@@ -196,6 +206,7 @@ class MainActivity : ComponentActivity() {
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
                 val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
                 val captureWarningMessage by captureWarning.collectAsStateWithLifecycle()
+                val notificationLaunchState by notificationLaunch.collectAsStateWithLifecycle()
 
                 // Apply app-wide FLAG_SECURE synchronously in composition, before the next frame is drawn.
                 SideEffect {
@@ -242,6 +253,8 @@ class MainActivity : ComponentActivity() {
                     isInternetAvailable = isInternetAvailable,
                     captureWarningMessage = captureWarningMessage,
                     onDismissCaptureWarning = { captureWarning.value = null },
+                    notificationLaunch = notificationLaunchState,
+                    onConsumeNotificationLaunch = { notificationLaunch.value = null },
                 )
             }
         }
@@ -294,6 +307,22 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun captureNotificationIntent(intent: Intent?) {
+        val type = intent?.getStringExtra("notification_type")?.takeIf { it.isNotBlank() } ?: return
+        notificationLaunch.value = NotificationLaunch(
+            notificationType = type,
+            relatedId = intent.getStringExtra("related_id"),
+            grantId = intent.getStringExtra("grant_id"),
+            notificationId = intent.getStringExtra("notification_id"),
+        )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureNotificationIntent(intent)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) {
@@ -318,12 +347,46 @@ fun FolioVaultAppShell(
     isInternetAvailable: Boolean = true,
     captureWarningMessage: String? = null,
     onDismissCaptureWarning: () -> Unit = {},
+    notificationLaunch: NotificationLaunch? = null,
+    onConsumeNotificationLaunch: () -> Unit = {},
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(notificationLaunch?.notificationId, notificationLaunch?.notificationType, recipientState.screenState, ownerState.isAuthenticated) {
+        val launch = notificationLaunch ?: return@LaunchedEffect
+        when {
+            launch.notificationType == "RENEWAL_REQUEST" -> {
+                lastRoleTab = AppRoleTab.OWNER
+                activeTab = AppRoleTab.OWNER
+                if (!ownerState.isAuthenticated) return@LaunchedEffect
+                ownerViewModel.refreshOwnerNotifications()
+                ownerViewModel.refreshOwnerRenewalRequests()
+                onConsumeNotificationLaunch()
+            }
+            launch.notificationType.startsWith("CHAT") -> {
+                lastRoleTab = AppRoleTab.RECIPIENT
+                activeTab = AppRoleTab.CHAT
+                onConsumeNotificationLaunch()
+            }
+            else -> {
+                lastRoleTab = AppRoleTab.RECIPIENT
+                activeTab = AppRoleTab.RECIPIENT
+                val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
+                val binding = bindings.firstOrNull { it.grantId == launch.grantId }
+                    ?: bindings.firstOrNull { it.documentId == launch.relatedId }
+                if (binding == null) {
+                    recipientViewModel.initialize()
+                    return@LaunchedEffect
+                }
+                recipientViewModel.openProtectedDocument(binding)
+                onConsumeNotificationLaunch()
+            }
+        }
+    }
 
     LaunchedEffect(activeTab) {
         if (activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
@@ -648,6 +711,7 @@ fun FolioVaultAppShell(
                     } else if (tab == AppRoleTab.OWNER) {
                         OwnerConsoleScreen(
                             uiState = ownerState,
+                            externalRenewalRequestId = notificationLaunch?.takeIf { it.notificationType == "RENEWAL_REQUEST" }?.relatedId,
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
