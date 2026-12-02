@@ -7,6 +7,7 @@ import com.example.data.VaultRepository
 import com.example.data.RecipientFolderDto
 import com.example.data.AppNotificationDto
 import com.example.data.VaultResult
+import com.google.firebase.messaging.FirebaseMessaging
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.Job
@@ -113,6 +114,9 @@ class RecipientViewModel(
                     screenState = screenStateFor(bindings),
                     isAddingDocument = false,
                 )
+            }
+            bindings.filter(repository::hasValidRecipientTokenInMemory).forEach { binding ->
+                registerPushToken(binding)
             }
             bindings.firstOrNull(repository::hasValidRecipientTokenInMemory)?.let { binding ->
                 refreshAssignedFolders(binding)
@@ -231,10 +235,27 @@ class RecipientViewModel(
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
                         )
                     }
+                    registerPushToken(res.data)
                     refreshAssignedFolders(res.data)
                 }
             }
         }
+    }
+
+
+    private fun registerPushToken(binding: PersistedDeviceBinding) {
+        if (!repository.hasValidRecipientTokenInMemory(binding)) return
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                if (token.isNullOrBlank()) return@addOnSuccessListener
+                viewModelScope.launch {
+                    // The repository signs the registration request with this grant's device key.
+                    repository.recipientRegisterPushToken(binding, token)
+                }
+            }
+            .addOnFailureListener {
+                // Push registration is best-effort and must not block protected PDF access.
+            }
     }
 
     fun renewTokenManually(binding: PersistedDeviceBinding) {
