@@ -609,3 +609,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Replaced the standard Android Material bottom navigation bar with a FolioVault floating dock: rounded inset surface, selected-state capsule, consistent icon/label hierarchy, tab accessibility semantics, and preserved Recipient/Chats/Owner navigation/test tags. Commit: `9f442fbfb96d70fa0731726da5efab068b4a274f` (follow-up layout-scope correction: `861b495294874530889416a86ed157ad3e7db0f9`).
 - This is a real source change but remains uncompiled and not visually accepted. No tests/build were run; final A-to-Z validation remains reserved.
+
+## Reader enhancement — adjustable bedtime warmth
+
+- Protected PDF reader now exposes a warm-page-tone Slider only while Bedtime mode is active. It interpolates the page surface from neutral white toward a soft parchment tone and scales the existing page color filter by the selected warmth. This makes the night-reading treatment adjustable rather than a fixed tint; the secure read-only page rendering path remains unchanged.
+- Commits: `bfefe8fecc884d262e560c681149d94c0995e4c4`, `ba54e1e5f74247f07daaf74bb2838fd32cf1c344`. Source only; no build or visual acceptance has been run. Final A-to-Z verification remains reserved.
