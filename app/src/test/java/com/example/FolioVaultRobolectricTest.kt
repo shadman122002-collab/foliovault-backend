@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -2187,7 +2189,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-FOLDER-1")
-            .assertIsDisplayed()
+            .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Access active", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
@@ -2255,7 +2257,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-PERMANENT")
-            .assertIsDisplayed()
+            .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Access unavailable", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-PERMANENT").assertIsNotEnabled()
         composeRule.onNodeWithText("Registered key blocked").assertIsDisplayed()
@@ -2334,6 +2336,7 @@ class FolioVaultRobolectricTest {
                     isOwner = true,
                     onRefresh = {},
                     onReviewMessage = { id, approve -> decision.set(id to approve) },
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             }
         }
@@ -2525,7 +2528,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Session expired • Owner approval required").assertIsDisplayed()
-        composeRule.onNodeWithTag("renew_token_button").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("renew_token_button").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(binding.deviceId, requestedDevice)
     }
 
@@ -2638,7 +2641,7 @@ class FolioVaultRobolectricTest {
         viewer.performScrollToIndex(249)
         composeRule.waitForIdle()
         assertTrue("Fast scrolling must request the final visible page", visiblePages.contains(250))
-        composeRule.onNodeWithTag("protected_page_250").assertIsDisplayed()
+        composeRule.onNodeWithTag("protected_page_250").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -2735,7 +2738,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-A").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF A").assertIsDisplayed()
         composeRule.onNodeWithTag("viewer_close_button").performClick()
-        composeRule.onNodeWithText("Two PDF folder").assertIsDisplayed()
+        composeRule.onNodeWithText("Two PDF folder").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-B").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF B").assertIsDisplayed()
     }
