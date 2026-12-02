@@ -44,6 +44,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.DeviceSummaryDto
 import com.example.data.ChatMessageDto
 import com.example.data.ChatRequestDto
+import com.example.data.OwnerAccessEventDto
+import com.example.data.OwnerAccessHistoryDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.OwnerFolderDto
 import com.example.data.OwnerGrantItemDto
@@ -844,6 +846,10 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Recent security activity").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("PDF opened").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Recent event PDF").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_overview_view_access_history").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_library").performClick()
         composeRule.onNodeWithText("Confidential PDF").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Revoke Recipient").assertCountEquals(0)
@@ -2114,6 +2120,22 @@ class FolioVaultRobolectricTest {
                         OwnerConsoleScreen(
                             uiState = OwnerUiState(
                             isAuthenticated = true,
+                            accessHistory = OwnerAccessHistoryDto(
+                                totalCount = 1,
+                                events = listOf(
+                                    OwnerAccessEventDto(
+                                        eventId = "event-overview-1",
+                                        eventType = "pdf_opened",
+                                        documentId = "overview-doc",
+                                        documentTitle = "Recent event PDF",
+                                        recipientLabel = "Recipient A",
+                                        deviceId = "overview-device",
+                                        deviceLabel = "Pixel test",
+                                        activationRef = "REF-OVERVIEW",
+                                        createdAt = "2026-12-02T10:30:00Z",
+                                    ),
+                                ),
+                            ),
                             storageInventory = OwnerStorageInventoryDto(
                                 objectCount = 1,
                                 fileCount = 1,
