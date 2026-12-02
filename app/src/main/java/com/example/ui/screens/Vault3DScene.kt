@@ -162,6 +162,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     // Renderer-owned scratch matrices avoid allocating dozens of arrays per frame.
     private val identityMatrix = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
     private val doorModelScratch = FloatArray(16)
+    private val wheelModelScratch = FloatArray(16)
     private val modelScratch = FloatArray(16)
     private val spokeScratch = FloatArray(16)
     private val mvpScratch = FloatArray(16)
@@ -277,20 +278,24 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             }
         }
 
-        drawTorus(doorModel, 0f, 0f, 0.355f, wheelRing, floatArrayOf(0.72f, 0.80f, 0.88f))
-        drawCube(doorModel, 0f, 0f, 0.37f, 0.18f, 1.12f, 0.075f, floatArrayOf(0.74f, 0.82f, 0.90f))
+        System.arraycopy(doorModel, 0, wheelModelScratch, 0, 16)
+        Matrix.translateM(wheelModelScratch, 0, 0f, 0f, 0.355f)
+        Matrix.rotateM(wheelModelScratch, 0, openFraction.coerceIn(0f, 1f) * 150f, 0f, 0f, 1f)
+        val wheelModel = wheelModelScratch
+        drawTorus(wheelModel, 0f, 0f, 0f, wheelRing, floatArrayOf(0.72f, 0.80f, 0.88f))
+        drawCube(wheelModel, 0f, 0f, 0f, 0.18f, 1.12f, 0.075f, floatArrayOf(0.74f, 0.82f, 0.90f))
         for (angle in 0 until 6) {
             val radians = Math.toRadians(angle * 60.0).toFloat()
             val x = cos(radians) * 0.43f
             val y = sin(radians) * 0.43f
-            System.arraycopy(doorModel, 0, spokeScratch, 0, 16)
+            System.arraycopy(wheelModel, 0, spokeScratch, 0, 16)
             val spoke = spokeScratch
-            Matrix.translateM(spoke, 0, x, y, 0.37f)
+            Matrix.translateM(spoke, 0, x, y, 0f)
             Matrix.rotateM(spoke, 0, angle * 60f, 0f, 0f, 1f)
             Matrix.scaleM(spoke, 0, 0.10f, 0.72f, 0.075f)
             drawMesh(cube, spoke, floatArrayOf(0.68f, 0.77f, 0.86f))
         }
-        drawCube(doorModel, 0f, 0f, 0.43f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.82f, 0.88f, 0.94f))
+        drawCube(wheelModel, 0f, 0f, 0.08f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.82f, 0.88f, 0.94f))
         // Lock-wheel perimeter fasteners add a machined, layered metal profile.
         for (angle in 0 until 8) {
             val radians = Math.toRadians(angle * 45.0).toFloat()
