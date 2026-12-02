@@ -318,3 +318,15 @@ The testing freeze is lifted only for this final validation phase. Do not merge/
 - Chat inbox selected thread and search query are saveable, keyed by Owner/Recipient role, to preserve inbox context through recreation without leaking selection between roles.
 - Source commits: `e36ff132bd89c77b2d567d3e8f48382d186f3854`, `1d4dad09108e64ebbb9c6ab9732ff650a968fd8f`, `c89ef4ad36272cad02fb7b7a6774c5c3a4462564`.
 - Static source edit checks confirmed each intended state declaration was replaced exactly once. No build, unit tests, CI, or physical-device verification was run in this continuation. Point 1 remains active; Point 2 has not started.
+
+
+## Superseding execution checkpoint — 3 December 2026
+
+This checkpoint supersedes the earlier appended note that said Point 1 remained active / Point 2 had not started. The master execution record in this file documents assistant-executable source implementation for Points 1–6 as closed for sequencing; final verification and Owner acceptance remain open. Do not restart a completed workstream or duplicate source changes without a specific finding.
+
+- Navigation continuity source commits: `e36ff132bd89c77b2d567d3e8f48382d186f3854`, `1d4dad09108e64ebbb9c6ab9732ff650a968fd8f`, `c89ef4ad36272cad02fb7b7a6774c5c3a4462564`.
+- Final workflow trigger corrected in `.github/workflows/final-a-to-z-verification.yml`: implementation/docs/workflow pushes to this branch are now eligible to start full A-to-Z; the Android job now also runs on push, not only workflow_dispatch.
+- Latest workflow run: **46953468398** (head `ee4eace806ffc3a051475759b14db2f5125a43da`). Backend and Android jobs both failed in ~5 seconds with no steps, no logs URL and log download returning BlobNotFound. This is consistent with the documented GitHub Actions runner-allocation failure; it is not evidence of a compile/test failure.
+- No current-head build, backend test, Android unit test, security audit, migration validation, staging roundtrip, or APK artifact was produced. No merge, deploy or staging/production migration was performed.
+- Remaining acceptance blockers: GitHub runner allocation; Owner-run physical UI/PDF/GL/accessibility/device acceptance; staging migration/roundtrip; Owner-configured Firebase/Render push setup; and trusted verifier/signing/device-policy decisions for Android Key Attestation. Do not claim app-closed push or hardware attestation.
+- PR #7 remains Draft/Open/Unmerged. No APK is available for release.
