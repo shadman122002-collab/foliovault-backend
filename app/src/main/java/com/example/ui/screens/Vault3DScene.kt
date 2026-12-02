@@ -10,7 +10,7 @@ import android.view.animation.DecelerateInterpolator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -77,6 +77,7 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
         setRenderer(vaultRenderer)
         renderMode = RENDERMODE_WHEN_DIRTY
         setZOrderOnTop(false)
+        requestRender()
     }
 
     fun setDoorOpen(open: Boolean) {
@@ -329,10 +330,10 @@ private class VaultRenderer : GLSurfaceView.Renderer {
 
     private fun mesh(vertexValues: List<Float>, indexValues: List<Short>): Mesh {
         val vertexBuffer = ByteBuffer.allocateDirect(vertexValues.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-        vertexValues.forEach(vertexBuffer::put)
+        vertexValues.forEach { vertexBuffer.put(it) }
         vertexBuffer.position(0)
         val indexBuffer = ByteBuffer.allocateDirect(indexValues.size * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
-        indexValues.forEach(indexBuffer::put)
+        indexValues.forEach { indexBuffer.put(it) }
         indexBuffer.position(0)
         return Mesh(vertexBuffer, indexBuffer, indexValues.size)
     }
