@@ -35,3 +35,14 @@ Final/release APK is not started. Prepare it only after assistant-executable pre
 ## Security boundaries
 
 One grant = one recipient + one approved cryptographic key; rebind requires Owner reset/approval. No IMEI or hidden hardware fingerprinting. Never send PDF bytes, page images, document keys, activation/share codes, tokens, credentials or private keys to AI. Hide raw object keys by default and never auto-delete unregistered objects. No production changes, merge or destructive storage action without explicit approval.
+
+
+## Current execution checkpoint — 2 December 2026, 12:21 Bangladesh time
+
+- Owner instruction: finish all non-testing work first; execute one complete A-to-Z testing phase only at the end. No new tests, audits, security scans or migration validation were started.
+- Android/backend test stages are manually gated and require explicit `run_final_tests=true`. The final workflow defaults to false.
+- Existing Android run **46823527782** is still at debug APK assembly according to the latest job status. APK verification/upload are pending; unit tests have not started. Job logs were unavailable from GitHub (BlobNotFound), so the build step's detailed progress/failure cannot be determined. Do not claim an APK from this run yet.
+- Render staging Dockerfile issue is resolved: `foliovault-staging-api` is Live on separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging integration/roundtrip checks remain deferred to final A-to-Z testing.
+- Assistant-executable code/UI work must not interrupt the active Android workflow because its branch concurrency setting cancels in-progress runs. Documentation-only checkpoints were updated safely; wait for this run to finish before changing app/Gradle/workflow files on the same branch.
+- External/Owner dependencies remain: Firebase config for FCM; approved trusted verifier/signing/device policy for complete Key Attestation; Google AI Studio premium UI design output/review; physical Android acceptance.
+- Keep AI chat, extended moderation/violation handling and banning OFF/DEFERRED. PR #7 remains Draft/Open/Unmerged. No release APK, merge, production deployment or destructive storage operation is authorized.
