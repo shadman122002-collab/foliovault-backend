@@ -139,6 +139,17 @@ data class DocumentMetaResponseDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class PdfPreparationStatusDto(
+    @Json(name = "preparation_id") val preparationId: String,
+    val status: String,
+    @Json(name = "page_count") val pageCount: Int,
+    @Json(name = "pages_ready") val pagesReady: Int,
+    @Json(name = "progress_percent") val progressPercent: Int,
+    @Json(name = "error_code") val errorCode: String? = null,
+    @Json(name = "error_message") val errorMessage: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
 data class ActivateResponseDto(
     @Json(name = "device_id") val deviceId: String,
     @Json(name = "activation_ref") val activationRef: String,
