@@ -821,3 +821,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Messenger thread declutter and identity consistency:** replaced the thread header's duplicate hand-built initials circle with the shared FolioVault profile avatar component. Removed the visible “FolioVault AI — Off / Unavailable” placeholder from accepted chats because AI chat is explicitly deferred; no AI functionality or backend scope was removed from the master checklist.
 - [ ] Point 1 remains in progress; this completes a thread presentation slice only. Source-only; build and visual review remain pending.
+
+
+- [x] **Search usability finish:** Owner and Recipient library search fields now expose a visible Clear action only when a query exists. Owner PDF search has an explicit no-results state instead of leaving a zero-count heading with an empty list.
+- [ ] Point 1 remains active; source-only, no compile or device interaction test.

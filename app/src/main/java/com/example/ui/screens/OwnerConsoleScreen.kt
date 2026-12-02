@@ -575,6 +575,11 @@ fun OwnerConsoleScreen(
                         singleLine = true,
                         label = { Text("Search folders or PDFs") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (ownerLibrarySearch.isNotBlank()) {
+                                TextButton(onClick = { ownerLibrarySearch = "" }) { Text("Clear") }
+                            }
+                        },
                     )
                     val selectedFolder = uiState.folders.firstOrNull { it.folderId == openedFolderId }
                     if (selectedFolder != null) {
@@ -742,11 +747,22 @@ fun OwnerConsoleScreen(
                         singleLine = true,
                         label = { Text("Search PDFs or recipients") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (ownerLibrarySearch.isNotBlank()) {
+                                TextButton(onClick = { ownerLibrarySearch = "" }) { Text("Clear") }
+                            }
+                        },
                     )
                     val filteredDocuments = uiState.documents.filter { doc ->
                         libraryQuery.isBlank() || doc.title.lowercase().contains(libraryQuery) ||
                             doc.recipientLabel.lowercase().contains(libraryQuery) ||
                             doc.ownerNote.lowercase().contains(libraryQuery)
+                    }
+                    if (libraryQuery.isNotBlank() && filteredDocuments.isEmpty()) {
+                        EditorialCard {
+                            Text("No PDFs found", style = MaterialTheme.typography.titleMedium)
+                            Text("Try another title, recipient or Owner note.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     Text(
                         text = "Server File Library • ${filteredDocuments.size} PDF(s)",

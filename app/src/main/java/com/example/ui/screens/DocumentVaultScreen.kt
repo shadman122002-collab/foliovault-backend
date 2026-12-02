@@ -204,6 +204,11 @@ fun DocumentVaultScreen(
                         singleLine = true,
                         label = { Text("Search PDFs or folders") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (recipientLibrarySearch.isNotBlank()) {
+                                TextButton(onClick = { recipientLibrarySearch = "" }) { Text("Clear") }
+                            }
+                        },
                     )
                     val folderedActivationRefs = uiState.recipientFolders
                         .flatMap { it.documents }
