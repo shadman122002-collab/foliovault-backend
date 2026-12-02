@@ -197,11 +197,6 @@ fun ActivationScreen(
                         keyboardActions = KeyboardActions(onDone = { onActivateClick() }),
                         modifier = Modifier.fillMaxWidth().testTag("activation_code_input"),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf("1","2","3","4","5","6","7","8","9","Clear","0","⌫").chunked(3).forEachIndexed { rowIndex, row ->
-                            // Rendered as a compact three-key keypad below.
-                        }
-                    }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(listOf("1","2","3"), listOf("4","5","6"), listOf("7","8","9"), listOf("Clear","0","⌫")).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
