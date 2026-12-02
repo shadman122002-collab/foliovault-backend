@@ -199,7 +199,18 @@ fun PremiumWorkspaceHero(
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-                modifier = Modifier.padding(if (compact) 16.dp else 22.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f),
+                                MaterialTheme.colorScheme.surface,
+                            ),
+                        ),
+                    )
+                    .padding(if (compact) 16.dp else 22.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

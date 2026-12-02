@@ -760,3 +760,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Added a slim, accessible reading-position rail to the protected continuous PDF reader. It tracks the current visible page against total pages without adding a competing card or changing page authorization, navigation, or rendering behavior.
 - [x] Added a stable LazyColumn content type for protected PDF pages so Compose can reuse like-for-like page item compositions while preserving the existing stable per-page keys and three-bitmap ViewModel cache.
 - [ ] Source-only change; no Android build, tests, performance benchmark or physical-device visual acceptance was run. This does not complete long-document acceptance or PDF performance validation.
+
+
+## Foundational implementation item — shared Owner/Recipient hero surface
+
+- [x] Upgraded the shared Owner/Recipient workspace hero with a restrained theme-aware linear surface treatment. The same component now carries a cohesive visual signature in both light and dark palettes without introducing separate screen-specific colors or changing navigation/status behavior.
+- [ ] Source-only design-system change; no build, screenshot comparison, contrast audit or physical-device visual acceptance was run. Full premium UI/UX redesign remains open.
