@@ -2,12 +2,39 @@
 from __future__ import annotations
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.crypto import decrypt_fcm_token
 from app.database import SessionLocal
-from app.models import DeviceBinding, Document, FcmDeviceToken, RecipientGrant
+from app.models import DeviceBinding, Document, FcmDeviceToken, OwnerFcmToken, RecipientGrant
 from app.push_notifications import send_fcm_message
+
+
+def _is_unregistered_token_error(exc: Exception) -> bool:
+    """Return true only for FCM's explicit invalid/unregistered registration-token response."""
+    response = getattr(exc, "response", None)
+    if response is None or getattr(response, "status_code", None) != 404:
+        return False
+    try:
+        payload = response.json()
+    except Exception:
+        return False
+    error = payload.get("error", {}) if isinstance(payload, dict) else {}
+    if error.get("status") != "NOT_FOUND":
+        return False
+    details = error.get("details", [])
+    return any(
+        isinstance(item, dict)
+        and item.get("errorCode") == "UNREGISTERED"
+        for item in details
+    )
+
+
+def _prune_invalid_token(db: Session, record) -> None:
+    """Remove an explicitly invalid FCM token so future jobs do not retry it forever."""
+    db.delete(record)
+    db.commit()
 
 
 def send_notification_to_grant(
@@ -63,7 +90,11 @@ def send_notification_to_grant(
                     },
                 )
                 successful_sends += 1
-            except Exception:
+            except Exception as exc:
+                # FCM explicitly marks stale tokens as UNREGISTERED. Prune only that
+                # provider-confirmed case; transient/network failures remain retryable.
+                if _is_unregistered_token_error(exc):
+                    _prune_invalid_token(db, record)
                 # Push failure must never roll back an already committed authorization decision.
                 # The durable notification worker retries expiry/reminder deliveries.
                 continue
@@ -108,6 +139,8 @@ def send_notification_to_owner(
                     },
                 )
                 successful_sends += 1
-            except Exception:
+            except Exception as exc:
+                if _is_unregistered_token_error(exc):
+                    _prune_invalid_token(db, record)
                 continue
     return successful_sends
