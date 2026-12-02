@@ -189,7 +189,16 @@ fun ActivationScreen(
     ) {
         // Keep the integrated keypad usable on compact portrait phones and short landscape windows.
         val compactVault = maxWidth < 390.dp || maxHeight < 560.dp
-        Vault3DScene(open = false, modifier = Modifier.fillMaxSize().testTag("full_screen_vault_door"))
+        Vault3DScene(
+            open = false,
+            displayStatus = when {
+                uiState.errorBanner != null -> VaultDisplayStatus.ERROR
+                uiState.isBusy -> VaultDisplayStatus.VERIFYING
+                code.isNotBlank() -> VaultDisplayStatus.ENTERING
+                else -> VaultDisplayStatus.SEALED
+            },
+            modifier = Modifier.fillMaxSize().testTag("full_screen_vault_door"),
+        )
 
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
@@ -397,7 +406,11 @@ private fun VaultUnlockedReveal(
             Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))),
         ),
     ) {
-        Vault3DScene(open = doorOpening, modifier = Modifier.fillMaxSize())
+        Vault3DScene(
+            open = doorOpening,
+            displayStatus = if (identityVisible) VaultDisplayStatus.UNLOCKED else VaultDisplayStatus.OPENING,
+            modifier = Modifier.fillMaxSize(),
+        )
         if (identityVisible) {
             Surface(
                 color = VaultNight.copy(alpha = 0.98f),
