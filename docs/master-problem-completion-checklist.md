@@ -705,3 +705,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Corrected `.github/workflows/final-a-to-z-verification.yml`: final backend/Android verification is manual-dispatch only, requires the explicit `run_final_tests=true` input, and no longer starts the full test workflow on every implementation push. This prevents ordinary code pushes from automatically launching the final test phase against the Owner's testing freeze.
 - [x] Existing run `46869368022` finished before the branch update (conclusion: failure); it was not cancelled or modified. No new test run was started by the workflow correction.
+
+
+## Completed implementation item — compact chat header overflow
+
+- [x] Owner/Recipient chat thread header title and subtitle now each constrain to one line with ellipsis. Long recipient/document labels no longer expand the header vertically or compete with the avatar and Refresh action on narrow screens.
+- [ ] Source-only UI correction; no build/test or device visual acceptance run. Final A-to-Z remains pending.
