@@ -2099,7 +2099,11 @@ async def get_document_preparation_status(
 def _pdf_preparation_status_payload(job: PdfPreparation) -> dict:
     page_count = max(1, int(job.page_count))
     ready_pages = min(page_count, max(0, int(job.pages_ready)))
-    percent = 100 if job.status == "ready" and ready_pages == page_count else int(ready_pages * 100 / page_count)
+    if job.status == "ready" and ready_pages == page_count:
+        percent = 100
+    else:
+        # Reserve 100% for the committed READY state, not merely the last page write.
+        percent = min(99, int(ready_pages * 100 / page_count))
     return {
         "preparation_id": job.id,
         "status": job.status,
