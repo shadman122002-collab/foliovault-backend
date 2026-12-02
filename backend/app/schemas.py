@@ -170,6 +170,16 @@ class DocumentMetaResponse(BaseModel):
     server_epoch_seconds: int | None = None
 
 
+class PdfPreparationStatusResponse(BaseModel):
+    preparation_id: str
+    status: Literal["queued", "processing", "ready", "failed"]
+    page_count: int = Field(..., ge=1, le=100)
+    pages_ready: int = Field(..., ge=0, le=100)
+    progress_percent: int = Field(..., ge=0, le=100)
+    error_code: str | None = None
+    error_message: str | None = None
+
+
 class ActivateResponse(BaseModel):
     device_id: str
     activation_ref: str
