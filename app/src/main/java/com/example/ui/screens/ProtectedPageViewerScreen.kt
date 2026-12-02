@@ -320,6 +320,8 @@ fun ProtectedPageViewerScreen(
                 // every page in the continuous document viewer.
                 val pageScale = pageZooms[pageNumber] ?: 1f
                 val pageOffset = pageOffsets[pageNumber] ?: Offset.Zero
+                val latestPageScale by rememberUpdatedState(pageScale)
+                val latestPageOffset by rememberUpdatedState(pageOffset)
                 val candidateBitmap = viewer.pageBitmaps[pageNumber]
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
                 val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
