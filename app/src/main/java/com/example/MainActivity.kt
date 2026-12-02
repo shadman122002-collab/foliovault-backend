@@ -357,8 +357,6 @@ class MainActivity : ComponentActivity() {
         const val FOLIOVAULT_NOTIFICATION_CHANNEL_ID = "foliovault_access_updates"
     }
 
-}
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) {
