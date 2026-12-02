@@ -793,3 +793,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] **Primary navigation labels:** the three global destinations now read **Library / Chats / Owner** on both compact bottom navigation and the wide-screen navigation rail. Existing role switching, test tags, and notification routing are unchanged.
 - [ ] This is a completed implementation slice within Point 1, not completion of the full redesign. Full Owner/Recipient dashboards, profile editing, library/folder/upload/inbox/thread and reader visual architecture remain in this same workstream; Point 2 will not start until Point 1 is complete.
 - [ ] Source-only change. No build, tests, CI, screenshots, accessibility audit or physical-device acceptance was run; final A-to-Z validation remains reserved.
+
+
+- [x] **Messenger hierarchy slice:** the inbox now presents its workspace title/status and refresh action first, then search, then Owner/presence identity. This establishes a clear page → search → relationship hierarchy without changing conversation routing, request handling or message state.
+- [ ] Point 1 remains in progress; this does not complete the full premium redesign. Source-only; final compile/test and visual acceptance remain pending.

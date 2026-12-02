@@ -107,24 +107,7 @@ fun ChatInboxScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         if (selectedOwnerTarget == null && selectedRecipientBinding == null) {
-            if (!isOwner) {
-                VaultGuardianIdentityCard(
-                    isOnline = recipientPresence?.ownerOnline,
-                    lastActiveAt = recipientPresence?.ownerLastActiveAt,
-                )
-            } else {
-                VaultGuardianIdentityCard(showPresence = false)
-            }
-
-            OutlinedTextField(
-                value = inboxSearch,
-                onValueChange = { inboxSearch = it.take(100) },
-                modifier = Modifier.fillMaxWidth().testTag("chat_inbox_search"),
-                singleLine = true,
-                label = { Text("Search recipient or document") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            )
-
+            // Establish the inbox identity and page hierarchy before secondary controls.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PremiumWorkspaceHero(
                     kicker = if (isOwner) "OWNER MESSENGER" else "PRIVATE MESSENGER",
@@ -146,6 +129,24 @@ fun ChatInboxScreen(
                         enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
                     ) { Text("Refresh conversations") }
                 }
+            }
+
+            OutlinedTextField(
+                value = inboxSearch,
+                onValueChange = { inboxSearch = it.take(100) },
+                modifier = Modifier.fillMaxWidth().testTag("chat_inbox_search"),
+                singleLine = true,
+                label = { Text("Search recipient or document") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
+
+            if (!isOwner) {
+                VaultGuardianIdentityCard(
+                    isOnline = recipientPresence?.ownerOnline,
+                    lastActiveAt = recipientPresence?.ownerLastActiveAt,
+                )
+            } else {
+                VaultGuardianIdentityCard(showPresence = false)
             }
 
             when {
