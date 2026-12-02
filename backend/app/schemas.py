@@ -46,6 +46,8 @@ class DeviceSummary(BaseModel):
     last_seen_at: datetime | None
     created_at: datetime
     access_expires_at: datetime
+    reader_last_heartbeat_at: datetime | None = None
+    is_actively_reading: bool = False
 
 
 class ActivationStatusSummary(BaseModel):
@@ -320,3 +322,11 @@ class ChatPresenceResponse(BaseModel):
 
 class FcmTokenRegistrationRequest(BaseModel):
     token: str = Field(..., min_length=20, max_length=4096)
+
+
+
+class ReaderPresenceRequest(BaseModel):
+    session_id: str = Field(..., min_length=36, max_length=36)
+    is_reading: bool
+
+
