@@ -40,7 +40,12 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     override fun getOrCreateDeviceKey(alias: String): DeviceKeyMetadata {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existingEntry = keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        val existingEntry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (invalidated: KeyPermanentlyInvalidatedException) {
+            // Keep the existing binding invalid; never replace its cryptographic identity.
+            throw DeviceKeyPermanentlyInvalidatedException(invalidated)
+        }
         val keyPair: KeyPair = if (existingEntry != null) {
             KeyPair(existingEntry.certificate.publicKey, existingEntry.privateKey)
         } else {
