@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -196,9 +197,9 @@ fun DocumentVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
-    var recipientWorkspaceSection by remember { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
-    var openedRecipientFolderId by remember { mutableStateOf<String?>(null) }
-    var recipientLibrarySearch by remember { mutableStateOf("") }
+    var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
+    var openedRecipientFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var recipientLibrarySearch by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(initialFolderId) {
         if (!initialFolderId.isNullOrBlank()) {
