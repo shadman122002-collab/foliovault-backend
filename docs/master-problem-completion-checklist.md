@@ -920,3 +920,18 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - `b775b5abe6e04f28980956d4b9f5afb5d987041c` adapts the OpenGL camera distance to viewport aspect ratio so the vault frame is not cropped on narrow portrait screens and passes the camera position to the lighting shader.
 - `45ca7437b1d6621cb7d520db5eb7bc19c36f8abc` selects an 8-bit RGBA/depth EGL configuration for smoother metallic gradients and depth rendering.
 - No new build/test was run after these fixes. The final A-to-Z workflow has not validated the current branch head; current source changes remain unverified. Keep the final workflow for the final phase, and do not provide an APK or mark the Android build successful.
+
+
+## Source continuation — Owner profile and resilient full-document preparation (2 December 2026)
+
+- [x] Owner profile display name is now shared between the profile editor and the Owner workspace hero; edits persist locally and update the overview identity immediately.
+- [x] Recipient profile presentation no longer displays a partial device identifier. It explains that access is bound to the registered key and shows the key-protection level, while preserving document-specific grant references.
+- [x] PDF preparation now retries a failed page render with a bounded backoff (three retry delays; four total attempts maximum for that page). Cancellation is propagated immediately. Completed pages remain durable, and a later retry resumes from the first unfinished page rather than restarting the document.
+- [x] Preparation UI explains automatic page-render retries and that manual retry resumes from the first unfinished page. Numeric progress remains based on server-reported completed pages.
+- [ ] Source-only implementation. No build or tests were run in this continuation; the new retry tests are added but unexecuted. Point 1 and final A-to-Z validation remain open.
+
+## GitHub Actions runner-dispatch blocker — 2 December 2026
+
+- Latest final A-to-Z run 46906657872 on commit 3437cf0645ce52edee7fbc250d5a3d6bfdfd2641 failed before execution: both jobs report runner_id 0, steps [], and a roughly three-second job window. No runner was assigned and no job logs were produced.
+- The same pre-runner signature occurred on earlier final-verification runs. This is not an Android Kotlin compile/test failure, and source edits cannot correct a job that never starts. The final workflow was restored to its established reusable-workflow configuration after the direct-workflow change did not resolve runner dispatch.
+- [ ] Final build/test verification is blocked until GitHub Actions runner allocation is available. Do not mark Point 1 complete or claim a passing build from these runs.

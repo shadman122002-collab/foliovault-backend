@@ -181,3 +181,13 @@
 - GitHub artifact `15581286862` (`foliovault-debug-apk`) was downloaded and verified as an Android APK. SHA-256: `742baaca6aef753399f71ad685e457d1a384795ee463239c771c7e2286b900a8`.
 - The Android source did not change after `b4ec...`; the later continuation commits are backend/docs only. Therefore this artifact covers the current Android UI/PDF preparation client code. Physical device installation and visual acceptance remain pending.
 - Current PR/continuation head: `ed46e3154b773b03ba51512702928a0693ee37d1`. Backend-only changes after the successful Android build remain untested until final A-to-Z.
+
+
+## Continued implementation checkpoint — 2 December 2026, 20:47 Bangladesh time
+
+- Owner profile display name now updates the workspace hero from the same persisted state as the profile editor.
+- Recipient profile no longer exposes a partial device identifier; it presents the registered-key binding and protection level.
+- Backend PDF preparation now retries the currently failing page with bounded backoff, preserves cancellation, and resumes from persisted pages_ready; retry behavior tests were added but not executed.
+- Preparation screen now communicates automatic retry and resume behavior.
+- Final A-to-Z run 46906657872 failed before runner assignment: backend and Android jobs both have runner_id 0, zero steps and no usable logs. This is a GitHub Actions dispatch/account/repository-setting blocker rather than a reported source compilation error. No further CI retry was initiated.
+- PR #7 remains Draft/Open/Unmerged. Point 1 remains in progress; no merge, release, APK delivery or production deployment.
