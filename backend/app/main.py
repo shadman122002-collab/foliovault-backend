@@ -2988,8 +2988,10 @@ def _chat_presence_response(conversation: ChatConversation, now: datetime) -> Ch
 def recipient_block_chat(
     request: Request,
     conversation_id: str,
+    background_tasks: BackgroundTasks,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.grant_id != auth.grant.id:
@@ -3005,6 +3007,14 @@ def recipient_block_chat(
         related_id=conversation.id,
     ))
     db.commit()
+    background_tasks.add_task(
+        send_notification_to_owner,
+        title="Chat status updated",
+        body="A recipient blocked a private conversation. Open Chats to review it.",
+        notification_type="CHAT_BLOCKED_BY_RECIPIENT",
+        related_id=conversation.id,
+        settings=settings,
+    )
     return {"status": "chat_blocked"}
 
 
@@ -3014,8 +3024,10 @@ def recipient_report_chat(
     request: Request,
     conversation_id: str,
     body: ChatReportRequest,
+    background_tasks: BackgroundTasks,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.grant_id != auth.grant.id:
@@ -3032,6 +3044,14 @@ def recipient_report_chat(
         related_id=conversation.id,
     ))
     db.commit()
+    background_tasks.add_task(
+        send_notification_to_owner,
+        title="Chat report received",
+        body="A recipient submitted a chat report. Open Chats to review it.",
+        notification_type="CHAT_REPORT",
+        related_id=conversation.id,
+        settings=settings,
+    )
     return {"status": "report_submitted"}
 
 
@@ -3040,8 +3060,10 @@ def recipient_report_chat(
 def owner_block_chat(
     request: Request,
     conversation_id: str,
+    background_tasks: BackgroundTasks,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None:
@@ -3059,6 +3081,16 @@ def owner_block_chat(
             related_id=conversation.id,
         ))
     db.commit()
+    if grant is not None:
+        background_tasks.add_task(
+            send_notification_to_grant,
+            grant.id,
+            title="Chat status updated",
+            body="The Owner paused this private conversation. Open Chats for details.",
+            notification_type="CHAT_BLOCKED_BY_OWNER",
+            related_id=conversation.id,
+            settings=settings,
+        )
     return {"status": "chat_blocked"}
 
 
@@ -3067,8 +3099,10 @@ def owner_block_chat(
 def owner_unblock_chat(
     request: Request,
     conversation_id: str,
+    background_tasks: BackgroundTasks,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None:
@@ -3087,6 +3121,15 @@ def owner_unblock_chat(
         related_id=conversation.id,
     ))
     db.commit()
+    background_tasks.add_task(
+        send_notification_to_grant,
+        grant.id,
+        title="Chat reopened",
+        body="The Owner reopened your private conversation. Open Chats to continue.",
+        notification_type="CHAT_REOPENED",
+        related_id=conversation.id,
+        settings=settings,
+    )
     return {"status": "chat_reopened"}
 
 
