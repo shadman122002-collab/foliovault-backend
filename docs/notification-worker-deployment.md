@@ -25,7 +25,7 @@ On activation and each Owner-approved renewal, the API writes durable jobs for:
 
 Jobs are keyed by device + exact expiry + event type. When access is renewed, old jobs are cancelled by the worker's expected-expiry check; new jobs are scheduled for the new expiry. After the expiry event, a daily reminder is scheduled and continued while the grant/device remains active but expired.
 
-On startup, the worker backfills schedules for existing active device grants so users bound before migration also receive expiry events. It creates the in-app notification first and uses FCM for Android system delivery. FCM delivery can be retried without duplicating the in-app notification. A revoked grant/device or disabled/deleted document cancels pending jobs.
+On startup, the worker backfills schedules for existing active device grants so users bound before migration also receive expiry events. Android refreshes FCM registration on token rotation using a fresh device-key challenge for each saved grant; this refresh does not issue or extend a document access token. It creates the in-app notification first and uses FCM for Android system delivery. FCM delivery can be retried without duplicating the in-app notification. A revoked grant/device or disabled/deleted document cancels pending jobs.
 
 ## Owner setup still required
 
