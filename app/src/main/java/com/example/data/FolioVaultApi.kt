@@ -341,6 +341,11 @@ interface FolioVaultApi {
         @Body body: FcmTokenRegistrationRequestDto,
     ): Response<OwnerActionResponseDto>
 
+    @POST("api/v1/recipient/push-token/challenge")
+    suspend fun recipientRegisterPushTokenWithChallenge(
+        @Body body: FcmTokenChallengeRegistrationRequestDto,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/recipient/notifications")
     suspend fun recipientListNotifications(
         @Header("Authorization") authorization: String,
