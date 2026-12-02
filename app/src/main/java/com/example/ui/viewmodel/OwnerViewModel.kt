@@ -76,14 +76,14 @@ class OwnerViewModel(
             if (restoredSession) {
                 registerOwnerPushToken(savedUrl)
                 refreshDocuments()
-                launch {
-                    while (isActive) {
-                        delay(15_000)
-                        if (!_uiState.value.isAuthenticated) continue
-                        when (val monitor = repository.ownerListDocuments(_uiState.value.serverUrl)) {
-                            is VaultResult.Success -> _uiState.update { it.copy(documents = monitor.data) }
-                            is VaultResult.Failure -> Unit
-                        }
+            }
+            launch {
+                while (isActive) {
+                    delay(15_000)
+                    if (!_uiState.value.isAuthenticated) continue
+                    when (val monitor = repository.ownerListDocuments(_uiState.value.serverUrl)) {
+                        is VaultResult.Success -> _uiState.update { it.copy(documents = monitor.data) }
+                        is VaultResult.Failure -> Unit
                     }
                 }
             }
