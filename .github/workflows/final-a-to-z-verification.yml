@@ -1,9 +1,7 @@
 name: Final A-to-Z verification
 
 "on":
-  push:
-    branches:
-      - ui-first-messenger-profile-20261201
+  # Final A-to-Z testing is deliberately manual; implementation pushes must not start tests.
   workflow_dispatch:
     inputs:
       run_final_tests:
