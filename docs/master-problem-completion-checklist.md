@@ -506,3 +506,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Android `FolioVaultMessagingService.onNewToken` now attempts Owner registration using the persisted Owner session and Recipient registration for each locally saved binding using the new challenge flow. This is best-effort source code; runtime delivery is unverified.
 - Added the challenge registration DTO/API/repository flow. No new migration is required.
 - **No tests/build/CI/audits/security scans/migration validation were run.** Continue non-test work. Firebase credentials, Worker/runtime service, and physical app-closed push remain Owner dependencies.
+
+
+## Superseding implementation checkpoint — 2 December 2026, recipient FCM rotation path
+
+- **PR #7 current head before this checklist update:** `6d70ee45b1b98c8cd714d166b689e9987916c058` — Draft/Open/Unmerged.
+- Added challenge-signed Recipient FCM token registration: server creates a fresh auth challenge, validates device-key signature and approved grant/device association, encrypts/upserts token, and consumes the challenge. It deliberately does not issue/extend the PDF access token; it can refresh push token even when the 24-hour grant has expired.
+- Android Firebase service now handles `onNewToken`: attempts Owner token refresh with the stored Owner session and challenge-based registration for each saved Recipient grant. This is best-effort and not runtime-verified.
+- Notification worker deployment guide updated. No database migration was needed.
+- **No tests/build/CI/audits/security scans/migration validation were run.** Continue non-test work only.
