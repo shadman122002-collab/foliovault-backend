@@ -121,6 +121,7 @@ data class NotificationLaunch(
     val notificationType: String,
     val relatedId: String?,
     val grantId: String?,
+    val deviceId: String?,
     val notificationId: String?,
 )
 
@@ -311,6 +312,7 @@ class MainActivity : ComponentActivity() {
             notificationType = type,
             relatedId = intent.getStringExtra("related_id"),
             grantId = intent.getStringExtra("grant_id"),
+            deviceId = intent.getStringExtra("device_id"),
             notificationId = intent.getStringExtra("notification_id"),
         )
     }
@@ -400,7 +402,7 @@ fun FolioVaultAppShell(
                 lastRoleTab = AppRoleTab.RECIPIENT
                 activeTab = AppRoleTab.RECIPIENT
                 val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
-                val binding = bindings.firstOrNull { it.grantId == launch.grantId }
+                val binding = bindings.firstOrNull { it.deviceId == launch.deviceId }
                     ?: bindings.firstOrNull { it.documentId == launch.relatedId }
                 if (binding == null) {
                     recipientViewModel.initialize()
@@ -726,7 +728,7 @@ fun FolioVaultAppShell(
                                         onOpenNotification = { notification ->
                                             val binding = (recipientState.screenState as? RecipientScreenState.BoundVault)
                                                 ?.grants?.bindings
-                                                ?.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
+                                                ?.firstOrNull { it.deviceId == notification.deviceId }
                                             when {
                                                 notification.notificationType == "RENEWAL_APPROVED" && binding != null ->
                                                     recipientViewModel.openProtectedDocument(binding)
