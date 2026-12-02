@@ -833,3 +833,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Upload metadata field bounds:** Owner upload title (120 chars), recipient label (80 chars), and note (500 chars) are capped at the input boundary. This is a UI guardrail only; backend validation remains authoritative.
 - [ ] Point 1 remains active; source-only change, no build/picker/upload interaction test performed.
+
+
+- [x] **Messenger composer polish:** message and opening-request drafts now show their 2,000-character limit while typing; the active message composer has a Clear action. Existing pending-send tracking remains intact, so the draft is not automatically lost before server confirmation.
+- [ ] Point 1 remains active; source-only change, no build or live chat interaction test.

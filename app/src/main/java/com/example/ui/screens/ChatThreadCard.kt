@@ -205,6 +205,7 @@ fun ChatThreadCard(
                     onValueChange = { openingDraft = it.take(2000) },
                     label = { Text("Opening message") },
                     modifier = Modifier.fillMaxWidth().testTag("recipient_chat_opening_message"),
+                    supportingText = { Text("${openingDraft.length}/2000") },
                     minLines = 2,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -251,6 +252,7 @@ fun ChatThreadCard(
                     onValueChange = { openingDraft = it.take(2000) },
                     label = { Text("New opening message") },
                     modifier = Modifier.fillMaxWidth(),
+                    supportingText = { Text("${openingDraft.length}/2000") },
                     minLines = 2,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -413,6 +415,12 @@ fun ChatThreadCard(
                     onValueChange = { messageDraft = it.take(2000) },
                     label = { Text("Write a message") },
                     modifier = Modifier.fillMaxWidth().testTag("chat_message_input"),
+                    supportingText = { Text("${messageDraft.length}/2000") },
+                    trailingIcon = {
+                        if (messageDraft.isNotEmpty()) {
+                            TextButton(onClick = { messageDraft = "" }) { Text("Clear") }
+                        }
+                    },
                     minLines = 1,
                     maxLines = 4,
                 )
