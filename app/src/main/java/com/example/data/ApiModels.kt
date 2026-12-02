@@ -93,6 +93,7 @@ data class OwnerDocumentItemDto(
     @Json(name = "latest_activation") val latestActivation: ActivationStatusSummaryDto? = null,
     @Json(name = "bound_devices") val boundDevices: List<DeviceSummaryDto> = emptyList(),
     val grants: List<OwnerGrantItemDto> = emptyList(),
+    @Json(name = "server_epoch_seconds") val serverEpochSeconds: Long? = null,
 )
 
 @JsonClass(generateAdapter = true)
