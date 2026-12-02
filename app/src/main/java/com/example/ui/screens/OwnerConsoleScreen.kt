@@ -1757,6 +1757,83 @@ private fun OwnerOverviewCard(
             )
         }
         Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Recent security activity", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Latest recorded access events",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(
+                onClick = onOpenStorage,
+                modifier = Modifier.testTag("owner_overview_view_access_history"),
+            ) { Text("View all") }
+        }
+        val recentEvents = uiState.accessHistory?.events.orEmpty().take(3)
+        when {
+            uiState.accessHistory == null -> Text(
+                "Access history is still loading.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            recentEvents.isEmpty() && uiState.accessHistory.totalCount == 0 -> Text(
+                "No access events have been recorded yet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            recentEvents.isEmpty() -> Text(
+                "Recent events are not available in this response.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> recentEvents.forEachIndexed { index, event ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SecurityStatusPill(
+                        label = event.eventType
+                            .replace('_', ' ')
+                            .lowercase()
+                            .replaceFirstChar { it.uppercase() },
+                        tone = PillTone.COBALT,
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            event.documentTitle.ifBlank { "Protected document" },
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            listOfNotNull(event.recipientLabel, event.deviceLabel).filter { it.isNotBlank() }.joinToString(" • ")
+                                .ifBlank { "Recipient/device not reported" },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        formatTimestampLocal(event.createdAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         Text("Quick actions", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(6.dp))
         val quickActions = listOf(
