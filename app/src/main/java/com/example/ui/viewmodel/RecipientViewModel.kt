@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
