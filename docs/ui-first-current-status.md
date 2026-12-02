@@ -42,3 +42,14 @@ See [Master Incomplete Task Checklist](master-problem-completion-checklist.md). 
 - Render staging build previously failed: `failed to read dockerfile: open Dockerfile: no such file or directory`; do not repeat the same service action.
 - Android 15+ recording visibility is an OS-provided signal only; external cameras and universal screenshot capture cannot be detected.
 - No merge, production deployment/migration, production secret change or destructive storage action has been performed.
+
+
+## Current execution checkpoint — 2 December 2026, 12:21 Bangladesh time
+
+- Owner's latest instruction is to finish all non-testing work before one final A-to-Z testing phase. No new tests, audits, security scans or migration validation were started in this checkpoint.
+- Android/backend test stages are gated behind explicit final-verification dispatch/call with `run_final_tests=true`; the final workflow input defaults to false.
+- Android run **46823527782** remains in progress at **Assemble debug APK**. APK verification/upload are pending; no artifact is listed yet. The unit-test step has not started.
+- PR #7 head at the last inspection: `64a8dbf9f0fd14a4ee48883eed8c9955034e494f`; Draft/Open/Unmerged.
+- Render staging is Live on the separate Neon staging project, migration head `0015_capture_policy_state`, private `uploads` bucket. No production environment was changed.
+- Remaining external/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing/device policy for complete Key Attestation; Google AI Studio premium UI design output/review; physical Android acceptance.
+- AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED. No release APK, merge or production deployment is authorized.
