@@ -77,13 +77,22 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
     var avatarPhotoUri by remember {
         mutableStateOf(profilePrefs.getString("recipient_avatar_photo_uri", null))
     }
+    var avatarPickerError by remember { mutableStateOf<String?>(null) }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching {
+            val retained = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
+            if (retained) {
+                if (avatarPhotoUri != uri.toString()) {
+                    releaseFolioProfilePhotoPermission(context, avatarPhotoUri)
+                }
+                avatarPhotoUri = uri.toString()
+                profilePrefs.edit().putString("recipient_avatar_photo_uri", avatarPhotoUri).apply()
+                avatarPickerError = null
+            } else {
+                avatarPickerError = "Photo access could not be saved. Choose another image."
             }
-            avatarPhotoUri = uri.toString()
-            profilePrefs.edit().putString("recipient_avatar_photo_uri", avatarPhotoUri).apply()
         }
     }
     val primaryBinding = bindings.firstOrNull()
@@ -138,12 +147,17 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             if (avatarPhotoUri != null) {
                 TextButton(
                     onClick = {
+                        releaseFolioProfilePhotoPermission(context, avatarPhotoUri)
                         avatarPhotoUri = null
                         profilePrefs.edit().remove("recipient_avatar_photo_uri").apply()
+                        avatarPickerError = null
                     },
                     modifier = Modifier.testTag("recipient_profile_remove_photo"),
                 ) { Text("Remove") }
             }
+        avatarPickerError?.let { error ->
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
         }
         Spacer(Modifier.height(6.dp))
         Text(
