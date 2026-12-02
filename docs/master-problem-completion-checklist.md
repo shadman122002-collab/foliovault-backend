@@ -1129,6 +1129,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Added a source regression assertion for the interaction description.
 - [ ] Source-only; native gesture and GL scene still require runtime/physical-device validation. Point 2 remains active.
 
+## Point 2 continuation — keypad ergonomics and short-screen layout
+
+- [x] The integrated keypad now uses a larger 220–250dp panel on standard phone layouts, with a 180–220dp compact panel on narrow/short windows; the panel is height-constrained and vertically scrollable when needed.
+- [x] Activation keypad keys, toggle, clear, backspace and Unlock now have at least 48dp touch targets. The panel retains the mounted glass treatment and readable code/status display.
+- [x] Added source assertion for the keypad key touch-target size.
+- [ ] Source-only layout/test update; no build, keyboard/IME, short-landscape screenshot or physical-device acceptance. Point 2 remains active.
+
 ## Point 2 continuation — live mounted vault display
 
 - [x] Added a renderer-owned display-state contract (sealed, entering, verifying, opening, unlocked, error). The physical segmented strip on the door changes state from the Compose activation flow and server-returned binding reveal.
