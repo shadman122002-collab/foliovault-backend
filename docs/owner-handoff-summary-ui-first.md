@@ -326,3 +326,13 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - Remaining external/Owner blockers: Firebase project and `google-services.json` for app-closed FCM; premium UI redesign/visual acceptance through the planned Google AI Studio handoff; physical Android device acceptance; Android Key Attestation requires approved trusted verifier hosting, production app-signing identity and device policy before implementation can be safely completed.
 - AI chat, expanded moderation/violation handling and banning remain OFF/DEFERRED on the master checklist. Do not delete their backlog entries.
 - PR #7 remains Draft/Open/Unmerged. No production deployment, merge, release APK, destructive storage cleanup or physical-device acceptance is claimed.
+
+
+## Owner instruction — 2 December 2026, 12:21 Bangladesh time
+
+- Complete all non-testing implementation/configuration/documentation work first; perform one full A-to-Z testing phase only at the end.
+- Android/backend test stages are gated behind explicit final-verification dispatch/call with `run_final_tests=true`. Do not start tests, audits, security scans or migration validation before final authorization.
+- Existing Android run **46823527782** was still assembling the debug APK at the last check; artifact verification/upload pending, unit-test stage not started. This run is build-only under the current push event.
+- Current staging facts supersede older Render-blocked notes: Render staging is Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Production remains untouched.
+- Remaining external/Owner dependencies: Firebase config for FCM; trusted verifier hosting + production signing identity + supported-device policy for complete Key Attestation; Google AI Studio premium UI redesign/acceptance; physical Android acceptance.
+- Keep AI chat, extended moderation/violation handling and banning OFF/DEFERRED. PR #7 remains Draft/Open/Unmerged. No release APK, merge, production deployment, or destructive storage action is authorized.
