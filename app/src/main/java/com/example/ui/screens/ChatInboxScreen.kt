@@ -215,12 +215,22 @@ fun ChatInboxScreen(
                 ((isOwner && ownerTargets.isNotEmpty() && filteredOwnerTargets.isEmpty()) ||
                     (!isOwner && recipientBindings.isNotEmpty() && filteredRecipientBindings.isEmpty()))
             ) {
-                Text(
-                    "No conversations match your search.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("chat_inbox_no_results"),
-                )
+                EditorialCard(modifier = Modifier.testTag("chat_inbox_no_results")) {
+                    Text(
+                        "No matching conversations",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Try another name or document title, or clear your search to see every conversation.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = { inboxSearch = "" }) {
+                        Text("Clear search")
+                    }
+                }
             }
         } else {
             val thread = when {

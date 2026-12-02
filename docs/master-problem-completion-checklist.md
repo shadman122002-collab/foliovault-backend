@@ -717,3 +717,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Owner pending-renewal cards now constrain long document titles to two lines and recipient/device labels to one line with ellipsis. This keeps lengthy names from expanding the card or pushing approval/rejection actions into an awkward layout on narrow screens.
 - [ ] Source-only UI refinement; no build/test or physical visual acceptance. Final A-to-Z remains pending.
+
+
+## Completed implementation item — compact workspace hero and chat search recovery
+
+- [x] The shared Owner/Recipient workspace hero now adapts its spacing, brand mark and headline typography below 380dp; long brand/kicker/title/status text is bounded with ellipsis where appropriate, while the explanatory subtitle remains readable.
+- [x] Shared status pills now keep labels on one line with ellipsis to prevent long status text from expanding narrow cards.
+- [x] Chat inbox search no-results state is now a clear editorial empty state with a one-tap **Clear search** action; existing search filtering and conversation routing are unchanged.
+- [ ] Source-only implementation; no build, tests or device visual acceptance run. Final A-to-Z verification remains pending.

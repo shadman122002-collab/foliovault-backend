@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 enum class PillTone { COBALT, EMERALD, AMBER, CRIMSON }
@@ -68,6 +69,8 @@ fun SecurityStatusPill(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
