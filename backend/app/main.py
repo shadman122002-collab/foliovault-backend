@@ -747,7 +747,7 @@ def recipient_register_push_token(
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "PUSH_TOKEN_ALREADY_BOUND", "message": "This push token is already registered to another approved device."}) from exc
+        raise HTTPException(status_code=409, detail={"code": "PUSH_TOKEN_REGISTRATION_CONFLICT", "message": "This device push-token registration conflicted with another update. Retry registration."}) from exc
     return {"status": "registered", "device_id": device.id}
 
 
