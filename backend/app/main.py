@@ -2072,11 +2072,23 @@ async def get_watermarked_page_image(
             page_number=page_number,
         )
     except FileNotFoundError as exc:
+        job.status = "failed"
+        job.pages_ready = min(job.pages_ready, page_number - 1)
+        job.error_code = "PREPARED_PAGE_MISSING"
+        job.error_message = "A prepared page is missing. Reopen the document to prepare it again."
+        job.updated_at = datetime.now(timezone.utc)
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared page is temporarily unavailable. Retry loading the document."},
+            detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared page is temporarily unavailable. Reopen the document to prepare it again."},
         ) from exc
     except Exception as exc:
+        job.status = "failed"
+        job.pages_ready = min(job.pages_ready, page_number - 1)
+        job.error_code = "PREPARED_PAGE_INTEGRITY_FAILED"
+        job.error_message = "A prepared page failed integrity verification. Reopen the document to prepare it again."
+        job.updated_at = datetime.now(timezone.utc)
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={"code": "PREPARED_PAGE_INTEGRITY_FAILED", "message": "The prepared page could not be verified."},
