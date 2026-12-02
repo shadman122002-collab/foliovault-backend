@@ -99,3 +99,30 @@
 - Report code changes, build status, test status and physical/device acceptance separately. Never call code/build completion visual or device acceptance.
 - PR remains Draft/Open/Unmerged; no production deployment, merge, release, production secret change or destructive storage operation without explicit approval.
 
+
+
+## Execution checkpoint — 2 December 2026 (implementation in progress; not final verified)
+
+### Implemented in the continuation branch (not yet synced to PR #7)
+- Added bounded backend retries for transient renderer capacity/timeouts and worker render failures, plus bounded Android retries for transient page-fetch/preparation API failures.
+- Added Alembic revision `0016_pdf_preparation` and persisted preparation state scoped to document + recipient grant + approved device.
+- Added full-document preparation worker: decrypts the source server-side, watermarks/renders every page, encrypts each prepared page with AES-GCM bound to document/grant/device/activation reference/page, and stores artifacts in private object storage. The API reports measured page-count progress and only serves page images after the job is READY.
+- Added authenticated start/status endpoints, restart recovery on authenticated status polling, and prepared-page retrieval. Revocation/disable/delete paths attempt scoped prepared-artifact cleanup.
+- Android Recipient Open now waits for preparation progress to reach READY, then loads the first prepared page before revealing the Reader. Added a premium preparation/retry screen.
+- Reader controls now include page-scoped zoom in/out and Reading Break mode; system Back resumes reading from Break mode.
+- Owner workspace now separates Overview, Documents, Activity, and Storage; the Documents workspace separates Folders and PDFs. AI auto-reply is no longer shown in the active Owner UI but remains in the deferred feature scope.
+- Recipient workspace now separates Library and Notifications; duplicate chat cards were removed from the library because chat remains in the dedicated Chat area. Unfiled documents are separated from folder-assigned documents.
+- App defaults to the clean light editorial theme rather than inheriting the device's near-black system theme.
+- Added/updated backend test code for readiness gating and prepared-page encryption/scope. **No tests have been run**, per Owner instruction.
+
+### Verification and blockers
+- Android build-only run **46829608704** succeeded for the earlier Reader-toolbar commit `fc8ccc90`; its unit-test stage was skipped. It does **not** verify the continuation branch changes listed above.
+- The continuation branch has not yet been built or tested, and no physical-device visual acceptance has occurred.
+- New migration head is `0016_pdf_preparation`. The backend validation workflow still contains its old hard-coded `0015_capture_policy_state` head assertion. Attempted workflow-file update was blocked by repository-tool safety; this must be corrected before final A-to-Z migration validation.
+- Continuation branch: `work-continuation-pdf-prep-20261202`. PR #7 remains Draft/Open/Unmerged until the continuation is safely synced; no production deployment or release performed.
+
+### Next work
+- Review/fix static issues in the continuation code without running tests.
+- Continue premium UI cleanup and remaining folder/server implementation.
+- Sync continuation to the existing PR branch only after the active build run is finished.
+- Run complete A-to-Z testing only after all non-test implementation is complete and the migration-head assertion is updated.
