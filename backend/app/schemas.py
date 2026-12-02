@@ -48,6 +48,9 @@ class DeviceSummary(BaseModel):
     access_expires_at: datetime
     reader_last_heartbeat_at: datetime | None = None
     is_actively_reading: bool = False
+    capture_violation_count: int = 0
+    capture_temporary_banned_until: datetime | None = None
+    capture_permanently_banned: bool = False
 
 
 class ActivationStatusSummary(BaseModel):
