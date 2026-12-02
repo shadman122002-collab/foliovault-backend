@@ -81,6 +81,11 @@ data class RecipientUiState(
         get() = true
 }
 
+private fun isTransientPreparationFailure(failure: VaultResult.Failure): Boolean =
+    failure.code == "NETWORK_ERROR" ||
+        failure.code == "UNEXPECTED_ERROR" ||
+        failure.httpStatus in setOf(500, 502, 503, 504)
+
 class RecipientViewModel(
     private val repository: VaultRepository,
 ) : ViewModel() {
@@ -321,6 +326,23 @@ class RecipientViewModel(
                         )
                     }
                     var statusResult = repository.startPdfPreparation(updatedBinding)
+                    var startRetries = 0
+                    while (statusResult is VaultResult.Failure &&
+                        isTransientPreparationFailure(statusResult) &&
+                        startRetries < 3
+                    ) {
+                        _uiState.update {
+                            it.copy(
+                                pdfPreparation = it.pdfPreparation?.copy(
+                                    status = "retrying",
+                                    errorMessage = "The secure service is temporarily unavailable. Retrying automatically…",
+                                ),
+                            )
+                        }
+                        delay(700L * (startRetries + 1))
+                        statusResult = repository.startPdfPreparation(updatedBinding)
+                        startRetries++
+                    }
                     val startFailure = statusResult as? VaultResult.Failure
                     if (startFailure != null) {
                         _uiState.update {
@@ -334,6 +356,7 @@ class RecipientViewModel(
                         return@launch
                     }
                     var preparation = (statusResult as VaultResult.Success).data
+                    var pollRetries = 0
                     while (preparation.status == "queued" || preparation.status == "processing") {
                         _uiState.update {
                             it.copy(
@@ -350,6 +373,19 @@ class RecipientViewModel(
                         statusResult = repository.getPdfPreparationStatus(updatedBinding)
                         val pollFailure = statusResult as? VaultResult.Failure
                         if (pollFailure != null) {
+                            if (isTransientPreparationFailure(pollFailure) && pollRetries < 3) {
+                                pollRetries++
+                                _uiState.update {
+                                    it.copy(
+                                        pdfPreparation = it.pdfPreparation?.copy(
+                                            status = "retrying",
+                                            errorMessage = "Connection interrupted. Checking preparation again…",
+                                        ),
+                                    )
+                                }
+                                delay(800L * pollRetries)
+                                continue
+                            }
                             _uiState.update {
                                 it.copy(
                                     pdfPreparation = it.pdfPreparation?.copy(
@@ -360,6 +396,7 @@ class RecipientViewModel(
                             }
                             return@launch
                         }
+                        pollRetries = 0
                         preparation = (statusResult as VaultResult.Success).data
                     }
                     if (preparation.status == "ready" &&
