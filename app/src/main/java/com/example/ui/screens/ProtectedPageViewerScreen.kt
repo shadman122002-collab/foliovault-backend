@@ -166,7 +166,7 @@ fun ProtectedPageViewerScreen(
                     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
-                                val page = listState.firstVisibleItemIndex + 1
+                                val page = viewer.currentPage.coerceIn(1, viewer.totalPages)
                                 val next = ((pageZooms[page] ?: 1f) / 1.25f).coerceAtLeast(1f)
                                 pageZooms = pageZooms + (page to next)
                                 if (next <= 1f) pageOffsets = pageOffsets - page
@@ -175,7 +175,7 @@ fun ProtectedPageViewerScreen(
                         ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
                         IconButton(
                             onClick = {
-                                val page = listState.firstVisibleItemIndex + 1
+                                val page = viewer.currentPage.coerceIn(1, viewer.totalPages)
                                 pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) * 1.25f).coerceAtMost(4f))
                             },
                             modifier = Modifier.testTag("viewer_zoom_in"),
