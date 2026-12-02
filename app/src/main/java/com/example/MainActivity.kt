@@ -321,6 +321,32 @@ class MainActivity : ComponentActivity() {
         captureNotificationIntent(intent)
     }
 
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(
+            FOLIOVAULT_NOTIFICATION_CHANNEL_ID,
+            "FolioVault access updates",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "Document expiry, renewal decisions, and secure access updates."
+        }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    companion object {
+        const val FOLIOVAULT_NOTIFICATION_CHANNEL_ID = "foliovault_access_updates"
+    }
+
+}
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) {
@@ -829,31 +855,7 @@ fun FolioVaultAppShell(
             }
         }
     }
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            FOLIOVAULT_NOTIFICATION_CHANNEL_ID,
-            "FolioVault access updates",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "Document expiry, renewal decisions, and secure access updates."
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
 
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    companion object {
-        const val FOLIOVAULT_NOTIFICATION_CHANNEL_ID = "foliovault_access_updates"
-    }
-
-}
 
 
 @Composable
