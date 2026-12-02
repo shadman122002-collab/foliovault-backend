@@ -865,7 +865,15 @@ class RecipientViewModel(
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssueCodes.orEmpty()
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (
+        if (failure.code == "DEVICE_KEY_INVALIDATED") {
+            repository.clearRecipientToken(binding)
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    errorBanner = "This device's protected signing key was permanently invalidated. Ask the Owner to revoke this binding and issue a fresh activation code; the consumed code cannot be reused.",
+                )
+            }
+        } else if (
             failure.code == "DEVICE_REVOKED" ||
             failure.code == "DEVICE_POLICY_BANNED" ||
             failure.code == "CAPTURE_TEMPORARY_BAN" ||
