@@ -71,6 +71,8 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
                 Text(
                     primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient",
                     style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "Local device profile • encrypted binding metadata",

@@ -68,7 +68,12 @@ fun VaultGuardianIdentityCard(
             Spacer(Modifier.width(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("FolioVault Owner", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "FolioVault Owner",
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                     Spacer(Modifier.width(5.dp))
                     Icon(
                         imageVector = Icons.Outlined.Verified,
@@ -81,6 +86,8 @@ fun VaultGuardianIdentityCard(
                     "FOUNDER & SOLE OWNER",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 if (showPresence && isOnline != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -731,3 +731,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Replaced the bare empty-notification sentence with a styled editorial state and clear explanation of which access, renewal and document updates appear in the inbox. Notification routing and read-state behavior are unchanged.
 - [ ] Source-only UI change; no build/tests/device acceptance run. Final A-to-Z verification remains pending.
+
+
+## Completed implementation item — profile and chat identity text bounds
+
+- [x] Recipient profile identity bounds long recipient labels to one line and document titles to two lines with ellipsis, preserving the profile card layout for long names.
+- [x] Shared ChatThreadCard header constrains title and document subtitle to one line with ellipsis when rendered with its own header.
+- [x] Owner identity card bounds the Owner display name and role label to one line so narrow layouts do not push presence information out of the card.
+- [ ] Source-only layout refinement; no build, tests or device visual acceptance run. Final A-to-Z verification remains pending.
