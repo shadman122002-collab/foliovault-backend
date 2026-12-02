@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -73,7 +74,10 @@ fun FolioVaultBrandMark(
     )
     val alpha by animateFloatAsState(
         targetValue = if (entered) 1f else 0.72f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = folioMotionDurationMillis(260),
+            easing = FastOutSlowInEasing,
+        ),
         label = "brand-mark-alpha",
     )
     val shape = RoundedCornerShape((size.value * 0.28f).dp)
@@ -242,6 +246,7 @@ fun FolioWorkspaceTabs(
             Surface(
                 modifier = Modifier
                     .clip(tabShape)
+                    .heightIn(min = 48.dp)
                     .clickable(role = Role.Tab) { onSelect(index) }
                     .semantics { this.selected = selected }
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
@@ -371,7 +376,7 @@ fun FolioAvatarPaletteSelector(
             ) {
                 Surface(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.RadioButton) { onSelect(index) }
                         .semantics {
