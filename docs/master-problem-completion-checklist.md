@@ -454,3 +454,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Owner monitor now includes active reader state, last connection, last reader heartbeat, local-time exact expiry and countdown. Owner polling runs after either restored session or fresh sign-in.
 - **No CI/build/tests/audits/migration validation were run.** Current source and migrations through `0020_reader_presence` remain unverified pending final A-to-Z.
 - Owner setup/physical acceptance still parked: Firebase Android/server credentials, Render Background Worker service, system notification permission, app-closed push, and live reader/countdown behavior on a real phone.
+
+
+## Latest live checkpoint — 2 December 2026
+
+- Latest code commit before this checklist checkpoint: `74a8814fc9fc02a29937f60c74d79bb4f5f6e174`.
+- Fixed Owner monitoring polling so it starts after either restored Owner session or fresh sign-in. Owner UI now includes last connection and reader heartbeat, with expiry/heartbeat timestamps converted to the device's local timezone and a remaining countdown.
+- The GitHub PR metadata endpoint may lag the branch Contents API; continue from the latest branch file/commit checkpoint, not the older PR head snapshot. Branch remains `ui-first-messenger-profile-20261201`, PR #7 Draft/Open/Unmerged.
+- No build/CI/tests/audits/migration validation were run. Next tasks remain final implementation and then final A-to-Z verification; Owner Firebase/Render-worker setup and physical acceptance are parked.
