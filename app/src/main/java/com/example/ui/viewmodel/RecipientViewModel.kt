@@ -243,7 +243,7 @@ class RecipientViewModel(
                             isAddingDocument = false,
                             vaultRevealBinding = res.data,
                             pendingVaultFolderId = null,
-                            statusBanner = "Document added and bound to this device (\${secLevel.displayLabel}).",
+                            statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
                             errorBanner = null,
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
                         )
