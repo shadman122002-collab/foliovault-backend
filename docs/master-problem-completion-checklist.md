@@ -7,7 +7,7 @@
 - [x] Owner/Recipient identity regression and compact-layout test cases added.
 - [x] Run 818 (`46789851483`) on `729f7b0...` failed at `:app:compileDebugUnitTestKotlin`; exact delegated-state import error and cascading unresolved selected-binding properties were identified.
 - [x] Added Compose `getValue`/`setValue` imports in fix commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Current corrected-source Android run **46808422611** is in progress at `Validate Android unit tests`; wait for tests, APK assembly, artifact verification and upload before closing Section 1.
+- [ ] Run 823 (**46811785465**, commit `3da37e2`) is validating the corrected source; Section 1 stays open until tests, APK assembly, artifact verification and upload pass.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
@@ -15,13 +15,13 @@
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
 - [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
 - [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
-- [ ] Current Android run **46808422611** includes the folder/identity regression suite and is still in progress. Section 2 remains open until this run passes.
+- [ ] Android run 823 (**46811785465**, commit `3da37e2`) includes the folder/identity regression suite; Section 2 remains open until this run passes.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
 - [x] Exact activation-reference-to-binding mapping preserved.
 - [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
-- [ ] Android run 815 pending.
+- [ ] Android run 823 pending validation.
 
 ## Section 4 — Owner Folder Dashboard
 - [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
@@ -29,13 +29,13 @@
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
 - [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
-- [ ] Android run 815 and backend run 540 pending.
+- [ ] Android run 823 pending validation; backend run 541 passed.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
 - [x] Owner renewal notification Open action presents the exact request in an approval dialog.
 - [x] Backend regression asserts repeated pending renewal attempts do not duplicate the Owner notification.
-- [ ] Android run 815 and backend run 540 pending.
+- [ ] Android run 823 pending validation; backend run 541 passed.
 
 ## Section 6 — Notification System
 - [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
@@ -52,7 +52,7 @@
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
 - [ ] Premium UI redesign and final Owner/Recipient dashboard visual pass remain in the Google AI Studio handoff brief; not complete and must precede final/release APK.
-- [ ] Android run 815 pending; keyboard/IME and physical-device acceptance remain Owner-run.
+- [ ] Android run 823 pending validation; keyboard/IME and physical-device acceptance remain Owner-run.
 
 ## Section 9 — Protected PDF Viewer
 - [x] Continuous vertical list with no Prev/Next/page-jump controls.
@@ -60,7 +60,7 @@
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
 - [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
-- [ ] Android run 815 pending; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
+- [ ] Android run 823 pending validation; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
@@ -72,23 +72,23 @@
 - [x] Query-count regression added using three PDFs/grants/devices.
 - [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
 - [x] Neon private uploads bucket upload/list/read was previously verified.
-- [ ] Current backend run 540 pending.
+- [ ] Backend run 541 passed.
 - [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
 
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
 - [x] Corrected Compose state delegate imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Current corrected-source workflow dispatch/verification is pending; no debug APK artifact exists for run 818.
+- [ ] Android run 823 (**46811785465**, commit `3da37e2`) is validating the corrected source; no debug APK is claimed until artifact verification and upload pass.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
 ---
 
 # FolioVault — Remaining Task Checklist
 
-**Updated:** 1 December 2026, Bangladesh time  
+**Updated:** 2 December 2026, Bangladesh time  
 **Repository:** `SH55052/foliovault-backend`  
 **PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
-**Current code/test head:** `ec6f8351f4e3d640cf45cc454f7a065a54b24082`
+**Current code/test head:** `3da37e2867b018b2bfab89acaebf0354459a9b02`
 
 ## Completed implementation — removed from active work
 
@@ -103,13 +103,13 @@
 ## Verification checkpoint
 
 - Backend validation run **46688472026** passed **78 tests** for the current backend changes, including dependency audit, Bandit and migration checks.
-- Android validation run **46692746733** is the current-head verification. It must finish unit tests, debug APK assembly, artifact verification and upload before the Android work is marked verified.
+- Android validation run **46811785465** is validating commit `3da37e2`. It must finish unit tests, debug APK assembly, artifact verification and upload before Android work is marked verified.
 - Android run **46691250428** failed with four newly added UI assertions; those assertions were corrected in commit `ec6f8351f4e3d640cf45cc454f7a065a54b24082`. Do not treat the failed run as current validation.
 - Current debug APK artifact is not yet confirmed. Release signing/build has not started.
 
 ## Remaining assistant-executable work
 
-- [ ] Complete current Android run **46692746733**. If successful, verify the debug APK artifact and record its SHA-256/size. If it fails, record the exact failure and proceed according to the no-repeat task workflow.
+- [ ] Complete Android run **46811785465**. If successful, verify the debug APK artifact and record its SHA-256/size. If it fails, record the exact failure and proceed according to the no-repeat task workflow.
 - [ ] Staging validation remains blocked: Render `staging-api` previously failed with `failed to read dockerfile: open Dockerfile: no such file or directory`. The available Render connector does not expose a safe service build-context/Dockerfile update action. Do not change production.
 - [x] Folder item-to-grant activation-reference mapping inspected and confirmed: assignment returns each PDF's grant and activation reference; recipient inventory joins the exact grant to its bound device and returns that device's activation reference. Added a regression assertion comparing recipient-folder references to each activation response in commit `230acdefe4fc2a13071b5ad0cb3c49290860a705`. The new assertion still requires CI execution before verification is marked passed.
 
