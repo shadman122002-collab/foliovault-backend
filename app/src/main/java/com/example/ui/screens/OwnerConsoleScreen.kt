@@ -1703,7 +1703,7 @@ private fun OwnerOverviewCard(
                                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        repeat(quickActions.size - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(if (maxWidth < 380.dp) 0 else quickActions.size - rowActions.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
