@@ -176,7 +176,7 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
-    var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.FOLDERS) }
+    var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by remember { mutableStateOf<String?>(null) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
