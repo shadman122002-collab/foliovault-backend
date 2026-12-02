@@ -158,6 +158,14 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     private val projection = FloatArray(16)
     private val view = FloatArray(16)
     private val vp = FloatArray(16)
+    // Renderer-owned scratch matrices avoid allocating dozens of arrays per frame.
+    private val identityMatrix = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+    private val doorModelScratch = FloatArray(16)
+    private val modelScratch = FloatArray(16)
+    private val spokeScratch = FloatArray(16)
+    private val mvpScratch = FloatArray(16)
+    private val inverseScratch = FloatArray(16)
+    private val normalScratch = FloatArray(16)
 
     override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
         GLES20.glClearColor(0.015f, 0.025f, 0.045f, 1f)
@@ -244,7 +252,8 @@ private class VaultRenderer : GLSurfaceView.Renderer {
 
         // The steel leaf rotates around its left hinge in true 3D space.
         val doorWidth = 3.18f
-        val doorModel = identity()
+        Matrix.setIdentityM(doorModelScratch, 0)
+        val doorModel = doorModelScratch
         Matrix.translateM(doorModel, 0, -doorWidth / 2f, 0f, 0f)
         Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 95f, 0f, 1f, 0f)
         Matrix.translateM(doorModel, 0, doorWidth / 2f, 0f, 0f)
@@ -272,7 +281,8 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             val radians = Math.toRadians(angle * 60.0).toFloat()
             val x = cos(radians) * 0.43f
             val y = sin(radians) * 0.43f
-            val spoke = doorModel.copyOf()
+            System.arraycopy(doorModel, 0, spokeScratch, 0, 16)
+            val spoke = spokeScratch
             Matrix.translateM(spoke, 0, x, y, 0.37f)
             Matrix.rotateM(spoke, 0, angle * 60f, 0f, 0f, 1f)
             Matrix.scaleM(spoke, 0, 0.10f, 0.72f, 0.075f)
@@ -348,29 +358,26 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     }
 
     private fun drawCube(parent: FloatArray, x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, color: FloatArray) {
-        val model = parent.copyOf()
-        Matrix.translateM(model, 0, x, y, z)
-        Matrix.scaleM(model, 0, sx, sy, sz)
-        drawMesh(cube, model, color)
+        System.arraycopy(parent, 0, modelScratch, 0, 16)
+        Matrix.translateM(modelScratch, 0, x, y, z)
+        Matrix.scaleM(modelScratch, 0, sx, sy, sz)
+        drawMesh(cube, modelScratch, color)
     }
 
     private fun drawTorus(parent: FloatArray, x: Float, y: Float, z: Float, mesh: Mesh, color: FloatArray) {
-        val model = parent.copyOf()
-        Matrix.translateM(model, 0, x, y, z)
-        drawMesh(mesh, model, color)
+        System.arraycopy(parent, 0, modelScratch, 0, 16)
+        Matrix.translateM(modelScratch, 0, x, y, z)
+        drawMesh(mesh, modelScratch, color)
     }
 
     private fun drawMesh(mesh: Mesh, model: FloatArray, color: FloatArray) {
-        val mvp = FloatArray(16)
-        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
-        val inverse = FloatArray(16)
-        val normal = FloatArray(16)
-        if (Matrix.invertM(inverse, 0, model, 0)) Matrix.transposeM(normal, 0, inverse, 0)
-        else Matrix.setIdentityM(normal, 0)
+        Matrix.multiplyMM(mvpScratch, 0, vp, 0, model, 0)
+        if (Matrix.invertM(inverseScratch, 0, model, 0)) Matrix.transposeM(normalScratch, 0, inverseScratch, 0)
+        else Matrix.setIdentityM(normalScratch, 0)
 
-        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvpScratch, 0)
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
-        GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normal, 0)
+        GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normalScratch, 0)
         GLES20.glUniform3fv(colorHandle, 1, color, 0)
         val yaw = Math.toRadians(cameraYawDegrees.toDouble())
         val pitch = Math.toRadians(cameraPitchDegrees.toDouble())
@@ -393,7 +400,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, mesh.indexCount, GLES20.GL_UNSIGNED_SHORT, mesh.indices)
     }
 
-    private fun identity() = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+    private fun identity() = identityMatrix
 
     private fun createProgram(vertexSource: String, fragmentSource: String): Int {
         val vertex = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource)
