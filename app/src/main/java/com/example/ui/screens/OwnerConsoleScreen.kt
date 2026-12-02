@@ -312,20 +312,14 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                ScrollableTabRow(
-                    selectedTabIndex = ownerWorkspaceSection.ordinal,
-                    edgePadding = 0.dp,
-                    modifier = Modifier.fillMaxWidth().testTag("owner_workspace_navigation"),
-                ) {
-                    OwnerWorkspaceSection.values().forEachIndexed { index, section ->
-                        Tab(
-                            selected = ownerWorkspaceSection == section,
-                            onClick = { ownerWorkspaceSection = section },
-                            text = { Text(section.title) },
-                            modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
-                        )
-                    }
-                }
+                FolioWorkspaceTabs(
+                    labels = OwnerWorkspaceSection.values().map { it.title },
+                    tabIds = OwnerWorkspaceSection.values().map { it.name.lowercase() },
+                    selectedIndex = ownerWorkspaceSection.ordinal,
+                    navigationTag = "owner_workspace_navigation",
+                    tabTagPrefix = "owner_section",
+                    onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
+                )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerProfileCard(uiState = effectiveUiState)
                     OwnerOverviewCard(uiState = effectiveUiState)
