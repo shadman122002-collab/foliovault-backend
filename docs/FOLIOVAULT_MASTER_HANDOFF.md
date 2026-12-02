@@ -150,3 +150,8 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - The reveal is gated by successful server activation; failed activation never sets the reveal binding. “Enter vault” clears the reveal state and proceeds to the Recipient library. This uses the existing one-time activation/device-binding contract; no separate passcode credential or new backend passcode API was invented.
 - This is a Compose-drawn animated vault composition, **not yet a photorealistic rendered 3D asset** and not compile/device/visual-acceptance verified. The remaining premium UI replacement and true high-fidelity vault visual requirement stay open.
 - Implementation commits: `2d91d88fb015a8b39065ac2072df14df061c7188`, `ef39f3a04295af4b49040367749d30e72ec7dc0d`, `b296b6ca3ac4c7ddae51ffb570f5c46d15e85d53`. Testing/build freeze remains in effect until final A-to-Z verification.
+
+## Continuation — unlock reveal interaction refinements
+
+- The one-time activation code is now visually masked while entered on the integrated vault keypad. The unlock animation rotates the vault door from a left-side hinge; the verified assignment reveal remains server-gated.
+- Commit: `0a7f6fa7b9099bb542d202a7302f7699a9320184`. This remains Compose-drawn, not photorealistic 3D, and has not been compiled or visually accepted. Full premium UI replacement and final verification remain open.
