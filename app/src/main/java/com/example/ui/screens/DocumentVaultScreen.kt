@@ -78,6 +78,7 @@ fun DocumentVaultScreen(
     onReviewChatMessage: (PersistedDeviceBinding, String, Boolean) -> Unit = { _, _, _ -> },
     onMarkNotificationRead: (PersistedDeviceBinding, String) -> Unit = { _, _ -> },
     onOpenNotification: (AppNotificationDto) -> Unit = {},
+    onRequestFolderRenewal: (List<PersistedDeviceBinding>) -> Unit = {},
     onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
     onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
@@ -264,7 +265,7 @@ fun DocumentVaultScreen(
                                                     val issueAction = when (accessIssueCode) {
                                                         "DEVICE_POLICY_BANNED" -> "Owner review required"
                                                         "DEVICE_REVOKED" -> "Owner action required"
-                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold • 24h"
+                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy restriction • server-enforced expiry"
                                                         "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
                                                         else -> null
                                                     }
@@ -309,6 +310,26 @@ fun DocumentVaultScreen(
                                                     .fillMaxWidth()
                                                     .testTag("recipient_folder_open_${pdf.activationRef}"),
                                             ) { Text("Open") }
+                                        }
+                                    }
+                                    val expiredFolderBindings = folder.documents.mapNotNull { pdf ->
+                                        val expiry = runCatching { Instant.parse(pdf.accessExpiresAt) }.getOrNull()
+                                        val bound = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
+                                        val issueCode = bound?.let { screen.grants.accessIssueCodes[it.deviceId] }
+                                        if (
+                                            expiry != null &&
+                                            expiry <= Instant.now() &&
+                                            bound != null &&
+                                            issueCode !in setOf("DEVICE_REVOKED", "DEVICE_POLICY_BANNED", "CAPTURE_TEMPORARY_BAN", "DOCUMENT_DISABLED")
+                                        ) bound else null
+                                    }.distinctBy { it.deviceId }
+                                    if (expiredFolderBindings.isNotEmpty()) {
+                                        Button(
+                                            onClick = { onRequestFolderRenewal(expiredFolderBindings) },
+                                            enabled = !uiState.isBusy,
+                                            modifier = Modifier.fillMaxWidth().testTag("recipient_folder_request_renewal"),
+                                        ) {
+                                            Text("Request renewal for ${expiredFolderBindings.size} expired PDF(s)")
                                         }
                                     }
                                 }
