@@ -9,11 +9,11 @@ import threading
 from datetime import datetime, timezone
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.config import Settings
 from app.crypto import decrypt_pdf_envelope
-from app.database import SessionLocal
+from app.database import SessionLocal, engine
 from app.models import DeviceBinding, Document, PdfPreparation, RecipientGrant
 from app.renderer import render_watermarked_page_png
 from app.storage import get_blob_store
@@ -160,6 +160,31 @@ def _set_job_failed(preparation_id: str, code: str, message: str) -> None:
 
 
 async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
+    """Run one durable job while holding a cross-process PostgreSQL advisory lock."""
+    if engine.dialect.name != "postgresql":
+        await _run_pdf_preparation_body(preparation_id, settings)
+        return
+
+    lock_connection = engine.connect()
+    try:
+        acquired = lock_connection.execute(
+            text("SELECT pg_try_advisory_lock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
+            {"job_id": preparation_id},
+        ).scalar()
+        if not acquired:
+            return
+        try:
+            await _run_pdf_preparation_body(preparation_id, settings)
+        finally:
+            lock_connection.execute(
+                text("SELECT pg_advisory_unlock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
+                {"job_id": preparation_id},
+            )
+    finally:
+        lock_connection.close()
+
+
+async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> None:
     try:
         with SessionLocal() as db:
             job = db.get(PdfPreparation, preparation_id)
