@@ -845,3 +845,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner profile information architecture:** moved the Owner identity/security profile out of the Overview card into a dedicated **Profile** workspace section. Profile now has a first-class navigation destination; Overview remains focused on metrics and quick actions.
 - [ ] Point 1 remains active. This is source-only; navigation, layout and accessibility acceptance are pending final validation.
+
+
+- [x] **Owner Activity empty state:** Activity now provides an explicit “You're all caught up” state when there are no notifications, with a brief explanation of what will appear in the feed.
+- [ ] Point 1 remains active; source-only change, no build or visual acceptance.

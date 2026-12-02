@@ -539,6 +539,16 @@ fun OwnerConsoleScreen(
                         Text("Notifications (${uiState.notifications.count { !it.isRead }})", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = onRefreshNotifications, enabled = !effectiveUiState.isBusy) { Text("Refresh") }
                     }
+                    if (uiState.notifications.isEmpty()) {
+                        EditorialCard {
+                            Text("You're all caught up", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Owner notifications about access, renewals and document updates will appear here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     uiState.notifications.forEach { notification ->
                         EditorialCard {
                             Row(
