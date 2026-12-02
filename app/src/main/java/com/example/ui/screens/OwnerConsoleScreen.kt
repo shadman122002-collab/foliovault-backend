@@ -606,6 +606,30 @@ fun OwnerConsoleScreen(
                             }
                         }
                     }
+                    if (selectedFolder == null && uiState.folders.isNotEmpty()) {
+                        val folderedDocumentIds = uiState.folders.flatMap { it.documents }.map { it.documentId }.toSet()
+                        val unfiledDocuments = uiState.documents.filter { it.documentId !in folderedDocumentIds }
+                        if (unfiledDocuments.isNotEmpty()) {
+                            Text("Unfiled PDFs", style = MaterialTheme.typography.titleMedium)
+                            unfiledDocuments.forEach { doc ->
+                                EditorialCard {
+                                    Text(doc.title, style = MaterialTheme.typography.bodyMedium)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        uiState.folders.forEach { folder ->
+                                            TextButton(
+                                                onClick = { onMoveDocumentToFolder(folder.folderId, doc.documentId) },
+                                                enabled = !effectiveUiState.isBusy,
+                                                modifier = Modifier.testTag("owner_move_document_${doc.documentId}_to_${folder.folderId}"),
+                                            ) { Text("Add to ${folder.name}") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.DOCUMENTS
