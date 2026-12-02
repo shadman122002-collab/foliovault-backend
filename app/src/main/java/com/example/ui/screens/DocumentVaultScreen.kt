@@ -506,7 +506,17 @@ fun DocumentVaultScreen(
                             }
                         }
                         if (uiState.notifications.isNotEmpty()) {
-                        Text("Notifications", style = MaterialTheme.typography.titleLarge)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Notifications", style = MaterialTheme.typography.titleLarge)
+                            SecurityStatusPill(
+                                label = "${uiState.notifications.count { !it.isRead }} unread",
+                                tone = if (uiState.notifications.any { !it.isRead }) PillTone.COBALT else PillTone.EMERALD,
+                            )
+                        }
                         uiState.notifications.forEach { notification ->
                             EditorialCard {
                                 Row(

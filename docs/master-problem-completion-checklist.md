@@ -865,3 +865,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Messenger inbox search affordance:** the inbox search now has an inline Clear action, matching the Owner/Recipient library search controls. Search filtering and thread routing are unchanged.
 - [ ] Point 1 remains active; source-only, no live conversation test.
+
+
+- [x] **Recipient notification hierarchy:** the Notifications view now shows an unread-count status pill beside its section title, with a neutral “0 unread” state when all notifications are read. Read/open actions are unchanged.
+- [ ] Point 1 remains active; source-only change, no notification runtime test.
