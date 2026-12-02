@@ -223,22 +223,46 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
 
             with SessionLocal() as db:
                 job = db.get(PdfPreparation, preparation_id)
-                if job is None:
-                    raise RuntimeError("Preparation state was removed.")
+                document = db.get(Document, document_id)
+                grant = db.get(RecipientGrant, grant_id)
+                device = db.get(DeviceBinding, device_id)
+                if (
+                    job is None
+                    or job.status != "processing"
+                    or document is None
+                    or grant is None
+                    or device is None
+                    or not document.is_enabled
+                    or grant.is_revoked
+                    or device.is_revoked
+                ):
+                    raise RuntimeError("Access changed while preparation was running.")
                 job.pages_ready = page_number
-                job.status = "processing"
                 job.updated_at = datetime.now(timezone.utc)
                 db.commit()
 
         with SessionLocal() as db:
             job = db.get(PdfPreparation, preparation_id)
-            if job is not None:
-                job.status = "ready"
-                job.pages_ready = page_count
-                job.error_code = None
-                job.error_message = None
-                job.updated_at = datetime.now(timezone.utc)
-                db.commit()
+            document = db.get(Document, document_id)
+            grant = db.get(RecipientGrant, grant_id)
+            device = db.get(DeviceBinding, device_id)
+            if (
+                job is None
+                or job.status != "processing"
+                or document is None
+                or grant is None
+                or device is None
+                or not document.is_enabled
+                or grant.is_revoked
+                or device.is_revoked
+            ):
+                raise RuntimeError("Access changed before preparation completed.")
+            job.status = "ready"
+            job.pages_ready = page_count
+            job.error_code = None
+            job.error_message = None
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
     except asyncio.CancelledError:
         with SessionLocal() as db:
             job = db.get(PdfPreparation, preparation_id)
