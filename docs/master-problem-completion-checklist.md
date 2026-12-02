@@ -1258,3 +1258,14 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Point 6 source implementation is complete for sequencing. Visual quality, contrast, keyboard/IME, screen-reader behavior, animation smoothness, GL/GPU performance, process restart, memory pressure and physical-device acceptance remain unverified.
 - [ ] Final A-to-Z build/tests/audits/migration validation and APK assembly are not complete. Previous final workflow attempts failed before runner assignment (runner_id 0, no steps/logs); that blocked workflow has not been retried. No current workflow run is attached to the latest source head.
 - [ ] Current source head at this checkpoint: 10cc626e5889951d7d69f58ccc97537d26fa9924. PR #7 remains Draft/Open/Unmerged. No final APK until successful build/artifact verification and Owner physical UI acceptance.
+
+## Point 6 final A-to-Z checkpoint — blocked by GitHub runner allocation — 2 December 2026
+
+- **Current PR #7 head:** `bcc9d4242b109ea0351f35f4f164ed8cc07ab46f` — Draft/Open/Unmerged.
+- **Latest observed Final A-to-Z run:** `46914839307`, commit `a1b3db74952f406fc5b132646ebdf6971f3236b5`, completed **failure** before runner assignment. Backend and Android jobs both returned `runner_id: 0`, empty runner name, zero steps and no logs. This is a GitHub Actions runner allocation/account/repository setting blocker, not a source compile/test failure.
+- The same runner-allocation failure pattern occurred in earlier run `46906657872`; do not repeatedly rerun a task that failed before execution.
+- Current head `bcc9d4242b109ea0351f35f4f164ed8cc07ab46f` has **no workflow run** and no verified APK artifact. The connector's contents update did not trigger a run for this head; the available GitHub Actions connector exposes run/artifact reads and reruns, but no workflow-dispatch action.
+- Final workflow is configured for an explicit final A-to-Z dispatch with `run_final_tests=true`; user/Owner must start it from GitHub Actions after runner allocation is restored. Do not merge, deploy, migrate staging/production or claim a final APK before a successful current-head run.
+- [ ] Backend tests/audit/migration validation and Android build/unit tests remain unexecuted for the current head.
+- [ ] No current-head APK artifact exists to provide.
+
