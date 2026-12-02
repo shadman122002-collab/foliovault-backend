@@ -392,6 +392,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DRAG TO INSPECT").assertIsDisplayed()
         composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
