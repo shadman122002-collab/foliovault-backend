@@ -291,6 +291,13 @@ async def render_watermarked_page_png(
         try:
             png_bytes = await _run_worker(header, pdf_bytes, settings)
             break
+        except OSError as exc:
+            if attempt >= len(retry_delays_seconds):
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail={"code": "RENDER_WORKER_UNAVAILABLE", "message": "Document renderer could not start after automatic retries."},
+                ) from exc
+            await asyncio.sleep(retry_delays_seconds[attempt])
         except HTTPException as exc:
             worker_render_failure = (
                 exc.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
