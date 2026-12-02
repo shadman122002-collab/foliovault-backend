@@ -1,5 +1,9 @@
 package com.example
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Build
 import android.net.ConnectivityManager
@@ -7,8 +11,10 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.Crossfade
@@ -112,6 +118,7 @@ enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val captureWarning = MutableStateFlow<String?>(null)
     private var screenRecordingCallback: Consumer<Int>? = null
     private var recordingVisible = false
@@ -122,6 +129,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        createNotificationChannel()
 
         val repository = VaultRepository(
             bindingStore = SecureBindingStore(applicationContext),
@@ -237,6 +245,8 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+
+        requestNotificationPermissionIfNeeded()
 
         if (Build.VERSION.SDK_INT >= 35) {
             val capturePreferences = getSharedPreferences("foliovault_capture_policy", MODE_PRIVATE)
@@ -733,6 +743,30 @@ fun FolioVaultAppShell(
             }
         }
     }
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(
+            FOLIOVAULT_NOTIFICATION_CHANNEL_ID,
+            "FolioVault access updates",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "Document expiry, renewal decisions, and secure access updates."
+        }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    companion object {
+        const val FOLIOVAULT_NOTIFICATION_CHANNEL_ID = "foliovault_access_updates"
+    }
+
 }
 
 
