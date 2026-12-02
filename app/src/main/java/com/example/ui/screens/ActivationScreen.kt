@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -233,7 +235,11 @@ fun ActivationScreen(
                         )
                         OutlinedTextField(
                             value = code,
-                            onValueChange = onActivationCodeChange,
+                            onValueChange = { value ->
+                                onActivationCodeChange(
+                                    value.filter { it.isLetterOrDigit() || it == '-' }.uppercase().take(14),
+                                )
+                            },
                             placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
                             textStyle = MaterialTheme.typography.titleSmall.copy(color = VaultMint, letterSpacing = 1.4.sp),
                             visualTransformation = PasswordVisualTransformation(),
@@ -256,7 +262,16 @@ fun ActivationScreen(
                                     }
                                 },
                                 enabled = !uiState.isBusy,
-                                modifier = Modifier.weight(1f).height(32.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .semantics {
+                                        contentDescription = when (key) {
+                                            "CLR" -> "Clear activation code"
+                                            "⌫" -> "Delete last activation code character"
+                                            else -> "Enter digit $key"
+                                        }
+                                    },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
                                 Text(key, fontSize = 9.sp, color = Color(0xFFDCE7F5), maxLines = 1)
