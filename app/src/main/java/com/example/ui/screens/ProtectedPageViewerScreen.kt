@@ -118,8 +118,9 @@ private fun ReaderComfortSlider(
     }
 }
 
-private fun readerPositionPreferenceKey(documentTitle: String, activationRef: String): String {
-    val identity = "$documentTitle\u0000$activationRef"
+private fun readerPositionPreferenceKey(activationRef: String): String {
+    // Activation reference identifies the device/document binding and survives Owner title edits.
+    val identity = activationRef
     val digest = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))
     val compactDigest = digest.take(12).joinToString("") { byte ->
         "%02x".format(byte.toInt() and 0xff)
@@ -204,8 +205,8 @@ fun ProtectedPageViewerScreen(
         return
     }
 
-    val readerPositionKey = remember(documentTitle, activationRef) {
-        readerPositionPreferenceKey(documentTitle, activationRef)
+    val readerPositionKey = remember(activationRef) {
+        readerPositionPreferenceKey(activationRef)
     }
     var hasRestoredReaderPosition by remember(readerPositionKey) { mutableStateOf(false) }
 
