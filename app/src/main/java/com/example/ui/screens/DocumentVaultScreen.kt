@@ -199,7 +199,7 @@ fun DocumentVaultScreen(
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 104.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             when (val screen = uiState.screenState) {
                 is RecipientScreenState.BoundVault -> {
@@ -221,6 +221,14 @@ fun DocumentVaultScreen(
                             RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} device binding(s)"
                         },
                         statusTone = PillTone.COBALT,
+                    )
+                    FolioWorkspaceTabs(
+                        labels = RecipientWorkspaceSection.values().map { it.title },
+                        tabIds = RecipientWorkspaceSection.values().map { it.name.lowercase() },
+                        selectedIndex = recipientWorkspaceSection.ordinal,
+                        navigationTag = "recipient_workspace_navigation",
+                        tabTagPrefix = "recipient_section",
+                        onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
                     )
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
                     val libraryQuery = recipientLibrarySearch.trim().lowercase()
@@ -636,25 +644,6 @@ fun DocumentVaultScreen(
                 BannerNotice(message = uiState.statusBanner, isError = false)
             }
             HonestSecurityDisclosureCard()
-        }
-        if (uiState.screenState is RecipientScreenState.BoundVault) {
-            FolioWorkspaceBottomBar(
-                labels = RecipientWorkspaceSection.values().map { it.title },
-                icons = listOf(
-                    Icons.Outlined.Description,
-                    Icons.Outlined.Refresh,
-                    Icons.Outlined.Shield,
-                ),
-                tabIds = RecipientWorkspaceSection.values().map { it.name.lowercase() },
-                selectedIndex = recipientWorkspaceSection.ordinal,
-                navigationTag = "recipient_workspace_navigation",
-                tabTagPrefix = "recipient_section",
-                onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 760.dp)
-                    .fillMaxWidth(),
-            )
         }
     }
 
