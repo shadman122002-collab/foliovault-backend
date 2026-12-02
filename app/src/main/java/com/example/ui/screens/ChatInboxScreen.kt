@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,9 +82,9 @@ fun ChatInboxScreen(
     onConsumeInitialThreadLaunch: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
+    var selectedThreadKey by rememberSaveable(isOwner) { mutableStateOf<String?>(null) }
     val inboxScrollState = rememberScrollState()
-    var inboxSearch by remember(isOwner) { mutableStateOf("") }
+    var inboxSearch by rememberSaveable(isOwner) { mutableStateOf("") }
     val searchQuery = inboxSearch.trim().lowercase()
     val filteredOwnerTargets = ownerTargets.filter { target ->
         searchQuery.isBlank() || target.recipientLabel.lowercase().contains(searchQuery) ||
