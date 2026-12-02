@@ -805,3 +805,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Responsive Owner metric grid:** Owner overview now uses a two-column metric grid on compact widths and a three-column grid on wider workspace widths, while preserving the same six server-derived metrics and their order. No values or authorization behavior changed.
 - [ ] Source-only responsive layout change; no build, screenshot, accessibility or physical-device acceptance. Point 1 remains in progress.
+
+
+- [x] **Recipient library search:** added an accessible search field that filters unfiled PDFs and folders by folder/document title, and filters documents inside an opened folder. Search is local to the existing metadata already loaded; it does not fetch or expose PDF bytes and does not change device authorization.
+- [ ] Point 1 still active; search is one functional library slice, not completion of the entire UI/UX redesign. Source-only, compile and interaction testing deferred to final validation.

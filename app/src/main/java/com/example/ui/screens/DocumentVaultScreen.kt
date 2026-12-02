@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
@@ -30,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -150,6 +152,7 @@ fun DocumentVaultScreen(
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
     var recipientWorkspaceSection by remember { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
     var openedRecipientFolderId by remember { mutableStateOf<String?>(null) }
+    var recipientLibrarySearch by remember { mutableStateOf("") }
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -193,6 +196,15 @@ fun DocumentVaultScreen(
                         onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
                     )
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
+                    val libraryQuery = recipientLibrarySearch.trim().lowercase()
+                    OutlinedTextField(
+                        value = recipientLibrarySearch,
+                        onValueChange = { recipientLibrarySearch = it.take(100) },
+                        modifier = Modifier.fillMaxWidth().testTag("recipient_library_search"),
+                        singleLine = true,
+                        label = { Text("Search PDFs or folders") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    )
                     val folderedActivationRefs = uiState.recipientFolders
                         .flatMap { it.documents }
                         .map { it.activationRef }
@@ -226,7 +238,10 @@ fun DocumentVaultScreen(
                             }
                         }
                     } else {
-                        val unfiledBindings = screen.grants.bindings.filter { it.activationRef !in folderedActivationRefs }
+                        val unfiledBindings = screen.grants.bindings.filter {
+                            it.activationRef !in folderedActivationRefs &&
+                                (libraryQuery.isBlank() || it.documentTitle.lowercase().contains(libraryQuery))
+                        }
                         if (unfiledBindings.isNotEmpty()) {
                             Text("Unfiled PDFs", style = MaterialTheme.typography.titleLarge)
                         }
@@ -248,6 +263,10 @@ fun DocumentVaultScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     if (uiState.recipientFolders.isNotEmpty()) {
+                        val matchingRecipientFolders = uiState.recipientFolders.filter { folder ->
+                            libraryQuery.isBlank() || folder.name.lowercase().contains(libraryQuery) ||
+                                folder.documents.any { it.title.lowercase().contains(libraryQuery) }
+                        }
                         val selectedRecipientFolder = uiState.recipientFolders.firstOrNull {
                             it.folderId == openedRecipientFolderId
                         }
@@ -259,7 +278,7 @@ fun DocumentVaultScreen(
                         }
                         Text(selectedRecipientFolder?.name ?: "Your Folders", style = MaterialTheme.typography.titleLarge)
                         val visibleRecipientFolders = if (selectedRecipientFolder == null) {
-                            uiState.recipientFolders
+                            matchingRecipientFolders
                         } else {
                             listOf(selectedRecipientFolder)
                         }
@@ -292,7 +311,9 @@ fun DocumentVaultScreen(
                                     }
                                 }
                                 if (selectedRecipientFolder != null) {
-                                folder.documents.forEach { pdf ->
+                                folder.documents.filter { pdf ->
+                                    libraryQuery.isBlank() || pdf.title.lowercase().contains(libraryQuery)
+                                }.forEach { pdf ->
                                     val binding = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
                                     HorizontalDivider()
                                     Column(
@@ -409,6 +430,23 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
+                    }
+                    if (
+                        libraryQuery.isNotBlank() &&
+                        unfiledBindings.isEmpty() &&
+                        uiState.recipientFolders.none { folder ->
+                            folder.name.lowercase().contains(libraryQuery) ||
+                                folder.documents.any { it.title.lowercase().contains(libraryQuery) }
+                        }
+                    ) {
+                        EditorialCard {
+                            Text("No matches", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Try another PDF or folder name.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     OutlinedButton(
                         onClick = onAddDocument,
