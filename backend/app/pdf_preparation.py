@@ -20,6 +20,7 @@ from app.storage import get_blob_store
 
 
 _PAGE_PREFIX = b"FVP1"
+_PAGE_RENDER_RETRY_DELAYS = (0.25, 0.75, 1.5)
 _PREPARATION_TASKS: dict[str, asyncio.Task] = {}
 _PREPARATION_TASK_LOCK = threading.Lock()
 
@@ -33,6 +34,19 @@ async def _storage_operation_with_retry(operation, *args):
             if attempt >= len(delays):
                 raise
             await asyncio.sleep(delays[attempt])
+
+
+async def _render_page_with_retry(**kwargs):
+    """Retry only the current page; completed pages remain durable and are not rerendered."""
+    for attempt in range(len(_PAGE_RENDER_RETRY_DELAYS) + 1):
+        try:
+            return await render_watermarked_page_png(**kwargs)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            if attempt >= len(_PAGE_RENDER_RETRY_DELAYS):
+                raise
+            await asyncio.sleep(_PAGE_RENDER_RETRY_DELAYS[attempt])
 
 
 def prepared_page_blob_key(document_id: str, grant_id: str, device_id: str, page_number: int) -> str:
@@ -216,7 +230,7 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
                 ):
                     raise RuntimeError("Access is no longer active.")
 
-            png_bytes = await render_watermarked_page_png(
+            png_bytes = await _render_page_with_retry(
                 pdf_bytes=plaintext_pdf,
                 page_number=page_number,
                 recipient_label=recipient_label,
@@ -309,5 +323,5 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
         _set_job_failed(
             preparation_id,
             "PDF_PREPARATION_FAILED",
-            "The PDF could not be prepared completely. Retry preparation to continue.",
+            "Page preparation failed after automatic retries. Retry to resume from the first unfinished page.",
         )
