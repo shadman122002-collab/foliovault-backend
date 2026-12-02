@@ -1234,3 +1234,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Android Key Attestation trusted-root/revocation/challenge verification remains BLOCKED pending Owner-approved trusted verifier, signing identity and supported-device policy. FCM/background delivery remains Owner-config dependent. Do not claim hardware attestation or app-closed push acceptance.
 - [ ] No final build/tests/audits/migration validation have been run yet; those start now in Point 6.
 
+
+
+## Point 5 continuation — permanent device-key invalidation
+
+- [x] Android Keystore signing now distinguishes a permanently invalidated P-256 key from a generic signing failure. It does not silently generate a replacement key for an existing device binding.
+- [x] The repository returns an explicit DEVICE_KEY_INVALIDATED failure for signed API/chat/FCM registration requests; Recipient handling clears the unusable local access token and directs the user to have the Owner revoke the old binding and issue a fresh activation code.
+- [ ] Source-only security handling. No Android build, Keystore invalidation simulation, tests or device acceptance was run. Point 5 remains active; final A-to-Z validation is reserved for the end.
