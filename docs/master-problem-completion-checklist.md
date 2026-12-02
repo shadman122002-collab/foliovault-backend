@@ -445,3 +445,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - **Current PR #7 head:** `6016db9ecf46ea06aeb4394b62f03d1725d0fa0a` (Draft/Open/Unmerged).
 - FCM system notification tap now carries notification/grant context into Android Activity intents, including cold-start and `onNewIntent`. App shell routes Owner renewal request to Owner Activity/approval dialog and Recipient renewal/expiry notifications to the exact matching grant's protected PDF. The notification bell/in-app list remains available.
 - Code is committed; no CI/build/test was run. Deep-link routing and Android behavior remain unverified until final A-to-Z and physical acceptance.
+
+
+## Live continuation checkpoint — 2 December 2026, notification + access monitor integration
+
+- **Current PR #7 head:** `74a8814fc9fc02a29937f60c74d79bb4f5f6e174` (Draft/Open/Unmerged).
+- FCM tap routing now selects the correct Owner/Recipient workflow, Owner renewal request can open its approval dialog, and Firebase initialization is guarded so absent `google-services.json` does not crash app startup; push registration is safely skipped until Firebase config exists.
+- Owner monitor now includes active reader state, last connection, last reader heartbeat, local-time exact expiry and countdown. Owner polling runs after either restored session or fresh sign-in.
+- **No CI/build/tests/audits/migration validation were run.** Current source and migrations through `0020_reader_presence` remain unverified pending final A-to-Z.
+- Owner setup/physical acceptance still parked: Firebase Android/server credentials, Render Background Worker service, system notification permission, app-closed push, and live reader/countdown behavior on a real phone.
