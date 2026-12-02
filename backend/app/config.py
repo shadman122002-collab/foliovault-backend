@@ -4,6 +4,7 @@ import secrets
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -67,10 +68,19 @@ class Settings(BaseSettings):
     ACTIVATION_CODE_TTL_HOURS: int = 168  # 7 days
     CORS_ORIGINS: str = ""
     RATE_LIMIT_ENABLED: bool = True
+    # Owner may choose 3 or 7 days for the second confirmed capture-policy event.
+    CAPTURE_TEMPORARY_BAN_DAYS: int = 3
 
     # Firebase service-account JSON is supplied as a secret environment variable; never commit it.
     FCM_PROJECT_ID: Optional[str] = None
     FCM_SERVICE_ACCOUNT_JSON: Optional[str] = None
+
+    @field_validator("CAPTURE_TEMPORARY_BAN_DAYS")
+    @classmethod
+    def validate_capture_temporary_ban_days(cls, value: int) -> int:
+        if value not in (3, 7):
+            raise ValueError("CAPTURE_TEMPORARY_BAN_DAYS must be either 3 or 7.")
+        return value
 
     @property
     def normalized_database_url(self) -> str:
