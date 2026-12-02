@@ -1010,3 +1010,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Folder create/rename maps unique-name races to a clear 409 response; folder metadata fields are bounded in the Owner UI.
 - [x] Folder assignment action is disabled while any contained PDF is disabled, and the folder card explains the exact enablement requirement.
 - [ ] Implementation is source-reviewed only. No build/test/audit/CI/staging validation was run during the testing freeze. Point 1 remains open until assistant-executable implementation is complete; external configuration and physical acceptance remain Owner-blocked.
+
+## Point 1 — implementation complete; final acceptance deferred — 2 December 2026
+
+- [x] Completed the source implementation pass for the premium Owner/Recipient UI/UX: shared visual system and navigation, responsive dashboards and profile information architecture, editable identity and photo/monogram avatars, searchable libraries/folders, upload feedback, inbox/thread hierarchy, notification routing, and protected-reader presentation/accessibility.
+- [x] Profile photos use system document selection, persistable local URI grants, bounded background decoding, monogram fallback and permission release on replace/remove.
+- [x] Completed source-level interaction and responsive polish across the six foundational Point 1 workstreams. Point 1 implementation is now closed for sequencing; Point 2 may begin.
+- [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance. No compile/test result is implied by this implementation checkpoint.
+
