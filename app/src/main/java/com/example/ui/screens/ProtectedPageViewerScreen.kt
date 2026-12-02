@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +81,9 @@ fun ProtectedPageViewerScreen(
     BackHandler { onClose() }
 
     val listState = rememberLazyListState()
+    var isBreakMode by remember { mutableStateOf(false) }
+    var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
+    var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
 
     if (viewer.isPrivacyVeilActive) {
         PrivacyVeilOverlay(modifier = modifier.testTag("viewer_privacy_veil"))
@@ -136,6 +142,24 @@ fun ProtectedPageViewerScreen(
                         )
                     }
 
+                    IconButton(
+                        onClick = {
+                            val page = listState.firstVisibleItemIndex + 1
+                            pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) / 1.25f).coerceAtLeast(1f))
+                            if ((pageZooms[page] ?: 1f) <= 1f) pageOffsets = pageOffsets - page
+                        },
+                        modifier = Modifier.testTag("viewer_zoom_out"),
+                    ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
+                    IconButton(
+                        onClick = {
+                            val page = listState.firstVisibleItemIndex + 1
+                            pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) * 1.25f).coerceAtMost(4f))
+                        },
+                        modifier = Modifier.testTag("viewer_zoom_in"),
+                    ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
+                    TextButton(onClick = { isBreakMode = true }, modifier = Modifier.testTag("viewer_break_mode")) {
+                        Text("Break")
+                    }
                     SecurityStatusPill(
                         label = "Protected",
                         tone = PillTone.COBALT,
@@ -147,6 +171,30 @@ fun ProtectedPageViewerScreen(
             }
         }
 
+        if (isBreakMode) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxSize().padding(28.dp),
+                ) {
+                    Text("Reading break", style = MaterialTheme.typography.headlineMedium)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Your document is safely paused. Take a moment, then return when you are ready.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Button(onClick = { isBreakMode = false }, modifier = Modifier.testTag("viewer_resume_reading")) {
+                        Text("Resume reading")
+                    }
+                }
+            }
+        } else {
         LazyColumn(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -163,20 +211,8 @@ fun ProtectedPageViewerScreen(
                 val pageNumber = index + 1
                 // Zoom/pan is page-local: interacting with one page must not transform
                 // every page in the continuous document viewer.
-                var pageScale by remember(
-                    viewer.documentBinding?.serverUrl,
-                    viewer.documentBinding?.documentId,
-                    viewer.documentBinding?.deviceId,
-                    viewer.documentBinding?.activationRef,
-                    pageNumber,
-                ) { mutableFloatStateOf(1f) }
-                var pageOffset by remember(
-                    viewer.documentBinding?.serverUrl,
-                    viewer.documentBinding?.documentId,
-                    viewer.documentBinding?.deviceId,
-                    viewer.documentBinding?.activationRef,
-                    pageNumber,
-                ) { mutableStateOf(Offset.Zero) }
+                val pageScale = pageZooms[pageNumber] ?: 1f
+                val pageOffset = pageOffsets[pageNumber] ?: Offset.Zero
                 val candidateBitmap = viewer.pageBitmaps[pageNumber]
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
                 val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
@@ -208,18 +244,22 @@ fun ProtectedPageViewerScreen(
                                 .pointerInput(pageNumber) {
                                     detectTransformGestures { _, pan, zoom, _ ->
                                         val newScale = (pageScale * zoom).coerceIn(1f, 4f)
-                                        pageScale = newScale
-                                        pageOffset = if (newScale > 1f) pageOffset + pan else Offset.Zero
+                                        pageZooms = pageZooms + (pageNumber to newScale)
+                                        pageOffsets = if (newScale > 1f) {
+                                            pageOffsets + (pageNumber to (pageOffset + pan))
+                                        } else {
+                                            pageOffsets - pageNumber
+                                        }
                                     }
                                 }
                                 .pointerInput(pageNumber) {
                                     detectTapGestures(
                                         onDoubleTap = {
                                             if (pageScale > 1.05f) {
-                                                pageScale = 1f
-                                                pageOffset = Offset.Zero
+                                                pageZooms = pageZooms + (pageNumber to 1f)
+                                                pageOffsets = pageOffsets - pageNumber
                                             } else {
-                                                pageScale = 2f
+                                                pageZooms = pageZooms + (pageNumber to 2f)
                                             }
                                         },
                                     )
@@ -299,6 +339,7 @@ fun ProtectedPageViewerScreen(
                         .padding(top = 3.dp),
                 )
             }
+        }
         }
     }
 }
