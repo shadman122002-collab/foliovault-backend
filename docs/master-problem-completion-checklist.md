@@ -779,3 +779,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Connected Android's foreground low-memory callback to the Recipient ViewModel. When Android reports running-low or more severe memory pressure, the protected reader cancels in-flight page fetches, drops decoded page bitmaps and its small RAM cache, then requests the current page again through the existing signed device-bound API. The viewer remains open and does not persist PDF bytes locally.
 - [x] If the viewer is not open, the callback only purges the bounded in-memory page cache.
 - [ ] Source-only lifecycle change; no Android build, memory-pressure instrumentation, UI test or physical-device acceptance was run. Verify callback behavior, bitmap lifecycle and page restoration in final A-to-Z/device validation.
+
+
+## Foundational implementation item — shared Owner/Recipient profile avatar primitive
+
+- [x] Added a reusable, theme-aware circular initials avatar with a restrained primary-to-tertiary gradient, accessible profile description and deterministic two-character monogram fallback. Replaced the brand-logo-as-avatar treatment in both Owner and Recipient profile identity cards; the FolioVault brand mark remains reserved for product branding.
+- [ ] This is one shared identity component, not completion of the profile/avatar redesign. No build, screenshot review, contrast audit or physical-device acceptance was run; editable profile imagery and full profile information architecture remain open.

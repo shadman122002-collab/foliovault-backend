@@ -2217,15 +2217,11 @@ private fun OwnerProfileCard(uiState: OwnerUiState) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape,
-                modifier = Modifier.size(64.dp).testTag("owner_profile_avatar"),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    FolioVaultBrandMark(size = 56.dp)
-                }
-            }
+            FolioInitialsAvatar(
+                displayName = "Owner",
+                size = 64.dp,
+                modifier = Modifier.testTag("owner_profile_avatar"),
+            )
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
                 Text("FolioVault Owner", style = MaterialTheme.typography.titleMedium)
                 Text(

@@ -66,10 +66,11 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            FolioVaultBrandMark(size = 58.dp)
+            val recipientName = primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient"
+            FolioInitialsAvatar(displayName = recipientName, size = 58.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient",
+                    recipientName,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
