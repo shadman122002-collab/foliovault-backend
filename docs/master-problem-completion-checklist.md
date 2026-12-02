@@ -837,3 +837,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Messenger composer polish:** message and opening-request drafts now show their 2,000-character limit while typing; the active message composer has a Clear action. Existing pending-send tracking remains intact, so the draft is not automatically lost before server confirmation.
 - [ ] Point 1 remains active; source-only change, no build or live chat interaction test.
+
+
+- [x] **Owner dashboard quick navigation:** the overview now includes direct actions to the PDF library, Activity and Storage sections. Actions switch the existing workspace tab state (no duplicate screen state or altered backend calls).
+- [ ] Point 1 remains active; source-only change. Build and navigation interaction tests remain in final A-to-Z.

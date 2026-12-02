@@ -355,7 +355,12 @@ fun OwnerConsoleScreen(
                     onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
                 )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
-                    OwnerOverviewCard(uiState = effectiveUiState)
+                    OwnerOverviewCard(
+                        uiState = effectiveUiState,
+                        onOpenLibrary = { ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY },
+                        onOpenActivity = { ownerWorkspaceSection = OwnerWorkspaceSection.ACTIVITY },
+                        onOpenStorage = { ownerWorkspaceSection = OwnerWorkspaceSection.STORAGE },
+                    )
                     OwnerProfileCard(uiState = effectiveUiState)
                 }
 
@@ -1530,7 +1535,12 @@ private fun OwnerDashboardHeader(
 }
 
 @Composable
-private fun OwnerOverviewCard(uiState: OwnerUiState) {
+private fun OwnerOverviewCard(
+    uiState: OwnerUiState,
+    onOpenLibrary: () -> Unit,
+    onOpenActivity: () -> Unit,
+    onOpenStorage: () -> Unit,
+) {
     val activeGrants = uiState.documents.sumOf { document ->
         document.grants.count { grant -> !grant.isRevoked && document.isEnabled }
     }
@@ -1637,6 +1647,26 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Quick actions", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(6.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            OutlinedButton(
+                onClick = onOpenLibrary,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_library"),
+            ) { Text("PDFs", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            OutlinedButton(
+                onClick = onOpenActivity,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_activity"),
+            ) { Text("Activity", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            OutlinedButton(
+                onClick = onOpenStorage,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_storage"),
+            ) { Text("Storage", maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
 
     }
