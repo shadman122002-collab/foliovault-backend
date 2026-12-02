@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -99,6 +100,9 @@ class RecipientViewModel(
     private val pageFetchJobs = mutableMapOf<Int, Job>()
     private val pageFetchSemaphore = Semaphore(2)
     private var preparationJob: Job? = null
+    private var readerPresenceJob: Job? = null
+    private var readerPresenceSessionId: String? = null
+    private var readerPresenceBinding: PersistedDeviceBinding? = null
 
     init {
         initialize()
@@ -301,6 +305,7 @@ class RecipientViewModel(
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
+        stopReaderPresence()
         preparationJob?.cancel()
         cancelViewerPageJobs()
         purgeMemoryPageCache()
@@ -450,6 +455,7 @@ class RecipientViewModel(
                                 state.viewer.pageErrors.containsKey(1)
                         }
                         if (firstPageState.viewer.pageBitmaps[1]?.let { !it.isRecycled } == true) {
+                            startReaderPresence(updatedBinding)
                             val bindings = repository.loadBindings()
                             _uiState.update {
                                 it.copy(
@@ -501,6 +507,7 @@ class RecipientViewModel(
     }
 
     fun cancelPdfPreparation() {
+        stopReaderPresence()
         preparationJob?.cancel()
         preparationJob = null
         cancelViewerPageJobs()
@@ -662,6 +669,7 @@ class RecipientViewModel(
     }
 
     fun onViewerPausedOrBackgrounded() {
+        stopReaderPresence()
         if (!_uiState.value.viewer.isOpen) return
         cancelViewerPageJobs()
         _uiState.update {
@@ -677,9 +685,42 @@ class RecipientViewModel(
         purgeMemoryPageCache()
     }
 
+
+    private fun startReaderPresence(binding: PersistedDeviceBinding) {
+        if (!repository.hasValidRecipientTokenInMemory(binding)) return
+        readerPresenceJob?.cancel()
+        val sessionId = UUID.randomUUID().toString()
+        readerPresenceSessionId = sessionId
+        readerPresenceBinding = binding
+        readerPresenceJob = viewModelScope.launch {
+            repository.recipientUpdateReaderPresence(binding, sessionId, true)
+            while (isActive) {
+                delay(15_000)
+                val viewer = _uiState.value.viewer
+                if (!viewer.isOpen || viewer.documentBinding?.deviceId != binding.deviceId) break
+                repository.recipientUpdateReaderPresence(binding, sessionId, true)
+            }
+        }
+    }
+
+    private fun stopReaderPresence() {
+        readerPresenceJob?.cancel()
+        readerPresenceJob = null
+        val binding = readerPresenceBinding
+        val sessionId = readerPresenceSessionId
+        readerPresenceBinding = null
+        readerPresenceSessionId = null
+        if (binding != null && sessionId != null && repository.hasValidRecipientTokenInMemory(binding)) {
+            viewModelScope.launch {
+                repository.recipientUpdateReaderPresence(binding, sessionId, false)
+            }
+        }
+    }
+
     fun onViewerResumed() {
         val state = _uiState.value
         if (!state.viewer.isOpen) return
+        state.viewer.documentBinding?.let(::startReaderPresence)
         _uiState.update {
             it.copy(viewer = it.viewer.copy(isPrivacyVeilActive = false))
         }
@@ -687,6 +728,7 @@ class RecipientViewModel(
     }
 
     fun closeProtectedViewer() {
+        stopReaderPresence()
         preparationJob?.cancel()
         preparationJob = null
         cancelViewerPageJobs()
