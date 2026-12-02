@@ -3490,8 +3490,10 @@ def recipient_review_owner_message(
     request: Request,
     message_id: str,
     body: ChatMessageDecision,
+    background_tasks: BackgroundTasks,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     row = db.get(ChatMessage, message_id)
     conversation = db.get(ChatConversation, row.conversation_id) if row else None
@@ -3506,6 +3508,15 @@ def recipient_review_owner_message(
     _touch_chat_presence(conversation, "recipient", now)
     db.commit()
     db.refresh(row)
+    background_tasks.add_task(
+        send_notification_to_owner,
+        title="Message review updated",
+        body="The Recipient reviewed an Owner message. Open Chats to view the conversation.",
+        notification_type="CHAT_MESSAGE_REVIEWED",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=row.id,
+    )
     return _chat_message_item(row)
 
 
