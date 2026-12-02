@@ -69,6 +69,7 @@ import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.VaultGuardianIdentityCard
+import com.example.ui.screens.formatVaultActivationCode
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.batchUploadProgressFraction
 import com.example.ui.screens.ownerOperationsBusy
@@ -354,6 +355,13 @@ class FolioVaultRobolectricTest {
         assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/?token=secret").isSuccess)
         assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/#fragment").isSuccess)
         assertFalse(repo.currentServerUrlOrDefault("https://foliovault.onrender.com:65536").isSuccess)
+    }
+
+    @Test
+    fun `vault activation keypad canonicalizes separators and limits safe characters`() {
+        assertEquals("ABCD-EFGH-JKLM", formatVaultActivationCode("abcd-efgh-jklm"))
+        assertEquals("ABCD-EFGH-JKLM", formatVaultActivationCode("ABCD-EFGH-JKLMXYZ"))
+        assertEquals("ABCD-EFGH-JKLM", formatVaultActivationCode("ABCD!EFGH?JKLM"))
     }
 
     @Test
