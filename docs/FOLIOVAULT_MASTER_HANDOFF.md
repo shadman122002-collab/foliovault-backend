@@ -120,3 +120,12 @@ Use `docs/master-problem-completion-checklist.md` as the active source of truth:
 ## Security and release boundaries
 
 One grant remains bound to one recipient and one approved cryptographic device key; rebind requires Owner reset/approval. No IMEI or hidden hardware fingerprinting. Never send PDF bytes, keys, activation/share codes, tokens, credentials or private keys to AI. Raw object keys remain hidden by default; do not auto-delete unregistered objects. No merge, production deploy/migration, production secret change or destructive storage cleanup without explicit Owner approval.
+
+
+## Continuation checkpoint — 2 December 2026, 15:20 Bangladesh time
+
+- Resumed from the latest recorded PR #7 branch state and continued on the existing branch; no new branch or release was created.
+- Activation UI commits: `7063994130fdc478d6086b8bd07a0bd1d3cb4521` (staged server URL → full-screen vault access UI with integrated keypad) and `eacbbf644883868aefc4faa62ad74c957adb8cc8` (Compose import/color-literal correction).
+- The server URL is entered first, then the Recipient sees a full-screen vault door composition with integrated digital code entry. The existing one-time activation code, server verification, and cryptographic device binding remain the authorization path; no client-side unlock or new passcode backend was invented.
+- This is an implementation step only. It is **not** a verified realistic 3D asset, final vault experience, build success, test success, or Owner visual acceptance.
+- No build, tests, audits, migration validation, APK generation/download, merge, release, or production action was performed. Continue implementation from this point and keep final A-to-Z validation at the end.
