@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
@@ -61,6 +63,13 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
+    val context = LocalContext.current
+    var avatarPalette by remember {
+        mutableStateOf(
+            context.getSharedPreferences("foliovault_profile", 0)
+                .getInt("recipient_avatar_palette", 0).coerceIn(0, 3),
+        )
+    }
     val primaryBinding = bindings.firstOrNull()
     EditorialCard {
         Row(
@@ -69,7 +78,7 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             val recipientName = primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient"
-            FolioInitialsAvatar(displayName = recipientName, size = 58.dp)
+            FolioInitialsAvatar(displayName = recipientName, size = 58.dp, paletteIndex = avatarPalette)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     recipientName,
@@ -90,6 +99,27 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             tone = PillTone.COBALT,
             icon = Icons.Outlined.Shield,
         )
+        Spacer(Modifier.height(10.dp))
+        Text("Avatar color", style = MaterialTheme.typography.labelLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("Cobalt", "Emerald", "Violet", "Amber").forEachIndexed { index, label ->
+                OutlinedButton(
+                    onClick = {
+                        avatarPalette = index
+                        context.getSharedPreferences("foliovault_profile", 0)
+                            .edit().putInt("recipient_avatar_palette", index).apply()
+                    },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("recipient_avatar_palette_$index"),
+                ) {
+                    Text(if (avatarPalette == index) "✓ $label" else label, maxLines = 1)
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
             "This profile describes the bindings stored on this installation. It does not replace the Owner's server authorization or the approved device-key check.",
             style = MaterialTheme.typography.bodySmall,

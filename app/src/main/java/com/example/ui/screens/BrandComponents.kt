@@ -113,9 +113,9 @@ fun FolioInitialsAvatar(
     paletteIndex: Int = 0,
 ) {
     val avatarGradient = when (paletteIndex.coerceIn(0, 3)) {
-        1 -> listOf(Color(0xFF087F68), Color(0xFF6DD5B0))
-        2 -> listOf(Color(0xFF6546A5), Color(0xFFB7A0F2))
-        3 -> listOf(Color(0xFFB86A16), Color(0xFFFFD08A))
+        1 -> listOf(Color(0xFF075E4E), Color(0xFF16856B))
+        2 -> listOf(Color(0xFF4B347C), Color(0xFF7051B2))
+        3 -> listOf(Color(0xFF874B0C), Color(0xFFB86A16))
         else -> listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
     }
     val initials = remember(displayName) {
