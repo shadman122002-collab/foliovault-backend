@@ -1,6 +1,6 @@
 # Current execution checkpoint — 2 December 2026
 
-**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Complete all implementation/configuration/documentation work first. Do not run tests, audits, migration validation, or CI test stages until the final A-to-Z testing phase. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
+**Superseding Owner priority (2 December 2026):** Complete the six foundational workstreams before returning to minor UI refinements: (1) full premium Owner/Recipient UI/UX redesign and information architecture; (2) full-screen 3D Vault onboarding with server-authorized unlock; (3) complete protected PDF preparation/reader/performance/recovery; (4) core backend, folder/document assignment, staging integration and device-bound authorization; (5) reliability and security; (6) remaining responsive UI, accessibility and physical-device acceptance. Work sequentially within these workstreams and preserve every existing Section 1–12 requirement below. The previously proposed small UI refinement batch is explicitly deferred until all six workstreams are complete. Do not remove checklist items to reduce counts. Complete implementation/configuration/documentation first; do not run tests, audits, migration validation or CI test stages until the final A-to-Z phase. AI chat, expanded moderation, violation handling and banning remain OFF/DEFERRED but must stay listed.
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
@@ -746,3 +746,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Recipient folder PDF titles are limited to two lines with ellipsis; page-count/file-size metadata stays on one line on compact cards.
 - [x] Notification titles are limited to two lines and notification bodies to four lines with ellipsis, preventing unusually long server-provided text from dominating the activity feed.
 - [ ] Source-only UI change; no build, tests or physical-device acceptance run. Final A-to-Z verification remains pending.
+
+
+## Foundational implementation item — responsive full-screen vault keypad
+
+- [x] The full-screen vault activation surface now detects compact portrait/short-landscape windows and centers a wider, more usable integrated keypad instead of pinning it to the right edge. The secondary server footer is suppressed in this compact state to prevent collision with the keypad; server verification and device-key binding remain communicated in the main vault flow. This is a layout adaptation within foundational workstream 2, not completion of the 3D Vault requirement.
+- [x] PDF preparation task-registry reads and completion-callback cleanup now use the same lock as task registration, preventing unsynchronized access to the in-process task map while requests poll and task callbacks complete.
+- [ ] Both changes are source-only and unverified. No build, tests, audits, migration validation or CI run was started. The actual 3D asset/door experience, full onboarding acceptance, cross-process worker coordination and final A-to-Z verification remain open.
