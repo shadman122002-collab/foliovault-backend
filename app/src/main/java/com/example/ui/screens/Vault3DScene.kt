@@ -135,8 +135,6 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     private var colorHandle = 0
     private var cameraHandle = 0
     private var cameraDistance = 8.8f
-    private var surfaceWidth = 1
-    private var surfaceHeight = 1
     @Volatile private var cameraYawDegrees = 8f
     @Volatile private var cameraPitchDegrees = 1.5f
 
@@ -166,8 +164,6 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
         val safeWidth = width.coerceAtLeast(1)
         val safeHeight = height.coerceAtLeast(1)
-        surfaceWidth = safeWidth
-        surfaceHeight = safeHeight
         GLES20.glViewport(0, 0, safeWidth, safeHeight)
         val aspect = safeWidth.toFloat() / safeHeight.toFloat()
         // Fit the armored door's width on narrow portrait screens instead of cropping its frame.
