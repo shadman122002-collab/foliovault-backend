@@ -9,15 +9,42 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
+import com.example.data.VaultRepository
+import com.example.security.AndroidKeystoreDeviceKeyManager
+import com.example.security.InMemoryTokenVault
+import com.example.security.SecureBindingStore
 import com.example.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Displays server-originated FolioVault notifications in Android's system tray.
  * Delivery requires Firebase project configuration and server-side token registration.
  */
 class FolioVaultMessagingService : FirebaseMessagingService() {
+
+    override fun onNewToken(token: String) {
+        super.onNewToken(token)
+        if (token.isBlank()) return
+        // Owner credentials are persisted securely, so refresh the Owner's
+        // server-side FCM registration even when the Activity is not open.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                val repository = VaultRepository(
+                    bindingStore = SecureBindingStore(applicationContext),
+                    keyManager = AndroidKeystoreDeviceKeyManager(),
+                    tokenVault = InMemoryTokenVault(),
+                )
+                if (repository.restoreOwnerSession()) {
+                    repository.ownerRegisterPushToken(repository.loadSavedServerUrl(), token)
+                }
+            }
+        }
+    }
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
