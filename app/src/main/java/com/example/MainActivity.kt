@@ -872,7 +872,7 @@ fun FolioVaultAppShell(
     }
 
 
-
+}
 
 @Composable
 private fun FolioBottomNavItem(
