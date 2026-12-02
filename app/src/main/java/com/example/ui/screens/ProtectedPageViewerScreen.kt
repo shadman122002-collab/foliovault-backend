@@ -229,7 +229,16 @@ fun ProtectedPageViewerScreen(
                     }
                     TextButton(
                         onClick = { isBedtimeMode = !isBedtimeMode },
-                        modifier = Modifier.testTag("viewer_bedtime_mode"),
+                        modifier = Modifier
+                            .testTag("viewer_bedtime_mode")
+                            .semantics {
+                                contentDescription = "Bedtime reading mode"
+                                stateDescription = if (isBedtimeMode) {
+                                    "Enabled. Warm page tone controls are available."
+                                } else {
+                                    "Disabled. Standard page appearance is active."
+                                }
+                            },
                     ) {
                         Text(if (isBedtimeMode) "Day mode" else "Bedtime")
                     }
