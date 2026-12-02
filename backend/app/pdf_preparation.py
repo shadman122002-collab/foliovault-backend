@@ -9,7 +9,8 @@ import threading
 from datetime import datetime, timezone
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from sqlalchemy import select, text
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.pool import NullPool
 
 from app.config import Settings
 from app.crypto import decrypt_pdf_envelope
@@ -17,6 +18,15 @@ from app.database import SessionLocal, engine
 from app.models import DeviceBinding, Document, PdfPreparation, RecipientGrant
 from app.renderer import render_watermarked_page_png
 from app.storage import get_blob_store
+
+
+# Keep advisory-lock sessions outside the application DB pool. A long PDF render
+# must not reserve a normal pooled connection and starve its page-progress writes.
+_PREPARATION_LOCK_ENGINE = (
+    create_engine(engine.url, poolclass=NullPool, pool_pre_ping=True, future=True)
+    if engine.dialect.name == "postgresql"
+    else None
+)
 
 
 _PAGE_PREFIX = b"FVP1"
@@ -125,9 +135,9 @@ def purge_prepared_pages(
 
 def _postgres_preparation_lock_is_held(preparation_id: str) -> bool:
     """Probe the cross-process lock without leaving a lock behind."""
-    if engine.dialect.name != "postgresql":
+    if _PREPARATION_LOCK_ENGINE is None:
         return False
-    with engine.connect() as connection:
+    with _PREPARATION_LOCK_ENGINE.connect() as connection:
         acquired = connection.execute(
             text("SELECT pg_try_advisory_lock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
             {"job_id": preparation_id},
@@ -192,7 +202,10 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
         await _run_pdf_preparation_body(preparation_id, settings)
         return
 
-    lock_connection = engine.connect()
+    if _PREPARATION_LOCK_ENGINE is None:
+        await _run_pdf_preparation_body(preparation_id, settings)
+        return
+    lock_connection = _PREPARATION_LOCK_ENGINE.connect()
     try:
         acquired = lock_connection.execute(
             text("SELECT pg_try_advisory_lock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
