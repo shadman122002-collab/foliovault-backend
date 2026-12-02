@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import java.nio.ByteBuffer
@@ -40,7 +41,10 @@ fun Vault3DScene(
     val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
     AndroidView(
         modifier = modifier
-            .semantics { contentDescription = "Interactive three-dimensional vault. Drag to rotate the view." },
+            .semantics {
+                contentDescription = "Interactive three-dimensional vault. Drag to rotate the view."
+                stateDescription = displayStatus.accessibleLabel
+            },
         factory = { context -> FolioVault3DView(context).also { viewHolder.view = it } },
         update = { view ->
             viewHolder.view = view
@@ -68,13 +72,13 @@ fun Vault3DScene(
     }
 }
 
-enum class VaultDisplayStatus {
-    SEALED,
-    ENTERING,
-    VERIFYING,
-    OPENING,
-    UNLOCKED,
-    ERROR,
+enum class VaultDisplayStatus(val accessibleLabel: String) {
+    SEALED("Sealed"),
+    ENTERING("Entering access code"),
+    VERIFYING("Verifying with server"),
+    OPENING("Door opening"),
+    UNLOCKED("Unlocked"),
+    ERROR("Access error"),
 }
 
 private class VaultViewHolder {
