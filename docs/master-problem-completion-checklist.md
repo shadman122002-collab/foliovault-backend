@@ -877,3 +877,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Upload form feedback:** Owner metadata fields now show live character counters matching their enforced limits (120 title / 80 recipient label / 500 note), so the user sees the input bounds before submitting.
 - [ ] Source-only form polish; picker and upload interaction testing remains deferred to final A-to-Z.
+
+
+- [x] **Owner Overview profile shortcut:** added a Profile quick action alongside PDFs, Activity and Storage, wired to the dedicated Profile workspace section; responsive compact/wide behavior is preserved.
+- [ ] Source-only, no navigation test yet; Point 1 remains active.

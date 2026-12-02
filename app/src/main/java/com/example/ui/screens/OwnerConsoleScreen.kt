@@ -361,6 +361,7 @@ fun OwnerConsoleScreen(
                         onOpenLibrary = { ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY },
                         onOpenActivity = { ownerWorkspaceSection = OwnerWorkspaceSection.ACTIVITY },
                         onOpenStorage = { ownerWorkspaceSection = OwnerWorkspaceSection.STORAGE },
+                        onOpenProfile = { ownerWorkspaceSection = OwnerWorkspaceSection.PROFILE },
                     )
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
@@ -1556,6 +1557,7 @@ private fun OwnerOverviewCard(
     onOpenLibrary: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenStorage: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     val activeGrants = uiState.documents.sumOf { document ->
         document.grants.count { grant -> !grant.isRevoked && document.isEnabled }
@@ -1671,6 +1673,7 @@ private fun OwnerOverviewCard(
             "PDFs" to onOpenLibrary,
             "Activity" to onOpenActivity,
             "Storage" to onOpenStorage,
+            "Profile" to onOpenProfile,
         )
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val actionRows = if (maxWidth < 380.dp) {
@@ -1691,14 +1694,15 @@ private fun OwnerOverviewCard(
                                     when (label) {
                                         "PDFs" -> "owner_quick_open_library"
                                         "Activity" -> "owner_quick_open_activity"
-                                        else -> "owner_quick_open_storage"
+                                        "Storage" -> "owner_quick_open_storage"
+                                        else -> "owner_quick_open_profile"
                                     },
                                 ),
                             ) {
                                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        repeat(3 - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(quickActions.size - rowActions.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
