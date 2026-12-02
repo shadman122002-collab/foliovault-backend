@@ -873,3 +873,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Compact Owner quick-action layout:** quick actions now stack vertically below 380dp and use a three-column row on wider layouts, preventing clipped action labels on narrow phones.
 - [ ] Source-only responsive adjustment; no screenshot or device acceptance.
+
+
+- [x] **Upload form feedback:** Owner metadata fields now show live character counters matching their enforced limits (120 title / 80 recipient label / 500 note), so the user sees the input bounds before submitting.
+- [ ] Source-only form polish; picker and upload interaction testing remains deferred to final A-to-Z.

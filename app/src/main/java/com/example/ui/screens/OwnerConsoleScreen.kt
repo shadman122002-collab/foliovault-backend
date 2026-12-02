@@ -2224,6 +2224,7 @@ private fun UploadPdfMetadataDialog(
                         value = title,
                         onValueChange = { title = it.take(120) },
                         label = { Text("Document Title") },
+                        supportingText = { Text("${title.length}/120") },
                         singleLine = true,
                     )
                 } else {
@@ -2233,12 +2234,14 @@ private fun UploadPdfMetadataDialog(
                     value = recipient,
                     onValueChange = { recipient = it.take(80) },
                     label = { Text("Recipient Name / Label (Watermarked)") },
+                    supportingText = { Text("${recipient.length}/80") },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it.take(500) },
                     label = { Text("Optional Note") },
+                    supportingText = { Text("${note.length}/500") },
                 )
             }
         },
