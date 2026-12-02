@@ -620,6 +620,7 @@ fun FolioVaultAppShell(
                         ) {
                             FolioBottomNavItem(
                                 label = stringResource(R.string.mode_recipient),
+                                modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.RECIPIENT,
                                 icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
                                 testTag = "nav_recipient_tab",
@@ -627,6 +628,7 @@ fun FolioVaultAppShell(
                             )
                             FolioBottomNavItem(
                                 label = "Chats",
+                                modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.CHAT,
                                 icon = Icons.Outlined.ChatBubbleOutline,
                                 testTag = "nav_chat_tab",
@@ -634,6 +636,7 @@ fun FolioVaultAppShell(
                             )
                             FolioBottomNavItem(
                                 label = stringResource(R.string.mode_owner),
+                                modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.OWNER,
                                 icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
                                 testTag = "nav_owner_tab",
@@ -876,6 +879,7 @@ fun FolioVaultAppShell(
 @Composable
 private fun FolioBottomNavItem(
     label: String,
+    modifier: Modifier = Modifier,
     selected: Boolean,
     icon: ImageVector,
     testTag: String,
@@ -883,8 +887,7 @@ private fun FolioBottomNavItem(
 ) {
     val itemShape = RoundedCornerShape(20.dp)
     Column(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .clip(itemShape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(
