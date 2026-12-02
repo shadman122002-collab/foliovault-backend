@@ -380,6 +380,29 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `adding another PDF opens the integrated vault keypad without server setup`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ActivationScreen(
+                    uiState = RecipientUiState(
+                        serverUrl = "https://api.example.com",
+                        screenState = RecipientScreenState.NeedsActivation,
+                    ),
+                    onServerUrlChange = {},
+                    onActivationCodeChange = {},
+                    onActivateClick = {},
+                    onBackToVault = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithTag("activation_server_url_input").assertCountEquals(0)
+        composeRule.onNodeWithTag("vault_integrated_keypad").assertIsDisplayed()
+        composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("back_to_documents_button").assertIsDisplayed()
+    }
+
+    @Test
     fun `activation screen renders inputs and full alphabet keypad`() {
         val enteredCharacters = mutableListOf<String>()
         composeRule.setContent {
