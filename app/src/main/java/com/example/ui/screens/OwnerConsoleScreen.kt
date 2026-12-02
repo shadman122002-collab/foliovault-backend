@@ -691,12 +691,13 @@ fun OwnerConsoleScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                TextButton(
-                                    onClick = { if (selectedFolder == null) openedFolderId = folder.folderId },
-                                    enabled = selectedFolder == null,
-                                    modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
-                                ) {
-                                    Text(if (selectedFolder == null) "Open folder" else "Folder open")
+                                if (selectedFolder == null) {
+                                    TextButton(
+                                        onClick = { openedFolderId = folder.folderId },
+                                        modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
+                                    ) {
+                                        Text("Open folder")
+                                    }
                                 }
                                 androidx.compose.material3.IconButton(
                                     onClick = { folderActionsExpanded = true },
@@ -708,12 +709,6 @@ fun OwnerConsoleScreen(
                                     expanded = folderActionsExpanded,
                                     onDismissRequest = { folderActionsExpanded = false },
                                 ) {
-                                    if (selectedFolder == null) {
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = { Text("Open") },
-                                            onClick = { folderActionsExpanded = false; openedFolderId = folder.folderId },
-                                        )
-                                    }
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = { Text("Rename") },
                                         onClick = {
