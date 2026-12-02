@@ -285,7 +285,7 @@ fun ChatInboxScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Try another name or document title, or clear your search to see every conversation.",
+                        "Try another recipient, document title or message text, or clear your search to see every conversation.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
