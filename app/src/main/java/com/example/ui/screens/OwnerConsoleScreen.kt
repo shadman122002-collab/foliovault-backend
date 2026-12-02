@@ -705,6 +705,7 @@ fun OwnerConsoleScreen(
                         Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else if (
                         selectedFolder != null && libraryQuery.isNotBlank() &&
+                        !selectedFolder.name.lowercase().contains(libraryQuery) &&
                         selectedFolder.documents.none { it.title.lowercase().contains(libraryQuery) }
                     ) {
                         Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -778,7 +779,9 @@ fun OwnerConsoleScreen(
                             }
                             if (selectedFolder != null) {
                             folder.documents.filter { item ->
-                                libraryQuery.isBlank() || item.title.lowercase().contains(libraryQuery)
+                                libraryQuery.isBlank() ||
+                                    folder.name.lowercase().contains(libraryQuery) ||
+                                    item.title.lowercase().contains(libraryQuery)
                             }.forEach { item ->
                                 HorizontalDivider()
                                 Row(
