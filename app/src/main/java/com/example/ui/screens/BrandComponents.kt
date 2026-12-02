@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -261,47 +258,6 @@ fun FolioWorkspaceTabs(
                     maxLines = 1,
                 )
             }
-        }
-    }
-}
-
-/**
- * Persistent role-workspace navigation. Each item keeps its original test tag
- * and selected state while presenting a compact Material 3 bottom bar.
- */
-@Composable
-fun FolioWorkspaceBottomBar(
-    labels: List<String>,
-    icons: List<ImageVector>,
-    tabIds: List<String>,
-    selectedIndex: Int,
-    navigationTag: String,
-    tabTagPrefix: String,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    NavigationBar(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = "Workspace navigation" }
-            .testTag(navigationTag),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-    ) {
-        labels.forEachIndexed { index, label ->
-            NavigationBarItem(
-                selected = selectedIndex == index,
-                onClick = { onSelect(index) },
-                icon = {
-                    Icon(
-                        imageVector = icons.getOrElse(index) { icons.first() },
-                        contentDescription = null,
-                    )
-                },
-                label = { Text(label, maxLines = 1) },
-                alwaysShowLabel = true,
-                modifier = Modifier.testTag("${tabTagPrefix}_${tabIds.getOrElse(index) { index.toString() }}"),
-            )
         }
     }
 }
