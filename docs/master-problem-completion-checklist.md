@@ -37,12 +37,13 @@
 - [x] Backend regression asserts repeated pending renewal attempts do not duplicate the Owner notification.
 - [ ] Final A-to-Z test verification is deferred; historical backend run 541 passed its then-current validation.
 
-## Section 6 — Notification System
-- [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
-- [x] Owner renewal notification Open routes to the matching approval dialog.
-- [x] Duplicate pending-renewal notification regression added.
-- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; Owner must provide the Firebase project/config. Do not repeat the prior failed configuration attempt.
-- [ ] Android notification permission and physical push acceptance are Owner-run.
+## Section 6 — Notification System (in-app bell + Android system push)
+- [x] Recipient notification bell/inbox and Owner notification bell/inbox remain in-app surfaces; notification Open routing is preserved.
+- [x] Android app declares POST_NOTIFICATIONS, creates a dedicated FolioVault access-update channel, requests runtime notification permission on Android 13+, and includes an FCM message receiver that displays server-originated messages in the Android system tray. These source changes are committed but require a build-only CI pass before they are considered compile-verified.
+- [ ] Complete FCM delivery path: securely register/refresh each approved device's FCM token against its recipient/device-bound grant; implement backend token storage and server-originated FCM sends for Owner renewal requests, recipient renewal decisions, 10-minute/5-minute expiry warnings, expiry, and daily expired reminders. Tokens must be scoped to the correct Owner/recipient/device and never be logged or exposed.
+- [ ] App-closed/background system push remains BLOCKED until Firebase project configuration (google-services.json) and backend FCM service credentials are supplied and configured. Do not repeat the prior failed configuration attempt; keep secrets out of Git.
+- [ ] Add durable/deduplicated server scheduling for the 10-minute and 5-minute warnings, expiry event, and once-daily post-expiry reminder. In-app notifications alone do not satisfy this requirement.
+- [ ] Owner/Recipient physical permission prompt, Android system-tray delivery, tap/deep-link routing, background/terminated-app delivery, and device acceptance are Owner-run after the final APK.
 
 ## Section 7 — Chat System Remaining Tasks
 - Existing core text-chat/request flow remains in scope.
