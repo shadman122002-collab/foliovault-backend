@@ -319,7 +319,7 @@ fun OwnerConsoleScreen(
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 104.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             if (!uiState.isAuthenticated) {
                 OwnerSignInCard(
@@ -354,6 +354,14 @@ fun OwnerConsoleScreen(
                         localPickerError = null
                         onSignOut()
                     },
+                )
+                FolioWorkspaceTabs(
+                    labels = OwnerWorkspaceSection.values().map { it.title },
+                    tabIds = OwnerWorkspaceSection.values().map { it.name.lowercase() },
+                    selectedIndex = ownerWorkspaceSection.ordinal,
+                    navigationTag = "owner_workspace_navigation",
+                    tabTagPrefix = "owner_section",
+                    onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
                 )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerOverviewCard(
@@ -915,25 +923,6 @@ fun OwnerConsoleScreen(
                 }
             }
         }
-        FolioWorkspaceBottomBar(
-            labels = OwnerWorkspaceSection.values().map { it.title },
-            icons = listOf(
-                Icons.Outlined.AdminPanelSettings,
-                Icons.Outlined.Description,
-                Icons.Outlined.Refresh,
-                Icons.Outlined.Dns,
-                Icons.Outlined.Visibility,
-            ),
-            tabIds = OwnerWorkspaceSection.values().map { it.name.lowercase() },
-            selectedIndex = ownerWorkspaceSection.ordinal,
-            navigationTag = "owner_workspace_navigation",
-            tabTagPrefix = "owner_section",
-            onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .widthIn(max = 760.dp)
-                .fillMaxWidth(),
-        )
     }
 
     pendingPdfUris?.let { uris ->
