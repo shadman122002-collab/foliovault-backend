@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   pytest:
-    if: ((github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.run_final_tests)
+    if: inputs.run_final_tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
