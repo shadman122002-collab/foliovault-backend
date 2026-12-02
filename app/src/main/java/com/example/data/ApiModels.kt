@@ -51,6 +51,9 @@ data class DeviceSummaryDto(
     @Json(name = "access_expires_at") val accessExpiresAt: String? = null,
     @Json(name = "reader_last_heartbeat_at") val readerLastHeartbeatAt: String? = null,
     @Json(name = "is_actively_reading") val isActivelyReading: Boolean = false,
+    @Json(name = "capture_violation_count") val captureViolationCount: Int = 0,
+    @Json(name = "capture_temporary_banned_until") val captureTemporaryBannedUntil: String? = null,
+    @Json(name = "capture_permanently_banned") val capturePermanentlyBanned: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)
