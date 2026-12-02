@@ -179,3 +179,17 @@ This section reflects the latest core implementation work and must be preserved 
 - AI-integrated chat, violation handling/moderation expansions and banning remain OFF/DEFERRED until the Owner's later priority stage; keep their design scope in this brief.
 - Firebase/FCM push is inactive until the Owner supplies project configuration. Do not fabricate or commit credentials.
 - Android run 817 is still validating the current source; no current debug APK artifact is claimed until it completes and artifact verification succeeds.
+
+
+
+## Owner-confirmed full redesign and vault experience — 2 December 2026
+
+The current UI is not accepted as final. A complete UI/UX replacement is required; do not use the existing visual structure as the base and merely add cards or features.
+
+- Build a coherent, premium, enterprise/commercial-grade FolioVault design system, information architecture, navigation, branding and logo.
+- Light mode must be clean, white/light, colorful, carefully organized and polished. Dark mode must have the same quality and a deliberately designed color/surface hierarchy—not a simple inversion.
+- Redesign Owner and Recipient dashboards, profile/avatar, folders, library, upload/progress, notifications, storage, inbox/thread and PDF Reader. Remove clutter and old UI patterns that conflict with the new design.
+- **Vault onboarding:** server URL → dedicated full-screen realistic 3D bank-style vault door (not a popup/card) with integrated digital display/keypad → passcode entry → only after successful verification, unlock/open animation and reveal vault label/number/code and assignment → show folders or a single document as appropriate. Preserve server-side authorization and recipient/device binding.
+- **PDF Bedtime/Night Reading:** low-light mode with dark surrounding reader and PDF page/text rendered in a warm, comfortable luminous reading appearance. Keep all previously listed PDF requirements, including full-document server preparation/watermarking before opening, real progress, retries/recovery, continuous reading, page-specific zoom, direct page navigation where applicable, Reading Break and other checklist features.
+- The user's examples were reminders, not a complete feature list. Do not mark PDF or UI complete until the full master checklist is implemented and owner/device visual acceptance is obtained.
+- OFF/DEFERRED until core work is complete: AI-integrated chat/AI auto-reply, expanded moderation/violation handling and banning. Keep them in the checklist. The vault and bedtime mode are required, not deferred.
