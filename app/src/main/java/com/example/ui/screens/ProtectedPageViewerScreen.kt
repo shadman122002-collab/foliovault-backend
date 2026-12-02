@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
@@ -88,9 +89,10 @@ fun ProtectedPageViewerScreen(
     val listState = rememberLazyListState()
     var isBreakMode by remember { mutableStateOf(false) }
     var isBedtimeMode by remember { mutableStateOf(false) }
+    var bedtimeWarmth by remember { mutableFloatStateOf(0.72f) }
     val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
     val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
-    val readerPageSurface = if (isBedtimeMode) Color(0xFFF3E3C5) else MaterialTheme.colorScheme.surface
+    val readerPageSurface = if (isBedtimeMode) Color.lerp(Color.White, Color(0xFFF3E3C5), bedtimeWarmth) else MaterialTheme.colorScheme.surface
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
     var showPageJump by remember { mutableStateOf(false) }
@@ -210,6 +212,22 @@ fun ProtectedPageViewerScreen(
                         Text("Take a break")
                     }
                 }
+                if (isBedtimeMode) {
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        Text("Warm page tone", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Slider(
+                            value = bedtimeWarmth,
+                            onValueChange = { bedtimeWarmth = it },
+                            valueRange = 0.2f..1f,
+                            steps = 3,
+                            modifier = Modifier.weight(1f).testTag("viewer_bedtime_warmth"),
+                        )
+                    }
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -317,9 +335,9 @@ fun ProtectedPageViewerScreen(
                                 contentDescription = "Protected PDF page $pageNumber of ${viewer.totalPages}",
                                 contentScale = ContentScale.FillWidth,
                                 colorFilter = if (isBedtimeMode) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                                    0.92f, 0.18f, 0.05f, 0f, 18f,
-                                    0.08f, 0.86f, 0.04f, 0f, 10f,
-                                    0.02f, 0.10f, 0.70f, 0f, 0f,
+                                    1f - 0.10f * bedtimeWarmth, 0.18f * bedtimeWarmth, 0.05f * bedtimeWarmth, 0f, 18f * bedtimeWarmth,
+                                    0.08f * bedtimeWarmth, 1f - 0.14f * bedtimeWarmth, 0.04f * bedtimeWarmth, 0f, 10f * bedtimeWarmth,
+                                    0.02f * bedtimeWarmth, 0.10f * bedtimeWarmth, 1f - 0.30f * bedtimeWarmth, 0f, 0f,
                                     0f, 0f, 0f, 1f, 0f,
                                 ))) else null,
                                 modifier = Modifier
