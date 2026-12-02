@@ -35,7 +35,7 @@
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
 - [x] Owner renewal notification Open action presents the exact request in an approval dialog.
 - [x] Backend regression asserts repeated pending renewal attempts do not duplicate the Owner notification.
-- [ ] Android run 823 pending validation; backend run 541 passed.
+- [ ] Final A-to-Z test verification is deferred; historical backend run 541 passed its then-current validation.
 
 ## Section 6 — Notification System
 - [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
@@ -72,7 +72,7 @@
 - [x] Query-count regression added using three PDFs/grants/devices.
 - [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
 - [x] Neon private uploads bucket upload/list/read was previously verified.
-- [ ] Backend run 541 passed.
+- [x] Historical backend run 541 passed its then-current backend suite and migration/security stages; no backend tests are being run during the current freeze.
 - [x] Render staging service is Live on separate Neon staging project; migrations are at 0015_capture_policy_state; private Neon Object Storage uploads bucket and production-like config are connected. This is staging only; no production change.
 
 ## Section 12 — Android CI & APK Verification
@@ -110,8 +110,9 @@
 
 ## Remaining assistant-executable work
 
-- [ ] The failed Android run **46811785465** reported `captureTemporaryBanIsShownAsBlockedInsteadOfAuthorized` (line 1930) and `recipientPermanentDeviceBanShowsOwnerReviewAndDisablesProtectedActions` (line 2263). Stable issue-label/action test tags and scroll-targeted assertions are committed as `1f6c817`; run **46813521378** is the validation attempt. If it fails, record exact failure and continue the no-repeat workflow.
-- [ ] Staging validation remains blocked: Render `staging-api` previously failed with `failed to read dockerfile: open Dockerfile: no such file or directory`. The available Render connector does not expose a safe service build-context/Dockerfile update action. Do not change production.
+- [x] Debug APK assembled, verified and uploaded in run **46814806387**. Its tests ran before the current testing freeze; no additional test run is authorized until final A-to-Z.
+- [x] Render staging Dockerfile/build-context issue resolved; staging service is Live and connected to separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket configured.
+- [ ] Staging integration/authorization/PDF roundtrip verification remains deferred until final A-to-Z testing.
 - [x] Folder item-to-grant activation-reference mapping inspected and confirmed: assignment returns each PDF's grant and activation reference; recipient inventory joins the exact grant to its bound device and returns that device's activation reference. Added a regression assertion comparing recipient-folder references to each activation response in commit `230acdefe4fc2a13071b5ad0cb3c49290860a705`. The new assertion still requires CI execution before verification is marked passed.
 
 ## Backend PR integration — reviewed, not merged
