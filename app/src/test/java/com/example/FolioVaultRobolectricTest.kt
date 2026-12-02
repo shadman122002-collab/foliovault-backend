@@ -2379,6 +2379,7 @@ class FolioVaultRobolectricTest {
                     isOwner = false,
                     onRefresh = {},
                     onReviewMessage = { id, approve -> decision.set(id to approve) },
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             }
         }
