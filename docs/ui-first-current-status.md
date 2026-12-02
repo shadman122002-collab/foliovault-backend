@@ -281,3 +281,9 @@ No build/test/CI/audit/migration validation or APK generation has been run. Fina
 Point 2's assistant-executable source implementation is now closed for sequencing. The Vault is procedural OpenGL ES (not a photoreal imported model) with server-authorized reveal, mounted glass keypad/display, code-format correctness, exact-binding reveal state and post-reveal routing. Point 3 is now active: complete protected PDF preparation, continuous reader, performance, long-document behavior and recovery. Point 4 and later workstreams must wait until Point 3 is complete.
 
 No build/test/CI/audit/migration validation, GL runtime, screenshot or APK generation was run. Final A-to-Z and Owner physical acceptance remain reserved for the end.
+
+## Sequential handoff — Point 3 implementation closed; Point 4 active
+
+Point 3's assistant-executable PDF preparation/reader source implementation is now closed for sequencing. The server persists and resumes full-document preparation with cross-process coordination, page-level retries, encrypted prepared artifacts, access invalidation and bounded rendering/cache behavior. Android source provides the continuous protected reader, page-specific zoom, direct navigation, Reading Break/Bedtime, long-document controls, retry and low-memory recovery. Point 4 is now active: backend folder/document assignment, staging/auth/device-bound integration, private storage/preparation endpoints and migration/source consistency.
+
+No build/test/benchmark/CI/audit/migration validation or physical-device acceptance was run. Final A-to-Z and Owner acceptance remain reserved for the end.
