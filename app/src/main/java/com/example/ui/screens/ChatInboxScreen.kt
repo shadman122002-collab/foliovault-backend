@@ -140,7 +140,7 @@ fun ChatInboxScreen(
                 onValueChange = { inboxSearch = it.take(100) },
                 modifier = Modifier.fillMaxWidth().testTag("chat_inbox_search"),
                 singleLine = true,
-                label = { Text("Search recipient or document") },
+                label = { Text(if (isOwner) "Search recipient or document" else "Search document") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 trailingIcon = {
                     if (inboxSearch.isNotBlank()) {
