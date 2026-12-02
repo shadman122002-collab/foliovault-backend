@@ -473,3 +473,15 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - **No tests, builds, CI, audits, security scans or migration validation have been run.** Continue non-test implementation only. Final A-to-Z remains deferred until the implementation checklist is complete.
 - **Outstanding Owner/physical dependencies:** Firebase Android config and backend service-account secrets; actual Render Background Worker provisioning; physical system notification permission/app-closed delivery; visual/device acceptance. Never commit secrets.
 - **Still incomplete in code:** capture escalation duration must be selectable between 3 and 7 days (current backend temporary ban is 24 hours and does not yet match Owner policy); full passcode-gated vault reveal/3D door still needs complete implementation; Key Attestation verifier is blocked on approved trusted verifier/signing/device policy. Keep these open and do not call the app ready.
+
+
+## Superseding non-test checkpoint — 2 December 2026
+
+- **PR #7 current head before this checkpoint:** `b8ad1315ed271bf7c3d3a9191d64332f471d469c` — Draft/Open/Unmerged.
+- Added Recipient folder-level renewal action: the selected folder now lists its expired, locally bound PDFs and can submit renewal requests for those grants sequentially; Owner receives the existing individual grant requests and approves each grant. The UI does not silently extend unexpired access. This source change is unverified.
+- Capture policy reports are now scoped to the exact active protected PDF binding instead of arbitrarily selecting the first valid recipient binding. The Android UI displays the backend's response message instead of hardcoding a 24-hour duration.
+- FCM Android HTTP v1 payloads now target the FolioVault private/high-priority notification channel. Android notification-intent metadata scope was fixed in the messaging service.
+- FCM token pruning only occurs on Firebase's explicit `NOT_FOUND/UNREGISTERED` response; worker backfill skips late 10m/5m warning messages.
+- **Testing remains frozen:** no tests, build, CI, audits, security scans or migration validation were run. All these source changes remain compile/runtime-unverified.
+- **Remaining non-test implementation:** full passcode-gated vault entry/reveal flow and integrated premium 3D door (passcode setter/scope was not previously specified; avoid inventing a security contract); selectable 3-or-7-day capture restriction policy (backend still uses 24h); remaining UI/server review and code-level corrections.
+- **Owner dependencies:** Firebase Android config + server service-account credentials; Render Background Worker provisioning; physical permission/app-closed notification and visual/device acceptance. Keep secrets out of Git. Key Attestation verifier still requires an approved trusted verifier/signing/device policy.
