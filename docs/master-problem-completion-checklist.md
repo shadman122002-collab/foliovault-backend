@@ -1026,6 +1026,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Active Owner batch upload now exposes an explicit **Stop batch** control beside truthful overall/current-file progress. Stopping clears the local progress presentation and explains that files completed before cancellation remain uploaded; no automatic retry or false rollback is claimed.
 - [ ] Source-only implementation; no upload/cancellation runtime test or build run. Point 1 remains active.
 
+## Point 1 continuation — Recipient device profile clarity
+
+- [x] Recipient Profile binding cards now show the first 16 characters of the local public-key fingerprint in a monospace treatment, alongside the reported key-protection label and assigned-document binding.
+- [x] Added source regression coverage for the Recipient profile's document-binding count and fingerprint display.
+- [ ] Source-only update; no build/test or physical-device acceptance. Point 1 remains active.
+
 ## Point 1 continuation — global Owner avatar verification cue
 
 - [x] Global Owner profile action now overlays the verified badge on the fixed Vault Guardian mark, matching the Owner profile workspace and Recipient-side Guardian identity card.
