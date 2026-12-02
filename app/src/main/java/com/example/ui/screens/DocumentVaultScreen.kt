@@ -22,6 +22,9 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,6 +58,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private enum class RecipientWorkspaceSection(val title: String) {
+    LIBRARY("Library"),
+    ACTIVITY("Notifications"),
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentVaultScreen(
     uiState: RecipientUiState,
@@ -74,6 +83,7 @@ fun DocumentVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    var recipientWorkspaceSection by remember { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -96,6 +106,25 @@ fun DocumentVaultScreen(
                         statusLabel = "${screen.grants.bindings.size} assigned PDF(s)",
                         statusTone = PillTone.COBALT,
                     )
+                    ScrollableTabRow(
+                        selectedTabIndex = recipientWorkspaceSection.ordinal,
+                        edgePadding = 0.dp,
+                        modifier = Modifier.fillMaxWidth().testTag("recipient_workspace_navigation"),
+                    ) {
+                        RecipientWorkspaceSection.values().forEach { section ->
+                            Tab(
+                                selected = recipientWorkspaceSection == section,
+                                onClick = { recipientWorkspaceSection = section },
+                                text = { Text(section.title) },
+                                modifier = Modifier.testTag("recipient_section_tab_${section.name.lowercase()}"),
+                            )
+                        }
+                    }
+                    if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
+                    val folderedActivationRefs = uiState.recipientFolders
+                        .flatMap { it.documents }
+                        .map { it.activationRef }
+                        .toSet()
                     if (screen.grants.bindings.isEmpty()) {
                         EditorialCard {
                             Icon(
@@ -125,7 +154,11 @@ fun DocumentVaultScreen(
                             }
                         }
                     } else {
-                        screen.grants.bindings.forEachIndexed { index, binding ->
+                        val unfiledBindings = screen.grants.bindings.filter { it.activationRef !in folderedActivationRefs }
+                        if (unfiledBindings.isNotEmpty()) {
+                            Text("Unfiled PDFs", style = MaterialTheme.typography.titleLarge)
+                        }
+                        unfiledBindings.forEachIndexed { index, binding ->
                             BoundDocumentCard(
                                 binding = binding,
                                 hasActiveToken = binding.deviceId in screen.grants.activeTokenDeviceIds,
@@ -142,28 +175,6 @@ fun DocumentVaultScreen(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    val guardianPresences = screen.grants.bindings.mapNotNull { binding ->
-                        chatUiState.recipientThreads[binding.deviceId]?.presence
-                    }
-                    val guardianPresence = guardianPresences.firstOrNull { it.ownerOnline }
-                        ?: guardianPresences.maxByOrNull { it.ownerLastActiveAt.orEmpty() }
-                    VaultGuardianIdentityCard(
-                        isOnline = guardianPresence?.ownerOnline,
-                        lastActiveAt = guardianPresence?.ownerLastActiveAt,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Private Chats", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Separate conversations with FolioVault Owner, one per assigned document.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // A document can have multiple recipient/device bindings; folder membership
-                    // must match the exact activation reference rather than document ID.
-                    val folderedActivationRefs = uiState.recipientFolders
-                        .flatMap { it.documents }
-                        .map { it.activationRef }
-                        .toSet()
                     if (uiState.recipientFolders.isNotEmpty()) {
                         Text("Your Folders", style = MaterialTheme.typography.titleLarge)
                         uiState.recipientFolders.forEach { folder ->
@@ -271,7 +282,12 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
-                    if (uiState.notifications.isNotEmpty()) {
+                    }
+                    if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
+                        if (uiState.notifications.isEmpty()) {
+                            Text("No notifications yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (uiState.notifications.isNotEmpty()) {
                         Text("Notifications", style = MaterialTheme.typography.titleLarge)
                         uiState.notifications.forEach { notification ->
                             EditorialCard {
@@ -312,12 +328,6 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
-                    if (screen.grants.bindings.any { it.activationRef !in folderedActivationRefs }) {
-                        Text("Unfiled Documents", style = MaterialTheme.typography.titleLarge)
-                    }
-                    screen.grants.bindings.filter { it.activationRef !in folderedActivationRefs }.forEach { binding ->
-                        val thread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
-                        ChatThreadCard(
                             title = "FolioVault Owner • ${binding.documentTitle}",
                             subtitle = "Recipient: ${binding.recipientLabel}",
                             thread = thread,
@@ -336,7 +346,7 @@ fun DocumentVaultScreen(
                             onReportChat = { reason ->
                                 thread.conversationId?.let { onReportRecipientChat(binding, it, reason) }
                             },
-                        )
+                    }
                     }
                     OutlinedButton(
                         onClick = onAddDocument,
