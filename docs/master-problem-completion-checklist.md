@@ -1009,6 +1009,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — Owner grant/device detail hierarchy
+
+- [x] Owner grant status distinguishes Active, Paused (document disabled) and Revoked.
+- [x] Expanded per-grant device details now show device label, abbreviated public-key fingerprint, key backing/security label, accurate access-expiry countdown/unknown state, and last-seen timestamp when the server reports one.
+- [x] Added source assertions for key backing and unknown expiry states. No new endpoint or hardware-attestation claim was introduced.
+- [ ] Source-only UI/test changes; no build/tests or device acceptance. Point 1 remains active.
+
 ## Point 1 continuation — batch upload control
 
 - [x] Active Owner batch upload now exposes an explicit **Stop batch** control beside truthful overall/current-file progress. Stopping clears the local progress presentation and explains that files completed before cancellation remain uploaded; no automatic retry or false rollback is claimed.
