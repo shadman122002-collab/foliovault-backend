@@ -50,6 +50,7 @@ from app.models import (
     RecipientGrant,
     PdfPreparation,
     FcmDeviceToken,
+    OwnerFcmToken,
     ScheduledAccessNotification,
 )
 from app.renderer import (
@@ -771,6 +772,35 @@ def owner_mark_notification_read(request: Request, notification_id: str, db: Ses
     return {"status": "read"}
 
 
+
+
+@app.post("/api/v1/owner/push-token", status_code=status.HTTP_200_OK, dependencies=[Depends(require_owner_session)])
+@limiter.limit("20/hour")
+def owner_register_push_token(
+    request: Request,
+    body: FcmTokenRegistrationRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Register/refresh the system-push token after Owner authentication."""
+    token = body.token.strip()
+    ciphertext, nonce, digest = encrypt_fcm_token(
+        token, settings.master_key_bytes, "owner", "owner"
+    )
+    existing = db.scalar(select(OwnerFcmToken).where(OwnerFcmToken.token_digest == digest))
+    if existing is None:
+        db.add(OwnerFcmToken(
+            token_ciphertext_b64=ciphertext,
+            token_nonce_b64=nonce,
+            token_digest=digest,
+            updated_at=datetime.now(timezone.utc),
+        ))
+    else:
+        existing.token_ciphertext_b64 = ciphertext
+        existing.token_nonce_b64 = nonce
+        existing.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"status": "registered"}
 
 
 @app.post("/api/v1/recipient/push-token", status_code=status.HTTP_200_OK)
