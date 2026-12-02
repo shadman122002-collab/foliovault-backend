@@ -545,7 +545,15 @@ fun ProtectedPageViewerScreen(
                                         val newScale = (latestPageScale * zoom).coerceIn(1f, 4f)
                                         pageZooms = pageZooms + (pageNumber to newScale)
                                         pageOffsets = if (newScale > 1f) {
-                                            pageOffsets + (pageNumber to (latestPageOffset + pan))
+                                            val maxPanX = size.width * (newScale - 1f) / 2f
+                                            val maxPanY = size.height * (newScale - 1f) / 2f
+                                            val candidate = latestPageOffset + pan
+                                            pageOffsets + (
+                                                pageNumber to Offset(
+                                                    candidate.x.coerceIn(-maxPanX, maxPanX),
+                                                    candidate.y.coerceIn(-maxPanY, maxPanY),
+                                                )
+                                            )
                                         } else {
                                             pageOffsets - pageNumber
                                         }
