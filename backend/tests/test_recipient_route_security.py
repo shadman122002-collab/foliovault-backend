@@ -46,12 +46,18 @@ def test_all_owner_api_routes_require_an_owner_session():
         )
 
 
-def test_activation_challenge_and_token_exchange_keep_global_ban_checks():
+def test_activation_and_token_exchange_enforce_global_ban_checks():
     import inspect
     from app.main import activate_device, create_auth_challenge, exchange_signed_challenge_for_token
 
-    for endpoint in (activate_device, create_auth_challenge, exchange_signed_challenge_for_token):
+    # Activation and token exchange grant/refresh document access and must check
+    # the global registered-key ban. A challenge alone grants no access; it is
+    # also used for device-bound notification-token refresh after access expiry.
+    for endpoint in (activate_device, exchange_signed_challenge_for_token):
         unwrapped_endpoint = inspect.unwrap(endpoint)
         assert "ensure_device_not_banned" in unwrapped_endpoint.__code__.co_names, (
             f"{endpoint.__name__} must check the global registered-key ban"
         )
+
+    challenge_source = inspect.getsource(inspect.unwrap(create_auth_challenge))
+    assert "challenge alone grants no document access" in challenge_source
