@@ -58,9 +58,72 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+
+@Composable
+private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
+    val primaryBinding = bindings.firstOrNull()
+    EditorialCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            FolioVaultBrandMark(size = 58.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    "Local device profile • encrypted binding metadata",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        SecurityStatusPill(
+            label = "Access remains server-authorized",
+            tone = PillTone.EMERALD,
+            icon = Icons.Outlined.Shield,
+        )
+        Text(
+            "This profile describes the bindings stored on this installation. It does not replace the Owner's server authorization or the approved device-key check.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    bindings.distinctBy { it.deviceId }.forEach { binding ->
+        EditorialCard {
+            Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium)
+            if (binding.ownerNote.isNotBlank()) {
+                Text(binding.ownerNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Approved device", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "${binding.deviceId.take(8)}…${binding.deviceId.takeLast(4)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                KeySecurityLevel.fromApi(binding.keySecurityLevel).displayLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "Vault reference • ${binding.activationRef.takeLast(8).uppercase()}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 private enum class RecipientWorkspaceSection(val title: String) {
     LIBRARY("Library"),
     ACTIVITY("Notifications"),
+    PROFILE("Profile"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,16 +166,20 @@ fun DocumentVaultScreen(
                 is RecipientScreenState.BoundVault -> {
                     PremiumWorkspaceHero(
                         kicker = "PRIVATE RECIPIENT WORKSPACE",
-                        title = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) "Your documents" else "Notifications",
-                        subtitle = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
-                            "A private library for PDFs shared with this registered device."
-                        } else {
-                            "Updates about your document access and Owner actions."
+                        title = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.LIBRARY -> "Your documents"
+                            RecipientWorkspaceSection.ACTIVITY -> "Notifications"
+                            RecipientWorkspaceSection.PROFILE -> "Recipient profile"
                         },
-                        statusLabel = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
-                            "${screen.grants.bindings.size} assigned PDF(s)"
-                        } else {
-                            "${uiState.notifications.count { !it.isRead }} unread"
+                        subtitle = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.LIBRARY -> "A private library for PDFs shared with this registered device."
+                            RecipientWorkspaceSection.ACTIVITY -> "Updates about your document access and Owner actions."
+                            RecipientWorkspaceSection.PROFILE -> "Device-bound identity and the documents assigned to this installation."
+                        },
+                        statusLabel = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.size} assigned PDF(s)"
+                            RecipientWorkspaceSection.ACTIVITY -> "${uiState.notifications.count { !it.isRead }} unread"
+                            RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { it.deviceId }.size} device binding(s)"
                         },
                         statusTone = PillTone.COBALT,
                     )
@@ -347,6 +414,9 @@ fun DocumentVaultScreen(
                     ) {
                         Text("Add Another Document")
                     }
+                    }
+                    if (recipientWorkspaceSection == RecipientWorkspaceSection.PROFILE) {
+                        RecipientProfileCard(bindings = screen.grants.bindings)
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
                         if (uiState.notifications.isEmpty()) {
