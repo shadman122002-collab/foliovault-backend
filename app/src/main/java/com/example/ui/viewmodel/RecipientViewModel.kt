@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -283,6 +284,7 @@ class RecipientViewModel(
                     isBusy = true,
                     errorBanner = null,
                     statusBanner = null,
+                    viewer = ViewerState(isOpen = false),
                     pdfPreparation = PdfPreparationUiState(
                         binding = binding,
                         documentTitle = binding.documentTitle,
@@ -364,16 +366,15 @@ class RecipientViewModel(
                         preparation.pagesReady == preparation.pageCount &&
                         preparation.pageCount > 0
                     ) {
-                        val bindings = repository.loadBindings()
                         _uiState.update {
                             it.copy(
-                                isBusy = false,
-                                isAddingDocument = false,
-                                pdfPreparation = null,
-                                screenState = screenStateFor(
-                                    bindings,
-                                    currentAccessIssues() - updatedBinding.deviceId,
-                                    currentAccessIssueCodes() - updatedBinding.deviceId,
+                                isBusy = true,
+                                pdfPreparation = it.pdfPreparation?.copy(
+                                    status = "finalizing",
+                                    pagesReady = preparation.pageCount,
+                                    pageCount = preparation.pageCount,
+                                    progressPercent = 100,
+                                    errorMessage = null,
                                 ),
                                 viewer = ViewerState(
                                     isOpen = true,
@@ -386,6 +387,41 @@ class RecipientViewModel(
                             )
                         }
                         requestViewerPage(updatedBinding, 1)
+                        val firstPageState = uiState.first { state ->
+                            state.viewer.pageBitmaps[1]?.let { !it.isRecycled } == true ||
+                                state.viewer.pageErrors.containsKey(1)
+                        }
+                        if (firstPageState.viewer.pageBitmaps[1]?.let { !it.isRecycled } == true) {
+                            val bindings = repository.loadBindings()
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    isAddingDocument = false,
+                                    pdfPreparation = null,
+                                    screenState = screenStateFor(
+                                        bindings,
+                                        currentAccessIssues() - updatedBinding.deviceId,
+                                        currentAccessIssueCodes() - updatedBinding.deviceId,
+                                    ),
+                                )
+                            }
+                        } else {
+                            val pageError = firstPageState.viewer.pageErrors[1]
+                                ?: "The first prepared page could not be loaded. Retry to open the document."
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    viewer = ViewerState(isOpen = false),
+                                    pdfPreparation = it.pdfPreparation?.copy(
+                                        status = "failed",
+                                        pagesReady = preparation.pageCount,
+                                        pageCount = preparation.pageCount,
+                                        progressPercent = 100,
+                                        errorMessage = pageError,
+                                    ),
+                                )
+                            }
+                        }
                     } else {
                         _uiState.update {
                             it.copy(
@@ -409,7 +445,15 @@ class RecipientViewModel(
     fun cancelPdfPreparation() {
         preparationJob?.cancel()
         preparationJob = null
-        _uiState.update { it.copy(isBusy = false, pdfPreparation = null) }
+        cancelViewerPageJobs()
+        purgeMemoryPageCache()
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                pdfPreparation = null,
+                viewer = ViewerState(isOpen = false),
+            )
+        }
     }
 
     fun retryPdfPreparation() {
