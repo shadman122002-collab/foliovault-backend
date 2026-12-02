@@ -26,3 +26,8 @@ val AmberContainer = Color(0xFFFFF4E5)
 
 val CrimsonAlert = Color(0xFFB42318)
 val CrimsonContainer = Color(0xFFFEE4E2)
+
+// Violet accent adds a second expressive brand tone while preserving cobalt as the primary action color.
+val VioletAccent = Color(0xFF7057E8)
+val VioletContainer = Color(0xFFF0EAFF)
+val VioletOnContainer = Color(0xFF35206F)
