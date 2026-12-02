@@ -1454,6 +1454,14 @@ def owner_delete_document(
 
     db.delete(doc)
     db.commit()
+    # Catch any artifact that completed a storage write while deletion was in flight.
+    try:
+        purge_prepared_pages(doc.id, settings)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "PREPARED_PAGE_CLEANUP_FAILED", "message": "The document was deleted, but prepared-page cleanup needs follow-up."},
+        ) from exc
     return OwnerActionResponse(status="document_deleted")
 
 
