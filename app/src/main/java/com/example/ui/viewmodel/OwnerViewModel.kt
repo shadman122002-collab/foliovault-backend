@@ -617,6 +617,25 @@ class OwnerViewModel(
         }
     }
 
+    fun resetCaptureRestriction(grantId: String) {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerResetCaptureBan(serverUrl, grantId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusBanner = "Capture-policy restriction reset for this grant's approved device key.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
     fun rotateCredential(currentPassphrase: String, newPassphrase: String) {
         if (newPassphrase.length < 14) {
             _uiState.update { it.copy(errorBanner = "New passphrase must be at least 14 characters.") }
