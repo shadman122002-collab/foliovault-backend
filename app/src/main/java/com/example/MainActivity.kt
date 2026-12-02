@@ -65,6 +65,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -389,6 +391,65 @@ fun FolioVaultAppShell(
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var previousFeedback by remember {
+        mutableStateOf(
+            listOf(
+                recipientState.statusBanner,
+                recipientState.errorBanner,
+                ownerState.statusBanner,
+                ownerState.errorBanner,
+            )
+        )
+    }
+    var previousChatFeedback by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+
+    // Centralized action feedback: all Owner/Recipient operations that publish
+    // a status or error now receive a visible snackbar confirmation.
+    LaunchedEffect(
+        recipientState.statusBanner,
+        recipientState.errorBanner,
+        ownerState.statusBanner,
+        ownerState.errorBanner,
+    ) {
+        val current = listOf(
+            recipientState.statusBanner,
+            recipientState.errorBanner,
+            ownerState.statusBanner,
+            ownerState.errorBanner,
+        )
+        current.indices.filter { current[it] != previousFeedback[it] }.forEach { index ->
+            val message = current[index]
+            if (!message.isNullOrBlank()) {
+                snackbarHostState.showSnackbar(
+                    (if (index == 1 || index == 3) "⚠ " else "✓ ") + message
+                )
+            }
+        }
+        previousFeedback = current
+    }
+
+    LaunchedEffect(chatState.recipientThreads, chatState.ownerThreads) {
+        val current = buildMap {
+            chatState.recipientThreads.forEach { (key, thread) ->
+                thread.status?.let { put("recipient:$key:status", it) }
+                thread.error?.let { put("recipient:$key:error", it) }
+            }
+            chatState.ownerThreads.forEach { (key, thread) ->
+                thread.status?.let { put("owner:$key:status", it) }
+                thread.error?.let { put("owner:$key:error", it) }
+            }
+        }
+        current.entries.filter { (key, value) -> previousChatFeedback[key] != value }
+            .forEach { (key, message) ->
+                if (message.isNotBlank()) {
+                    snackbarHostState.showSnackbar(
+                        (if (key.endsWith(":error")) "⚠ " else "✓ ") + message
+                    )
+                }
+            }
+        previousChatFeedback = current
+    }
 
     LaunchedEffect(notificationLaunch?.notificationId, notificationLaunch?.notificationType, recipientState.screenState, ownerState.isAuthenticated) {
         val launch = notificationLaunch ?: return@LaunchedEffect
@@ -534,6 +595,7 @@ fun FolioVaultAppShell(
         Scaffold(
             modifier = Modifier.imePadding(),
             contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,

@@ -7,7 +7,7 @@
 - [x] Owner/Recipient identity regression and compact-layout test cases added.
 - [x] Run 818 (`46789851483`) on `729f7b0...` failed at `:app:compileDebugUnitTestKotlin`; exact delegated-state import error and cascading unresolved selected-binding properties were identified.
 - [x] Added Compose `getValue`/`setValue` imports in fix commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Stable issue-label/action test tags and scroll-targeted assertions are in commit `1f6c817`; Android run **46813521378** is pending/validating. Section 1 stays open pending successful tests and APK verification.
+- [x] Historical run 823 failed two Recipient access-state assertions; the follow-up semantic-tag/scroll-target fix was validated by Android run **46813521378**, which completed successfully. Section 1 remains open for the later premium-UI build and final A-to-Z verification.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
@@ -15,13 +15,13 @@
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
 - [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
 - [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Build-only run **46823527782** successfully uploaded the pre-premium-UI debug APK; unit tests were skipped.
+- [x] Historical Android run **46813521378** completed successfully before the testing freeze. Build-only run **46823527782** uploaded the pre-premium-UI debug APK; unit tests were skipped.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
 - [x] Exact activation-reference-to-binding mapping preserved.
 - [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze; latest premium-UI build and final A-to-Z verification remain pending.
+- [x] Historical Android run **46813521378** completed successfully before the current testing freeze. Latest premium-UI build and final A-to-Z verification remain separate open tasks.
 
 ## Section 4 — Owner Folder Dashboard
 - [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
@@ -29,7 +29,7 @@
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
 - [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze; backend run 541 passed its then-current validation.
+- [x] Historical Android run **46813521378** completed successfully before the current testing freeze; backend run 541 passed its then-current validation.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
@@ -58,7 +58,7 @@
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
 - [x] Code-level premium UI pass completed at the end of the non-test work: shared premium workspace hero for Owner, Recipient library and Chats; refined status chips/cards and Owner overview metrics. [ ] Latest UI edits still need final A-to-Z compile/test and Owner visual/device acceptance before release.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Latest premium-UI build, keyboard/IME and physical-device acceptance remain pending.
+- [x] Historical Android run **46813521378** completed successfully. Latest premium-UI build, keyboard/IME and physical-device acceptance remain pending.
 
 ## Section 9 — Protected PDF Viewer
 - [x] Continuous vertical list with no Prev/Next/page-jump controls.
@@ -66,7 +66,7 @@
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
 - [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Latest premium-UI build and low-memory, process restart, long-document and performance acceptance on physical device remain pending.
+- [x] Historical Android run **46813521378** completed successfully. Latest premium-UI build and low-memory, process restart, long-document and performance acceptance on physical device remain pending.
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
@@ -84,7 +84,7 @@
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
 - [x] Corrected Compose state delegate imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Build-only run **46823527782** verified and uploaded a pre-premium-UI debug APK; latest UI commit still needs a build and final acceptance.
+- [x] Historical Android run **46813521378** completed successfully. Build-only run **46823527782** verified and uploaded a pre-premium-UI debug APK. Latest UI commit still needs a build and final acceptance.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
 ---
@@ -687,3 +687,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Next backend run passed the backend tests and reached PostgreSQL migration validation, then failed because Alembic's default `alembic_version.version_num` is `VARCHAR(32)` while revision `0018_scheduled_access_notifications` exceeded 32 characters. Shortened the revision ID to `0018_scheduled_notifs` and updated its dependent migration reference; the migration filename remains unchanged. This is a compatibility fix with no schema change.
 - Final workflow orchestration was corrected so the final backend and Android jobs are actually invoked on this implementation branch and the direct backend workflow no longer cancels the final workflow through a shared concurrency group.
 - No final successful build/test/migration validation yet. Do not merge/release/deploy or deliver APK until the next final run succeeds and remaining external/physical acceptance gates are resolved.
+
+
+## Implementation continuation — 2 December 2026
+
+- [x] Connected the Owner and Recipient operation-result states to the app-wide SnackbarHost. Successful operations now show a checkmark-prefixed confirmation; failures show a warning-prefixed message. Chat thread status/error results are included. This is in-app feedback, not FCM/OS push.
+- [ ] No tests, audits, build validation or CI test stage were run for this implementation continuation, per Owner instruction. Compile and final visual/physical acceptance remain in the single final A-to-Z phase.
