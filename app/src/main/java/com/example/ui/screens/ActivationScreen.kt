@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -317,6 +318,7 @@ fun ActivationScreen(
                             onValueChange = onActivationCodeChange,
                             placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
                             textStyle = MaterialTheme.typography.titleSmall.copy(color = VaultMint, letterSpacing = 1.4.sp),
+                            visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { onActivateClick() }),
@@ -412,6 +414,7 @@ private fun VaultUnlockedReveal(
         Canvas(
             Modifier.fillMaxSize().graphicsLayer {
                 rotationY = doorRotation
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.11f, 0.5f)
                 cameraDistance = 26f * density
             },
         ) {
