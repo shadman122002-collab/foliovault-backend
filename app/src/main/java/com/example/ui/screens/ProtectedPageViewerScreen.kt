@@ -275,7 +275,13 @@ fun ProtectedPageViewerScreen(
                             onValueChange = { bedtimeWarmth = it },
                             valueRange = 0.2f..1f,
                             steps = 3,
-                            modifier = Modifier.weight(1f).testTag("viewer_bedtime_warmth"),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("viewer_bedtime_warmth")
+                                .semantics {
+                                    contentDescription = "Warm page tone intensity"
+                                    stateDescription = "${(bedtimeWarmth * 100).toInt()} percent"
+                                },
                         )
                         Text(
                             "${(bedtimeWarmth * 100).toInt()}%",
@@ -320,8 +326,14 @@ fun ProtectedPageViewerScreen(
                                     pageJumpInput = it.toInt().coerceIn(1, safeTotalPages).toString()
                                 },
                                 valueRange = 1f..safeTotalPages.toFloat(),
-                                steps = (safeTotalPages - 2).coerceAtLeast(0),
-                                modifier = Modifier.testTag("viewer_page_jump_slider"),
+                                // Continuous slider avoids allocating a tick for every page in a long PDF.
+                                steps = 0,
+                                modifier = Modifier
+                                    .testTag("viewer_page_jump_slider")
+                                    .semantics {
+                                        contentDescription = "Page selector"
+                                        stateDescription = "Page ${pageJumpSlider.toInt().coerceIn(1, safeTotalPages)} of ${safeTotalPages}"
+                                    },
                             )
                         }
                     }
