@@ -935,3 +935,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Latest final A-to-Z run 46906657872 on commit 3437cf0645ce52edee7fbc250d5a3d6bfdfd2641 failed before execution: both jobs report runner_id 0, steps [], and a roughly three-second job window. No runner was assigned and no job logs were produced.
 - The same pre-runner signature occurred on earlier final-verification runs. This is not an Android Kotlin compile/test failure, and source edits cannot correct a job that never starts. The final workflow was restored to its established reusable-workflow configuration after the direct-workflow change did not resolve runner dispatch.
 - [ ] Final build/test verification is blocked until GitHub Actions runner allocation is available. Do not mark Point 1 complete or claim a passing build from these runs.
+
+
+## Selective color and liquid-glass refinement — 2 December 2026
+
+- [x] Reconfirmed the premium direction: purposeful colorful accents and clean solid editorial surfaces; no blanket gradient/glass treatment and no copied macOS interface.
+- [x] Commit `75e3af81732a52431bbbf695c061fa46961ad337` corrects the final A-to-Z workflow job conditions so both backend and Android jobs run only when the manual `run_final_tests` input is explicitly true. A push can no longer start the final test workflow.
+- [x] Commit `9c55671ed389f1cc42f78e8273e9f872ac8569ed` restores shared `EditorialCard` to a clean solid Material surface and introduces a separate `LiquidGlassSurface` for focused interactions.
+- [x] Commit `d8fc9ffa2016e7828003aa667ddf0690fd645b0a` applies the glass surface only to the integrated Vault keypad, not to every card or screen.
+- [x] Commit `2ee0e9fdcfc71d6d6987ed2c59981c3c97294f66` adds restrained oval specular/drop highlights to the Vault glass surface while keeping the keypad's dark readable backing.
+- [ ] Source-only implementation. No build, tests, visual capture, contrast audit, GL overlay review or physical-device acceptance was run. Point 1 remains open; final A-to-Z verification is still reserved for the end.
