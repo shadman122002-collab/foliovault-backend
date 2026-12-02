@@ -2381,6 +2381,12 @@ private fun OwnerProfileCard(
                 .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
         )
     }
+    var displayName by remember {
+        mutableStateOf(
+            context.getSharedPreferences("foliovault_profile", 0)
+                .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner",
+        )
+    }
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2405,13 +2411,13 @@ private fun OwnerProfileCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             FolioInitialsAvatar(
-                displayName = "Owner",
+                displayName = displayName,
                 size = 64.dp,
                 paletteIndex = avatarPalette,
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
-                Text("FolioVault Owner", style = MaterialTheme.typography.titleMedium)
+                Text(displayName, style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (uiState.isAuthenticated) "Secure Owner workspace" else "Sign in to manage your documents",
                     style = MaterialTheme.typography.bodySmall,
@@ -2420,6 +2426,19 @@ private fun OwnerProfileCard(
             }
         }
         Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = displayName,
+            onValueChange = { value ->
+                val updated = value.take(40)
+                displayName = updated
+                context.getSharedPreferences("foliovault_profile", 0)
+                    .edit().putString("owner_display_name", updated).apply()
+            },
+            label = { Text("Display name") },
+            supportingText = { Text("${displayName.length}/40") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("owner_profile_display_name"),
+        )
         Text("Avatar color", style = MaterialTheme.typography.labelLarge)
         FolioAvatarPaletteSelector(
             selectedIndex = avatarPalette,
