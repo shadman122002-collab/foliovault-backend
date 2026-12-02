@@ -142,30 +142,44 @@ fun ProtectedPageViewerScreen(
                         )
                     }
 
-                    IconButton(
-                        onClick = {
-                            val page = listState.firstVisibleItemIndex + 1
-                            pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) / 1.25f).coerceAtLeast(1f))
-                            if ((pageZooms[page] ?: 1f) <= 1f) pageOffsets = pageOffsets - page
-                        },
-                        modifier = Modifier.testTag("viewer_zoom_out"),
-                    ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
-                    IconButton(
-                        onClick = {
-                            val page = listState.firstVisibleItemIndex + 1
-                            pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) * 1.25f).coerceAtMost(4f))
-                        },
-                        modifier = Modifier.testTag("viewer_zoom_in"),
-                    ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
-                    TextButton(onClick = { isBreakMode = true }, modifier = Modifier.testTag("viewer_break_mode")) {
-                        Text("Break")
-                    }
                     SecurityStatusPill(
                         label = "Protected",
                         tone = PillTone.COBALT,
                         icon = Icons.Outlined.Security,
                         modifier = Modifier.padding(end = 8.dp),
                     )
+                }
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                ) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                val page = listState.firstVisibleItemIndex + 1
+                                val next = ((pageZooms[page] ?: 1f) / 1.25f).coerceAtLeast(1f)
+                                pageZooms = pageZooms + (page to next)
+                                if (next <= 1f) pageOffsets = pageOffsets - page
+                            },
+                            modifier = Modifier.testTag("viewer_zoom_out"),
+                        ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
+                        IconButton(
+                            onClick = {
+                                val page = listState.firstVisibleItemIndex + 1
+                                pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) * 1.25f).coerceAtMost(4f))
+                            },
+                            modifier = Modifier.testTag("viewer_zoom_in"),
+                        ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
+                        Text(
+                            text = "Page \${viewer.currentPage}/\${viewer.totalPages}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { isBreakMode = true }, modifier = Modifier.testTag("viewer_break_mode")) {
+                        Text("Take a break")
+                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
