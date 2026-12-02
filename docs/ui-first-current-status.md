@@ -275,3 +275,9 @@ No build, tests, CI, audits, migration validation, screenshots or physical-devic
 Point 1's assistant-executable UI source implementation is now closed for sequencing. This follows the full Owner/Recipient redesign pass documented in the master checklist; it is not a build/test or physical visual-acceptance claim. Point 2 is now the active workstream: full-screen realistic Vault onboarding and server-authorized unlock/reveal. Point 3 and later workstreams must wait until Point 2 is complete.
 
 No build/test/CI/audit/migration validation or APK generation has been run. Final A-to-Z and Owner physical acceptance remain reserved for the end.
+
+## Sequential handoff — Point 2 implementation closed; Point 3 active
+
+Point 2's assistant-executable source implementation is now closed for sequencing. The Vault is procedural OpenGL ES (not a photoreal imported model) with server-authorized reveal, mounted glass keypad/display, code-format correctness, exact-binding reveal state and post-reveal routing. Point 3 is now active: complete protected PDF preparation, continuous reader, performance, long-document behavior and recovery. Point 4 and later workstreams must wait until Point 3 is complete.
+
+No build/test/CI/audit/migration validation, GL runtime, screenshot or APK generation was run. Final A-to-Z and Owner physical acceptance remain reserved for the end.
