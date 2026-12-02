@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -114,6 +114,7 @@ from app.security import (
     ensure_device_not_banned,
 )
 from app.storage import get_blob_store
+from app.push_delivery import send_notification_to_grant
 from app.pdf_preparation import (
     decrypt_prepared_page,
     is_pdf_preparation_running,
@@ -612,7 +613,9 @@ def owner_decide_renewal_request(
     request: Request,
     request_id: str,
     body: RenewalDecisionRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     item = db.get(RenewalRequest, request_id)
     if item is None:
@@ -635,6 +638,15 @@ def owner_decide_renewal_request(
             related_id=item.id,
         ))
         db.commit()
+        background_tasks.add_task(
+            send_notification_to_grant,
+            item.grant_id,
+            title="Access renewal declined",
+            body="The Owner declined this renewal. Contact the Owner for further access.",
+            notification_type="RENEWAL_REJECTED",
+            related_id=item.id,
+            settings=settings,
+        )
         return {"status": "REJECTED"}
 
     now = datetime.now(timezone.utc)
@@ -660,6 +672,15 @@ def owner_decide_renewal_request(
         related_id=item.id,
     ))
     db.commit()
+    background_tasks.add_task(
+        send_notification_to_grant,
+        grant.id,
+        title=title,
+        body=message,
+        notification_type=notification_type,
+        related_id=item.id,
+        settings=settings,
+    )
     return {"status": item.status, "access_expires_at": ensure_utc(device.access_expires_at)}
 
 
