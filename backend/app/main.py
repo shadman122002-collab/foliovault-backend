@@ -862,6 +862,9 @@ def recipient_register_push_token(
     grant = auth.grant
     if device.grant_id != grant.id or device.document_id != grant.document_id:
         raise HTTPException(status_code=403, detail={"code": "DEVICE_GRANT_MISMATCH", "message": "Push token registration is not bound to this approved device."})
+    token = body.token.strip()
+    if len(token) < 20 or len(token) > 4096:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PUSH_TOKEN", "message": "Firebase returned an invalid push token."})
     ciphertext, nonce, digest = encrypt_fcm_token(
         token, settings.master_key_bytes, device.id, grant.id
     )
@@ -956,7 +959,7 @@ def recipient_register_push_token_with_challenge(
 
     challenge.is_used = True
     ciphertext, nonce, digest = encrypt_fcm_token(
-        body.token.strip(), settings.master_key_bytes, device.id, grant.id
+        token, settings.master_key_bytes, device.id, grant.id
     )
     existing = db.scalar(select(FcmDeviceToken).where(FcmDeviceToken.device_id == device.id))
     if existing is None:
