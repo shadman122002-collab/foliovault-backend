@@ -245,3 +245,18 @@
 - The unapproved profile-photo picker was removed; the approved design retains the static FolioVault/Vault Guardian avatar.
 - Vault orbit/reveal UI work is preparatory only and does not count as Point 2 completion.
 - Continue implementing Point 1 source changes sequentially; do not run tests/build until the final A-to-Z phase.
+
+## Latest continuation — Point 1 remains active
+
+The earlier note that Point 1 was closed and Point 2 had started is superseded. Owner explicitly required the full UI replacement; Point 1 remains the only active implementation point, and Point 2 must not begin until Point 1 is genuinely complete.
+
+Current source-only work in this continuation:
+- Owner identity fixed to FolioVault Owner / FOUNDER & SOLE OWNER with the static Vault Guardian brand mark and verified identity presentation across Owner profile, global profile dialog/header, Recipient-side Guardian card and chat.
+- Owner PDF grant details collapsed behind per-document Manage/Hide to reduce library clutter.
+- Owner Overview now previews latest server-returned access/security events; View all opens Activity.
+- Full Access History moved from Storage into Activity beside renewal requests and notifications; Storage is now focused on storage inventory.
+- Workspace top pill tabs retained inside Owner/Recipient because the app already has a single global bottom bar / wide-screen rail; duplicate nested bottom navigation was removed.
+- 48dp workspace tab/avatar-color targets and reduced-motion brand-mark animation correction.
+- Source regression tests updated for static Owner identity, grant disclosure and recent access event navigation.
+
+No build, tests, CI, audits, migration validation, screenshots or physical-device acceptance were run. All remain deferred to final A-to-Z. PR #7 remains unmerged; no APK is claimed.
