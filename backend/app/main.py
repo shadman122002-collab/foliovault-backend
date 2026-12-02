@@ -27,6 +27,7 @@ from app.crypto import (
     hash_activation_code,
     hash_owner_secret,
     hash_session_token,
+    encrypt_fcm_token,
     issue_access_token,
     parse_and_validate_ec_p256_public_key,
     verify_ecdsa_p256_signature,
@@ -48,6 +49,7 @@ from app.models import (
     OwnerSession,
     RecipientGrant,
     PdfPreparation,
+    FcmDeviceToken,
 )
 from app.renderer import (
     _cache_decrypted_pdf,
@@ -101,6 +103,7 @@ from app.schemas import (
     ChatMessageDecision,
     ChatMessageItem,
     ChatPresenceResponse,
+    FcmTokenRegistrationRequest,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -701,6 +704,69 @@ def owner_mark_notification_read(request: Request, notification_id: str, db: Ses
     item.is_read = True
     db.commit()
     return {"status": "read"}
+
+
+
+
+@app.post("/api/v1/recipient/push-token", status_code=status.HTTP_200_OK)
+@limiter.limit("20/hour")
+def recipient_register_push_token(
+    request: Request,
+    body: FcmTokenRegistrationRequest,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Register or rotate an FCM token for the authenticated grant's approved device."""
+    device = auth.device
+    grant = auth.grant
+    if device.grant_id != grant.id or device.document_id != grant.document_id:
+        raise HTTPException(status_code=403, detail={"code": "DEVICE_GRANT_MISMATCH", "message": "Push token registration is not bound to this approved device."})
+    ciphertext, nonce, digest = encrypt_fcm_token(
+        body.token.strip(), settings.master_key_bytes, device.id, grant.id
+    )
+    existing = db.scalar(select(FcmDeviceToken).where(FcmDeviceToken.device_id == device.id))
+    if existing is None:
+        existing = FcmDeviceToken(
+            device_id=device.id,
+            grant_id=grant.id,
+            token_ciphertext_b64=ciphertext,
+            token_nonce_b64=nonce,
+            token_digest=digest,
+            updated_at=datetime.now(timezone.utc),
+        )
+        db.add(existing)
+    else:
+        if existing.grant_id != grant.id:
+            raise HTTPException(status_code=403, detail={"code": "PUSH_TOKEN_GRANT_MISMATCH", "message": "Push token registration does not match the approved grant."})
+        existing.token_ciphertext_b64 = ciphertext
+        existing.token_nonce_b64 = nonce
+        existing.token_digest = digest
+        existing.updated_at = datetime.now(timezone.utc)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": "PUSH_TOKEN_ALREADY_BOUND", "message": "This push token is already registered to another approved device."}) from exc
+    return {"status": "registered", "device_id": device.id}
+
+
+@app.delete("/api/v1/recipient/push-token", status_code=status.HTTP_200_OK)
+@limiter.limit("20/hour")
+def recipient_unregister_push_token(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Remove only the push token belonging to the authenticated approved device."""
+    item = db.scalar(select(FcmDeviceToken).where(
+        FcmDeviceToken.device_id == auth.device.id,
+        FcmDeviceToken.grant_id == auth.grant.id,
+    ))
+    if item is not None:
+        db.delete(item)
+        db.commit()
+    return {"status": "unregistered"}
 
 
 @app.get(
