@@ -1188,3 +1188,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Point 1 is now **implementation-complete for sequencing**. Point 2 may begin. This is not a claim of build/test pass, final screenshot acceptance, contrast/accessibility audit or physical-device acceptance; those remain in Point 6/final A-to-Z.
 - [ ] No build, tests, CI, audit, migration validation, screenshots or physical-device acceptance were run in this implementation pass.
 
+## Point 2 implementation closure — 2 December 2026
+
+- [x] Completed the assistant-executable source implementation pass for the server-authorized Vault onboarding: separate server URL setup, full-screen procedural OpenGL ES vault geometry, mounted glass keypad/display, 12-character code formatting, sealed/verify/open/unlocked/error display states, wider door swing and rotating lock wheel, native orbit on the authorized reveal stage, exact-binding reveal reset, and folder/single-document routing after the reveal.
+- [x] The only server-verified credential remains the Owner-issued one-time activation code; it is cleared from UI state after success and is never shown again in the reveal. No separate reusable passcode API was invented.
+- [x] Point 2 is now **implementation-complete for sequencing**. Point 3 may begin. This does not claim photoreal imported assets, GL runtime/performance validation, screenshots or physical-device acceptance; those remain in Point 6/final A-to-Z.
+- [ ] No build, tests, CI, audits, migration validation, GL runtime or physical-device acceptance was run in this implementation pass.
+
