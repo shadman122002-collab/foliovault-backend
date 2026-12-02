@@ -490,7 +490,7 @@ private fun BoundDocumentCard(
             )
             SecurityStatusPill(
                 label = when (accessIssueCode) {
-                    "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold • 24h"
+                    "CAPTURE_TEMPORARY_BAN" -> "Temporary policy restriction • server-enforced expiry"
                     "DEVICE_POLICY_BANNED" -> "Owner review required"
                     "DEVICE_REVOKED" -> "Owner action required"
                     "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
