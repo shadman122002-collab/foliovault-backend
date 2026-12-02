@@ -312,6 +312,7 @@ fun DocumentVaultScreen(
                                             ) { Text("Open") }
                                         }
                                     }
+                                }
                                     val expiredFolderBindings = folder.documents.mapNotNull { pdf ->
                                         val expiry = runCatching { Instant.parse(pdf.accessExpiresAt) }.getOrNull()
                                         val bound = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
@@ -331,8 +332,6 @@ fun DocumentVaultScreen(
                                         ) {
                                             Text("Request renewal for ${expiredFolderBindings.size} expired PDF(s)")
                                         }
-                                    }
-                                }
                                 }
                             }
                         }
