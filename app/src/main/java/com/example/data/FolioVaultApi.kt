@@ -315,6 +315,16 @@ interface FolioVaultApi {
         @Header("X-Request-Signature") signature: String,
     ): Response<List<RecipientFolderDto>>
 
+    @POST("api/v1/recipient/push-token")
+    suspend fun recipientRegisterPushToken(
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+        @Body body: FcmTokenRegistrationRequestDto,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/recipient/notifications")
     suspend fun recipientListNotifications(
         @Header("Authorization") authorization: String,
