@@ -265,3 +265,12 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - `cef2cf287650588fb0a074353ea6a0a1f6b1a657`: replaced both the static activation door and server-verified reveal door Canvas drawings with the OpenGL scene. The reveal animation is triggered only when the already-server-verified binding exists; the UI identity reveal waits for the door animation.
 - `c1e914f0037550fe0b6a2951545e6f97b02cc706` removed obsolete Canvas imports; `a0b4a5ae615166595361c6ae00823b9547dccd71` declares optional GLES 2.0 support.
 - **Not verified:** no Android compile/runtime, GL surface overlay, lifecycle, GPU/performance, screenshot or physical-device acceptance has been run. The scene is procedural metallic 3D geometry, not a photorealistic imported 3D asset; final visual review is still required. Keep the server authorization/device-binding flow unchanged and validate only in final A-to-Z.
+
+
+## Follow-up Android compile corrections and 3D viewport fit — 2 December 2026
+
+- Final A-to-Z run `46891124554` (head `29bd823ea59d886cebcf80d4a566cd161beaba6b`) completed: backend job **success**; Android **failure** at Kotlin compilation. New errors were `MainActivity.kt:1000` unresolved `MODE_PRIVATE` in the top-level Owner profile dialog, and `ActivationScreen.kt:208` unresolved `graphicsLayer`/its `rotationY`, `cameraDistance`, and `density` scope in the integrated keypad modifier.
+- Fixed the preference mode to `Context.MODE_PRIVATE` with the required Context import and restored the `graphicsLayer` import in commit `34fac253c47c60476ee7839d7826052a1afeb946`. These fixes are not yet compile-verified.
+- `b775b5abe6e04f28980956d4b9f5afb5d987041c` adapts the OpenGL camera distance to viewport aspect ratio so the vault frame is not cropped on narrow portrait screens and passes the camera position to the lighting shader.
+- `45ca7437b1d6621cb7d520db5eb7bc19c36f8abc` selects an 8-bit RGBA/depth EGL configuration for smoother metallic gradients and depth rendering.
+- No new build/test was run after these fixes. The final A-to-Z workflow has not validated the current branch head; current source changes remain unverified. Keep the final workflow for the final phase, and do not provide an APK or mark the Android build successful.
