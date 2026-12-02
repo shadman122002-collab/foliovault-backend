@@ -218,14 +218,14 @@ fun ProtectedPageViewerScreen(
                             },
                             enabled = activePageZoom > 1f,
                             modifier = Modifier.testTag("viewer_zoom_out"),
-                        ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
+                        ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out page $activePage, current zoom ${(activePageZoom * 100).toInt()} percent") }
                         IconButton(
                             onClick = {
                                 pageZooms = pageZooms + (activePage to (activePageZoom * 1.25f).coerceAtMost(4f))
                             },
                             enabled = activePageZoom < 4f,
                             modifier = Modifier.testTag("viewer_zoom_in"),
-                        ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
+                        ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in page $activePage, current zoom ${(activePageZoom * 100).toInt()} percent") }
 
                     }
                     TextButton(
