@@ -74,6 +74,7 @@ fun PdfPreparationScreen(
                             text = when {
                                 failed -> "Preparation needs another attempt"
                                 state.status == "finalizing" -> "Opening your protected reader"
+                                state.status == "retrying" -> "Reconnecting to secure service"
                                 else -> "Preparing your protected PDF"
                             },
                             style = MaterialTheme.typography.headlineSmall,
@@ -84,6 +85,8 @@ fun PdfPreparationScreen(
                                 state.errorMessage ?: "The document was not fully prepared."
                             } else if (state.status == "finalizing") {
                                 "All pages are ready. Loading the first page before opening the reader."
+                            } else if (state.status == "retrying") {
+                                state.errorMessage ?: "A temporary connection issue occurred. Retrying automatically."
                             } else {
                                 "Every page is being watermarked and checked before the reader opens."
                             },
