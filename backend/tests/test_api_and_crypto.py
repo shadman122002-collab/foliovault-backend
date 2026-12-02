@@ -492,11 +492,8 @@ def test_watermark_baked_into_rendered_page_image():
 
         _prepare_document(client, doc_id, priv, device_id, token)
         page_path = f"/api/v1/documents/{doc_id}/pages/1"
-        not_ready = client.get(
-            page_path,
-            headers=_sign_pop_headers(priv, device_id, token, "GET", page_path),
-        )
-        assert not_ready.status_code == 409
+        # Preparation helper returns only after every page is READY, so the
+        # first reader request must now succeed rather than expose a partial state.
         headers = _sign_pop_headers(priv, device_id, token, "GET", page_path)
         res = client.get(page_path, headers=headers)
         assert res.status_code == 200
@@ -1605,7 +1602,7 @@ def test_capture_policy_warning_temporary_ban_permanent_ban_and_owner_reset():
             assert db.scalar(
                 select(AccessEvent.id).where(
                     AccessEvent.document_id == document_id,
-                    AccessEvent.event_type == "device_policy_ban_reset",
+                    AccessEvent.event_type == "capture_policy_ban_reset",
                 )
             ) is not None
         with SessionLocal() as db:
