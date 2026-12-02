@@ -63,6 +63,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,6 +194,7 @@ fun ProtectedPageViewerScreen(
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .semantics {
                             contentDescription = "Reading progress ${(readingProgress * 100).toInt()} percent"
+                            progressBarRangeInfo = ProgressBarRangeInfo(readingProgress, 0f..1f)
                         }
                         .testTag("viewer_reading_progress_track"),
                 ) {
