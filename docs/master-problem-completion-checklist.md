@@ -1269,3 +1269,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Backend tests/audit/migration validation and Android build/unit tests remain unexecuted for the current head.
 - [ ] No current-head APK artifact exists to provide.
 
+
+
+## Section 1–2 execution update — 3 December 2026
+
+- Section 1 — Owner Profile & Identity: current Owner profile/identity implementation reviewed. The fixed FolioVault/Vault Guardian identity, static brand avatar, sole-owner role and separate authenticated-session state are retained. Source implementation is present; final compile, accessibility/device review and A-to-Z verification remain open.
+- Section 2 — Folder-Based PDF Management: fixed stale Owner inventory after folder mutations. Rename, delete, move-to-folder and remove-from-folder now use the unified `refreshDocuments()` cascade so the PDF/unfiled list, folder list, storage inventory, access history and related Owner panels refresh coherently.
+- No tests, builds, audits, CI, staging checks or migration validation were run. Preserve the final A-to-Z testing freeze.
+- Canonical repository: `shadman122001/foliovault-backend`. PR #7 remains Draft/Open/Unmerged. No merge, release, production deployment/migration, production secret change or destructive storage operation.
