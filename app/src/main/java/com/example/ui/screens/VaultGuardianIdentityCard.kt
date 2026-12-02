@@ -28,32 +28,33 @@ fun VaultGuardianIdentityCard(
     isOnline: Boolean? = null,
     lastActiveAt: String? = null,
     showPresence: Boolean = true,
+    compact: Boolean = false,
 ) {
     EditorialCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier.size(if (compact) 42.dp else 58.dp),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .size(if (compact) 38.dp else 54.dp)
+                        .clip(RoundedCornerShape(if (compact) 13.dp else 18.dp))
                         .background(MaterialTheme.colorScheme.primary),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ManageAccounts,
                         contentDescription = "FolioVault Owner profile avatar",
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(if (compact) 26.dp else 36.dp),
                     )
                 }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(21.dp)
+                        .size(if (compact) 17.dp else 21.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface),
                 ) {
@@ -61,7 +62,7 @@ fun VaultGuardianIdentityCard(
                         imageVector = Icons.Outlined.Verified,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(if (compact) 13.dp else 17.dp),
                     )
                 }
             }
@@ -70,7 +71,7 @@ fun VaultGuardianIdentityCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "FolioVault Owner",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )

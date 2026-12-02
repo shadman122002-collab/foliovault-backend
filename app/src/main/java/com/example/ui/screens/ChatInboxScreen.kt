@@ -70,6 +70,7 @@ fun ChatInboxScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
+    val inboxScrollState = rememberScrollState()
     var inboxSearch by remember(isOwner) { mutableStateOf("") }
     val searchQuery = inboxSearch.trim().lowercase()
     val filteredOwnerTargets = ownerTargets.filter { target ->
@@ -93,6 +94,7 @@ fun ChatInboxScreen(
     val selectedOwnerTarget = if (isOwner) ownerTargets.firstOrNull { it.grantId == selectedThreadKey } else null
     val selectedRecipientBinding = if (!isOwner) recipientBindings.firstOrNull { it.deviceId == selectedThreadKey } else null
     val threadIsOpen = selectedOwnerTarget != null || selectedRecipientBinding != null
+    LaunchedEffect(threadIsOpen) { if (threadIsOpen) inboxScrollState.scrollTo(0) }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -102,7 +104,7 @@ fun ChatInboxScreen(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxSize()
-                .then(if (threadIsOpen) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .then(if (threadIsOpen) Modifier else Modifier.verticalScroll(inboxScrollState))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -149,9 +151,8 @@ fun ChatInboxScreen(
                 VaultGuardianIdentityCard(
                     isOnline = recipientPresence?.ownerOnline,
                     lastActiveAt = recipientPresence?.ownerLastActiveAt,
+                    compact = true,
                 )
-            } else {
-                VaultGuardianIdentityCard(showPresence = false)
             }
 
             when {
@@ -247,7 +248,10 @@ fun ChatInboxScreen(
             val title = selectedOwnerTarget?.recipientLabel?.ifBlank { "Recipient" } ?: "FolioVault Owner"
             val subtitle = selectedOwnerTarget?.documentTitle ?: selectedRecipientBinding?.documentTitle.orEmpty()
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().testTag("chat_selected_thread_header"),
+            ) {
                 TextButton(
                     onClick = { selectedThreadKey = null },
                     modifier = Modifier.testTag("chat_back_to_inbox"),
