@@ -162,7 +162,7 @@ fun FolioVaultWordmark(
     ) {
         FolioVaultBrandMark()
         Spacer(Modifier.width(11.dp))
-        androidx.compose.foundation.layout.Column {
+        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "FolioVault",
                 style = MaterialTheme.typography.titleLarge,
