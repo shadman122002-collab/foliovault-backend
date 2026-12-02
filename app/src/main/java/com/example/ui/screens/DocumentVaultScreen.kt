@@ -218,7 +218,7 @@ fun DocumentVaultScreen(
                         statusLabel = when (recipientWorkspaceSection) {
                             RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.size} assigned PDF(s)"
                             RecipientWorkspaceSection.ACTIVITY -> "${uiState.notifications.count { !it.isRead }} unread"
-                            RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { it.deviceId }.size} device binding(s)"
+                            RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} device binding(s)"
                         },
                         statusTone = PillTone.COBALT,
                     )
