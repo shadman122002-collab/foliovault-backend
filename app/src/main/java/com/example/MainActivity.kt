@@ -380,7 +380,19 @@ fun FolioVaultAppShell(
                     recipientViewModel.initialize()
                     return@LaunchedEffect
                 }
-                recipientViewModel.openProtectedDocument(binding)
+                when (launch.notificationType) {
+                    "RENEWAL_APPROVED" -> recipientViewModel.openProtectedDocument(binding)
+                    "RENEWAL_REJECTED",
+                    "ACCESS_EXPIRED",
+                    "ACCESS_EXPIRED_DAILY",
+                    "ACCESS_EXPIRING_10M",
+                    "ACCESS_EXPIRING_5M" -> {
+                        // Keep the Recipient in the Library so the expired grant's
+                        // Request Renewal action is available instead of attempting
+                        // to render a document whose access has already expired.
+                    }
+                    else -> recipientViewModel.openProtectedDocument(binding)
+                }
                 onConsumeNotificationLaunch()
             }
         }
@@ -690,11 +702,21 @@ fun FolioVaultAppShell(
                                                 ?.grants?.bindings
                                                 ?.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
                                             when {
-                                                notification.notificationType.startsWith("RENEWAL") && binding != null ->
+                                                notification.notificationType == "RENEWAL_APPROVED" && binding != null ->
                                                     recipientViewModel.openProtectedDocument(binding)
                                                 notification.notificationType.startsWith("CHAT") -> {
                                                     lastRoleTab = AppRoleTab.RECIPIENT
                                                     activeTab = AppRoleTab.CHAT
+                                                }
+                                                notification.notificationType in setOf(
+                                                    "RENEWAL_REJECTED",
+                                                    "ACCESS_EXPIRED",
+                                                    "ACCESS_EXPIRED_DAILY",
+                                                    "ACCESS_EXPIRING_10M",
+                                                    "ACCESS_EXPIRING_5M",
+                                                ) -> {
+                                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                                    activeTab = AppRoleTab.RECIPIENT
                                                 }
                                                 binding != null -> recipientViewModel.openProtectedDocument(binding)
                                             }
