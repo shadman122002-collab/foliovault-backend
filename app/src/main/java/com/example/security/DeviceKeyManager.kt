@@ -2,6 +2,7 @@ package com.example.security
 
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -13,6 +14,9 @@ import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
+
+class DeviceKeyPermanentlyInvalidatedException(cause: Throwable) :
+    IllegalStateException("Android Keystore permanently invalidated the device signing key.", cause)
 
 data class DeviceKeyMetadata(
     val alias: String,
@@ -59,16 +63,21 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
     }
 
     override fun signPayload(payload: ByteArray, alias: String): String {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val privateKey = (keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry)?.privateKey
-            ?: throw IllegalStateException("Device Keystore signing key is missing.")
+        try {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            val privateKey = (keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry)?.privateKey
+                ?: throw IllegalStateException("Device Keystore signing key is missing.")
 
-        val signature = Signature.getInstance("SHA256withECDSA").apply {
-            initSign(privateKey)
-            update(payload)
-        }.sign()
+            val signature = Signature.getInstance("SHA256withECDSA").apply {
+                initSign(privateKey)
+                update(payload)
+            }.sign()
 
-        return Base64.encodeToString(signature, Base64.NO_WRAP)
+            return Base64.encodeToString(signature, Base64.NO_WRAP)
+        } catch (invalidated: KeyPermanentlyInvalidatedException) {
+            // Never silently replace a bound key: that would create a different device identity.
+            throw DeviceKeyPermanentlyInvalidatedException(invalidated)
+        }
     }
 
     override fun deleteDeviceKey(alias: String) {
