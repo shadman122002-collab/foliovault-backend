@@ -184,3 +184,10 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - Mobile bottom navigation now uses a custom FolioVault floating dock with selected-state capsule and accessible tab semantics, preserving existing navigation and test tags. Source commits: `029863364761c19326b5a7bcb65579ff76ab82f0`, `861b495294874530889416a86ed157ad3e7db0f9`, `9f442fbfb96d70fa0731726da5efab068b4a274f`.
 - Protected PDF Bedtime mode now includes an adjustable warm-page-tone slider and intensity-scaled page tint. Source commits: `bfefe8fecc884d262e560c681149d94c0995e4c4`, `ba54e1e5f74247f07daaf74bb2838fd32cf1c344`.
 - These source changes have not been compiled or visually accepted. No tests/build/audit/migration validation was run; final A-to-Z remains reserved. Full redesign, actual rendered 3D vault, product decision for new passcode ownership/scope, Firebase configuration, trusted Key Attestation verifier, and Owner-run physical acceptance remain unresolved/external.
+
+## UI implementation continuation — 2 December 2026
+
+- Owner profile card now uses the FolioVault brand mark as its profile/avatar visual instead of the generic admin glyph. Commit: `d95571447dd06b41bb807521cbe62f6f9cb379c7`.
+- Private chat thread header now has a compact initials avatar derived from the displayed conversation title, while preserving the existing title, presence/message states and refresh action. Commit: `4700993996479561ab5dd98c836f4afec35c2c3d`.
+- The mobile floating dock now respects Android navigation-bar insets; obsolete Material navigation imports were removed. Commits: `f07274c8ece163744d374b1eb0e198e9f27eb5f3`, `9e4e9c3648b72c5ecaa422447c0e1ce4fd577e28`.
+- Source-only changes; no build/tests/visual acceptance. Full premium redesign and final A-to-Z remain open.
