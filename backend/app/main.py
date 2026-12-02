@@ -3123,8 +3123,10 @@ def recipient_send_chat_message(
     request: Request,
     conversation_id: str,
     body: ChatMessageCreate,
+    background_tasks: BackgroundTasks,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     """Recipient text messages are queued for participant review; no audio/blob storage."""
     conversation = db.get(ChatConversation, conversation_id)
@@ -3155,6 +3157,15 @@ def recipient_send_chat_message(
     conversation.updated_at = now
     db.commit()
     db.refresh(row)
+    background_tasks.add_task(
+        send_notification_to_owner,
+        title="New secure message",
+        body="A recipient sent a message for review. Open Chats to review it.",
+        notification_type="CHAT_MESSAGE_PENDING_REVIEW",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=row.id,
+    )
     return _chat_message_item(row)
 
 
@@ -3164,8 +3175,10 @@ def owner_send_chat_message(
     request: Request,
     conversation_id: str,
     body: ChatMessageCreate,
+    background_tasks: BackgroundTasks,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     conversation = db.get(ChatConversation, conversation_id)
     if conversation is None or conversation.is_closed:
@@ -3199,6 +3212,16 @@ def owner_send_chat_message(
     conversation.updated_at = now
     db.commit()
     db.refresh(row)
+    background_tasks.add_task(
+        send_notification_to_grant,
+        grant.id,
+        title="New secure message",
+        body="FolioVault Owner sent a message for review. Open Chats to review it.",
+        notification_type="CHAT_MESSAGE_PENDING_REVIEW",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=row.id,
+    )
     return _chat_message_item(row)
 
 
