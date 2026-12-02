@@ -1,7 +1,7 @@
 """Store encrypted Owner system-push tokens.
 
 Revision ID: 0019_owner_fcm_tokens
-Revises: 0018_scheduled_access_notifications
+Revises: 0018_scheduled_notifs
 """
 from typing import Sequence, Union
 
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0019_owner_fcm_tokens"
-down_revision: Union[str, None] = "0018_scheduled_access_notifications"
+down_revision: Union[str, None] = "0018_scheduled_notifs"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

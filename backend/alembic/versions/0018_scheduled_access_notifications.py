@@ -1,6 +1,6 @@
 """Durable expiry and post-expiry notification schedule.
 
-Revision ID: 0018_scheduled_access_notifications
+Revision ID: 0018_scheduled_notifs
 Revises: 0017_fcm_device_tokens
 """
 from typing import Sequence, Union
@@ -8,7 +8,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0018_scheduled_access_notifications"
+revision: str = "0018_scheduled_notifs"
 down_revision: Union[str, None] = "0017_fcm_device_tokens"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
