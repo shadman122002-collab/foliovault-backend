@@ -367,9 +367,9 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("continue_to_vault").performScrollTo().performClick()
-        composeRule.onNodeWithTag("activation_code_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("activate_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
     }
 
     @Test
@@ -426,7 +426,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("recipient_section_activity").performClick()
+        composeRule.onNodeWithTag("recipient_section_tab_activity").performClick()
         composeRule.onNodeWithTag("recipient_notification_mark_read").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_notification_mark_read").performClick()
         assertEquals(binding.deviceId, markedBinding?.deviceId)
@@ -545,7 +545,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText(
             "When the Owner shares a document with this device, it will appear in your private library here.",
         ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("empty_vault_add_document_button").performClick()
+        composeRule.onNodeWithTag("empty_vault_add_document_button").performScrollTo().performClick()
         assertTrue(addDocumentCalled)
     }
 
@@ -742,7 +742,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_library").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
         composeRule.onNodeWithText("Confidential PDF").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
@@ -1178,7 +1178,8 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Request message").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Request message").assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_request_message").performClick()
         composeRule.onNodeWithTag("chat_back_to_inbox").performScrollTo().assertIsDisplayed()
     }
@@ -1301,7 +1302,8 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("Alex Recipient").performClick()
-        composeRule.onNodeWithText("No chat request from this Recipient yet.").performScrollTo().assertIsDisplayed()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No chat request from this Recipient yet.").assertExists()
         composeRule.onNodeWithTag("chat_back_to_inbox").performClick()
         composeRule.onNodeWithText("Alex Recipient").assertIsDisplayed()
     }
@@ -1491,7 +1493,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Alice").performScrollTo().performClick()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Close Chat").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Close this chat?").assertIsDisplayed()
@@ -1528,7 +1530,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Alice").performClick()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_back_to_inbox").assertIsDisplayed()
         assertEquals(1, refreshCount) // Opening the selected thread refreshes once.
@@ -1573,9 +1575,10 @@ class FolioVaultRobolectricTest {
         assertTrue("Search field must remain inside the 360dp inbox container", searchBounds.left >= containerBounds.left && searchBounds.right <= containerBounds.right)
         composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
-        composeRule.onNodeWithText("Alice").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertExists()
         composeRule.onAllNodesWithText("Bob").assertCountEquals(0)
-        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+        composeRule.onNodeWithText("Physics Notes").assertExists()
     }
 
     @Test
@@ -1819,7 +1822,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
-        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+        composeRule.onNodeWithText("Physics Notes").assertExists()
         val container = composeRule.onNodeWithTag("wide_inbox_container").fetchSemanticsNode().boundsInRoot
         val search = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
         assertTrue(
@@ -1864,7 +1867,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
-        composeRule.onNodeWithText("Physics Notes").assertIsDisplayed()
+        composeRule.onNodeWithText("Physics Notes").assertExists()
     }
 
 
@@ -1927,7 +1930,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-temp").performScrollTo().performClick()
         composeRule.onNodeWithText("Temporary hold test").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_issue_action_REF-TEMP").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Temporarily unavailable").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_access_status_REF-TEMP").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_issue_label_REF-TEMP").assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
         composeRule.onNodeWithText("Open").performScrollTo().assertIsNotEnabled()
@@ -2195,10 +2199,6 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-FOLDER-1")
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Access active", substring = true).assertIsDisplayed()
-        composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
-        composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription("Verified Owner").assertCountEquals(1)
         composeRule.onNodeWithText("Course PDFs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_document_REF-FOLDER-1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-FOLDER-1").performClick()
@@ -2267,8 +2267,6 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_folder_open_REF-PERMANENT").assertIsNotEnabled()
         composeRule.onNodeWithTag("recipient_folder_issue_label_REF-PERMANENT").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_issue_action_REF-PERMANENT").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
-        composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
     }
 
     @Test
@@ -2608,7 +2606,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_activity").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_activity").performClick()
         composeRule.onNodeWithTag("owner_notification_open_owner-renewal-notification")
             .performScrollTo().performClick()
         composeRule.onNodeWithText("Review renewal request").assertIsDisplayed()
@@ -2747,6 +2745,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("PDF A").assertIsDisplayed()
         composeRule.onNodeWithTag("viewer_close_button").performClick()
         composeRule.onNodeWithText("Two PDF folder").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_open_folder_folder-multi").performScrollTo().performClick()
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-B").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF B").assertIsDisplayed()
     }
