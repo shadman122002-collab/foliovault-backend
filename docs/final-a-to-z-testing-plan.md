@@ -84,7 +84,10 @@
 - [ ] Owner/Recipient dashboard layout, role switching, navigation and state preservation.
 - [ ] Keyboard/IME, window insets, dialogs, loading/error/empty states.
 - [ ] Touch targets, content descriptions, screen reader and contrast.
-- [ ] Premium redesign handoff implemented only after Google AI Studio output is reviewed and accepted.
+- [ ] Review the code-level premium UI pass: shared workspace hero on Owner, Recipient library and Chats; refined status chips/cards; Owner overview metric tiles.
+- [ ] Confirm premium hierarchy, spacing, typography, contrast, touch targets and no clipping/overlap at 360dp, 600dp/wide, landscape and enlarged font scale.
+- [ ] Check light/dark themes, screen reader semantics, keyboard/IME, loading/empty/error states and motion with system animations disabled.
+- [ ] Owner reviews the visual direction and requests any final refinements before release.
 
 ## Phase 10 — Protected PDF Viewer
 
