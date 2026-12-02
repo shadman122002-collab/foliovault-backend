@@ -1863,6 +1863,13 @@ private fun OwnerDocumentCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = if (dev.isActivelyReading) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        dev.lastSeenAt?.takeIf { it.isNotBlank() }?.let { lastSeen ->
+                            Text(
+                                text = "Last connection ${lastSeen.replace('T', ' ').take(19)} UTC",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         dev.readerLastHeartbeatAt?.takeIf { it.isNotBlank() }?.let { heartbeat ->
                             Text(
                                 text = "Last reader heartbeat ${heartbeat.replace('T', ' ').take(19)} UTC",
