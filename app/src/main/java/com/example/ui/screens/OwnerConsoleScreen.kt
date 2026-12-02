@@ -473,6 +473,16 @@ fun OwnerConsoleScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        TextButton(
+                            onClick = {
+                                batchUploadJob?.cancel()
+                                batchUploadJob = null
+                                batchUploadProgress = null
+                                batchUploadLabel = null
+                                localPickerError = "Batch upload stopped. Files completed before stopping remain uploaded."
+                            },
+                            modifier = Modifier.testTag("owner_stop_batch_upload"),
+                        ) { Text("Stop batch") }
                     }
                     if (uiState.uploadProgressPercent != null) {
                         LinearProgressIndicator(
