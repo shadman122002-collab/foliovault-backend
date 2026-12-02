@@ -157,6 +157,7 @@ fun OwnerConsoleScreen(
     onToggleDocumentAccess: (String, Boolean) -> Unit,
     onDeleteDocument: (String) -> Unit,
     onRevokeDevice: (String) -> Unit,
+    onResetCaptureRestriction: (String) -> Unit = {},
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onSignOut: () -> Unit,
@@ -684,6 +685,7 @@ fun OwnerConsoleScreen(
                             onToggleEnabled = { onToggleDocumentAccess(doc.documentId, !doc.isEnabled) },
                             onDeleteDocument = { onDeleteDocument(doc.documentId) },
                             onRevokeDevice = onRevokeDevice,
+                            onResetCaptureRestriction = onResetCaptureRestriction,
                         )
                     }
                 }
@@ -1549,6 +1551,7 @@ private fun OwnerDocumentCard(
     onToggleEnabled: () -> Unit,
     onDeleteDocument: () -> Unit,
     onRevokeDevice: (String) -> Unit,
+    onResetCaptureRestriction: (String) -> Unit,
 ) {
     var showAddRecipientDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -1726,6 +1729,28 @@ private fun OwnerDocumentCard(
                 },
                 dismissButton = {
                     TextButton(onClick = { pendingCodeReplacement = null }) { Text("Cancel") }
+                },
+            )
+        }
+
+        pendingCaptureResetGrantId?.let { grantId ->
+            AlertDialog(
+                onDismissRequest = { pendingCaptureResetGrantId = null },
+                title = { Text("Reset capture restriction?") },
+                text = {
+                    Text("This clears the capture-policy strike count and temporary/permanent capture restriction for this approved device key. It does not restore revoked grants or reset chat moderation bans.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingCaptureResetGrantId = null
+                            onResetCaptureRestriction(grantId)
+                        },
+                        enabled = !isBusy,
+                    ) { Text("Reset restriction", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingCaptureResetGrantId = null }) { Text("Cancel") }
                 },
             )
         }
@@ -1914,6 +1939,20 @@ private fun OwnerDocumentCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        if (dev.captureViolationCount > 0 || dev.captureTemporaryBannedUntil != null || dev.capturePermanentlyBanned) {
+                            val relatedGrantId = doc.grants.firstOrNull { grant ->
+                                grant.boundDevices.any { it.deviceId == dev.deviceId }
+                            }?.grantId
+                            if (relatedGrantId != null) {
+                                TextButton(
+                                    onClick = { pendingCaptureResetGrantId = relatedGrantId },
+                                    enabled = !isBusy,
+                                    modifier = Modifier.testTag("reset_capture_restriction_button"),
+                                ) {
+                                    Text("Reset capture restriction")
+                                }
+                            }
                         }
                     }
                     if (dev.isRevoked) {
