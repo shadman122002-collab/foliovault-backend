@@ -574,3 +574,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Recipient PDF preparation start/poll failures now clear the app-wide busy flag before returning to the failed preparation screen. This allows the existing Retry preparation / Back to library controls to remain usable after exhausted transient retries or a terminal service error.
 - Owner renewal decision refresh was consolidated through `refreshDocuments()`, which refreshes the current document summary and dependent Owner panels; duplicate access-history refresh was removed. Commits: `6f42694302b8be4566dbd3c7c95a087c43bcaaa1` and `e5412d2df2e642c113b9a4478726233b30f5531a`.
 - Source changes are implementation-only and unverified. Continue the no-test/no-build freeze until final A-to-Z verification.
+
+## Continuation — verified vault identity reveal
+
+- After the server accepts the existing one-time activation code and returns the device-bound binding, Recipient now remains in a full-screen vault reveal stage. The vault door animates open and then reveals the Owner label/note, vault reference, assigned recipient, document title and abbreviated approved-device identifier. The consumed activation code is not retained or displayed again.
+- The reveal is gated by successful server activation; failed activation never sets the reveal binding. “Enter vault” clears the reveal state and proceeds to the Recipient library. This uses the existing one-time activation/device-binding contract; no separate passcode credential or new backend passcode API was invented.
+- This is a Compose-drawn animated vault composition, **not yet a photorealistic rendered 3D asset** and not compile/device/visual-acceptance verified. The remaining premium UI replacement and true high-fidelity vault visual requirement stay open.
+- Implementation commits: `2d91d88fb015a8b39065ac2072df14df061c7188`, `ef39f3a04295af4b49040367749d30e72ec7dc0d`, `b296b6ca3ac4c7ddae51ffb570f5c46d15e85d53`. Testing/build freeze remains in effect until final A-to-Z verification.
