@@ -949,9 +949,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 ## Implementation batch — 2 December 2026 (source-only; verification deferred)
 
 - [x] PDF preparation progress now exposes a normalized progress range and descriptive semantics to screen readers.
+- [x] Owner single-file and batch upload progress now expose bounded progress ranges and descriptive semantics to screen readers.
 - [x] Owner's empty folder library now includes an actionable first-folder creation card.
 - [x] Owner folder search, Owner PDF search and Recipient library search now provide explicit no-result recovery with a one-tap Clear search action.
-- [x] Chat inbox search label now reflects the active role: Owner searches recipient/document; Recipient searches document.
+- [x] Chat inbox search label now reflects the active role and its actual search scope (recipient/document/message for Owner; document/message for Recipient).
 - [x] Protected Reader zoom controls disable at their actual minimum/maximum scale and use one consistent active-page zoom value.
 - [x] Final A-to-Z fresh-database migration expectation is corrected to source head `0020_reader_presence`; staging's deployed migration revision remains separate.
 - [ ] These are source/documentation changes only. No build, tests, audit, CI, migration validation or physical-device acceptance was run. Point 1 remains in progress; final A-to-Z remains reserved.
