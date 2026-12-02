@@ -1378,6 +1378,27 @@ class VaultRepository(
     companion object {
         const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
     }
+
+    suspend fun recipientRegisterPushToken(
+        binding: PersistedDeviceBinding,
+        token: String,
+    ): VaultResult<OwnerActionResponseDto> {
+        val normalizedToken = token.trim()
+        if (normalizedToken.length < 20 || normalizedToken.length > 4096) {
+            return VaultResult.Failure("INVALID_PUSH_TOKEN", "Firebase returned an invalid push token.")
+        }
+        return recipientChatCall(
+            binding = binding,
+            method = "POST",
+            path = "/api/v1/recipient/push-token",
+        ) { api, h ->
+            api.recipientRegisterPushToken(
+                h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+                FcmTokenRegistrationRequestDto(normalizedToken),
+            )
+        }
+    }
+
 }
 
 private class ProgressRequestBody(
