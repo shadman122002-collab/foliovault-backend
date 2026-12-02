@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.lazy.LazyColumn
@@ -349,10 +350,10 @@ fun ProtectedPageViewerScreen(
                                 .fillMaxWidth()
                                 .pointerInput(pageNumber) {
                                     detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (pageScale * zoom).coerceIn(1f, 4f)
+                                        val newScale = (latestPageScale * zoom).coerceIn(1f, 4f)
                                         pageZooms = pageZooms + (pageNumber to newScale)
                                         pageOffsets = if (newScale > 1f) {
-                                            pageOffsets + (pageNumber to (pageOffset + pan))
+                                            pageOffsets + (pageNumber to (latestPageOffset + pan))
                                         } else {
                                             pageOffsets - pageNumber
                                         }
@@ -361,7 +362,7 @@ fun ProtectedPageViewerScreen(
                                 .pointerInput(pageNumber) {
                                     detectTapGestures(
                                         onDoubleTap = {
-                                            if (pageScale > 1.05f) {
+                                            if (latestPageScale > 1.05f) {
                                                 pageZooms = pageZooms + (pageNumber to 1f)
                                                 pageOffsets = pageOffsets - pageNumber
                                             } else {

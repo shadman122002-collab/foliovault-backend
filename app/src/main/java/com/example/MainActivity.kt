@@ -1007,9 +1007,17 @@ fun OwnerProfileDialog(
         icon = {
             FolioInitialsAvatar(displayName = displayName, size = 44.dp, paletteIndex = avatarPalette)
         },
-        title = { Text(displayName) },
+        title = { Text("FolioVault Owner") },
         text = {
             Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (displayName != "Owner") {
+                    Text("Profile display name: $displayName", style = MaterialTheme.typography.bodySmall)
+                }
                 Text(
                     "OWNER PROFILE",
                     style = MaterialTheme.typography.labelLarge,
