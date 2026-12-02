@@ -112,6 +112,7 @@ from app.security import (
 from app.storage import get_blob_store
 from app.pdf_preparation import (
     decrypt_prepared_page,
+    is_pdf_preparation_running,
     prepared_page_blob_key,
     start_pdf_preparation,
 )
@@ -1978,11 +1979,12 @@ async def start_document_preparation(
 
 @app.get("/api/v1/documents/{document_id}/preparation")
 @limiter.limit("90/minute")
-def get_document_preparation_status(
+async def get_document_preparation_status(
     request: Request,
     document_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     if auth.document.id != document_id:
         raise HTTPException(
@@ -2001,6 +2003,10 @@ def get_document_preparation_status(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "PREPARATION_NOT_STARTED", "message": "PDF preparation has not been started."},
         )
+    if job.status == "processing" and not is_pdf_preparation_running(job.id):
+        # A Render restart can interrupt an in-process task. Persisted state lets
+        # the next authenticated poll resume preparation instead of hanging forever.
+        await start_pdf_preparation(job.id, settings)
     return _pdf_preparation_status_payload(job)
 
 
