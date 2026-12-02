@@ -429,3 +429,7 @@ data class RenewalDecisionRequestDto(val approve: Boolean)
 
 @JsonClass(generateAdapter = true)
 data class ChatReportRequestDto(val reason: String)
+
+
+@JsonClass(generateAdapter = true)
+data class FcmTokenRegistrationRequestDto(val token: String)
