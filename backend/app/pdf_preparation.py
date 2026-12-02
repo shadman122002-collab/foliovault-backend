@@ -133,6 +133,19 @@ def purge_prepared_pages(
     return removed
 
 
+def _device_access_expired(device: DeviceBinding, now: datetime | None = None) -> bool:
+    """Handle PostgreSQL aware and SQLite test-database naive timestamps safely."""
+    expires_at = device.access_expires_at
+    if expires_at is None:
+        return True
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return expires_at <= current.astimezone(timezone.utc)
+
+
 def _postgres_preparation_lock_is_held(preparation_id: str) -> bool:
     """Probe the cross-process lock without leaving a lock behind."""
     if _PREPARATION_LOCK_ENGINE is None:
@@ -243,6 +256,9 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
             document = db.get(Document, job.document_id)
             grant = db.get(RecipientGrant, job.grant_id)
             device = db.get(DeviceBinding, job.device_id)
+            document_id = job.document_id
+            grant_id = job.grant_id
+            device_id = job.device_id
             if (
                 document is None
                 or grant is None
@@ -253,6 +269,8 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                 or document.is_enabled is False
                 or grant.is_revoked
                 or device.is_revoked
+                or _device_access_expired(device)
+                or _device_access_expired(device)
             ):
                 raise RuntimeError("Access is no longer active.")
             document_id = document.id
@@ -302,6 +320,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     or not document.is_enabled
                     or grant.is_revoked
                     or device.is_revoked
+                    or _device_access_expired(device)
                 ):
                     raise RuntimeError("Access is no longer active.")
 
@@ -409,12 +428,22 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     or grant.is_revoked
                     or device is None
                     or device.is_revoked
+                    or _device_access_expired(device)
                 )
+                access_expired = device is not None and _device_access_expired(device)
                 if access_was_revoked and job is not None:
                     job.status = "failed"
                     job.pages_ready = 0
-                    job.error_code = "ACCESS_REVOKED_DURING_PREPARATION"
-                    job.error_message = "Access changed during preparation. Prepared pages were invalidated."
+                    job.error_code = (
+                        "ACCESS_EXPIRED_DURING_PREPARATION"
+                        if access_expired
+                        else "ACCESS_REVOKED_DURING_PREPARATION"
+                    )
+                    job.error_message = (
+                        "Access expired during preparation. Prepared pages were invalidated."
+                        if access_expired
+                        else "Access changed during preparation. Prepared pages were invalidated."
+                    )
                     job.updated_at = datetime.now(timezone.utc)
                     db.commit()
             if access_was_revoked:
