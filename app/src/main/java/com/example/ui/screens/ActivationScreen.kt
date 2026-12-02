@@ -95,7 +95,7 @@ fun ActivationScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF8FAFD), Color(0xFFEAF0F8)))),
+                .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surfaceVariant))),
             contentAlignment = Alignment.Center,
         ) {
             Column(
