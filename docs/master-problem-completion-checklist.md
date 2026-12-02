@@ -4,8 +4,11 @@
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
-- [x] Owner/Recipient identity regression and compact-layout tests added; fixed run 817 test-compilation imports in commit `729f7b0f94037480501ea28941c469408bcaf217`.
-- [ ] Current-head CI verification BLOCKED: workflow run list has no run for commit `729f7b0f94037480501ea28941c469408`, although the workflow includes `push` on `ui-*`; available GitHub action only reruns a job on its old SHA, not dispatch a fresh current-head run. Do not rerun run 817 against stale source or claim the tests passed.
+- [x] Owner/Recipient identity regression and compact-layout test cases added.
+- [x] Run 818 (`46789851483`) on commit `729f7b0f94037480501ea28941c469408bcaf217` completed **FAILURE** at `:app:compileDebugUnitTestKotlin`.
+- [x] Exact compile errors recorded: missing Compose delegated-state `getValue/setValue` imports at test line 2671 caused selectedBinding delegate failure and follow-on unresolved `documentTitle`, `activationRef`, `pageCount`/type errors at lines 2717–2723.
+- [x] Fixed by adding `androidx.compose.runtime.getValue` and `setValue` imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
+- [ ] Re-run current corrected source through Android CI. GitHub Actions run-list returned no run for the fix commit; this connector cannot dispatch `workflow_dispatch`. Section 1 remains open until the corrected test/build validation passes.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
@@ -72,12 +75,9 @@
 - [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
 
 ## Section 12 — Android CI & APK Verification
-- [x] Android run 815 (46730708047) failed Kotlin compilation: duplicate FolderDeviceDto import and missing Boolean return after upload refresh. Fixed in commit 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
-- [x] Android run 816 (46731650523) was cancelled when the current-source refresh cleanup was committed; no result is claimed.
-- [ ] Android run 817 (46732378919) remains IN_PROGRESS at Validate Android unit tests for current source head 35ca57981cb7b35baf665738d7a5a6e348afa5fe. The job-log fetch returned BlobNotFound; no completion or APK artifact is claimed. Do not start another run while this one is active.
-- [x] Backend run 541 (46731518202) passed current backend tests, dependency/security checks and PostgreSQL 18/SQLite migration validation through 0015; bounded query-count regression passed.
-- [x] Backend run 540 failed because a duplicate renewal-test block referenced undefined trusted_private; removed the two erroneous blocks in commit dfb497ea142d28d6400941024181277972af0ffb. Do not rerun run 540.
-- [ ] Do not claim current debug APK/artifact until run 815 finishes and artifact verification succeeds.
+- [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
+- [x] Corrected Compose state delegate imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
+- [ ] Current corrected-source workflow dispatch/verification is pending; no debug APK artifact exists for run 818.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
 ---
