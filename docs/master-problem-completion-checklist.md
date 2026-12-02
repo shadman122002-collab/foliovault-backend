@@ -817,3 +817,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Search-state scope and opened-folder behavior correction:** Recipient empty-result detection no longer references a local list outside its Kotlin scope; it derives the match from the source binding/folder metadata. Owner folder search also filters the PDF rows inside an opened folder and shows a no-match state for unmatched folder queries.
 - [ ] Source-only correction; compile and interaction tests remain deferred to final A-to-Z.
+
+
+- [x] **Messenger thread declutter and identity consistency:** replaced the thread header's duplicate hand-built initials circle with the shared FolioVault profile avatar component. Removed the visible “FolioVault AI — Off / Unavailable” placeholder from accepted chats because AI chat is explicitly deferred; no AI functionality or backend scope was removed from the master checklist.
+- [ ] Point 1 remains in progress; this completes a thread presentation slice only. Source-only; build and visual review remain pending.
