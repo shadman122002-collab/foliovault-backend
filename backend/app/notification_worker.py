@@ -220,6 +220,13 @@ def seed_missing_expiry_jobs() -> int:
         for device, grant, document in rows:
             expiry = ensure_utc(device.access_expires_at)
             for notification_type, offset in schedule:
+                scheduled_at = expiry - offset
+                # Backfill only still-timely warnings. Never send a stale "10 minutes"
+                # or "5 minutes" warning immediately after the worker is first deployed.
+                if notification_type != "ACCESS_EXPIRED" and scheduled_at <= now:
+                    continue
+                if notification_type == "ACCESS_EXPIRED":
+                    scheduled_at = max(now, expiry)
                 dedupe_key = f"{device.id}:{expiry.isoformat()}:{notification_type}"
                 if db.scalar(select(ScheduledAccessNotification.id).where(
                     ScheduledAccessNotification.dedupe_key == dedupe_key
@@ -233,7 +240,7 @@ def seed_missing_expiry_jobs() -> int:
                         notification_type=notification_type,
                         dedupe_key=dedupe_key,
                         expected_access_expires_at=expiry,
-                        scheduled_at=max(now, expiry - offset),
+                        scheduled_at=scheduled_at,
                         status="pending",
                         attempts=0,
                         created_at=now,
