@@ -197,7 +197,11 @@ fun OwnerConsoleScreen(
     val effectiveUiState = uiState.copy(
         isBusy = ownerOperationsBusy(uiState.isBusy, batchUploadJob?.isActive == true),
     )
-    var countdownNowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val serverEpochSeconds = uiState.documents.firstOrNull { it.serverEpochSeconds != null }?.serverEpochSeconds
+    val serverClockOffsetMillis = remember(serverEpochSeconds) {
+        serverEpochSeconds?.times(1000L)?.minus(System.currentTimeMillis()) ?: 0L
+    }
+    var countdownNowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis() + serverClockOffsetMillis) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -211,11 +215,12 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
-    LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection) {
+    LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
+        countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
         while (true) {
             delay(1000)
-            countdownNowEpochMillis = System.currentTimeMillis()
+            countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
         }
     }
     var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
