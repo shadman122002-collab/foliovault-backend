@@ -1225,3 +1225,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] The 3D vault reveal supports pinch-to-zoom with camera-distance bounds; camera updates are queued on the GL thread alongside orbit updates to avoid cross-thread matrix/camera mutation.
 - [x] Protected PDF page panning is clamped to the visible zoom bounds; returning to 1× clears page offset.
 - [ ] Source-only reliability/interaction changes. No build, tests, GL runtime, process-restart, memory, benchmark or physical-device acceptance was run. Point 5 remains in implementation; final A-to-Z verification is still reserved for the end.
+
+## Point 5 implementation closure — 2 December 2026
+
+- [x] Completed the assistant-executable source implementation pass for revocation/expiry/restart/low-memory/error handling: device-bound access checks, Owner session/token rotation/revoke paths, exact grant/device prepared-page invalidation, post-revoke cleanup sweep, PDF preparation expiry enforcement, page retry/resume, bounded renderer/page caches, memory-pressure recovery, access renewal and safe UI failure states.
+- [x] Existing capture restriction/reset and Owner review paths remain source-implemented. AI chat, expanded moderation/violation classification and banning remain OFF/DEFERRED and retained on the checklist.
+- [x] Point 5 is now **implementation-complete for sequencing**. Point 6 (final A-to-Z verification/build/APK and Owner acceptance) is active.
+- [ ] Android Key Attestation trusted-root/revocation/challenge verification remains BLOCKED pending Owner-approved trusted verifier, signing identity and supported-device policy. FCM/background delivery remains Owner-config dependent. Do not claim hardware attestation or app-closed push acceptance.
+- [ ] No final build/tests/audits/migration validation have been run yet; those start now in Point 6.
+
