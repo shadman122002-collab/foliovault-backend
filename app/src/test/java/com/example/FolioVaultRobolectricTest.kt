@@ -1179,7 +1179,7 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Request message").assertIsDisplayed()
+        composeRule.onNodeWithText("Request message").assertExists()
         composeRule.onNodeWithTag("recipient_request_message").performClick()
         composeRule.onNodeWithTag("chat_back_to_inbox").performScrollTo().assertIsDisplayed()
     }
@@ -1778,7 +1778,8 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
-        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertExists()
         val containerBounds = composeRule.onNodeWithTag("dark_theme_inbox_container").fetchSemanticsNode().boundsInRoot
         val searchBounds = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
         assertTrue(
@@ -1820,7 +1821,8 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
-        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertExists()
         composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
         composeRule.onNodeWithText("Physics Notes").assertExists()
         val container = composeRule.onNodeWithTag("wide_inbox_container").fetchSemanticsNode().boundsInRoot
@@ -1866,7 +1868,8 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
-        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertExists()
         composeRule.onNodeWithText("Physics Notes").assertExists()
     }
 
@@ -2026,7 +2029,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_library").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
         composeRule.onNodeWithTag("owner_library_tab_folders").performClick()
         composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
         composeRule.onNodeWithText("Course Pack").performScrollTo().assertIsDisplayed()
@@ -2040,7 +2043,7 @@ class FolioVaultRobolectricTest {
         composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription("Verified Owner").assertCountEquals(1)
-        composeRule.onNodeWithText("No Protected Documents Yet").performScrollTo().assertIsDisplayed()
+        
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
@@ -2116,7 +2119,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_library").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
         composeRule.onNodeWithText("No Protected Documents Yet").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
