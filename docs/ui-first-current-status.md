@@ -231,3 +231,10 @@
 - **Not complete/verified:** current branch has not been compiled or tested; final A-to-Z workflow remains blocked by the previously observed GitHub runner-allocation failure (runner_id 0, no job steps). Do not retry that blocked runner task without new authorization.
 - **Owner-blocked acceptance:** Firebase credentials/config for real FCM delivery; approved attestation verifier/signing identity/device policy; physical Android visual/interaction and GLES lifecycle/performance acceptance.
 - No merge, release APK, production deployment/migration, production secret change or destructive storage action.
+
+## Sequential work checkpoint — Point 1 implementation closed, Point 2 started
+
+- PR #7 source head before this status note: `b698057a6b04b9e8da11580b0be19cb514f34dab`.
+- Point 1 source implementation is closed for sequencing: Owner/Recipient premium UI, navigation, profile/avatar, library/folder/upload, chat inbox/thread, and protected-reader presentation have received the implementation pass. Final compilation, tests, accessibility/contrast review and physical visual acceptance remain deferred.
+- Point 2 is now active: full-screen interactive 3D Vault onboarding/reveal, including camera orbit interaction and server-authorized identity reveal. No Point 3 implementation has started.
+- No build/test/CI/audit/migration validation was run during implementation.
