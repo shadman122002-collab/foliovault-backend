@@ -3487,6 +3487,35 @@ def owner_reset_chat_language_ban(
     grant = db.get(RecipientGrant, grant_id)
     if grant is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+
+    if request.url.path.endswith("/capture-ban/reset"):
+        fingerprints = set(db.scalars(
+            select(DeviceBinding.key_fingerprint).where(DeviceBinding.grant_id == grant.id)
+        ).all())
+        now = datetime.now(timezone.utc)
+        if fingerprints:
+            db.execute(
+                update(CapturePolicyState)
+                .where(CapturePolicyState.key_fingerprint.in_(fingerprints))
+                .values(
+                    capture_count=0,
+                    temporary_banned_until=None,
+                    permanently_banned=False,
+                    last_capture_at=None,
+                    updated_at=now,
+                )
+            )
+        document = db.get(Document, grant.document_id)
+        device = db.scalar(
+            select(DeviceBinding)
+            .where(DeviceBinding.grant_id == grant.id)
+            .order_by(DeviceBinding.created_at.desc())
+        )
+        if document is not None:
+            _record_access_event(db, "capture_policy_ban_reset", document, grant, device)
+        db.commit()
+        return OwnerActionResponse(status="capture_policy_reset")
+
     grant_states = db.scalars(
         select(ChatModerationState).where(ChatModerationState.grant_id == grant.id)
     ).all()
