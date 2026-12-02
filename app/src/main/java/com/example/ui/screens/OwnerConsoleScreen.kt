@@ -246,6 +246,7 @@ fun OwnerConsoleScreen(
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = {
                         if (!effectiveUiState.isBusy && !isResolvingPickerMetadata && batchUploadJob?.isActive != true) {
+                            ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY
                             pdfPickerLauncher.launch(arrayOf("application/pdf"))
                         }
                     },
