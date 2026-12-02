@@ -32,6 +32,7 @@ import kotlin.math.sin
 @Composable
 fun Vault3DScene(
     open: Boolean,
+    displayStatus: VaultDisplayStatus = VaultDisplayStatus.SEALED,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -44,6 +45,7 @@ fun Vault3DScene(
         update = { view ->
             viewHolder.view = view
             view.setDoorOpen(open)
+            view.setDisplayStatus(displayStatus)
         },
     )
     DisposableEffect(lifecycleOwner, viewHolder) {
@@ -64,6 +66,15 @@ fun Vault3DScene(
             viewHolder.view = null
         }
     }
+}
+
+enum class VaultDisplayStatus {
+    SEALED,
+    ENTERING,
+    VERIFYING,
+    OPENING,
+    UNLOCKED,
+    ERROR,
 }
 
 private class VaultViewHolder {
@@ -125,6 +136,11 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
         }
     }
 
+    fun setDisplayStatus(status: VaultDisplayStatus) {
+        vaultRenderer.displayStatus = status
+        requestRender()
+    }
+
     fun orbitBy(deltaX: Float, deltaY: Float) {
         queueEvent {
             vaultRenderer.orbitBy(deltaX, deltaY)
@@ -140,6 +156,14 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
 
 private class VaultRenderer : GLSurfaceView.Renderer {
     @Volatile var openFraction: Float = 0f
+    @Volatile var displayStatus: VaultDisplayStatus = VaultDisplayStatus.SEALED
+
+    private val sealedDisplayColor = floatArrayOf(0.20f, 0.62f, 0.88f)
+    private val enteringDisplayColor = floatArrayOf(0.92f, 0.62f, 0.22f)
+    private val verifyingDisplayColor = floatArrayOf(0.98f, 0.82f, 0.32f)
+    private val openingDisplayColor = floatArrayOf(0.62f, 0.82f, 0.98f)
+    private val unlockedDisplayColor = floatArrayOf(0.20f, 0.86f, 0.62f)
+    private val errorDisplayColor = floatArrayOf(0.92f, 0.26f, 0.28f)
 
     private var program = 0
     private var positionHandle = 0
@@ -316,7 +340,15 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         drawCube(doorModel, 1.08f, 0.68f, 0.34f, 0.90f, 1.62f, 0.11f, floatArrayOf(0.10f, 0.16f, 0.24f))
         drawCube(doorModel, 1.08f, 1.30f, 0.405f, 0.72f, 0.40f, 0.045f, floatArrayOf(0.34f, 0.43f, 0.54f))
         drawCube(doorModel, 1.08f, 1.30f, 0.435f, 0.62f, 0.30f, 0.025f, floatArrayOf(0.015f, 0.055f, 0.075f))
-        // A calm emerald segmented status strip; it never displays an access code.
+        // The physical display changes state, but never renders or retains the access code.
+        val displayColor = when (displayStatus) {
+            VaultDisplayStatus.SEALED -> sealedDisplayColor
+            VaultDisplayStatus.ENTERING -> enteringDisplayColor
+            VaultDisplayStatus.VERIFYING -> verifyingDisplayColor
+            VaultDisplayStatus.OPENING -> openingDisplayColor
+            VaultDisplayStatus.UNLOCKED -> unlockedDisplayColor
+            VaultDisplayStatus.ERROR -> errorDisplayColor
+        }
         for (segment in 0 until 5) {
             drawCube(
                 doorModel,
@@ -326,7 +358,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
                 0.065f,
                 0.018f,
                 0.012f,
-                floatArrayOf(0.20f, 0.86f, 0.68f),
+                displayColor,
             )
         }
         // Raised metallic keypad keys remain visible around the overlay's edge.
