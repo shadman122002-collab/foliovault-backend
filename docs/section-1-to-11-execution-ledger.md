@@ -4,8 +4,11 @@
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
-- [x] Owner/Recipient identity regression and compact-layout tests added; fixed run 817 test-compilation imports in commit `729f7b0f94037480501ea28941c469408bcaf217`.
-- [ ] Current-head CI verification BLOCKED: workflow run list has no run for commit `729f7b0f94037480501ea28941c469408`, although the workflow includes `push` on `ui-*`; available GitHub action only reruns a job on its old SHA, not dispatch a fresh current-head run. Do not rerun run 817 against stale source or claim the tests passed.
+- [x] Owner/Recipient identity regression and compact-layout test cases added.
+- [x] Run 818 (`46789851483`) on commit `729f7b0f94037480501ea28941c469408bcaf217` completed **FAILURE** at `:app:compileDebugUnitTestKotlin`.
+- [x] Exact compile errors recorded: missing Compose delegated-state `getValue/setValue` imports at test line 2671 caused selectedBinding delegate failure and follow-on unresolved `documentTitle`, `activationRef`, `pageCount`/type errors at lines 2717–2723.
+- [x] Fixed by adding `androidx.compose.runtime.getValue` and `setValue` imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
+- [ ] Re-run current corrected source through Android CI. GitHub Actions run-list returned no run for the fix commit; this connector cannot dispatch `workflow_dispatch`. Section 1 remains open until the corrected test/build validation passes.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
