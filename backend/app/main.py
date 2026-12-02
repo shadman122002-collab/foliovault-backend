@@ -116,7 +116,7 @@ from app.security import (
     ensure_device_not_banned,
 )
 from app.storage import get_blob_store
-from app.push_delivery import send_notification_to_grant
+from app.push_delivery import send_notification_to_grant, send_notification_to_owner
 from app.pdf_preparation import (
     decrypt_prepared_page,
     is_pdf_preparation_running,
@@ -1945,6 +1945,7 @@ def create_auth_challenge(
 def exchange_signed_challenge_for_token(
     request: Request,
     body: TokenExchangeRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -2043,6 +2044,7 @@ def exchange_signed_challenge_for_token(
         )
 
     renewal_code_issued = False
+    owner_notification: AppNotification | None = None
     if ensure_utc(device.access_expires_at) <= now:
         pending_request = db.scalar(
             select(RenewalRequest).where(
@@ -2074,7 +2076,7 @@ def exchange_signed_challenge_for_token(
             )
             db.add(pending_request)
             db.flush()
-            db.add(AppNotification(
+            owner_notification = AppNotification(
                 recipient_role="OWNER",
                 recipient_id=None,
                 notification_type="RENEWAL_REQUEST",
@@ -2082,10 +2084,21 @@ def exchange_signed_challenge_for_token(
                 body=f"{grant.recipient_label} requested 24-hour access renewal for '{doc.title}' on {device.device_label}.",
                 related_id=pending_request.id,
                 created_at=now,
-            ))
+            )
+            db.add(owner_notification)
         # Persist challenge consumption and the request before returning the expected
         # approval-required response; the same challenge cannot be replayed.
         db.commit()
+        if owner_notification is not None:
+            background_tasks.add_task(
+                send_notification_to_owner,
+                title=owner_notification.title,
+                body=owner_notification.body,
+                notification_type=owner_notification.notification_type,
+                related_id=owner_notification.related_id,
+                settings=settings,
+                notification_id=owner_notification.id,
+            )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
