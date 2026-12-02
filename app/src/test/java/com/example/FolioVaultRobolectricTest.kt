@@ -846,6 +846,9 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_section_tab_library").performClick()
         composeRule.onNodeWithText("Confidential PDF").performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Revoke Recipient").assertCountEquals(0)
+        composeRule.onNodeWithTag("owner_document_grants_toggle").performClick()
+        composeRule.onNodeWithText("Revoke Recipient").assertExists()
 
         composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
