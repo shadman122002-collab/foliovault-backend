@@ -597,3 +597,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Reviewed the complete `ActivationScreen.kt` drawing section after the vault reveal work. Corrected mismatched parentheses in the keypad's steel-ring and reveal-door ring drawing calls across commits `7057abc330ead69df801a51b43c6c86514d0d4a8`, `bafe0e77a4cebccf38fdf8340fb887954dd19253`, and `b4586f95996820cbd148186501bef89ff5ef9b0f`.
 - Static delimiter count for `ActivationScreen.kt` now matches for parentheses and braces. This is **not a Kotlin compile or build result**; no build/tests were run. Final verification remains at the end.
 - Latest branch head: `b4586f95996820cbd148186501bef89ff5ef9b0f`. Full premium UI and rendered 3D asset, unresolved passcode ownership/scope, external Firebase/Render/attestation dependencies, and physical acceptance remain open.
+
+## Active checkpoint — 2 December 2026, current continuation
+
+- PR #7 remains **Open/Draft/Unmerged**. Branch head at checkpoint: `1b1b5d58b7f44239935d68aab07809e128e4f23a`. No active CI run was found; automatic Android builds remain disabled during implementation to prevent cancellation loops.
+- The latest source review corrected the vault drawing call delimiters; the full `ActivationScreen.kt` has equal raw delimiter counts (407 parentheses pairs, 67 brace pairs). This is only a basic static sanity check, not Kotlin compilation.
+- No build, tests, audit, security scan or migration validation has been run in this continuation. Final A-to-Z validation remains reserved until implementation work is complete.
+- The requested full premium UI replacement and true rendered 3D vault are **not complete**. The current vault remains a Compose-drawn perspective approximation. The existing activation code is the server-verified one-time access credential; no separate passcode setup/ownership API has been invented. Physical Owner review, Firebase/Render setup and trusted Key Attestation verifier remain external/blocked items.
