@@ -279,7 +279,23 @@ async def render_watermarked_page_png(
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }
-    png_bytes = await _run_worker(header, pdf_bytes, settings)
+    # Retry only transient renderer-capacity/time-out failures. Invalid or corrupt
+    # PDFs (422), authorization failures, and missing pages are deterministic and
+    # should return immediately rather than wasting worker capacity.
+    transient_statuses = {
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        status.HTTP_504_GATEWAY_TIMEOUT,
+    }
+    retry_delays_seconds = (0.25, 0.75, 1.5)
+    for attempt in range(len(retry_delays_seconds) + 1):
+        try:
+            png_bytes = await _run_worker(header, pdf_bytes, settings)
+            break
+        except HTTPException as exc:
+            if exc.status_code not in transient_statuses or attempt >= len(retry_delays_seconds):
+                raise
+            await asyncio.sleep(retry_delays_seconds[attempt])
+
     if cache_key:
         _cache_watermarked_page_png(
             _page_cache_key(cache_key, page_number, recipient_label, activation_ref, settings),
