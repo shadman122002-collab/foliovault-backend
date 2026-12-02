@@ -316,3 +316,7 @@ class ChatPresenceResponse(BaseModel):
     owner_last_active_at: datetime | None = None
     recipient_last_active_at: datetime | None = None
     online_window_seconds: int = 120
+
+
+class FcmTokenRegistrationRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=4096)
