@@ -964,6 +964,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Activation server URL validation now parses the URL and checks the actual scheme/host. HTTPS is accepted; plain HTTP is limited to exact localhost development hosts. Prefix lookalikes such as `http://localhost.attacker.example` are no longer accepted.
 - [x] Activation code entry now normalizes accepted characters to uppercase, bounds the field to the generated 12-character code plus separators, and provides meaningful screen-reader labels for keypad clear/backspace/digit actions.
 - [x] The Vault touch keypad now supports the full generated activation-code alphabet (2–9 plus non-ambiguous letters) using a compact letter-key pager; it no longer forces users to rely on the software keyboard for alphabetic code characters.
+- [x] Vault unlock reveal now skips its staged delays when Android system animations are disabled; the GL door renderer already honors the same system setting.
+- [x] Chat inbox search now matches all loaded conversation and moderation-review message bodies plus the opening-request message, not only the last-message preview.
 - [x] Owner folder create/rename now maps a concurrent unique-name collision to the same clear HTTP 409 response as the pre-check, rather than surfacing a database integrity error.
 - [x] Owner and Recipient folder search now keeps all PDFs visible when the query matches the opened folder name, and only filters the contents when the query is a PDF-title search.
 - [x] Full-document preparation now uses a PostgreSQL session-level advisory lock per preparation job so separate app instances cannot render the same grant/device job concurrently. The lock is released on completion, failure or connection teardown.
