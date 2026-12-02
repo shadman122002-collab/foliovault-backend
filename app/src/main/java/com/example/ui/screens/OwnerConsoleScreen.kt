@@ -2589,6 +2589,7 @@ private fun OwnerProfileCard(
         ) {
             FolioVaultBrandMark(
                 size = 64.dp,
+                contentDescription = "FolioVault Owner profile avatar",
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
             Column(
