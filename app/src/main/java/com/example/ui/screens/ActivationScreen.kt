@@ -79,7 +79,8 @@ fun ActivationScreen(
     onVaultRevealDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var vaultStage by rememberSaveable { mutableStateOf(false) }
+    // Existing recipients adding another document already have a configured server.
+    var vaultStage by rememberSaveable { mutableStateOf(onBackToVault != null) }
     var serverUrlError by rememberSaveable { mutableStateOf<String?>(null) }
     var showLetterKeys by rememberSaveable { mutableStateOf(false) }
     var letterKeyPage by rememberSaveable { mutableStateOf(0) }
