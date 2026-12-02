@@ -354,13 +354,14 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `activation screen renders inputs and activate button`() {
+    fun `activation screen renders inputs and full alphabet keypad`() {
+        val enteredCharacters = mutableListOf<String>()
         composeRule.setContent {
             FolioVaultTheme {
                 ActivationScreen(
                     uiState = RecipientUiState(serverUrl = "https://api.example.com", screenState = RecipientScreenState.NeedsActivation),
                     onServerUrlChange = {},
-                    onActivationCodeChange = {},
+                    onActivationCodeChange = { enteredCharacters.add(it) },
                     onActivateClick = {},
                 )
             }
@@ -370,6 +371,9 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
+        composeRule.onNodeWithTag("vault_activation_key_A").performClick()
+        assertEquals("A", enteredCharacters.last())
     }
 
     @Test
