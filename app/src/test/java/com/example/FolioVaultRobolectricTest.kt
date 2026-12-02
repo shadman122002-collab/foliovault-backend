@@ -427,6 +427,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("DRAG TO INSPECT").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Interactive three-dimensional vault. Drag to rotate the view.").assertIsDisplayed()
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
         composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
