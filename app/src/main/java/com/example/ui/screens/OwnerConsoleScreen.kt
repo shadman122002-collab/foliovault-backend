@@ -1449,6 +1449,10 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         .map { it.deviceId }
         .distinct()
         .size
+    val activeReaders = uiState.documents
+        .flatMap { it.boundDevices }
+        .count { it.isActivelyReading }
+    val pendingRenewals = uiState.renewalRequests.count { it.status.equals("pending", ignoreCase = true) }
     val inventory = uiState.storageInventory
 
     EditorialCard {
@@ -1508,6 +1512,22 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OwnerMetricTile(
+                label = "READING NOW",
+                value = activeReaders.toString(),
+                detail = "Fresh reader heartbeat",
+                modifier = Modifier.weight(1f),
+            )
+            OwnerMetricTile(
+                label = "PENDING RENEWALS",
+                value = pendingRenewals.toString(),
+                detail = "Awaiting Owner decision",
+                modifier = Modifier.weight(1f),
+            )
+        }
+
     }
 }
 
