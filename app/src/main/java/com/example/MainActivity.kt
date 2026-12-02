@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
     private val captureWarning = MutableStateFlow<String?>(null)
     private var screenRecordingCallback: Consumer<Int>? = null
     private var recordingVisible = false
+    @Volatile private var activeProtectedDeviceId: String? = null
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
@@ -212,6 +213,9 @@ class MainActivity : ComponentActivity() {
                 SideEffect {
                     // Secure the entire app surface: PDFs, chats, Owner/Admin and AI chat.
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    activeProtectedDeviceId = recipientState.viewer.documentBinding
+                        ?.deviceId
+                        ?.takeIf { recipientState.viewer.isOpen }
                 }
 
                 // Veil and release RAM bitmaps immediately on backgrounding or focus loss
@@ -270,7 +274,7 @@ class MainActivity : ComponentActivity() {
                     capturePreferences.edit().putBoolean("recording_visible", true).apply()
                     runOnUiThread { showCapturePolicyWarning() }
                     lifecycleScope.launch {
-                        val result = repository.reportCaptureEventFromCurrentBinding()
+                        val result = repository.reportCaptureEventFromCurrentBinding(activeProtectedDeviceId)
                         val serverStatus = when (result) {
                             is com.example.data.VaultResult.Success -> result.data.status
                             is com.example.data.VaultResult.Failure -> "report_unavailable"
