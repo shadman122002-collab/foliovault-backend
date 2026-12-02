@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
@@ -46,6 +47,7 @@ from app.models import (
     OwnerCredential,
     OwnerSession,
     RecipientGrant,
+    PdfPreparation,
 )
 from app.renderer import (
     _cache_decrypted_pdf,
@@ -108,6 +110,11 @@ from app.security import (
     ensure_device_not_banned,
 )
 from app.storage import get_blob_store
+from app.pdf_preparation import (
+    decrypt_prepared_page,
+    prepared_page_blob_key,
+    start_pdf_preparation,
+)
 
 
 
@@ -1906,13 +1913,13 @@ def get_document_meta(
     )
 
 
-@app.get("/api/v1/documents/{document_id}/pages/{page_number}")
-@limiter.limit("90/minute")
-async def get_watermarked_page_image(
+@app.post("/api/v1/documents/{document_id}/prepare")
+@limiter.limit("6/minute")
+async def start_document_preparation(
     request: Request,
     document_id: str,
-    page_number: int,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
     if auth.document.id != document_id:
@@ -1920,69 +1927,154 @@ async def get_watermarked_page_image(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "FORBIDDEN_DOCUMENT", "message": "Token is not scoped to this document."},
         )
-    doc = auth.document
+    doc, grant, device = auth.document, auth.grant, auth.device
+    job = db.scalar(
+        select(PdfPreparation).where(
+            PdfPreparation.document_id == doc.id,
+            PdfPreparation.grant_id == grant.id,
+            PdfPreparation.device_id == device.id,
+        )
+    )
+    if job is None:
+        job = PdfPreparation(
+            document_id=doc.id,
+            grant_id=grant.id,
+            device_id=device.id,
+            status="queued",
+            page_count=doc.page_count,
+            pages_ready=0,
+        )
+        db.add(job)
+        try:
+            db.commit()
+            db.refresh(job)
+        except IntegrityError:
+            db.rollback()
+            job = db.scalar(
+                select(PdfPreparation).where(
+                    PdfPreparation.document_id == doc.id,
+                    PdfPreparation.grant_id == grant.id,
+                    PdfPreparation.device_id == device.id,
+                )
+            )
+            if job is None:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail={"code": "PREPARATION_STATE_UNAVAILABLE", "message": "Preparation state could not be created. Retry shortly."},
+                )
+    if job.status == "ready" and job.pages_ready == job.page_count:
+        return _pdf_preparation_status_payload(job)
+    if job.status != "processing":
+        job.status = "queued"
+        job.page_count = doc.page_count
+        job.pages_ready = 0
+        job.error_code = None
+        job.error_message = None
+        job.updated_at = datetime.now(timezone.utc)
+        db.commit()
+    await start_pdf_preparation(job.id, settings)
+    return _pdf_preparation_status_payload(job)
+
+
+@app.get("/api/v1/documents/{document_id}/preparation")
+@limiter.limit("90/minute")
+def get_document_preparation_status(
+    request: Request,
+    document_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    if auth.document.id != document_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "FORBIDDEN_DOCUMENT", "message": "Token is not scoped to this document."},
+        )
+    job = db.scalar(
+        select(PdfPreparation).where(
+            PdfPreparation.document_id == document_id,
+            PdfPreparation.grant_id == auth.grant.id,
+            PdfPreparation.device_id == auth.device.id,
+        )
+    )
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "PREPARATION_NOT_STARTED", "message": "PDF preparation has not been started."},
+        )
+    return _pdf_preparation_status_payload(job)
+
+
+def _pdf_preparation_status_payload(job: PdfPreparation) -> dict:
+    page_count = max(1, int(job.page_count))
+    ready_pages = min(page_count, max(0, int(job.pages_ready)))
+    percent = 100 if job.status == "ready" and ready_pages == page_count else int(ready_pages * 100 / page_count)
+    return {
+        "preparation_id": job.id,
+        "status": job.status,
+        "page_count": page_count,
+        "pages_ready": ready_pages,
+        "progress_percent": percent,
+        "error_code": job.error_code,
+        "error_message": job.error_message,
+    }
+
+
+@app.get("/api/v1/documents/{document_id}/pages/{page_number}")
+@limiter.limit("90/minute")
+async def get_watermarked_page_image(
+    request: Request,
+    document_id: str,
+    page_number: int,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    if auth.document.id != document_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "FORBIDDEN_DOCUMENT", "message": "Token is not scoped to this document."},
+        )
+    doc, grant, device = auth.document, auth.grant, auth.device
     if page_number < 1 or page_number > doc.page_count:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
         )
-
-    page_cache_key = f"{doc.id}:{auth.grant.id}"
-    cached_png = get_cached_watermarked_page_png(
-        cache_key=page_cache_key,
-        page_number=page_number,
-        recipient_label=auth.grant.recipient_label,
-        activation_ref=auth.device.activation_ref,
-        settings=settings,
-    )
-    if cached_png is not None:
-        return Response(
-            content=cached_png,
-            media_type="image/png",
-            headers={
-                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-                "Pragma": "no-cache",
-                "X-Content-Type-Options": "nosniff",
-                "X-FolioVault-Page-Cache": "HIT",
-                "X-FolioVault-PDF-Cache": "HIT",
-            },
+    job = db.scalar(
+        select(PdfPreparation).where(
+            PdfPreparation.document_id == doc.id,
+            PdfPreparation.grant_id == grant.id,
+            PdfPreparation.device_id == device.id,
         )
-
-    plaintext_pdf = get_cached_decrypted_pdf(doc.id)
-    pdf_cache_status = "HIT" if plaintext_pdf is not None else "MISS"
-    if plaintext_pdf is None:
-        blob_store = get_blob_store(settings)
-        try:
-            ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
-            plaintext_pdf = decrypt_pdf_envelope(
-                ciphertext=ciphertext,
-                wrapped_dek_b64=doc.wrapped_dek_b64,
-                dek_nonce_b64=doc.dek_nonce_b64,
-                pdf_nonce_b64=doc.pdf_nonce_b64,
-                master_key=settings.master_key_bytes,
-                document_id=doc.id,
-            )
-            _cache_decrypted_pdf(doc.id, plaintext_pdf)
-        except FileNotFoundError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
-            ) from exc
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
-            ) from exc
-
-    png_bytes = await render_watermarked_page_png(
-        pdf_bytes=plaintext_pdf,
-        page_number=page_number,
-        recipient_label=auth.grant.recipient_label,
-        activation_ref=auth.device.activation_ref,
-        settings=settings,
-        cache_key=page_cache_key,
     )
-
+    if job is None or job.status != "ready" or job.pages_ready != job.page_count:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "PDF_NOT_READY", "message": "The entire PDF must finish preparation before pages can be opened."},
+        )
+    blob_key = prepared_page_blob_key(doc.id, grant.id, device.id, page_number)
+    store = get_blob_store(settings)
+    try:
+        encrypted_page = await asyncio.to_thread(store.get_encrypted_blob, blob_key)
+        png_bytes = decrypt_prepared_page(
+            payload=encrypted_page,
+            settings=settings,
+            document_id=doc.id,
+            grant_id=grant.id,
+            device_id=device.id,
+            activation_ref=device.activation_ref,
+            page_number=page_number,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared page is temporarily unavailable. Retry loading the document."},
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={"code": "PREPARED_PAGE_INTEGRITY_FAILED", "message": "The prepared page could not be verified."},
+        ) from exc
     return Response(
         content=png_bytes,
         media_type="image/png",
@@ -1990,12 +2082,10 @@ async def get_watermarked_page_image(
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
-            "X-FolioVault-Page-Cache": "MISS",
-            "X-FolioVault-PDF-Cache": pdf_cache_status,
+            "X-FolioVault-Page-Cache": "PREPARED",
+            "X-FolioVault-PDF-Cache": "PREPARED",
         },
     )
-
-
 
 
 _CHAT_LANGUAGE_WARNING = (
