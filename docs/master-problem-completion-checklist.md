@@ -1129,6 +1129,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Added a source regression assertion for the interaction description.
 - [ ] Source-only; native gesture and GL scene still require runtime/physical-device validation. Point 2 remains active.
 
+## Point 2 continuation — mounted keypad/camera coherence
+
+- [x] The sealed activation stage now holds the front-facing vault camera steady while the integrated Compose keypad is in use, preventing the 3D mounted plate from drifting away from its screen overlay during rotation.
+- [x] Camera orbit becomes available on the server-authorized reveal/open stage, where the user can drag to inspect the opened vault. The reveal stage carries the “DRAG TO INSPECT” cue and accessible orbit semantics.
+- [x] Added source assertions for the sealed keypad stage and unlocked orbit affordance.
+- [ ] Source-only interaction update; native GL gesture, camera alignment and physical visual acceptance remain unverified. Point 2 remains active.
+
 ## Point 2 continuation — keypad ergonomics and short-screen layout
 
 - [x] The integrated keypad now uses a larger 220–250dp panel on standard phone layouts, with a 180–220dp compact panel on narrow/short windows; the panel is height-constrained and vertically scrollable when needed.
