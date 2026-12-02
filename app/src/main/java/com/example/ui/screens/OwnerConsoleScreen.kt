@@ -1667,22 +1667,41 @@ private fun OwnerOverviewCard(
         Spacer(Modifier.height(14.dp))
         Text("Quick actions", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(6.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            OutlinedButton(
-                onClick = onOpenLibrary,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_library"),
-            ) { Text("PDFs", maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            OutlinedButton(
-                onClick = onOpenActivity,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_activity"),
-            ) { Text("Activity", maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            OutlinedButton(
-                onClick = onOpenStorage,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("owner_quick_open_storage"),
-            ) { Text("Storage", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        val quickActions = listOf(
+            "PDFs" to onOpenLibrary,
+            "Activity" to onOpenActivity,
+            "Storage" to onOpenStorage,
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val actionRows = if (maxWidth < 380.dp) {
+                quickActions.map { listOf(it) }
+            } else {
+                listOf(quickActions)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                actionRows.forEach { rowActions ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        rowActions.forEach { (label, action) ->
+                            OutlinedButton(
+                                onClick = action,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(
+                                    when (label) {
+                                        "PDFs" -> "owner_quick_open_library"
+                                        "Activity" -> "owner_quick_open_activity"
+                                        else -> "owner_quick_open_storage"
+                                    },
+                                ),
+                            ) {
+                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        repeat(3 - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
 
     }

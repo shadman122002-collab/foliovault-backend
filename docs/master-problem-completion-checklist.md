@@ -869,3 +869,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Recipient notification hierarchy:** the Notifications view now shows an unread-count status pill beside its section title, with a neutral “0 unread” state when all notifications are read. Read/open actions are unchanged.
 - [ ] Point 1 remains active; source-only change, no notification runtime test.
+
+
+- [x] **Compact Owner quick-action layout:** quick actions now stack vertically below 380dp and use a three-column row on wider layouts, preventing clipped action labels on narrow phones.
+- [ ] Source-only responsive adjustment; no screenshot or device acceptance.
