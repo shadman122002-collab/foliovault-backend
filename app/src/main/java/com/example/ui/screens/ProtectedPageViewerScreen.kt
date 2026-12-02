@@ -74,6 +74,17 @@ import androidx.compose.runtime.snapshotFlow
 import com.example.R
 import com.example.ui.viewmodel.ViewerState
 
+private fun warmReaderPageColor(amount: Float): Color {
+    val warmth = amount.coerceIn(0f, 1f)
+    val target = Color(0xFFF3E3C5)
+    return Color(
+        red = 1f + (target.red - 1f) * warmth,
+        green = 1f + (target.green - 1f) * warmth,
+        blue = 1f + (target.blue - 1f) * warmth,
+        alpha = 1f,
+    )
+}
+
 @Composable
 fun ProtectedPageViewerScreen(
     documentTitle: String,
@@ -92,7 +103,7 @@ fun ProtectedPageViewerScreen(
     var bedtimeWarmth by remember { mutableFloatStateOf(0.72f) }
     val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
     val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
-    val readerPageSurface = if (isBedtimeMode) Color.lerp(Color.White, Color(0xFFF3E3C5), bedtimeWarmth) else MaterialTheme.colorScheme.surface
+    val readerPageSurface = if (isBedtimeMode) warmReaderPageColor(bedtimeWarmth) else MaterialTheme.colorScheme.surface
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
     var showPageJump by remember { mutableStateOf(false) }
