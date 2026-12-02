@@ -456,13 +456,46 @@ fun ProtectedPageViewerScreen(
             onDismissRequest = { showPageJump = false },
             title = { Text("Go to page") },
             text = {
-                OutlinedTextField(
-                    value = pageJumpText,
-                    onValueChange = { value -> pageJumpText = value.filter(Char::isDigit).take(4) },
-                    label = { Text("Page number") },
-                    singleLine = true,
-                    modifier = Modifier.testTag("viewer_page_jump_input"),
+                val selectedPage = (targetPage ?: viewer.currentPage).coerceIn(
+                    1,
+                    viewer.totalPages.coerceAtLeast(1),
                 )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Choose a page from 1 to ${viewer.totalPages.coerceAtLeast(1)}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = pageJumpText,
+                        onValueChange = { value -> pageJumpText = value.filter(Char::isDigit).take(4) },
+                        label = { Text("Page number") },
+                        singleLine = true,
+                        supportingText = {
+                            Text(
+                                if (targetPage != null && targetPage in 1..viewer.totalPages) {
+                                    "Selected page $selectedPage"
+                                } else {
+                                    "Enter a page within the document range"
+                                },
+                            )
+                        },
+                        modifier = Modifier.testTag("viewer_page_jump_input"),
+                    )
+                    if (viewer.totalPages > 1) {
+                        Text(
+                            text = "Page $selectedPage of ${viewer.totalPages}",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Slider(
+                            value = selectedPage.toFloat(),
+                            onValueChange = { pageJumpText = it.toInt().coerceIn(1, viewer.totalPages).toString() },
+                            valueRange = 1f..viewer.totalPages.toFloat(),
+                            steps = (viewer.totalPages - 2).coerceAtLeast(0),
+                            modifier = Modifier.testTag("viewer_page_jump_slider"),
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(

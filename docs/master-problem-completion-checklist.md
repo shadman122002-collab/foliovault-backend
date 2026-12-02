@@ -766,3 +766,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Upgraded the shared Owner/Recipient workspace hero with a restrained theme-aware linear surface treatment. The same component now carries a cohesive visual signature in both light and dark palettes without introducing separate screen-specific colors or changing navigation/status behavior.
 - [ ] Source-only design-system change; no build, screenshot comparison, contrast audit or physical-device visual acceptance was run. Full premium UI/UX redesign remains open.
+
+
+## Foundational implementation item — dual-mode PDF page navigation
+
+- [x] Expanded the protected reader's Go to page dialog with a bounded page-range explanation, selected-page feedback, and a slider for visual navigation alongside the existing numeric page entry. Both controls share the same validated page value; the Go action remains disabled for invalid/out-of-range input and retains the existing page-scroll behavior.
+- [ ] Source-only change; no Android build, UI test, accessibility audit or physical-device acceptance was run. Reader performance, full document acceptance and final A-to-Z validation remain open.
