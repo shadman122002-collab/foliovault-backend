@@ -287,3 +287,9 @@ No build/test/CI/audit/migration validation, GL runtime, screenshot or APK gener
 Point 3's assistant-executable PDF preparation/reader source implementation is now closed for sequencing. The server persists and resumes full-document preparation with cross-process coordination, page-level retries, encrypted prepared artifacts, access invalidation and bounded rendering/cache behavior. Android source provides the continuous protected reader, page-specific zoom, direct navigation, Reading Break/Bedtime, long-document controls, retry and low-memory recovery. Point 4 is now active: backend folder/document assignment, staging/auth/device-bound integration, private storage/preparation endpoints and migration/source consistency.
 
 No build/test/benchmark/CI/audit/migration validation or physical-device acceptance was run. Final A-to-Z and Owner acceptance remain reserved for the end.
+
+## Sequential handoff — Point 4 implementation closed; Point 5 active
+
+Point 4's assistant-executable backend integration source is now closed for sequencing. Folder/document assignment, recipient/device-scoped inventory, exact grant activation-reference mapping, atomic assignment/rollback, safe unassignment/deletion, signed device-proof endpoints, private encrypted storage and PDF preparation/page endpoints are source-implemented. Source migration head is 0020_reader_presence; staging remains at 0015_capture_policy_state and will only be upgraded/validated during final A-to-Z. Point 5 is now active: reliability/security/revocation/cleanup and failure handling.
+
+No tests, build, CI, migration validation, staging roundtrip or deployment was run. Final A-to-Z and Owner acceptance remain reserved for the end.
