@@ -1009,6 +1009,14 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — fixed Owner identity and navigation hierarchy
+
+- [x] Removed the legacy saved display-name/avatar-palette dependency from the Owner profile dialog and header action. The canonical Vault Guardian identity is now consistent across the Owner workspace, global profile dialog, profile header action and Recipient-facing chat identity.
+- [x] Owner profile and Owner chat now use the original FolioVault brand mark as the fixed Vault Guardian avatar; Recipient participants retain their own initials/avatar treatment.
+- [x] Added source regression assertions that the Owner profile states the identity is fixed and no editable display-name label remains.
+- [x] Avoided duplicate navigation: the app-level Library/Chats/Owner bottom bar (and wide-screen rail) remains the single global destination switch; Owner/Recipient internal workspace tabs remain compact top pill tabs.
+- [ ] Source-only implementation/test updates; no build or tests run. Point 1 remains active until the full replacement scope is complete.
+
 ## Point 1 implementation batch — 2 December 2026
 
 - [x] Owner profile now uses the canonical fixed identity **FolioVault Owner** / **FOUNDER & SOLE OWNER**, original FolioVault Vault Guardian brand mark, and a verified-identity status; name/avatar photo replacement and avatar-color editing are removed from Owner identity.
