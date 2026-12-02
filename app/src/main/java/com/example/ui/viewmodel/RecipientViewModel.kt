@@ -319,12 +319,13 @@ class RecipientViewModel(
                         )
                     }
                     var statusResult = repository.startPdfPreparation(updatedBinding)
-                    if (statusResult is VaultResult.Failure) {
+                    val startFailure = statusResult as? VaultResult.Failure
+                    if (startFailure != null) {
                         _uiState.update {
                             it.copy(
                                 pdfPreparation = it.pdfPreparation?.copy(
                                     status = "failed",
-                                    errorMessage = statusResult.message,
+                                    errorMessage = startFailure.message,
                                 ),
                             )
                         }
@@ -345,12 +346,13 @@ class RecipientViewModel(
                         }
                         delay(900)
                         statusResult = repository.getPdfPreparationStatus(updatedBinding)
-                        if (statusResult is VaultResult.Failure) {
+                        val pollFailure = statusResult as? VaultResult.Failure
+                        if (pollFailure != null) {
                             _uiState.update {
                                 it.copy(
                                     pdfPreparation = it.pdfPreparation?.copy(
                                         status = "failed",
-                                        errorMessage = statusResult.message,
+                                        errorMessage = pollFailure.message,
                                     ),
                                 )
                             }
