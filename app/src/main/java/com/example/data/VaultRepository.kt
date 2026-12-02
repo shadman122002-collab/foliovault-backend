@@ -1422,6 +1422,23 @@ class VaultRepository(
     }
 
 
+
+    suspend fun recipientUpdateReaderPresence(
+        binding: PersistedDeviceBinding,
+        sessionId: String,
+        isReading: Boolean,
+    ): VaultResult<OwnerActionResponseDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/recipient/reader-presence",
+    ) { api, h ->
+        api.recipientUpdateReaderPresence(
+            h.authorization, h.deviceId, h.timestamp, h.nonce, h.signature,
+            ReaderPresenceRequestDto(sessionId, isReading),
+        )
+    }
+
+
 }
 
 private class ProgressRequestBody(
