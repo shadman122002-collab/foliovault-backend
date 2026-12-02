@@ -298,3 +298,33 @@
 - GitHub artifact `15581286862` (`foliovault-debug-apk`) was downloaded and verified as an Android APK. SHA-256: `742baaca6aef753399f71ad685e457d1a384795ee463239c771c7e2286b900a8`.
 - The Android source did not change after `b4ec...`; the later continuation commits are backend/docs only. Therefore this artifact covers the current Android UI/PDF preparation client code. Physical device installation and visual acceptance remain pending.
 - Current PR/continuation head: `ed46e3154b773b03ba51512702928a0693ee37d1`. Backend-only changes after the successful Android build remain untested until final A-to-Z.
+
+
+
+## Owner-confirmed product redesign requirements — 2 December 2026 (supersedes any prior visual direction)
+
+### P0 — Full UI replacement; previous UI is not the base
+- The current UI is explicitly **not accepted as final**. Small visual updates, extra cards, or new features placed into the old screen structure do not satisfy the requirement.
+- Replace the existing UI/UX with a coherent, enterprise/commercial-grade FolioVault design system, navigation architecture, layouts, interaction patterns, branding and logo. Treat this as a complete redesign, not a polish pass.
+- Visual target: polished international consumer-product quality comparable to highly refined mainstream apps; attractive, colorful, organized, premium, readable and consistent—not generic admin panels or clutter.
+- Light mode: clean white/light surfaces with deliberate, coordinated color accents and strong hierarchy. Dark mode must be designed to the same quality with its own harmonious colors and surface hierarchy; do not simply invert the light theme.
+- Redesign Owner and Recipient dashboard/workspaces, navigation, profile/avatar, folders, document library, upload/progress, notifications, storage, chat inbox/thread and PDF Reader. Remove old UI patterns that conflict with the new design.
+- Do not claim visual completion from a successful compile. Require owner visual/device acceptance.
+
+### P0 — Full-screen 3D digital vault onboarding
+- After server URL setup, present a dedicated full-screen vault experience—not a popup, dialog, flat card or small vault illustration.
+- The primary screen object is a realistic, premium, bank-style **3D vault door**, with a digital display/keypad integrated into the vault itself.
+- User enters the passcode on the vault's embedded digital panel. Only after successful passcode verification may the vault animate to unlock/open and reveal its identity.
+- After verification, show vault label, vault number/code and the person/device assignment. Never reveal private assignment labeling before successful verification.
+- On entering the vault, show folder navigation when the assigned content is foldered; otherwise open the single assigned document view.
+- Preserve existing server authorization, recipient/device binding and security contracts; this UI does not replace server-side validation.
+
+### P0 — PDF reader night/bedtime reading
+- Add a real Bedtime/Night Reading mode for low-light reading: surrounding reader chrome/background becomes dark and the PDF page/text is presented with a comfortable warm, luminous reading appearance.
+- The mode must remain readable and visually controlled, not merely a generic dark-theme toggle. Preserve read-only access and protected-page handling.
+- Keep all previously approved PDF requirements in scope: complete server-side document preparation and watermarking before Reader opens; truthful measured progress; retry/recovery; polished reader; continuous reading; page-specific zoom; direct page navigation where applicable; Reading Break mode; and remaining previously recorded PDF features.
+- The user mentioned examples only as reminders, not as an exhaustive feature list. The existing master checklist and prior PDF requirements remain binding.
+
+### Deferred features (retain, do not activate)
+- AI-integrated chat/AI auto-reply, expanded violation/moderation handling and banning remain OFF/DEFERRED until core UI, PDF, folders and server work are complete. Do not delete their checklist entries.
+- Bedtime/Night Reading and the 3D vault onboarding are **not** deferred; they are required core product work.
