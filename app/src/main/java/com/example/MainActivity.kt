@@ -628,8 +628,8 @@ fun FolioVaultAppShell(
                                     AppRoleTab.CHAT -> "PRIVATE  •  MESSAGES"
                                     AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
                                 },
+                                modifier = Modifier.weight(1f),
                             )
-                            Spacer(Modifier.weight(1f))
                             if (activeTab == AppRoleTab.OWNER) {
                                 OwnerProfileHeaderAction(
                                     onClick = { isOwnerProfileExpanded = true },
