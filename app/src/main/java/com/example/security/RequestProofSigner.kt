@@ -64,6 +64,24 @@ object RequestProofSigner {
         return lengthPrefixFields(listOf(nonceB64, deviceId, documentId, timestampIso))
     }
 
+    fun buildFcmTokenRegistrationPayload(
+        nonceB64: String,
+        deviceId: String,
+        documentId: String,
+        timestampIso: String,
+        rawFcmToken: String,
+    ): ByteArray {
+        return lengthPrefixFields(
+            listOf(
+                nonceB64,
+                deviceId,
+                documentId,
+                timestampIso,
+                hashTokenB64Url(rawFcmToken),
+            ),
+        )
+    }
+
     private fun lengthPrefixFields(fields: List<String>): ByteArray {
         val joined = fields.joinToString("\n") { value ->
             val utf8Len = value.toByteArray(StandardCharsets.UTF_8).size
