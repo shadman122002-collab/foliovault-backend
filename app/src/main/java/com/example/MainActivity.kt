@@ -1070,6 +1070,6 @@ fun OwnerProfileHeaderAction(
             .semantics { contentDescription = "Open Owner profile for FolioVault Owner" }
             .testTag("owner_profile_action"),
     ) {
-        FolioVaultBrandMark(size = 32.dp)
+        FolioVaultBrandMark(size = 32.dp, contentDescription = "FolioVault Owner profile avatar")
     }
 }
