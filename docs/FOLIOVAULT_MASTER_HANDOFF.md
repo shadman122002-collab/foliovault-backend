@@ -256,3 +256,12 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - `ec7d0847af3632754e20f808095df1c35f96a73a`: protected reader progress rail now exposes a bounded 0–1 progress range to assistive technology in addition to its spoken percentage.
 - `833c3d3b48fac3248b1902c4fba44f436b38042a`: server-connection screen background now follows the selected light/dark theme instead of remaining hard-coded light.
 - These are implementation/source-review changes only. No Android build, tests, audit, security scan, migration validation, CI test stage, APK generation or physical-device acceptance was run. Keep the final A-to-Z phase at the end; do not mark compile/visual acceptance passed.
+
+
+## Vault renderer implementation — 2 December 2026
+
+- `4556de0b25237890694bec69334b5b3206265678`: added a procedural OpenGL ES 2 scene using 3D mesh geometry, perspective projection, directional/specular lighting, a steel frame, hinged door, wheel/torus, spokes, hinges and armored bolts. This is a real 3D renderer rather than the previous Compose Canvas drawing; no access logic is contained in the renderer.
+- `9586778ce1ec752e2deecf65645fab45f7b2422a`, `2118073bbf68933abff87b0c3186714fc7357ecb`: connected the GL view to Compose lifecycle, added initial frame request, and corrected the lifecycle owner import/buffer writes.
+- `cef2cf287650588fb0a074353ea6a0a1f6b1a657`: replaced both the static activation door and server-verified reveal door Canvas drawings with the OpenGL scene. The reveal animation is triggered only when the already-server-verified binding exists; the UI identity reveal waits for the door animation.
+- `c1e914f0037550fe0b6a2951545e6f97b02cc706` removed obsolete Canvas imports; `a0b4a5ae615166595361c6ae00823b9547dccd71` declares optional GLES 2.0 support.
+- **Not verified:** no Android compile/runtime, GL surface overlay, lifecycle, GPU/performance, screenshot or physical-device acceptance has been run. The scene is procedural metallic 3D geometry, not a photorealistic imported 3D asset; final visual review is still required. Keep the server authorization/device-binding flow unchanged and validate only in final A-to-Z.
