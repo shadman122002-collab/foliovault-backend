@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.net.Uri
-import android.content.Intent
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -2489,28 +2488,6 @@ private fun OwnerProfileCard(
                 .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
         )
     }
-    val profilePrefs = remember { context.getSharedPreferences("foliovault_profile", 0) }
-    var avatarPhotoUri by remember {
-        mutableStateOf(profilePrefs.getString("owner_avatar_photo_uri", null))
-    }
-    var avatarPickerError by remember { mutableStateOf<String?>(null) }
-    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val retained = runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }.isSuccess
-            if (retained) {
-                if (avatarPhotoUri != uri.toString()) {
-                    releaseFolioProfilePhotoPermission(context, avatarPhotoUri)
-                }
-                avatarPhotoUri = uri.toString()
-                profilePrefs.edit().putString("owner_avatar_photo_uri", avatarPhotoUri).apply()
-                avatarPickerError = null
-            } else {
-                avatarPickerError = "Photo access could not be saved. Choose another image."
-            }
-        }
-    }
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2534,9 +2511,8 @@ private fun OwnerProfileCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            FolioProfileAvatar(
+            FolioInitialsAvatar(
                 displayName = displayName,
-                photoUri = avatarPhotoUri,
                 size = 64.dp,
                 paletteIndex = avatarPalette,
                 modifier = Modifier.testTag("owner_profile_avatar"),
@@ -2569,30 +2545,6 @@ private fun OwnerProfileCard(
             },
             testTagPrefix = "owner_avatar_palette",
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = { avatarPicker.launch(arrayOf("image/*")) },
-                modifier = Modifier.testTag("owner_profile_choose_photo"),
-            ) { Text(if (avatarPhotoUri == null) "Choose photo" else "Change photo") }
-            if (avatarPhotoUri != null) {
-                TextButton(
-                    onClick = {
-                        releaseFolioProfilePhotoPermission(context, avatarPhotoUri)
-                        avatarPhotoUri = null
-                        profilePrefs.edit().remove("owner_avatar_photo_uri").apply()
-                        avatarPickerError = null
-                    },
-                    modifier = Modifier.testTag("owner_profile_remove_photo"),
-                ) { Text("Remove") }
-            }
-        }
-        avatarPickerError?.let { error ->
-            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
         Spacer(Modifier.height(8.dp))
         Text(
             "Owner controls are protected by an encrypted, time-limited session. Recipient access is bound to a registered cryptographic device key; this is not an Android-wide handset lock.",
