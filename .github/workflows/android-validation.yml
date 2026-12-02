@@ -59,18 +59,6 @@ jobs:
       - name: Create temporary debug signing keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
-      - name: Validate Android unit tests
-        run: gradle --no-daemon testDebugUnitTest
-
-      - name: Upload Android unit test reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-unit-test-results
-          path: app/build/test-results/testDebugUnitTest/
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Assemble debug APK
         if: success()
         run: gradle --no-daemon assembleDebug
@@ -91,4 +79,16 @@ jobs:
           name: foliovault-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Validate Android unit tests (final verification stage)
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Upload Android unit test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-unit-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
           retention-days: 7
