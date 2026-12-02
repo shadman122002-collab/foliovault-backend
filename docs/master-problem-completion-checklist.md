@@ -551,3 +551,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Static review identified a compile issue in notification routing: MainActivity currently refers to `PersistedDeviceBinding.grantId`, but the persisted binding has no such field. Fix by carrying the exact `device_id` in recipient FCM payload/intents and matching `binding.deviceId` (fallback to document ID) in one atomic Android commit.
 - **Build-only Android run 46850219588** is still in progress at commit `eacbbf644883868aefc4faa62ad74c957adb8cc8`; wait for it to finish before any app/Gradle commit. Earlier build-only runs 46849683924 and 46849921985 were cancelled by subsequent app pushes; do not repeat this.
 - No tests, backend tests, audits, security scans or migration validation were run. Android workflow's unit-test step remains gated off; only its automatic debug assembly is in progress.
+
+
+## Superseding server checkpoint — 2 December 2026, exact notification binding
+
+- **Current branch head:** `04bee4e0e9a59bd99e7bb3550eb610f1ed51aa1f` — PR #7 Draft/Open/Unmerged.
+- Recipient FCM payload now carries exact `device_id`; Recipient in-app notification API returns the authenticated device ID. This removes ambiguous routing for a recipient with multiple PDF grants.
+- Owner access history now records renewal-requested, renewal-approved and renewal-rejected events (including auto-rejected requests). Owner UI refresh after a decision remains to be wired in the next Android batch.
+- FCM challenge signature now binds the SHA-256 URL-safe hash of the exact normalized token. Android canonical signer has the matching helper; repository must use it instead of the generic challenge payload in the next atomic app update.
+- **No tests/build/CI/audits/security scans/migration validation were run.** Android build-only run 46850219588 remains the latest app-source validation attempt and was cancelled; keep testing freeze and avoid repeated app commits during active builds.
