@@ -293,3 +293,11 @@ No build/test/benchmark/CI/audit/migration validation or physical-device accepta
 Point 4's assistant-executable backend integration source is now closed for sequencing. Folder/document assignment, recipient/device-scoped inventory, exact grant activation-reference mapping, atomic assignment/rollback, safe unassignment/deletion, signed device-proof endpoints, private encrypted storage and PDF preparation/page endpoints are source-implemented. Source migration head is 0020_reader_presence; staging remains at 0015_capture_policy_state and will only be upgraded/validated during final A-to-Z. Point 5 is now active: reliability/security/revocation/cleanup and failure handling.
 
 No tests, build, CI, migration validation, staging roundtrip or deployment was run. Final A-to-Z and Owner acceptance remain reserved for the end.
+
+## Sequential handoff — Point 5 implementation closed; Point 6 final A-to-Z active
+
+Point 5's assistant-executable reliability/security source work is closed for sequencing. Revocation/expiry checks, exact prepared-page invalidation, cleanup sweep, access renewal, session/token rotation, bounded cache/memory-pressure handling and safe failure recovery are source-implemented. The PDF preparation worker now stops and purges the exact grant/device's prepared pages if access expires during preparation.
+
+Point 6 is now active: final A-to-Z backend/Android validation, build, security/audit/migration checks and debug APK artifact verification. Android Key Attestation remains externally blocked by trusted-verifier/signing/device-policy decisions; FCM/background push requires Owner configuration. No hardware-attestation or app-closed push claim.
+
+The testing freeze is lifted only for this final validation phase. Do not merge/deploy/production-migrate without explicit Owner authorization.
