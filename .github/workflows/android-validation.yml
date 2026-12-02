@@ -21,6 +21,11 @@ name: Android validation
         required: true
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      run_final_tests:
+        required: true
+        type: boolean
   pull_request:
     paths:
       - "app/**"
@@ -88,7 +93,7 @@ jobs:
           retention-days: 7
 
       - name: Validate Android unit tests (final verification stage)
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.run_final_tests
+        if: success() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.run_final_tests)
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Upload Android unit test reports
