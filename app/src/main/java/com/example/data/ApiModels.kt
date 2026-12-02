@@ -442,3 +442,14 @@ data class ReaderPresenceRequestDto(
     @Json(name = "session_id") val sessionId: String,
     @Json(name = "is_reading") val isReading: Boolean,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class CaptureEventResponseDto(
+    val status: String,
+    @Json(name = "capture_count") val captureCount: Int = 0,
+    @Json(name = "temporary_banned_until") val temporaryBannedUntil: String? = null,
+    @Json(name = "permanently_banned") val permanentlyBanned: Boolean = false,
+    val message: String,
+    val source: String? = null,
+)
