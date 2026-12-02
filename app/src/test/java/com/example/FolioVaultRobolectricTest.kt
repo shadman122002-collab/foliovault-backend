@@ -1060,22 +1060,6 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `profile avatar safely falls back to monogram when no photo is selected`() {
-        composeRule.setContent {
-            FolioVaultTheme {
-                FolioProfileAvatar(
-                    displayName = "FolioVault Owner",
-                    photoUri = null,
-                    size = 64.dp,
-                    paletteIndex = 2,
-                )
-            }
-        }
-        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
-        composeRule.onNodeWithText("FO").assertIsDisplayed()
-    }
-
-    @Test
     fun `chat state selects newest request by timestamp and accepted conversation`() {
         val olderRejected = ChatRequestDto(
             requestId = "request-old",
@@ -2204,7 +2188,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
-        // Owner profile and Recipient identity share canonical role/name semantics and photo-or-monogram avatar presentation.
+        // Owner profile and Recipient identity use the same canonical name, role and static avatar.
         composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
