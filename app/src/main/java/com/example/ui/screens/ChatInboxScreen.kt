@@ -138,6 +138,11 @@ fun ChatInboxScreen(
                 singleLine = true,
                 label = { Text("Search recipient or document") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (inboxSearch.isNotBlank()) {
+                        TextButton(onClick = { inboxSearch = "" }) { Text("Clear") }
+                    }
+                },
             )
 
             if (!isOwner) {

@@ -861,3 +861,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner Profile security action:** the dedicated Profile section now exposes the existing Security & Sessions dialog directly, including credential rotation and active-session revocation. The same protected dialog and callbacks are reused; no duplicate security state was introduced.
 - [ ] Point 1 remains active; source-only, no interaction/build test.
+
+
+- [x] **Messenger inbox search affordance:** the inbox search now has an inline Clear action, matching the Owner/Recipient library search controls. Search filtering and thread routing are unchanged.
+- [ ] Point 1 remains active; source-only, no live conversation test.
