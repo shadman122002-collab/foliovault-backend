@@ -1036,6 +1036,8 @@ def recipient_list_notifications(
     return [
         AppNotificationItem(
             notification_id=item.id,
+            recipient_id=item.recipient_id,
+            device_id=auth.device.id,
             notification_type=item.notification_type,
             title=item.title,
             body=item.body,
