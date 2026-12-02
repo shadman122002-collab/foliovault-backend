@@ -114,6 +114,8 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     private var modelHandle = 0
     private var normalMatrixHandle = 0
     private var colorHandle = 0
+    private var cameraHandle = 0
+    private var cameraDistance = 8.8f
 
     private lateinit var cube: Mesh
     private lateinit var wheelRing: Mesh
@@ -133,6 +135,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
         normalMatrixHandle = GLES20.glGetUniformLocation(program, "uNormal")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        cameraHandle = GLES20.glGetUniformLocation(program, "uCameraPosition")
         cube = createCubeMesh()
         wheelRing = createTorusMesh(0.62f, 0.075f, 36, 12)
     }
@@ -140,8 +143,11 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
         val safeHeight = height.coerceAtLeast(1)
         GLES20.glViewport(0, 0, width, safeHeight)
-        Matrix.perspectiveM(projection, 0, 40f, width.toFloat() / safeHeight.toFloat(), 0.1f, 40f)
-        Matrix.setLookAtM(view, 0, 0.15f, 0.10f, 8.8f, 0f, 0f, 0f, 0f, 1f, 0f)
+        val aspect = width.toFloat() / safeHeight.toFloat()
+        // Fit the armored door's width on narrow portrait screens instead of cropping its frame.
+        cameraDistance = maxOf(6.7f, 3.9f / (0.728f * aspect.coerceAtLeast(0.1f)))
+        Matrix.perspectiveM(projection, 0, 40f, aspect, 0.1f, 40f)
+        Matrix.setLookAtM(view, 0, 0.15f, 0.10f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
     }
 
@@ -233,6 +239,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normal, 0)
         GLES20.glUniform3fv(colorHandle, 1, color, 0)
+        GLES20.glUniform3f(cameraHandle, 0.15f, 0.10f, cameraDistance)
 
         mesh.vertices.position(0)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 24, mesh.vertices)
@@ -357,13 +364,14 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         private const val FRAGMENT_SHADER = """
             precision mediump float;
             uniform vec3 uColor;
+            uniform vec3 uCameraPosition;
             varying vec3 vNormal;
             varying vec3 vPosition;
             void main() {
                 vec3 n = normalize(vNormal);
                 vec3 light = normalize(vec3(-0.45, 0.75, 0.85));
                 float diffuse = max(dot(n, light), 0.0);
-                vec3 viewDir = normalize(vec3(0.0, 0.0, 8.8) - vPosition);
+                vec3 viewDir = normalize(uCameraPosition - vPosition);
                 vec3 halfDir = normalize(light + viewDir);
                 float specular = pow(max(dot(n, halfDir), 0.0), 24.0) * 0.38;
                 float illumination = 0.22 + diffuse * 0.72;
