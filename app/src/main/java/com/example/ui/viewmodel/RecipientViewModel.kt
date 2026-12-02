@@ -564,7 +564,17 @@ class RecipientViewModel(
                     repository.fetchProtectedPageBitmap(binding, pageNumber)
                 }) {
                     is VaultResult.Failure -> {
-                        if (result.code in setOf("DEVICE_REVOKED", "DEVICE_POLICY_BANNED", "DOCUMENT_DISABLED")) {
+                        if (result.code in setOf(
+                                "PDF_NOT_READY",
+                                "PREPARED_PAGE_MISSING",
+                                "PREPARED_PAGE_INTEGRITY_FAILED",
+                            )
+                        ) {
+                            // A missing/corrupt prepared object invalidates the ready state.
+                            // Re-enter preparation automatically instead of leaving the
+                            // recipient with a permanently broken page.
+                            viewModelScope.launch { openProtectedDocument(binding) }
+                        } else if (result.code in setOf("DEVICE_REVOKED", "DEVICE_POLICY_BANNED", "DOCUMENT_DISABLED")) {
                             cancelViewerPageJobs()
                             _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
                             purgeMemoryPageCache()
