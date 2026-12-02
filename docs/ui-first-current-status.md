@@ -207,3 +207,11 @@
 - No build, tests, audits, CI, staging roundtrip or migration validation were run in this continuation. These remain reserved for the final A-to-Z phase.
 - Owner/external blockers remain: Firebase project/config and service credentials for app-closed push; approved trusted verifier, signing identity and supported-device policy for hardware Key Attestation; physical Android visual/interaction acceptance. These cannot be truthfully marked complete without the Owner inputs/device.
 - No merge, release APK, production deployment/migration, production secret change or destructive storage action.
+
+## Latest Point 1 source checkpoint — 2 December 2026
+
+- Current PR #7 head: `db66b08ffb4dae1f3fb91fbb708e2e26704e2ba6`; Draft/Open/Unmerged.
+- Added exact conversation deep-link routing for Owner/Recipient in-app and system chat notifications.
+- Added generic FCM review/status alerts for chat requests, accepted/rejected requests, pending-review messages, block/report and reopen actions. Push content excludes message/request/report text and PDF metadata; delivery requires Owner-supplied Firebase configuration.
+- Updated Android regression cases for page navigation, activation alphabet/URL rejection and conversation deep-link routing. These test cases remain unexecuted.
+- No build/test/audit/CI/staging validation was run. No merge, APK release, production deployment/migration, production secret change or destructive storage action.
