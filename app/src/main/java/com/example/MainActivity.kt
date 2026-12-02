@@ -108,7 +108,6 @@ import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.FolioVaultBrandMark
-import com.example.ui.screens.FolioInitialsAvatar
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
