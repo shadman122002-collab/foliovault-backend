@@ -809,3 +809,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Recipient library search:** added an accessible search field that filters unfiled PDFs and folders by folder/document title, and filters documents inside an opened folder. Search is local to the existing metadata already loaded; it does not fetch or expose PDF bytes and does not change device authorization.
 - [ ] Point 1 still active; search is one functional library slice, not completion of the entire UI/UX redesign. Source-only, compile and interaction testing deferred to final validation.
+
+
+- [x] **Owner library search:** added independent searchable folder and PDF library views. Folder search matches folder names and contained PDF titles; document search matches PDF title, recipient label and Owner note. Search filters the already-loaded metadata only and leaves grant/device controls unchanged.
+- [ ] Point 1 remains active; the Owner and Recipient search experiences are implemented, but the full dashboard/profile/upload/folder/chat/reader redesign and final acceptance still need completion. Source-only, no build or visual testing.

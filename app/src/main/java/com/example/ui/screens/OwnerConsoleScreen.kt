@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -238,6 +239,7 @@ fun OwnerConsoleScreen(
     }
     var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by remember { mutableStateOf<String?>(null) }
+    var ownerLibrarySearch by remember { mutableStateOf("") }
 
     LaunchedEffect(externalRenewalRequestId, uiState.renewalRequests) {
         val requestId = externalRenewalRequestId ?: return@LaunchedEffect
@@ -565,6 +567,15 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.FOLDERS
                 ) {
+                    val libraryQuery = ownerLibrarySearch.trim().lowercase()
+                    OutlinedTextField(
+                        value = ownerLibrarySearch,
+                        onValueChange = { ownerLibrarySearch = it.take(100) },
+                        modifier = Modifier.fillMaxWidth().testTag("owner_folder_search"),
+                        singleLine = true,
+                        label = { Text("Search folders or PDFs") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    )
                     val selectedFolder = uiState.folders.firstOrNull { it.folderId == openedFolderId }
                     if (selectedFolder != null) {
                         TextButton(onClick = { openedFolderId = null }, modifier = Modifier.testTag("owner_folder_back")) {
@@ -596,7 +607,11 @@ fun OwnerConsoleScreen(
                     if (uiState.folders.isEmpty()) {
                         Text("No folders created yet.", style = MaterialTheme.typography.bodySmall)
                     }
-                    val visibleFolders = if (selectedFolder == null) uiState.folders else listOf(selectedFolder)
+                    val matchingFolders = uiState.folders.filter { folder ->
+                        libraryQuery.isBlank() || folder.name.lowercase().contains(libraryQuery) ||
+                            folder.documents.any { it.title.lowercase().contains(libraryQuery) }
+                    }
+                    val visibleFolders = if (selectedFolder == null) matchingFolders else listOf(selectedFolder)
                     if (selectedFolder != null && selectedFolder.documents.isEmpty()) {
                         Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -711,12 +726,26 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.DOCUMENTS
                 ) {
+                    val libraryQuery = ownerLibrarySearch.trim().lowercase()
+                    OutlinedTextField(
+                        value = ownerLibrarySearch,
+                        onValueChange = { ownerLibrarySearch = it.take(100) },
+                        modifier = Modifier.fillMaxWidth().testTag("owner_document_search"),
+                        singleLine = true,
+                        label = { Text("Search PDFs or recipients") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    )
+                    val filteredDocuments = uiState.documents.filter { doc ->
+                        libraryQuery.isBlank() || doc.title.lowercase().contains(libraryQuery) ||
+                            doc.recipientLabel.lowercase().contains(libraryQuery) ||
+                            doc.ownerNote.lowercase().contains(libraryQuery)
+                    }
                     Text(
-                        text = "Server File Library • ${uiState.documents.size} PDF(s)",
+                        text = "Server File Library • ${filteredDocuments.size} PDF(s)",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    uiState.documents.forEach { doc ->
+                    filteredDocuments.forEach { doc ->
                         OwnerDocumentCard(
                             doc = doc,
                             isBusy = effectiveUiState.isBusy,
