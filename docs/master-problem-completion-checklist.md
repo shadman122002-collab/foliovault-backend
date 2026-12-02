@@ -523,3 +523,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Static correction: both bearer-authenticated and challenge-signed FCM registration paths now trim and validate the normalized token length before encryption; challenge refresh consumes a fresh challenge and does not extend document access.
 - Current capture-policy duration is deployment-configurable as 3 or 7 days (`CAPTURE_TEMPORARY_BAN_DAYS`; code default 3). Owner device summary includes report count and restriction status. No testing was run.
 - **No tests, build, CI, audits, security scans or migration validation have been run.** Continue non-test implementation only.
+
+
+## Superseding implementation checkpoint — 2 December 2026, Owner capture reset
+
+- **Latest app commit:** `b88d3c6db7ebd60d1904ee337a0ff5bea65ef00c`.
+- Added a dedicated Owner capture-restriction reset path, separate from chat moderation reset. It clears only capture-policy state for the approved device key, records an access-history event, and is exposed through Owner API/repository/ViewModel and a confirmation action in Owner's bound-device card.
+- **Build-only Android workflow:** run `46849683924` is pending for the latest app commit. Do not push further `app/**` or Gradle changes until this run finishes. Earlier run `46848756102` was cancelled by a subsequent app-source push before completion; preserve this exact record and avoid repeating the interruption. Unit-test stage remains gated off.
+- No backend tests, audits, security scans or migration validation were run.
