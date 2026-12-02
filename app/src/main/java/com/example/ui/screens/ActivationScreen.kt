@@ -249,7 +249,9 @@ fun ActivationScreen(
                                     value.filter { it.uppercaseChar() in "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" || it == '-' }.uppercase().take(14),
                                 )
                             },
+                            label = { Text("Activation code", color = VaultMint) },
                             placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
+                            supportingText = { Text("12 characters • letters and 2–9", color = VaultMint.copy(alpha = 0.75f)) },
                             textStyle = MaterialTheme.typography.titleSmall.copy(color = VaultMint, letterSpacing = 1.4.sp),
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
