@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.crypto import (
     build_challenge_signing_payload,
+    build_fcm_token_registration_payload,
     decrypt_pdf_envelope,
     encrypt_pdf_envelope,
     ensure_utc,
@@ -947,11 +948,12 @@ def recipient_register_push_token_with_challenge(
     if len(token) < 20 or len(token) > 4096:
         raise HTTPException(status_code=422, detail={"code": "INVALID_PUSH_TOKEN", "message": "Firebase returned an invalid push token."})
 
-    payload = build_challenge_signing_payload(
+    payload = build_fcm_token_registration_payload(
         nonce_b64=challenge.nonce_b64,
         device_id=device.id,
         document_id=document.id,
         timestamp_iso=body.timestamp_iso,
+        raw_fcm_token=token,
     )
     if not verify_ecdsa_p256_signature(device.public_key_spki_b64, payload, body.signature_b64):
         db.commit()
