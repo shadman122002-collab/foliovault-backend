@@ -64,6 +64,7 @@ fun folioMotionDurationMillis(defaultMillis: Int): Int =
 fun FolioVaultBrandMark(
     modifier: Modifier = Modifier,
     size: androidx.compose.ui.unit.Dp = 44.dp,
+    contentDescription: String = "FolioVault",
 ) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -103,7 +104,7 @@ fun FolioVaultBrandMark(
     ) {
         Image(
             painter = painterResource(R.drawable.ic_foliovault_mark),
-            contentDescription = "FolioVault",
+            contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.84f),
         )
     }
