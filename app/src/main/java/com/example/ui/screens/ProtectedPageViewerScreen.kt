@@ -84,6 +84,39 @@ import androidx.compose.runtime.snapshotFlow
 import com.example.R
 import com.example.ui.viewmodel.ViewerState
 
+@Composable
+private fun ReaderComfortSlider(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    tag: String,
+    description: String,
+    onValueChange: (Float) -> Unit,
+) {
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            modifier = Modifier
+                .weight(1f)
+                .testTag(tag)
+                .semantics {
+                    contentDescription = description
+                    stateDescription = "${(value * 100).toInt()} percent"
+                },
+        )
+        Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(38.dp))
+    }
+}
+
 private fun warmReaderPageColor(amount: Float): Color {
     val warmth = amount.coerceIn(0f, 1f)
     val target = Color(0xFFF3E3C5)
@@ -122,6 +155,12 @@ fun ProtectedPageViewerScreen(
     var bedtimeWarmth by remember {
         mutableFloatStateOf(readerPreferences.getFloat("bedtime_warmth", 0.72f).coerceIn(0.2f, 1f))
     }
+    var bedtimeBrightness by remember {
+        mutableFloatStateOf(readerPreferences.getFloat("bedtime_brightness", 1f).coerceIn(0.75f, 1.1f))
+    }
+    var bedtimeContrast by remember {
+        mutableFloatStateOf(readerPreferences.getFloat("bedtime_contrast", 1f).coerceIn(0.8f, 1.2f))
+    }
     val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
     val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
     val readerPageSurface = if (isBedtimeMode) warmReaderPageColor(bedtimeWarmth) else MaterialTheme.colorScheme.surface
@@ -138,6 +177,12 @@ fun ProtectedPageViewerScreen(
     }
     LaunchedEffect(bedtimeWarmth) {
         readerPreferences.edit().putFloat("bedtime_warmth", bedtimeWarmth.coerceIn(0.2f, 1f)).apply()
+    }
+    LaunchedEffect(bedtimeBrightness) {
+        readerPreferences.edit().putFloat("bedtime_brightness", bedtimeBrightness.coerceIn(0.75f, 1.1f)).apply()
+    }
+    LaunchedEffect(bedtimeContrast) {
+        readerPreferences.edit().putFloat("bedtime_contrast", bedtimeContrast.coerceIn(0.8f, 1.2f)).apply()
     }
 
     BackHandler {
@@ -288,29 +333,36 @@ fun ProtectedPageViewerScreen(
                     }
                 }
                 if (isBedtimeMode) {
-                    androidx.compose.foundation.layout.Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     ) {
-                        Text("Warm page tone", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Slider(
+                        ReaderComfortSlider(
+                            label = "Warmth",
                             value = bedtimeWarmth,
-                            onValueChange = { bedtimeWarmth = it },
                             valueRange = 0.2f..1f,
                             steps = 3,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("viewer_bedtime_warmth")
-                                .semantics {
-                                    contentDescription = "Warm page tone intensity"
-                                    stateDescription = "${(bedtimeWarmth * 100).toInt()} percent"
-                                },
+                            tag = "viewer_bedtime_warmth",
+                            description = "Warm page tone intensity",
+                            onValueChange = { bedtimeWarmth = it },
                         )
-                        Text(
-                            "${(bedtimeWarmth * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ReaderComfortSlider(
+                            label = "Brightness",
+                            value = bedtimeBrightness,
+                            valueRange = 0.75f..1.1f,
+                            steps = 6,
+                            tag = "viewer_bedtime_brightness",
+                            description = "PDF page brightness",
+                            onValueChange = { bedtimeBrightness = it },
+                        )
+                        ReaderComfortSlider(
+                            label = "Contrast",
+                            value = bedtimeContrast,
+                            valueRange = 0.8f..1.2f,
+                            steps = 7,
+                            tag = "viewer_bedtime_contrast",
+                            description = "PDF page contrast",
+                            onValueChange = { bedtimeContrast = it },
                         )
                     }
                 }
@@ -488,12 +540,17 @@ fun ProtectedPageViewerScreen(
                                 bitmap = imageBitmap,
                                 contentDescription = "Protected PDF page $pageNumber of ${viewer.totalPages}",
                                 contentScale = ContentScale.FillWidth,
-                                colorFilter = if (isBedtimeMode) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                                    1f - 0.10f * bedtimeWarmth, 0.18f * bedtimeWarmth, 0.05f * bedtimeWarmth, 0f, 18f * bedtimeWarmth,
-                                    0.08f * bedtimeWarmth, 1f - 0.14f * bedtimeWarmth, 0.04f * bedtimeWarmth, 0f, 10f * bedtimeWarmth,
-                                    0.02f * bedtimeWarmth, 0.10f * bedtimeWarmth, 1f - 0.30f * bedtimeWarmth, 0f, 0f,
-                                    0f, 0f, 0f, 1f, 0f,
-                                ))) else null,
+                                colorFilter = if (isBedtimeMode) {
+                                    val contrast = bedtimeContrast
+                                    val brightnessOffset = (bedtimeBrightness - 1f) * 128f
+                                    val contrastOffset = 128f * (1f - contrast)
+                                    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                        contrast * (1f - 0.10f * bedtimeWarmth), contrast * 0.18f * bedtimeWarmth, contrast * 0.05f * bedtimeWarmth, 0f, contrastOffset + brightnessOffset + 18f * bedtimeWarmth,
+                                        contrast * 0.08f * bedtimeWarmth, contrast * (1f - 0.14f * bedtimeWarmth), contrast * 0.04f * bedtimeWarmth, 0f, contrastOffset + brightnessOffset + 10f * bedtimeWarmth,
+                                        contrast * 0.02f * bedtimeWarmth, contrast * 0.10f * bedtimeWarmth, contrast * (1f - 0.30f * bedtimeWarmth), 0f, contrastOffset + brightnessOffset,
+                                        0f, 0f, 0f, 1f, 0f,
+                                    )))
+                                } else null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(pageBitmap.width.toFloat() / pageBitmap.height.toFloat())
