@@ -638,3 +638,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Added `FolioWorkspaceTabs`, a reusable horizontally scrollable, accessible pill-tab component with selected/unselected surface hierarchy and preserved navigation/test tags. Owner and Recipient workspaces now use the same custom navigation instead of the default Material tab indicator.
 - Commits: `88bca5eb1e6241d546f1fcfd3fa9873a4ecca54c`, `b724bddb0ae816417d5c7e9eda90572104f5a999`, `5deef226561ccaed2f5476610bb4d8b808319b20`, `e59eaf5c0b3d1eb9a743b6743cba75375b36d5d3`, `96ec0ceeefe8992f94bc581519dc3d4b66068e90`.
 - Source only; no build, tests, or visual acceptance.
+
+## Workspace UI continuation — shared pill navigation
+
+- Owner and Recipient now use the shared `FolioWorkspaceTabs` component: rounded selectable pill surfaces, clear selected color/border, horizontal scrolling on narrow screens, tab semantics and the original automation tags. This replaces the standard Material tab indicator in both workspaces and aligns their navigation visual language.
+- Latest implementation commits: `88bca5eb1e6241d546f1fcfd3fa9873a4ecca54c`, `b724bddb0ae816417d5c7e9eda90572104f5a999`, `5deef226561ccaed2f5476610bb4d8b808319b20`, `e59eaf5c0b3d1eb9a743b6743cba75375b36d5d3`, `96ec0ceeefe8992f94bc581519dc3d4b66068e90`.
+- Source-only and uncompiled; final A-to-Z validation remains deferred.
