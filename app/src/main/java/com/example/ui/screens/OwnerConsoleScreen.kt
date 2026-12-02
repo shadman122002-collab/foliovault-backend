@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.LockReset
@@ -2660,7 +2661,7 @@ private fun OwnerProfileCard(
                 SecurityStatusPill(
                     label = "Verified Owner identity",
                     tone = PillTone.EMERALD,
-                    icon = Icons.Outlined.AdminPanelSettings,
+                    icon = Icons.Outlined.Verified,
                 )
             }
         }
