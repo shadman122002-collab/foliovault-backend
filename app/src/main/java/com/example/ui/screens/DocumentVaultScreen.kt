@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +73,19 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
                 .getInt("recipient_avatar_palette", 0).coerceIn(0, 3),
         )
     }
+    val profilePrefs = remember { context.getSharedPreferences("foliovault_profile", 0) }
+    var avatarPhotoUri by remember {
+        mutableStateOf(profilePrefs.getString("recipient_avatar_photo_uri", null))
+    }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            avatarPhotoUri = uri.toString()
+            profilePrefs.edit().putString("recipient_avatar_photo_uri", avatarPhotoUri).apply()
+        }
+    }
     val primaryBinding = bindings.firstOrNull()
     EditorialCard {
         Row(
@@ -78,7 +94,7 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             val recipientName = primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient"
-            FolioInitialsAvatar(displayName = recipientName, size = 58.dp, paletteIndex = avatarPalette)
+            FolioProfileAvatar(displayName = recipientName, photoUri = avatarPhotoUri, size = 58.dp, paletteIndex = avatarPalette)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     recipientName,
@@ -110,6 +126,25 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             },
             testTagPrefix = "recipient_avatar_palette",
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { avatarPicker.launch(arrayOf("image/*")) },
+                modifier = Modifier.testTag("recipient_profile_choose_photo"),
+            ) { Text(if (avatarPhotoUri == null) "Choose photo" else "Change photo") }
+            if (avatarPhotoUri != null) {
+                TextButton(
+                    onClick = {
+                        avatarPhotoUri = null
+                        profilePrefs.edit().remove("recipient_avatar_photo_uri").apply()
+                    },
+                    modifier = Modifier.testTag("recipient_profile_remove_photo"),
+                ) { Text("Remove") }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             "This profile describes the bindings stored on this installation. It does not replace the Owner's server authorization or the approved device-key check.",
