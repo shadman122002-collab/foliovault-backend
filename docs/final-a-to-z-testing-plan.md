@@ -93,7 +93,7 @@
 
 ## Phase 10 — Protected PDF Viewer
 
-- [ ] Continuous vertical scroll; no Prev/Next or page-jump controls.
+- [ ] Continuous vertical scroll with no Prev/Next paging buttons; verify bounded Go to page dialog/slider navigates to the selected page.
 - [ ] Server-rendered watermarked page images; no raw PDF/page bitmap persisted on device.
 - [ ] FLAG_SECURE and privacy veil; no share/export/print/download controls.
 - [ ] Retry failed page, close-to-caller, multi-document navigation, zoom/reset.
