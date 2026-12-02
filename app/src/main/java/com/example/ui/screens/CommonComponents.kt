@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,18 +92,51 @@ fun EditorialCard(
             maxWidth < 600.dp -> 20.dp
             else -> 24.dp
         }
+        val glassBase = containerColor ?: MaterialTheme.colorScheme.surface
         Surface(
-            color = containerColor ?: MaterialTheme.colorScheme.surface,
+            color = glassBase,
             shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
-            tonalElevation = 1.5.dp,
-            shadowElevation = 3.dp,
+            border = BorderStroke(
+                1.dp,
+                borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f),
+            ),
+            tonalElevation = 2.dp,
+            shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
-                content = content,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                glassBase,
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.13f),
+                                glassBase,
+                            ),
+                        ),
+                    ),
+            ) {
+                // Thin, low-opacity specular sheen creates a glass-like rim without
+                // washing out text or relying on unreadable transparent backdrops.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f),
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.025f),
+                                ),
+                            ),
+                        ),
+                )
+                Column(
+                    modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                    content = content,
+                )
+            }
         }
     }
 }
