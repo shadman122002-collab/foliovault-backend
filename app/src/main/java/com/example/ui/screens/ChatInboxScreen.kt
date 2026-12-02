@@ -78,12 +78,19 @@ fun ChatInboxScreen(
     val filteredOwnerTargets = ownerTargets.filter { target ->
         searchQuery.isBlank() || target.recipientLabel.lowercase().contains(searchQuery) ||
             target.documentTitle.lowercase().contains(searchQuery) ||
-            conversationPreview(chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()).lowercase().contains(searchQuery)
+            chatThreadMatchesSearch(
+                chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState(),
+                searchQuery,
+            )
     }
     val filteredRecipientBindings = recipientBindings.filter { binding ->
         searchQuery.isBlank() || binding.recipientLabel.lowercase().contains(searchQuery) ||
             binding.documentTitle.lowercase().contains(searchQuery) ||
-            conversationPreview(chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState(), isRecipient = true).lowercase().contains(searchQuery)
+            chatThreadMatchesSearch(
+                chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState(),
+                searchQuery,
+                isRecipient = true,
+            )
     }
 
     val recipientPresence = recipientBindings.asSequence()
@@ -434,6 +441,19 @@ private fun ConversationListRow(
                 }
             }
         }
+    }
+}
+
+private fun chatThreadMatchesSearch(
+    thread: ChatThreadUiState,
+    query: String,
+    isRecipient: Boolean = false,
+): Boolean {
+    if (query.isBlank()) return true
+    if (conversationPreview(thread, isRecipient).lowercase().contains(query)) return true
+    if (thread.latestRequest?.initialMessage.orEmpty().lowercase().contains(query)) return true
+    return (thread.messages + thread.reviewQueue).any { message ->
+        message.body.orEmpty().lowercase().contains(query)
     }
 }
 
