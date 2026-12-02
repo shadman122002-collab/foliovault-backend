@@ -125,26 +125,27 @@ fun ChatInboxScreen(
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Chats", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        if (isOwner) "Private conversations with each recipient"
-                        else "Your private conversations with FolioVault Owner",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PremiumWorkspaceHero(
+                    kicker = if (isOwner) "OWNER MESSENGER" else "PRIVATE MESSENGER",
+                    title = "Chats",
+                    subtitle = if (isOwner) "Private conversations with each recipient"
+                    else "Your private conversations with FolioVault Owner",
+                    statusLabel = "${if (isOwner) ownerTargets.size else recipientBindings.size} conversation(s)",
+                    statusTone = PillTone.COBALT,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = {
+                            if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId, false) }
+                            else recipientBindings.forEach { onRefreshRecipientChat(it, false) }
+                        },
+                        enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
+                    ) { Text("Refresh conversations") }
                 }
-                TextButton(
-                    onClick = {
-                        if (isOwner) ownerTargets.forEach { onRefreshOwnerChat(it.grantId, false) }
-                        else recipientBindings.forEach { onRefreshRecipientChat(it, false) }
-                    },
-                    enabled = if (isOwner) isOwnerAuthenticated && ownerTargets.isNotEmpty() else recipientBindings.isNotEmpty(),
-                ) { Text("Refresh") }
             }
 
             when {
