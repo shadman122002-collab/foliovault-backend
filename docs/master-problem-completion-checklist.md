@@ -614,3 +614,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Protected PDF reader now exposes a warm-page-tone Slider only while Bedtime mode is active. It interpolates the page surface from neutral white toward a soft parchment tone and scales the existing page color filter by the selected warmth. This makes the night-reading treatment adjustable rather than a fixed tint; the secure read-only page rendering path remains unchanged.
 - Commits: `bfefe8fecc884d262e560c681149d94c0995e4c4`, `ba54e1e5f74247f07daaf74bb2838fd32cf1c344`. Source only; no build or visual acceptance has been run. Final A-to-Z verification remains reserved.
+
+## UI implementation continuation — 2 December 2026
+
+- Owner profile card now uses the FolioVault brand mark as its profile/avatar visual instead of the generic admin glyph. Commit: `d95571447dd06b41bb807521cbe62f6f9cb379c7`.
+- Private chat thread header now has a compact initials avatar derived from the displayed conversation title, while preserving the existing title, presence/message states and refresh action. Commit: `4700993996479561ab5dd98c836f4afec35c2c3d`.
+- The mobile floating dock now respects Android navigation-bar insets; obsolete Material navigation imports were removed. Commits: `f07274c8ece163744d374b1eb0e198e9f27eb5f3`, `9e4e9c3648b72c5ecaa422447c0e1ce4fd577e28`.
+- Source-only changes; no build/tests/visual acceptance. Full premium redesign and final A-to-Z remain open.
