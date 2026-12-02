@@ -711,3 +711,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Owner/Recipient chat thread header title and subtitle now each constrain to one line with ellipsis. Long recipient/document labels no longer expand the header vertically or compete with the avatar and Refresh action on narrow screens.
 - [ ] Source-only UI correction; no build/test or device visual acceptance run. Final A-to-Z remains pending.
+
+
+## Completed implementation item — Owner renewal-card text bounds
+
+- [x] Owner pending-renewal cards now constrain long document titles to two lines and recipient/device labels to one line with ellipsis. This keeps lengthy names from expanding the card or pushing approval/rejection actions into an awkward layout on narrow screens.
+- [ ] Source-only UI refinement; no build/test or physical visual acceptance. Final A-to-Z remains pending.
