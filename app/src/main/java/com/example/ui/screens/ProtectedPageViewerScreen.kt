@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,6 +62,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
@@ -82,6 +86,9 @@ fun ProtectedPageViewerScreen(
     var isBreakMode by remember { mutableStateOf(false) }
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
+    var showPageJump by remember { mutableStateOf(false) }
+    var pageJumpText by remember { mutableStateOf("") }
+    val readerScope = rememberCoroutineScope()
 
     BackHandler {
         if (isBreakMode) isBreakMode = false else onClose()
@@ -173,11 +180,18 @@ fun ProtectedPageViewerScreen(
                             },
                             modifier = Modifier.testTag("viewer_zoom_in"),
                         ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
-                        Text(
-                            text = "Page \${viewer.currentPage}/\${viewer.totalPages}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        TextButton(
+                            onClick = {
+                                pageJumpText = viewer.currentPage.toString()
+                                showPageJump = true
+                            },
+                            modifier = Modifier.testTag("viewer_page_jump"),
+                        ) {
+                            Text(
+                                text = "Page ${viewer.currentPage}/${viewer.totalPages}",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                     TextButton(onClick = { isBreakMode = true }, modifier = Modifier.testTag("viewer_break_mode")) {
                         Text("Take a break")
@@ -357,6 +371,39 @@ fun ProtectedPageViewerScreen(
             }
         }
         }
+    }
+    if (showPageJump) {
+        val targetPage = pageJumpText.toIntOrNull()
+        AlertDialog(
+            onDismissRequest = { showPageJump = false },
+            title = { Text("Go to page") },
+            text = {
+                OutlinedTextField(
+                    value = pageJumpText,
+                    onValueChange = { value -> pageJumpText = value.filter(Char::isDigit).take(4) },
+                    label = { Text("Page number") },
+                    singleLine = true,
+                    modifier = Modifier.testTag("viewer_page_jump_input"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val page = targetPage
+                        if (page != null && page in 1..viewer.totalPages) {
+                            onNavigatePage(page)
+                            readerScope.launch { listState.animateScrollToItem(page - 1) }
+                            showPageJump = false
+                        }
+                    },
+                    enabled = targetPage != null && targetPage in 1..viewer.totalPages,
+                    modifier = Modifier.testTag("viewer_page_jump_confirm"),
+                ) { Text("Go") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPageJump = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
