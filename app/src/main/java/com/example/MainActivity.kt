@@ -83,6 +83,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -1030,12 +1031,17 @@ fun OwnerProfileDialog(
 fun OwnerProfileHeaderAction(
     onClick: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val displayName = context.getSharedPreferences("foliovault_profile", 0)
+        .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner"
+    val palette = context.getSharedPreferences("foliovault_profile", 0)
+        .getInt("owner_avatar_palette", 0).coerceIn(0, 3)
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .semantics { contentDescription = "Open Owner profile" }
+            .semantics { contentDescription = "Open Owner profile for $displayName" }
             .testTag("owner_profile_action"),
     ) {
-        FolioInitialsAvatar(displayName = "Owner", size = 32.dp)
+        FolioInitialsAvatar(displayName = displayName, size = 32.dp, paletteIndex = palette)
     }
 }
