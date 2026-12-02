@@ -177,7 +177,7 @@ fun ActivationScreen(
             .background(Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))))
             .testTag("full_screen_vault_experience"),
     ) {
-        Canvas(Modifier.fillMaxSize().testTag("full_screen_vault_door")) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationY = -2f; cameraDistance = 36f * density }.testTag("full_screen_vault_door")) {
             val w = size.width
             val h = size.height
             // Deep outer frame and inset steel leaf create a visible layered bevel.
