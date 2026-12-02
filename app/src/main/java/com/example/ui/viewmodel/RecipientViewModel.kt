@@ -249,7 +249,8 @@ class RecipientViewModel(
 
     private fun registerPushToken(binding: PersistedDeviceBinding) {
         if (!repository.hasValidRecipientTokenInMemory(binding)) return
-        FirebaseMessaging.getInstance().token
+        val messaging = runCatching { FirebaseMessaging.getInstance() }.getOrNull() ?: return
+        messaging.token
             .addOnSuccessListener { token ->
                 if (token.isNullOrBlank()) return@addOnSuccessListener
                 viewModelScope.launch {
