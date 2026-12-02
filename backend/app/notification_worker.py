@@ -196,7 +196,56 @@ def process_due_notifications_once() -> int:
     return len(ids)
 
 
+
+def seed_missing_expiry_jobs() -> int:
+    """Backfill expiry schedules for device grants that existed before worker deployment."""
+    now = datetime.now(timezone.utc)
+    created = 0
+    schedule = (
+        ("ACCESS_EXPIRING_10M", timedelta(minutes=10)),
+        ("ACCESS_EXPIRING_5M", timedelta(minutes=5)),
+        ("ACCESS_EXPIRED", timedelta(0)),
+    )
+    with SessionLocal() as db:
+        rows = db.execute(
+            select(DeviceBinding, RecipientGrant, Document)
+            .join(RecipientGrant, RecipientGrant.id == DeviceBinding.grant_id)
+            .join(Document, Document.id == RecipientGrant.document_id)
+            .where(
+                DeviceBinding.is_revoked.is_(False),
+                RecipientGrant.is_revoked.is_(False),
+                Document.is_enabled.is_(True),
+            )
+        ).all()
+        for device, grant, document in rows:
+            expiry = ensure_utc(device.access_expires_at)
+            for notification_type, offset in schedule:
+                dedupe_key = f"{device.id}:{expiry.isoformat()}:{notification_type}"
+                if db.scalar(select(ScheduledAccessNotification.id).where(
+                    ScheduledAccessNotification.dedupe_key == dedupe_key
+                )):
+                    continue
+                db.add(
+                    ScheduledAccessNotification(
+                        grant_id=grant.id,
+                        device_id=device.id,
+                        document_id=document.id,
+                        notification_type=notification_type,
+                        dedupe_key=dedupe_key,
+                        expected_access_expires_at=expiry,
+                        scheduled_at=max(now, expiry - offset),
+                        status="pending",
+                        attempts=0,
+                        created_at=now,
+                    )
+                )
+                created += 1
+        db.commit()
+    return created
+
+
 def run_forever() -> None:
+    seed_missing_expiry_jobs()
     while True:
         process_due_notifications_once()
         time.sleep(POLL_SECONDS)
