@@ -32,14 +32,16 @@ fun Vault3DScene(
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Retain the native surface reference so its GL thread follows the Compose lifecycle.
+    val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
     AndroidView(
         modifier = modifier,
-        factory = { context -> FolioVault3DView(context) },
-        update = { view -> view.setDoorOpen(open) },
-    ).also { /* Keep the renderer hosted by AndroidView; lifecycle is handled below. */ }
-
-    // The View is retrieved through a remembered holder so Compose can pause its GL surface.
-    val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
+        factory = { context -> FolioVault3DView(context).also { viewHolder.view = it } },
+        update = { view ->
+            viewHolder.view = view
+            view.setDoorOpen(open)
+        },
+    )
     DisposableEffect(lifecycleOwner, viewHolder) {
         val observer = LifecycleEventObserver { _, event ->
             viewHolder.view?.let { view ->
