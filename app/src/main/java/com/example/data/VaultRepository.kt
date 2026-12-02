@@ -1417,11 +1417,12 @@ class VaultRepository(
             is VaultResult.Success -> challengeResult.data
         }
         val timestampIso = Instant.ofEpochSecond(adjustedEpochSeconds()).toString()
-        val payload = RequestProofSigner.buildChallengePayload(
+        val payload = RequestProofSigner.buildFcmTokenRegistrationPayload(
             nonceB64 = challenge.nonceB64,
             deviceId = binding.deviceId,
             documentId = binding.documentId,
             timestampIso = timestampIso,
+            rawFcmToken = normalizedToken,
         )
         val signatureB64 = try {
             keyManager.signPayload(payload, binding.keyAlias)
