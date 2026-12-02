@@ -366,7 +366,7 @@ fun ActivationScreen(
 private const val VAULT_ACTIVATION_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 /** Formats the 12 safe code characters as XXXX-XXXX-XXXX for both typing and keypad input. */
-private fun formatVaultActivationCode(raw: String): String {
+internal fun formatVaultActivationCode(raw: String): String {
     val normalized = raw.uppercase()
         .filter { it in VAULT_ACTIVATION_ALPHABET }
         .take(12)
