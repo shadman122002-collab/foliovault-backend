@@ -398,6 +398,46 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
         composeRule.onNodeWithTag("vault_activation_key_A").performClick()
         assertEquals("A", enteredCharacters.last())
+        composeRule.onAllNodesWithText("VAULT UNLOCKED").assertCountEquals(0)
+    }
+
+    @Test
+    fun `vault reveal shows only the supplied server-authorized binding and enters it`() {
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "vault-reveal-device",
+            documentId = "vault-reveal-document",
+            activationRef = "REF-VAULT-12345678",
+            recipientLabel = "Assigned Recipient",
+            documentTitle = "Assigned Protected PDF",
+            ownerNote = "Course Vault",
+            pageCount = 42,
+            keyFingerprint = "TEST-FINGERPRINT",
+            keySecurityLevel = "TEE",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        var entered = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                ActivationScreen(
+                    uiState = RecipientUiState(vaultRevealBinding = binding),
+                    onServerUrlChange = {},
+                    onActivationCodeChange = {},
+                    onActivateClick = {},
+                    onVaultRevealDismiss = { entered = true },
+                )
+            }
+        }
+        composeRule.waitUntil(2_500) {
+            composeRule.onAllNodesWithText("VAULT UNLOCKED").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Course Vault").assertIsDisplayed()
+        composeRule.onNodeWithText("Assigned Protected PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("Assigned Recipient", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("VAULT REFERENCE  •  12345678").assertIsDisplayed()
+        composeRule.onNodeWithText("The one-time access code was verified by the server.").assertIsDisplayed()
+        composeRule.onNodeWithTag("vault_reveal_enter_button").performClick()
+        assertTrue(entered)
     }
 
     @Test
