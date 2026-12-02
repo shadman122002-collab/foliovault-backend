@@ -237,6 +237,59 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             drawMesh(cube, spoke, floatArrayOf(0.68f, 0.77f, 0.86f))
         }
         drawCube(doorModel, 0f, 0f, 0.43f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.82f, 0.88f, 0.94f))
+        // Lock-wheel perimeter fasteners add a machined, layered metal profile.
+        for (angle in 0 until 8) {
+            val radians = Math.toRadians(angle * 45.0).toFloat()
+            drawCube(
+                doorModel,
+                cos(radians) * 0.70f,
+                sin(radians) * 0.70f,
+                0.365f,
+                0.075f,
+                0.075f,
+                0.07f,
+                floatArrayOf(0.55f, 0.66f, 0.78f),
+            )
+        }
+
+        // A recessed electronic access module is physically mounted on the door leaf.
+        // Compose's server-gated keypad is aligned over this plate in ActivationScreen.
+        drawCube(doorModel, 1.08f, 0.68f, 0.34f, 0.90f, 1.62f, 0.11f, floatArrayOf(0.10f, 0.16f, 0.24f))
+        drawCube(doorModel, 1.08f, 1.30f, 0.405f, 0.72f, 0.40f, 0.045f, floatArrayOf(0.34f, 0.43f, 0.54f))
+        drawCube(doorModel, 1.08f, 1.30f, 0.435f, 0.62f, 0.30f, 0.025f, floatArrayOf(0.015f, 0.055f, 0.075f))
+        // A calm emerald segmented status strip; it never displays an access code.
+        for (segment in 0 until 5) {
+            drawCube(
+                doorModel,
+                0.88f + segment * 0.10f,
+                1.30f,
+                0.455f,
+                0.065f,
+                0.018f,
+                0.012f,
+                floatArrayOf(0.20f, 0.86f, 0.68f),
+            )
+        }
+        // Raised metallic keypad keys remain visible around the overlay's edge.
+        for (row in 0 until 4) {
+            for (column in 0 until 3) {
+                val keyColor = when {
+                    row == 3 && column == 2 -> floatArrayOf(0.18f, 0.52f, 0.42f)
+                    row == 3 && column == 0 -> floatArrayOf(0.48f, 0.32f, 0.20f)
+                    else -> floatArrayOf(0.42f, 0.52f, 0.64f)
+                }
+                drawCube(
+                    doorModel,
+                    0.82f + column * 0.26f,
+                    0.78f - row * 0.25f,
+                    0.405f,
+                    0.18f,
+                    0.17f,
+                    0.055f,
+                    keyColor,
+                )
+            }
+        }
 
         // Hinges remain anchored to the frame while the door leaf swings away.
         for (y in listOf(-1.42f, 0f, 1.42f)) {
@@ -277,7 +330,15 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normal, 0)
         GLES20.glUniform3fv(colorHandle, 1, color, 0)
-        GLES20.glUniform3f(cameraHandle, 0.15f, 0.10f, cameraDistance)
+        val yaw = Math.toRadians(cameraYawDegrees.toDouble())
+        val pitch = Math.toRadians(cameraPitchDegrees.toDouble())
+        val cosPitch = kotlin.math.cos(pitch)
+        GLES20.glUniform3f(
+            cameraHandle,
+            (kotlin.math.sin(yaw) * cosPitch * cameraDistance).toFloat(),
+            (kotlin.math.sin(pitch) * cameraDistance).toFloat(),
+            (kotlin.math.cos(yaw) * cosPitch * cameraDistance).toFloat(),
+        )
 
         mesh.vertices.position(0)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 24, mesh.vertices)
@@ -407,13 +468,17 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             varying vec3 vPosition;
             void main() {
                 vec3 n = normalize(vNormal);
-                vec3 light = normalize(vec3(-0.45, 0.75, 0.85));
-                float diffuse = max(dot(n, light), 0.0);
+                vec3 keyLight = normalize(vec3(-0.45, 0.75, 0.85));
+                vec3 fillLight = normalize(vec3(0.72, 0.18, 0.38));
+                float diffuse = max(dot(n, keyLight), 0.0);
+                float fill = max(dot(n, fillLight), 0.0);
                 vec3 viewDir = normalize(uCameraPosition - vPosition);
-                vec3 halfDir = normalize(light + viewDir);
-                float specular = pow(max(dot(n, halfDir), 0.0), 24.0) * 0.38;
-                float illumination = 0.22 + diffuse * 0.72;
-                gl_FragColor = vec4(uColor * illumination + vec3(specular), 1.0);
+                vec3 halfDir = normalize(keyLight + viewDir);
+                float specular = pow(max(dot(n, halfDir), 0.0), 36.0) * 0.46;
+                float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.16;
+                float illumination = 0.18 + diffuse * 0.62 + fill * 0.18;
+                vec3 rim = vec3(0.10, 0.19, 0.30) * fresnel;
+                gl_FragColor = vec4(uColor * illumination + vec3(specular) + rim, 1.0);
             }
         """
     }
