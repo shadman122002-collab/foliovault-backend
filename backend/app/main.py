@@ -1417,6 +1417,7 @@ def owner_delete_document(
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
 
+    document_id_for_cleanup = doc.id
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
     _record_access_event(db, "document_deleted", doc)
@@ -1469,7 +1470,7 @@ def owner_delete_document(
     # Best-effort second sweep catches a prepared-page write that raced deletion.
     # Any leftover object remains encrypted and inaccessible because the grant was revoked.
     try:
-        purge_prepared_pages(doc.id, settings)
+        purge_prepared_pages(document_id_for_cleanup, settings)
     except Exception:
         pass
     return OwnerActionResponse(status="document_deleted")
