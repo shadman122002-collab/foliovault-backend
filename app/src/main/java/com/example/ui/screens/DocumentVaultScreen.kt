@@ -155,9 +155,9 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
                     modifier = Modifier.testTag("recipient_profile_remove_photo"),
                 ) { Text("Remove") }
             }
+        }
         avatarPickerError?.let { error ->
             Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
         }
         Spacer(Modifier.height(6.dp))
         Text(
