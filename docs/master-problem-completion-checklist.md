@@ -15,13 +15,13 @@
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
 - [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
 - [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
-- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Follow-up test targeting fixes are in commit `1f6c817`; Android run **46813521378** is pending/validating.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Build-only run **46823527782** successfully uploaded the pre-premium-UI debug APK; unit tests were skipped.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
 - [x] Exact activation-reference-to-binding mapping preserved.
 - [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze; latest premium-UI build and final A-to-Z verification remain pending.
 
 ## Section 4 — Owner Folder Dashboard
 - [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
@@ -29,7 +29,7 @@
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
 - [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; backend run 541 passed.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze; backend run 541 passed its then-current validation.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
@@ -52,7 +52,7 @@
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
 - [x] Code-level premium UI pass completed at the end of the non-test work: shared premium workspace hero for Owner, Recipient library and Chats; refined status chips/cards and Owner overview metrics. [ ] Latest UI edits still need final A-to-Z compile/test and Owner visual/device acceptance before release.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; keyboard/IME and physical-device acceptance remain Owner-run.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Latest premium-UI build, keyboard/IME and physical-device acceptance remain pending.
 
 ## Section 9 — Protected PDF Viewer
 - [x] Continuous vertical list with no Prev/Next/page-jump controls.
@@ -60,7 +60,7 @@
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
 - [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Latest premium-UI build and low-memory, process restart, long-document and performance acceptance on physical device remain pending.
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
@@ -78,7 +78,7 @@
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
 - [x] Corrected Compose state delegate imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two UI assertions; follow-up stable test tags/scroll targeting in commit `1f6c817` is pending/validating in run **46813521378**. No debug APK is claimed until a successful run verifies and uploads it.
+- [ ] Historical Android run **46813521378** completed successfully before the current testing freeze. Build-only run **46823527782** verified and uploaded a pre-premium-UI debug APK; latest UI commit still needs a build and final acceptance.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
 ---
@@ -154,8 +154,8 @@
 
 - **Owner instruction:** complete all non-testing work first; run the complete A-to-Z test phase only at the end. No new unit/integration tests, audits, security scans, or migration validation were started in this checkpoint.
 - The Android and backend validation workflows are configured so test stages run only through explicit final-verification dispatch/call with `run_final_tests=true`. The final orchestrator defaults to `false` and runs backend before Android.
-- Android run **46823527782** is still in progress at **Assemble debug APK**. APK verification and upload are pending; the final unit-test step has not started. No artifact is listed yet for this run. This is an existing build-only workflow, not a new test run.
-- Current PR head at the last repository inspection: `64a8dbf9f0fd14a4ee48883eed8c9955034e494f`; PR #7 remains Draft/Open/Unmerged.
+- Android run **46823527782** completed successfully as build/artifact-only: APK verified and uploaded; unit-test and test-report steps were skipped.
+- Current PR head: `35a1c42b5c9dabc726d42e629e2a0337bb41bff7`; PR #7 remains Draft/Open/Unmerged.
 - Render staging is Live on separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. This is staging only.
 - Remaining non-testing blockers/dependencies: Firebase config for FCM; approved trusted verifier/signing/device policy for full Key Attestation; Google AI Studio premium UI design output/review; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED in the checklist.
 - No merge, release APK, production deployment/migration, production secret change, or destructive storage cleanup is authorized.
@@ -164,8 +164,16 @@
 ## Superseding checkpoint — 2 December 2026, after non-test implementation + premium UI pass
 
 - Owner instruction: complete all non-testing work first; perform one comprehensive A-to-Z test phase at the end. No new tests, audits, security scans or migration validation were started during this continuation.
-- Android run **46823527782** completed successfully as a **build/artifact-only** run: debug APK assembled, artifact verified and uploaded; unit-test and test-report steps were **skipped**. Artifact: `foliovault-debug-apk`, 21,486,765 bytes, SHA-256 `d8560083abd56561ee3a3665646902386ee16e5dda6e3fce88c3a95cd8d617f3`. [Actions run](https://github.com/SH55052/foliovault-backend/actions/runs/46823527782). This artifact is from commit `2a3292ea16b9f8b748c4fd050c23173650d6e7c9`, before the premium UI edits below; it is not the latest UI build or a release APK.
+- Android run **46823527782** completed successfully as a **build/artifact-only** run: debug APK assembled, artifact verified and uploaded; unit-test and test-report steps were **skipped**. Artifact: `foliovault-debug-apk`, 21,486,765 bytes, SHA-256 `d8560083abd56561ee3a3665646902386ee16e5dda6e3fce88c3a95cd8d617f3`. [Actions run](https://github.com/SH55052/foliovault-backend/actions/runs/46823527782). This artifact is from commit `2a3292ea16b9f8b748c4fd050c23173650d6e7c9`, before the premium UI edits; it is not the latest UI build or a release APK.
 - **Premium UI code pass completed last:** shared premium workspace hero added to Owner, Recipient library and Chats; Owner dashboard actions simplified around the hero; status chips/cards refined; Owner overview metric tiles polished. Changes are committed on PR #7. The latest UI edits have not been compiled or visually/device verified yet; that belongs in the final A-to-Z phase.
 - PR #7 remains Draft/Open/Unmerged. No merge, release APK, production deployment/migration, production secret change or destructive storage action.
 - Staging remains Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging roundtrip/integration validation is deferred to final A-to-Z.
 - External/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
+
+
+## Documentation correction — 2 December 2026
+
+- Superseded stale references to Android run 823 / run `46813521378` being pending: run `46813521378` had completed successfully before the current testing freeze.
+- Confirmed build-only run `46823527782` completed successfully and uploaded the pre-premium-UI debug APK; unit-test/report steps were skipped in that run.
+- Current PR #7 head is `35a1c42b5c9dabc726d42e629e2a0337bb41bff7` (Draft/Open/Unmerged). Latest premium UI code is committed but has not yet been built or visually/device verified.
+- All final A-to-Z tests remain deferred; no new testing was started while correcting this checklist.
