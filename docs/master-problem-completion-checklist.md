@@ -785,3 +785,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Added a reusable, theme-aware circular initials avatar with a restrained primary-to-tertiary gradient, accessible profile description and deterministic two-character monogram fallback. Replaced the brand-logo-as-avatar treatment in both Owner and Recipient profile identity cards; the FolioVault brand mark remains reserved for product branding.
 - [ ] This is one shared identity component, not completion of the profile/avatar redesign. No build, screenshot review, contrast audit or physical-device acceptance was run; editable profile imagery and full profile information architecture remain open.
+
+
+## Point 1 — Premium UI/UX redesign (sequential implementation)
+
+- [x] **Profile identity consistency slice:** Owner profile action and Owner profile dialog now use the same initials-avatar system as the Owner/Recipient profile cards. The product brand mark remains for product identity, not as a substitute for a person's avatar.
+- [x] **Primary navigation labels:** the three global destinations now read **Library / Chats / Owner** on both compact bottom navigation and the wide-screen navigation rail. Existing role switching, test tags, and notification routing are unchanged.
+- [ ] This is a completed implementation slice within Point 1, not completion of the full redesign. Full Owner/Recipient dashboards, profile editing, library/folder/upload/inbox/thread and reader visual architecture remain in this same workstream; Point 2 will not start until Point 1 is complete.
+- [ ] Source-only change. No build, tests, CI, screenshots, accessibility audit or physical-device acceptance was run; final A-to-Z validation remains reserved.

@@ -104,6 +104,7 @@ import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.FolioVaultBrandMark
+import com.example.ui.screens.FolioInitialsAvatar
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
@@ -690,7 +691,7 @@ fun FolioVaultAppShell(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             FolioBottomNavItem(
-                                label = stringResource(R.string.mode_recipient),
+                                label = "Library",
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.RECIPIENT,
                                 icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
@@ -706,7 +707,7 @@ fun FolioVaultAppShell(
                                 onClick = { activeTab = AppRoleTab.CHAT },
                             )
                             FolioBottomNavItem(
-                                label = stringResource(R.string.mode_owner),
+                                label = "Owner",
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.OWNER,
                                 icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
@@ -730,7 +731,7 @@ fun FolioVaultAppShell(
                             selected = activeTab == AppRoleTab.RECIPIENT,
                             onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
                             icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
+                            label = { Text("Library") },
                             modifier = Modifier.testTag("rail_recipient_tab"),
                         )
                         NavigationRailItem(
@@ -744,7 +745,7 @@ fun FolioVaultAppShell(
                             selected = activeTab == AppRoleTab.OWNER,
                             onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
                             icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_owner)) },
+                            label = { Text("Owner") },
                             modifier = Modifier.testTag("rail_owner_tab"),
                         )
                     }
@@ -996,7 +997,7 @@ fun OwnerProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioVaultBrandMark(size = 40.dp)
+            FolioInitialsAvatar(displayName = "Owner", size = 44.dp)
         },
         title = { Text("FolioVault Owner") },
         text = {
@@ -1032,9 +1033,6 @@ fun OwnerProfileHeaderAction(
         onClick = onClick,
         modifier = Modifier.testTag("owner_profile_action"),
     ) {
-        Icon(
-            imageVector = Icons.Outlined.AccountCircle,
-            contentDescription = "Open Owner profile",
-        )
+        FolioInitialsAvatar(displayName = "Owner", size = 32.dp)
     }
 }
