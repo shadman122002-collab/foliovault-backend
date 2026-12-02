@@ -945,3 +945,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Commit `d8fc9ffa2016e7828003aa667ddf0690fd645b0a` applies the glass surface only to the integrated Vault keypad, not to every card or screen.
 - [x] Commit `2ee0e9fdcfc71d6d6987ed2c59981c3c97294f66` adds restrained oval specular/drop highlights to the Vault glass surface while keeping the keypad's dark readable backing.
 - [ ] Source-only implementation. No build, tests, visual capture, contrast audit, GL overlay review or physical-device acceptance was run. Point 1 remains open; final A-to-Z verification is still reserved for the end.
+
+## Implementation batch — 2 December 2026 (source-only; verification deferred)
+
+- [x] PDF preparation progress now exposes a normalized progress range and descriptive semantics to screen readers.
+- [x] Owner's empty folder library now includes an actionable first-folder creation card.
+- [x] Owner folder search, Owner PDF search and Recipient library search now provide explicit no-result recovery with a one-tap Clear search action.
+- [x] Chat inbox search label now reflects the active role: Owner searches recipient/document; Recipient searches document.
+- [x] Protected Reader zoom controls disable at their actual minimum/maximum scale and use one consistent active-page zoom value.
+- [x] Final A-to-Z fresh-database migration expectation is corrected to source head `0020_reader_presence`; staging's deployed migration revision remains separate.
+- [ ] These are source/documentation changes only. No build, tests, audit, CI, migration validation or physical-device acceptance was run. Point 1 remains in progress; final A-to-Z remains reserved.
