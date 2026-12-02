@@ -33,6 +33,8 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
             notificationId = data["notification_id"]?.hashCode() ?: System.currentTimeMillis().toInt(),
             notificationType = data["notification_type"],
             relatedId = data["related_id"],
+            grantId = data["grant_id"],
+            notificationIdValue = data["notification_id"],
         )
     }
 
@@ -42,13 +44,15 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
         notificationId: Int,
         notificationType: String?,
         relatedId: String?,
+        grantId: String?,
+        notificationIdValue: String?,
     ) {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("notification_type", notificationType)
             putExtra("related_id", relatedId)
-            putExtra("grant_id", data["grant_id"])
-            putExtra("notification_id", data["notification_id"])
+            putExtra("grant_id", grantId)
+            putExtra("notification_id", notificationIdValue)
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
