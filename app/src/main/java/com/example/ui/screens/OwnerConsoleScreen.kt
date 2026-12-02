@@ -1802,10 +1802,7 @@ private fun OwnerOverviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SecurityStatusPill(
-                        label = event.eventType
-                            .replace('_', ' ')
-                            .lowercase()
-                            .replaceFirstChar { it.uppercase() },
+                        label = formatOwnerAccessEventLabel(event.eventType),
                         tone = PillTone.COBALT,
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2633,6 +2630,14 @@ private fun OwnerProfileCard(
     }
 }
 
+
+private fun formatOwnerAccessEventLabel(raw: String): String =
+    raw.replace('_', ' ')
+        .lowercase()
+        .replaceFirstChar { it.uppercase() }
+        .replace("Pdf", "PDF")
+        .replace("Fcm", "FCM")
+        .replace("Api", "API")
 
 private fun folderDeviceStatus(device: FolderDeviceDto): String {
     if (device.isRevoked) return "Revoked"
