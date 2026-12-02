@@ -80,6 +80,8 @@ fun ActivationScreen(
 ) {
     var vaultStage by rememberSaveable { mutableStateOf(false) }
     var serverUrlError by rememberSaveable { mutableStateOf<String?>(null) }
+    var showLetterKeys by rememberSaveable { mutableStateOf(false) }
+    var letterKeyPage by rememberSaveable { mutableStateOf(0) }
     val code = uiState.activationCodeInput
     val revealBinding = uiState.vaultRevealBinding
 
@@ -239,7 +241,7 @@ fun ActivationScreen(
                             value = code,
                             onValueChange = { value ->
                                 onActivationCodeChange(
-                                    value.filter { it.isLetterOrDigit() || it == '-' }.uppercase().take(14),
+                                    value.filter { it.uppercaseChar() in "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" || it == '-' }.uppercase().take(14),
                                 )
                             },
                             placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
@@ -252,34 +254,66 @@ fun ActivationScreen(
                         )
                     }
                 }
-                listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("CLR", "0", "⌫")).forEach { keys ->
+                val letterAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+                val letterPages = letterAlphabet.chunked(12)
+                val currentLetterKeys = letterPages.getOrElse(letterKeyPage.coerceIn(0, 1)) { letterPages.first() }
+                val keypadRows = if (showLetterKeys) {
+                    currentLetterKeys.chunked(3)
+                } else {
+                    listOf(listOf("2", "3", "4"), listOf("5", "6", "7"), listOf("8", "9"))
+                }
+                keypadRows.forEach { keys ->
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
                         keys.forEach { key ->
                             OutlinedButton(
-                                onClick = {
-                                    when (key) {
-                                        "CLR" -> onActivationCodeChange("")
-                                        "⌫" -> onActivationCodeChange(code.dropLast(1))
-                                        else -> onActivationCodeChange(code + key)
-                                    }
-                                },
+                                onClick = { onActivationCodeChange((code + key).take(14)) },
                                 enabled = !uiState.isBusy,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(32.dp)
-                                    .semantics {
-                                        contentDescription = when (key) {
-                                            "CLR" -> "Clear activation code"
-                                            "⌫" -> "Delete last activation code character"
-                                            else -> "Enter digit $key"
-                                        }
-                                    },
+                                modifier = Modifier.weight(1f).height(32.dp).semantics {
+                                    contentDescription = "Enter activation character $key"
+                                },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
-                                Text(key, fontSize = 9.sp, color = Color(0xFFDCE7F5), maxLines = 1)
+                                Text(key, fontSize = 10.sp, color = Color(0xFFDCE7F5), maxLines = 1)
                             }
                         }
                     }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            showLetterKeys = !showLetterKeys
+                            letterKeyPage = 0
+                        },
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier.weight(1.2f).height(32.dp).semantics {
+                            contentDescription = if (showLetterKeys) "Show number keypad" else "Show letter keypad"
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    ) { Text(if (showLetterKeys) "123" else "ABC", fontSize = 9.sp) }
+                    if (showLetterKeys) {
+                        OutlinedButton(
+                            onClick = { letterKeyPage = 1 - letterKeyPage },
+                            enabled = !uiState.isBusy,
+                            modifier = Modifier.weight(1f).height(32.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        ) { Text(if (letterKeyPage == 0) "More" else "Back", fontSize = 9.sp) }
+                    }
+                    OutlinedButton(
+                        onClick = { onActivationCodeChange("") },
+                        enabled = !uiState.isBusy && code.isNotEmpty(),
+                        modifier = Modifier.weight(1f).height(32.dp).semantics {
+                            contentDescription = "Clear activation code"
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    ) { Text("CLR", fontSize = 9.sp) }
+                    OutlinedButton(
+                        onClick = { onActivationCodeChange(code.dropLast(1)) },
+                        enabled = !uiState.isBusy && code.isNotEmpty(),
+                        modifier = Modifier.weight(1f).height(32.dp).semantics {
+                            contentDescription = "Delete last activation code character"
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    ) { Text("⌫", fontSize = 9.sp) }
                 }
                 if (uiState.errorBanner != null) {
                     Text(uiState.errorBanner, color = Color(0xFFFFB9B9), fontSize = 9.sp)
