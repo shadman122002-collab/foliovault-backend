@@ -354,6 +354,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Implement server-authoritative reader presence using authenticated heartbeat/session state. Show active only while the server has a fresh heartbeat; after connection loss, mark stale/last seen rather than claiming the recipient is still reading.
 - Show each grant's remaining time as a live countdown and its exact expiry date/time, using the server's canonical expiry timestamp and the owner's local timezone for display.
 - A grant remains valid for the agreed 24-hour window. Countdown/presence display must not extend access; authorization is always checked server-side.
+- [x] Reader-presence table and authenticated recipient heartbeat endpoint added; Android sends a session-bound heartbeat every 15 seconds while the protected reader is open and clears presence on pause/close. Server Owner document summaries calculate active only from a heartbeat within 45 seconds and unexpired/non-revoked access.
+- [x] Owner bound-device UI displays active/not-active reader status, last reader heartbeat, exact expiry, and remaining-time countdown; OwnerViewModel refreshes access-monitoring document summaries every 15 seconds.
+- [ ] Code is not yet compile/test/device-verified. Final physical acceptance must confirm heartbeat stops on pause/close/process death, stale status after lost network, countdown accuracy and timezone presentation.
 
 ### P0/P1 — Recipient renewal request and expiry reminders
 - Recipient can request renewal for the specific PDF/document or assigned folder grant. Owner receives a renewal request and can approve or decline; approval creates a new server-authorized 24-hour grant according to the established access policy. A request alone must not extend access.
@@ -415,3 +418,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Added encrypted Owner FCM token storage and migration `0019_owner_fcm_tokens`; Owner-authenticated backend registration; Android OwnerViewModel registers the current FCM token after session restoration/sign-in; renewal-request creation now dispatches a best-effort system push to registered Owner devices after the database commit.
 - Migration CI assertions now expect `0019_owner_fcm_tokens` and check the Owner token table in PostgreSQL/SQLite. No CI or tests were launched.
 - **Next:** continue remaining backend/UI requirements, then final A-to-Z verification. Owner still needs Firebase Android/server configuration and a Render Background Worker; system notification permission and app-closed delivery require final physical acceptance.
+
+
+## Live continuation checkpoint — 2 December 2026, reader monitoring implementation
+
+- **Current PR #7 head:** `39bfd072f6ad6322128299c76800f62ca437f384` (Draft/Open/Unmerged).
+- Added `0020_reader_presence` migration, authenticated session-specific reader heartbeat API, Android 15-second heartbeat while PDF reader is open, stop-on-pause/close behavior, server freshness calculation (45-second window), Owner device status fields, and 15-second Owner monitoring refresh.
+- Owner bound-device panel now displays actively-reading status, last reader heartbeat, exact UTC expiry and remaining countdown. This is code-level UI; physical visual acceptance is pending.
+- Migration validation workflow expects revision `0020_reader_presence` and checks the new table on PostgreSQL/SQLite. No CI/tests/audits/migration validation were run.
+- **Next:** continue remaining UI/backend/security tasks; keep all prior checklist entries and deferred items. Final A-to-Z validation remains at the end.
