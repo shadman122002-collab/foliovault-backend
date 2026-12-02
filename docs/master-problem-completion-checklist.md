@@ -1009,6 +1009,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — verified Owner profile surfaces
+
+- [x] Global Owner profile dialog now shows the same fixed canonical name/role, original brand avatar, and verified identity status as the Owner profile workspace.
+- [x] Header profile action exposes the canonical accessible label “Open Owner profile for FolioVault Owner”.
+- [x] Source regression assertions cover the verified badge and canonical header action semantics.
+- [ ] Source-only updates; no build/test or visual acceptance. Point 1 remains active.
+
 ## Point 1 continuation — explicit global role switching
 
 - [x] Global bottom navigation and wide-screen rail now label the Recipient destination **Recipient** rather than only “Library”, making Owner ↔ Recipient role switching unmistakable while the Recipient workspace itself continues to use “Library” as its content section.
