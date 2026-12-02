@@ -339,6 +339,7 @@ fun DocumentVaultScreen(
                         }
                     }
                 }
+                }
 
                 is RecipientScreenState.Revoked -> {
                     TerminalStateCard(
