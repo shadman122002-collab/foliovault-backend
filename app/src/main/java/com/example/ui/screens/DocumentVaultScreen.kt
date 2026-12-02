@@ -216,7 +216,7 @@ fun DocumentVaultScreen(
                             RecipientWorkspaceSection.PROFILE -> "Device-bound identity and the documents assigned to this installation."
                         },
                         statusLabel = when (recipientWorkspaceSection) {
-                            RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.size} assigned PDF(s)"
+                            RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} assigned PDF(s)"
                             RecipientWorkspaceSection.ACTIVITY -> "${uiState.notifications.count { !it.isRead }} unread"
                             RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} device binding(s)"
                         },
