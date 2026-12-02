@@ -433,7 +433,7 @@ private fun ConversationListRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isOwnerIdentity) {
-                FolioVaultBrandMark(size = 48.dp)
+                FolioVaultBrandMark(size = 48.dp, contentDescription = "FolioVault Owner profile avatar")
             } else {
                 FolioInitialsAvatar(displayName = title, size = 48.dp)
             }
