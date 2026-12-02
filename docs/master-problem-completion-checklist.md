@@ -7,7 +7,7 @@
 - [x] Owner/Recipient identity regression and compact-layout test cases added.
 - [x] Run 818 (`46789851483`) on `729f7b0...` failed at `:app:compileDebugUnitTestKotlin`; exact delegated-state import error and cascading unresolved selected-binding properties were identified.
 - [x] Added Compose `getValue`/`setValue` imports in fix commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Stable issue-label/action test tags and scroll-targeted assertions are in commit `1f6c817`; Android run **46813521379** is pending/validating. Section 1 stays open pending successful tests and APK verification.
+- [ ] Run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Stable issue-label/action test tags and scroll-targeted assertions are in commit `1f6c817`; Android run **46813521378** is pending/validating. Section 1 stays open pending successful tests and APK verification.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
@@ -15,13 +15,13 @@
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
 - [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
 - [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
-- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Follow-up test targeting fixes are in commit `1f6c817`; Android run **46813521379** is pending/validating.
+- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two recipient access-state UI assertions. Follow-up test targeting fixes are in commit `1f6c817`; Android run **46813521378** is pending/validating.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
 - [x] Exact activation-reference-to-binding mapping preserved.
 - [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521379**.
+- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**.
 
 ## Section 4 — Owner Folder Dashboard
 - [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
@@ -29,7 +29,7 @@
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
 - [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521379**; backend run 541 passed.
+- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; backend run 541 passed.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
@@ -52,7 +52,7 @@
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
 - [ ] Premium UI redesign and final Owner/Recipient dashboard visual pass remain in the Google AI Studio handoff brief; not complete and must precede final/release APK.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521379**; keyboard/IME and physical-device acceptance remain Owner-run.
+- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; keyboard/IME and physical-device acceptance remain Owner-run.
 
 ## Section 9 — Protected PDF Viewer
 - [x] Continuous vertical list with no Prev/Next/page-jump controls.
@@ -60,7 +60,7 @@
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
 - [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
-- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521379**; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
+- [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
@@ -78,7 +78,7 @@
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
 - [x] Corrected Compose state delegate imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two UI assertions; follow-up stable test tags/scroll targeting in commit `1f6c817` is pending/validating in run **46813521379**. No debug APK is claimed until a successful run verifies and uploads it.
+- [ ] Android run 823 (**46811785465**, commit `3da37e2`) failed two UI assertions; follow-up stable test tags/scroll targeting in commit `1f6c817` is pending/validating in run **46813521378**. No debug APK is claimed until a successful run verifies and uploads it.
 - [ ] Release/final APK remains gated; physical acceptance, PR merge and production actions are separate and not authorized by this checkpoint.
 
 ---
@@ -103,13 +103,13 @@
 ## Verification checkpoint
 
 - Backend validation run **46688472026** passed **78 tests** for the current backend changes, including dependency audit, Bandit and migration checks.
-- Android validation run **46811785465** failed two access-state UI assertions. Follow-up commit `1f6c817` adds stable semantic test tags and scroll-targeted assertions; run **46813521379** must complete unit tests, debug APK assembly, artifact verification and upload before Android work is marked verified.
+- Android validation run **46811785465** failed two access-state UI assertions. Follow-up commit `1f6c817` adds stable semantic test tags and scroll-targeted assertions; run **46813521378** must complete unit tests, debug APK assembly, artifact verification and upload before Android work is marked verified.
 - Android run **46691250428** failed with four newly added UI assertions; those assertions were corrected in commit `ec6f8351f4e3d640cf45cc454f7a065a54b24082`. Do not treat the failed run as current validation.
 - Current debug APK artifact is not yet confirmed. Release signing/build has not started.
 
 ## Remaining assistant-executable work
 
-- [ ] The failed Android run **46811785465** reported `captureTemporaryBanIsShownAsBlockedInsteadOfAuthorized` (line 1930) and `recipientPermanentDeviceBanShowsOwnerReviewAndDisablesProtectedActions` (line 2263). Stable issue-label/action test tags and scroll-targeted assertions are committed as `1f6c817`; run **46813521379** is the validation attempt. If it fails, record exact failure and continue the no-repeat workflow.
+- [ ] The failed Android run **46811785465** reported `captureTemporaryBanIsShownAsBlockedInsteadOfAuthorized` (line 1930) and `recipientPermanentDeviceBanShowsOwnerReviewAndDisablesProtectedActions` (line 2263). Stable issue-label/action test tags and scroll-targeted assertions are committed as `1f6c817`; run **46813521378** is the validation attempt. If it fails, record exact failure and continue the no-repeat workflow.
 - [ ] Staging validation remains blocked: Render `staging-api` previously failed with `failed to read dockerfile: open Dockerfile: no such file or directory`. The available Render connector does not expose a safe service build-context/Dockerfile update action. Do not change production.
 - [x] Folder item-to-grant activation-reference mapping inspected and confirmed: assignment returns each PDF's grant and activation reference; recipient inventory joins the exact grant to its bound device and returns that device's activation reference. Added a regression assertion comparing recipient-folder references to each activation response in commit `230acdefe4fc2a13071b5ad0cb3c49290860a705`. The new assertion still requires CI execution before verification is marked passed.
 
