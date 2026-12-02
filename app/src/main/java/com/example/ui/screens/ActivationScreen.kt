@@ -370,9 +370,10 @@ private fun VaultUnlockedReveal(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var doorOpening by remember(binding.deviceId) { mutableStateOf(false) }
-    var identityVisible by remember(binding.deviceId) { mutableStateOf(false) }
-    LaunchedEffect(binding.deviceId) {
+    // Reveal state belongs to the exact grant/document, not only the device.
+    var doorOpening by remember(binding.deviceId, binding.documentId, binding.activationRef) { mutableStateOf(false) }
+    var identityVisible by remember(binding.deviceId, binding.documentId, binding.activationRef) { mutableStateOf(false) }
+    LaunchedEffect(binding.deviceId, binding.documentId, binding.activationRef) {
         val animationsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
         delay(if (animationsEnabled) 180 else 0)
         doorOpening = true
