@@ -1117,6 +1117,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — mechanical lock motion
+
+- [x] The central steel wheel now rotates as the vault reveal animates, using its own local transform so the wheel/spokes move together while the door leaf swings on its hinge.
+- [x] The native GL renderer continues to use dirty rendering and reused transform matrices; wheel motion follows the server-triggered door-open animation only.
+- [ ] Source-only change; no GL runtime, animation smoothness, device performance or screenshot test. Point 2 remains active.
+
 ## Point 2 implementation continuation — 3D Vault scene and reveal
 
 - [x] The procedural OpenGL ES Vault now includes a surrounding chamber/floor, raised armored door bevel rails, perimeter lock fasteners, a recessed electronic access module, segmented non-secret status display and raised keypad geometry. Compose's server-gated keypad is mounted visually over the corresponding door module.
