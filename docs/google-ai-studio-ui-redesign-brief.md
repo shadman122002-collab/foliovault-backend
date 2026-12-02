@@ -8,12 +8,20 @@ FolioVault is a private document-sharing product with two clear roles:
 - **Owner:** controls documents, individual recipient grants, activation, device revocation, storage and access history.
 - **Recipient:** opens only the PDFs assigned to their device-bound grant and uses text chat when the Owner enables it.
 
-The interface should feel like a polished, calm, modern privacy product—not a generic admin template. Use a clean editorial layout, generous spacing, restrained cobalt accents, strong typography hierarchy, and clear status language. Avoid excessive gradients, neon/RGB effects, dense tables on mobile, and decorative glass effects that reduce readability.
+The interface should feel like a premium, enterprise-grade, original privacy product: clean, composed, visually memorable, and easy to use—not a generic admin template and not a copy of macOS. The design must be **colorful through purposeful accents and component-level color**, while maintaining a calm, professional hierarchy. Use a considered FolioVault palette (cobalt/indigo as a recognizable anchor, supported by tasteful violet, teal/emerald, and warm accent tones where they serve meaning or emphasis). Color should appear in selected states, meaningful status, small gradients, icon treatments, charts/visual summaries, and occasional hero details—not as large noisy rainbow panels. Avoid neon overload, heavy saturated gradient backgrounds, excessive card stacking, and decoration without function.
+
+Use **selective liquid-glass / water-drop styling**, not a full-app glass theme. Most core content surfaces should remain clean, stable, and sufficiently opaque. Reserve glass for a few appropriate floating or focused elements (for example, a floating control, modal surface, selected navigation treatment, or a special Vault interaction). Where glass is used, aim for a convincing optical liquid-glass impression: layered translucent material, a crisp curved edge, subtle refraction/distortion, realistic specular highlight and soft depth, with restrained water-droplet cues. Do not imitate water using random blur, a bright outline alone, or a large translucent gradient. Keep the effect performant and understated; the content remains the visual priority.
+
+**Readability and interaction contrast are non-negotiable.** Never place important text directly over busy or highly transparent backgrounds. Use a sufficiently opaque text backing or scrim when needed; preserve clear foreground/background contrast in light and dark modes; keep selected, focused, pressed, disabled, and error states distinguishable by more than color alone. Text fields, selection handles, cursor, icons, labels, and button states must remain legible over glass. Avoid low-contrast pastel text and thin fonts.
+
+The overall polish may take inspiration from the clarity, spacing, precise hierarchy, and restrained motion of well-crafted desktop interfaces (macOS is a reference for cleanliness only, not a template to copy). Maintain a distinct FolioVault visual identity, thoughtful responsive layout, and useful content density.
 
 ## Existing visual foundations to preserve
 
-- Light mode: warm alabaster canvas, white/paper surfaces, dark ink, cobalt primary actions.
-- Dark mode: deep charcoal surfaces with softened contrast; never force white cards into dark mode.
+- Light mode: warm alabaster canvas, clean paper surfaces, dark ink, and a confident cobalt anchor with carefully chosen secondary accents.
+- Dark mode: deep charcoal surfaces with softened contrast and appropriately tuned accent colors; never force white cards into dark mode.
+- Use a consistent semantic palette and Material 3 roles; vibrant accents should reinforce hierarchy rather than compete with content.
+- Glass is an optional material treatment for selected components only. Core reading, forms, document lists, and security-critical controls must prioritize stable surfaces and text contrast.
 - Persistent **System / Light / Dark** appearance preference already exists.
 - Shared Material 3 theme and dynamic color roles must be used for all new components.
 - Status badges need semantic colors: active/approved, waiting/pending, warning, revoked/blocked.
