@@ -849,3 +849,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner Activity empty state:** Activity now provides an explicit “You're all caught up” state when there are no notifications, with a brief explanation of what will appear in the feed.
 - [ ] Point 1 remains active; source-only change, no build or visual acceptance.
+
+
+- [x] **Recipient profile grant visibility correction:** profile cards now deduplicate by device **and activation reference**, rather than device alone. A single approved device can hold separate document grants; the profile no longer accidentally hides the other PDF binding cards for that same device.
+- [ ] Point 1 remains active; source-only change, no runtime/profile regression test yet.

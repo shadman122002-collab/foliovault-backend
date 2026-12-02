@@ -96,7 +96,7 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    bindings.distinctBy { it.deviceId }.forEach { binding ->
+    bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.forEach { binding ->
         EditorialCard {
             Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium)
             if (binding.ownerNote.isNotBlank()) {
