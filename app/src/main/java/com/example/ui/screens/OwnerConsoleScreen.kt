@@ -321,7 +321,7 @@ fun OwnerConsoleScreen(
                     }
                 }
 
-                if (uiState.documents.isEmpty() && !effectiveUiState.isBusy) {
+                if (uiState.documents.isEmpty() && uiState.folders.isEmpty() && !effectiveUiState.isBusy) {
                     EditorialCard {
                         Text(
                             text = "No Protected Documents Yet",
