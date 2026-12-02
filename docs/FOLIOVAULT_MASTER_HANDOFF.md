@@ -239,3 +239,10 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - Next backend run passed the backend tests and reached PostgreSQL migration validation, then failed because Alembic's default `alembic_version.version_num` is `VARCHAR(32)` while revision `0018_scheduled_access_notifications` exceeded 32 characters. Shortened the revision ID to `0018_scheduled_notifs` and updated its dependent migration reference; the migration filename remains unchanged. This is a compatibility fix with no schema change.
 - Final workflow orchestration was corrected so the final backend and Android jobs are actually invoked on this implementation branch and the direct backend workflow no longer cancels the final workflow through a shared concurrency group.
 - No final successful build/test/migration validation yet. Do not merge/release/deploy or deliver APK until the next final run succeeds and remaining external/physical acceptance gates are resolved.
+
+
+## Android compile-error correction — 2 December 2026
+
+- Latest final A-to-Z run `46884742798` failed Android `:app:compileDebugKotlin` with two source errors: `OwnerConsoleScreen.kt:1706` (`maxWidth` referenced from a nested receiver context) and `ProtectedPageViewerScreen.kt:193` (missing semantics `contentDescription` property import). Backend job passed; Android tests/artifact verification were skipped after compilation failed.
+- Corrected the Owner compact-layout check by capturing `isCompactLayout` within `BoxWithConstraints` before the nested `repeat` and using the captured Boolean in that nested scope. Added the Compose semantics `contentDescription` import in the protected reader.
+- Fix commit: `2daebf2af82004b2bfd46c28898a6a5e23ad294e`. Source correction only; **not yet compile-verified**. Keep build/tests/audits/migration validation reserved for final A-to-Z; do not claim APK success until that run passes.

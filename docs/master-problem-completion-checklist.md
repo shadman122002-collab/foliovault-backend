@@ -885,3 +885,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner navigation terminology:** the Owner workspace's top-level “Documents” tab now reads “Library”, consistent with the global Library destination and Recipient workspace vocabulary. Navigation enum/test IDs remain stable.
 - [ ] Source-only label change; final visual and UI test validation pending.
+
+
+## Android compile-error correction — 2 December 2026
+
+- Latest final A-to-Z run `46884742798` failed Android `:app:compileDebugKotlin` with two source errors: `OwnerConsoleScreen.kt:1706` (`maxWidth` referenced from a nested receiver context) and `ProtectedPageViewerScreen.kt:193` (missing semantics `contentDescription` property import). Backend job passed; Android tests/artifact verification were skipped after compilation failed.
+- Corrected the Owner compact-layout check by capturing `isCompactLayout` within `BoxWithConstraints` before the nested `repeat` and using the captured Boolean in that nested scope. Added the Compose semantics `contentDescription` import in the protected reader.
+- Fix commit: `2daebf2af82004b2bfd46c28898a6a5e23ad294e`. Source correction only; **not yet compile-verified**. Keep build/tests/audits/migration validation reserved for final A-to-Z; do not claim APK success until that run passes.
