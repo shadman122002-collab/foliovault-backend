@@ -981,15 +981,6 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Preparation worker now performs a second grant/device-scoped prepared-object cleanup after it observes revocation/disable/delete, closing the race where a final encrypted page write could finish after the Owner endpoint's first cleanup sweep.
 - [ ] Source implementation only. No build, test, audit, CI, staging validation, screenshot or physical-device acceptance was run. Point 1 remains in implementation; final A-to-Z validation is still deferred.
 
-## Point 1 continuation — profile photo and long-document reader polish
-
-- [x] Owner and Recipient profiles now support selecting a local photo through the system document picker, persistent URI access, bounded off-main-thread image decoding, and monogram fallback when the photo is unavailable.
-- [x] Replacing/removing a profile photo releases the previous persisted URI permission; failed permission retention presents an actionable error instead of saving an unusable photo reference.
-- [x] Protected Reader's page-jump slider is continuous (no per-page tick allocation), so a very long PDF does not create a slider tick for every page; the control announces the current page and total pages to assistive technology.
-- [x] Bedtime warmth slider exposes its intensity and percentage to assistive technology.
-- [x] Added Android regression coverage for avatar fallback and a 25,000-page page-jump slider. These tests are source-only and remain unexecuted until final A-to-Z.
-- [ ] No build/test/audit/CI or physical-device visual acceptance was run during implementation.
-
 ## Point 1 implementation continuation — 2 December 2026
 
 - [x] Added bounded Reader page navigation with numeric input and slider, preserving the continuous LazyColumn reader and its page-scoped zoom state.
