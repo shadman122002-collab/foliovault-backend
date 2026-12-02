@@ -66,6 +66,7 @@ from app.schemas import (
     ChallengeResponse,
     DeviceSummary,
     DocumentMetaResponse,
+    PdfPreparationStatusResponse,
     GenerateActivationCodeResponse,
     HealthResponse,
     OwnerActionResponse,
@@ -1996,7 +1997,7 @@ def get_document_meta(
     )
 
 
-@app.post("/api/v1/documents/{document_id}/prepare")
+@app.post("/api/v1/documents/{document_id}/prepare", response_model=PdfPreparationStatusResponse)
 @limiter.limit("6/minute")
 async def start_document_preparation(
     request: Request,
@@ -2062,7 +2063,7 @@ async def start_document_preparation(
     return _pdf_preparation_status_payload(job)
 
 
-@app.get("/api/v1/documents/{document_id}/preparation")
+@app.get("/api/v1/documents/{document_id}/preparation", response_model=PdfPreparationStatusResponse)
 @limiter.limit("90/minute")
 async def get_document_preparation_status(
     request: Request,
