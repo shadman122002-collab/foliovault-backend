@@ -160,3 +160,9 @@ One grant remains bound to one recipient and one approved cryptographic device k
 
 - Fixed two missing closing parentheses in the animated vault-door ring `drawCircle(... Stroke(...))` calls in `ActivationScreen.kt`, identified during source review after the server-verified reveal implementation. Commit: `7057abc330ead69df801a51b43c6c86514d0d4a8`.
 - This was a source-level correction only; no build/test was run. Continue implementation and reserve all build, tests, audits, security scans and migration validation for the final A-to-Z phase. The premium UI redesign, true rendered 3D vault, passcode ownership/scope decision, Firebase/Render setup, Key Attestation verifier and physical acceptance remain open.
+
+## Current continuation — vault drawing source review
+
+- Reviewed the complete `ActivationScreen.kt` drawing section after the vault reveal work. Corrected mismatched parentheses in the keypad's steel-ring and reveal-door ring drawing calls across commits `7057abc330ead69df801a51b43c6c86514d0d4a8`, `bafe0e77a4cebccf38fdf8340fb887954dd19253`, and `b4586f95996820cbd148186501bef89ff5ef9b0f`.
+- Static delimiter count for `ActivationScreen.kt` now matches for parentheses and braces. This is **not a Kotlin compile or build result**; no build/tests were run. Final verification remains at the end.
+- Latest branch head: `b4586f95996820cbd148186501bef89ff5ef9b0f`. Full premium UI and rendered 3D asset, unresolved passcode ownership/scope, external Firebase/Render/attestation dependencies, and physical acceptance remain open.
