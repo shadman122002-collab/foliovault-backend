@@ -616,16 +616,13 @@ fun OwnerConsoleScreen(
                             unfiledDocuments.forEach { doc ->
                                 EditorialCard {
                                     Text(doc.title, style = MaterialTheme.typography.bodyMedium)
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         uiState.folders.forEach { folder ->
                                             TextButton(
                                                 onClick = { onMoveDocumentToFolder(folder.folderId, doc.documentId) },
                                                 enabled = !effectiveUiState.isBusy,
                                                 modifier = Modifier.testTag("owner_move_document_${doc.documentId}_to_${folder.folderId}"),
-                                            ) { Text("Add to ${folder.name}") }
+                                            ) { Text("Move to ${folder.name}") }
                                         }
                                     }
                                 }
