@@ -78,12 +78,14 @@ fun ProtectedPageViewerScreen(
     onPageVisible: (Int) -> Unit = onNavigatePage,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler { onClose() }
-
     val listState = rememberLazyListState()
     var isBreakMode by remember { mutableStateOf(false) }
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
+
+    BackHandler {
+        if (isBreakMode) isBreakMode = false else onClose()
+    }
 
     if (viewer.isPrivacyVeilActive) {
         PrivacyVeilOverlay(modifier = modifier.testTag("viewer_privacy_veil"))
