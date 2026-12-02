@@ -750,6 +750,7 @@ fun FolioVaultAppShell(
                             onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
                             onDeleteDocument = ownerViewModel::deleteDocument,
                             onRevokeDevice = ownerViewModel::revokeDevice,
+                            onResetCaptureRestriction = ownerViewModel::resetCaptureRestriction,
                             onRotateCredential = ownerViewModel::rotateCredential,
                             onRevokeAllSessions = ownerViewModel::revokeAllSessions,
                             onSignOut = ownerViewModel::signOut,
