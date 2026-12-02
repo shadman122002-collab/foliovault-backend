@@ -270,7 +270,6 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                 or grant.is_revoked
                 or device.is_revoked
                 or _device_access_expired(device)
-                or _device_access_expired(device)
             ):
                 raise RuntimeError("Access is no longer active.")
             document_id = document.id
@@ -346,6 +345,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     or not document.is_enabled
                     or grant.is_revoked
                     or device.is_revoked
+                    or _device_access_expired(device)
                 ):
                     del png_bytes
                     raise RuntimeError("Access changed while the page was being rendered.")
@@ -377,6 +377,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     or not document.is_enabled
                     or grant.is_revoked
                     or device.is_revoked
+                    or _device_access_expired(device)
                 ):
                     raise RuntimeError("Access changed while preparation was running.")
                 job.pages_ready = page_number
@@ -397,6 +398,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                 or not document.is_enabled
                 or grant.is_revoked
                 or device.is_revoked
+                or _device_access_expired(device)
             ):
                 raise RuntimeError("Access changed before preparation completed.")
             job.status = "ready"
