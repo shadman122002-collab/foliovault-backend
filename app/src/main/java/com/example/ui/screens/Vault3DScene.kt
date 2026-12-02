@@ -73,6 +73,7 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
 
     init {
         setEGLContextClientVersion(2)
+        setEGLConfigChooser(8, 8, 8, 8, 16, 0)
         setPreserveEGLContextOnPause(true)
         setRenderer(vaultRenderer)
         renderMode = RENDERMODE_WHEN_DIRTY
