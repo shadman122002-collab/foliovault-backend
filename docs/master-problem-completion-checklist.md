@@ -1117,6 +1117,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — accessible mounted-display state
+
+- [x] The 3D vault semantics now announce the display state (Sealed, Entering access code, Verifying with server, Door opening, Unlocked, Access error) in addition to the drag-to-inspect instruction.
+- [x] Added source regression assertions for the sealed and server-authorized unlocked states.
+- [ ] Source-only semantics/test update; no build or runtime test. Point 2 remains active.
+
 ## Point 2 continuation — accessible 3D inspection affordance
 
 - [x] The embedded GL vault scene exposes the accessible instruction “Interactive three-dimensional vault. Drag to rotate the view.” and the visual “DRAG TO INSPECT” cue.
