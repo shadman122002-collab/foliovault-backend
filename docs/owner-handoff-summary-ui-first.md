@@ -311,3 +311,18 @@ Do not jump straight to backend/server work. Complete the Receiver Message Reque
 - The debug APK is available as a test artifact, not a validated release or passing UI build.
 - Run 604 was not rerun. Under the Owner's rule, treat the failed validation as recorded and move to independent tasks rather than retrying the same task.
 - Latest current-status file: `docs/ui-first-current-status.md`. PR #7 remains Draft/Open/Unmerged; no device acceptance, merge, production deployment or destructive action has occurred.
+
+
+---
+
+## Current execution checkpoint — 2026-12-02 (supersedes older dated status notes)
+
+- Owner's current rule: finish all implementation, configuration, integration and documentation work first. **Do not run tests, dependency audits, security scans or migration validation until one final A-to-Z testing phase.**
+- Android and backend validation workflows have their test stages gated. The manual workflow `.github/workflows/final-a-to-z-verification.yml` calls backend validation first, then Android unit tests/build verification; it requires explicit `run_final_tests=true`.
+- The complete not-yet-run test plan is `docs/final-a-to-z-testing-plan.md`.
+- Render staging service `foliovault-staging-api` is Live and points to the separate Neon staging project `foliovault-staging`; migrations are at `0015_capture_policy_state`; private Neon Object Storage bucket `uploads` is configured. This is staging only.
+- Debug APK artifact from run **46814806387** was assembled, SHA-256 verified and uploaded (21,486,764 bytes; digest `c7f30dc51d58c69cd66f26697a355f4dbba37fe02a758b988e3bc5accfd90ab8`). That run's tests occurred before the current test freeze and are historical; do not rerun them now.
+- A subsequent Android workflow **46823527782** is currently building/assembling an APK because the workflow configuration changed. It is not executing unit tests; allow it to finish before further commits to the same branch because concurrency can cancel active runs.
+- Remaining external/Owner blockers: Firebase project and `google-services.json` for app-closed FCM; premium UI redesign/visual acceptance through the planned Google AI Studio handoff; physical Android device acceptance; Android Key Attestation requires approved trusted verifier hosting, production app-signing identity and device policy before implementation can be safely completed.
+- AI chat, expanded moderation/violation handling and banning remain OFF/DEFERRED on the master checklist. Do not delete their backlog entries.
+- PR #7 remains Draft/Open/Unmerged. No production deployment, merge, release APK, destructive storage cleanup or physical-device acceptance is claimed.
