@@ -5,6 +5,7 @@ from io import BytesIO
 import os
 from pathlib import Path
 import sys
+import time
 import uuid
 
 from cryptography.hazmat.primitives import hashes
@@ -111,6 +112,37 @@ def _sign_pop_headers(
         "X-Request-Nonce": nonce,
         "X-Request-Signature": sig,
     }
+
+
+def _prepare_document(
+    client: TestClient,
+    document_id: str,
+    private_key: ec.EllipticCurvePrivateKey,
+    device_id: str,
+    token: str,
+) -> None:
+    start_path = f"/api/v1/documents/{document_id}/prepare"
+    started = client.post(
+        start_path,
+        headers=_sign_pop_headers(private_key, device_id, token, "POST", start_path),
+    )
+    assert started.status_code == 200, started.text
+    status_path = f"/api/v1/documents/{document_id}/preparation"
+    for _ in range(300):
+        response = client.get(
+            status_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "GET", status_path),
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        if payload["status"] == "ready":
+            assert payload["pages_ready"] == payload["page_count"]
+            assert payload["progress_percent"] == 100
+            return
+        if payload["status"] == "failed":
+            pytest.fail(f"PDF preparation failed: {payload}")
+        time.sleep(0.02)
+    pytest.fail("PDF preparation did not reach READY within the test timeout.")
 
 
 @pytest.fixture(autouse=True)
@@ -415,6 +447,9 @@ def test_pop_stolen_token_replay_nonce_replay_and_concurrent_atomicity():
         mismatch_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path)
         assert client.get(f"/api/v1/documents/{doc_id}/pages/2", headers=mismatch_headers).status_code == 401
 
+        # Prepare every page before testing the protected page endpoint.
+        _prepare_document(client, doc_id, priv1, device_id, token)
+
         # 5. Valid PoP succeeds and returns watermarked PNG with no-store headers
         valid_headers = _sign_pop_headers(priv1, device_id, token, "GET", page_path)
         ok_res = client.get(page_path, headers=valid_headers)
@@ -455,6 +490,7 @@ def test_watermark_baked_into_rendered_page_image():
         device_id = act["device_id"]
         token = act["access_token"]
 
+        _prepare_document(client, doc_id, priv, device_id, token)
         page_path = f"/api/v1/documents/{doc_id}/pages/1"
         headers = _sign_pop_headers(priv, device_id, token, "GET", page_path)
         res = client.get(page_path, headers=headers)
@@ -491,6 +527,8 @@ def test_token_expiry_renewal_revocation_and_document_disable():
         device_id = act["device_id"]
         with SessionLocal() as db:
             grant_id = db.get(DeviceBinding, device_id).grant_id
+
+        _prepare_document(client, doc_id, priv, device_id, act["access_token"])
 
         settings = get_settings()
         expired_token, _ = issue_access_token(
