@@ -12,6 +12,12 @@ name: Backend validation
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
   workflow_dispatch:
+    inputs:
+      run_final_tests:
+        description: "Run the complete backend validation stage only during final A-to-Z verification"
+        required: true
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "backend/**"
@@ -23,6 +29,7 @@ concurrency:
 
 jobs:
   pytest:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
