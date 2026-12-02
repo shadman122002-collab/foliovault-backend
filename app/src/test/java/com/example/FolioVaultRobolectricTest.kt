@@ -1512,6 +1512,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("Verified Owner identity").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
         composeRule.onNodeWithText(
             "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
