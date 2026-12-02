@@ -275,7 +275,7 @@ fun ActivationScreen(
                                 enabled = !uiState.isBusy,
                                 modifier = Modifier.weight(1f).height(32.dp).semantics {
                                     contentDescription = "Enter activation character $key"
-                                },
+                                }.testTag("vault_activation_key_$key"),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
                                 Text(key, fontSize = 10.sp, color = Color(0xFFDCE7F5), maxLines = 1)
@@ -292,7 +292,7 @@ fun ActivationScreen(
                         enabled = !uiState.isBusy,
                         modifier = Modifier.weight(1.2f).height(32.dp).semantics {
                             contentDescription = if (showLetterKeys) "Show number keypad" else "Show letter keypad"
-                        },
+                        }.testTag("vault_letter_keypad_toggle"),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     ) { Text(if (showLetterKeys) "123" else "ABC", fontSize = 9.sp) }
                     if (showLetterKeys) {
