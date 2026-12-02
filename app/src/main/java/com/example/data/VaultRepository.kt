@@ -16,6 +16,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
 import okhttp3.MediaType.Companion.toMediaType
@@ -376,6 +377,7 @@ class VaultRepository(
         binding: PersistedDeviceBinding,
         pageNumber: Int,
         retriedAfterRefresh: Boolean = false,
+        networkRetryCount: Int = 0,
     ): VaultResult<Bitmap> = withContext(Dispatchers.IO) {
         val tokenRes = ensureValidRecipientToken(binding)
         if (tokenRes is VaultResult.Failure) return@withContext tokenRes
@@ -426,8 +428,18 @@ class VaultRepository(
                                 binding = renew.data,
                                 pageNumber = pageNumber,
                                 retriedAfterRefresh = true,
+                                networkRetryCount = networkRetryCount,
                             )
                         }
+                    }
+                    if (err.httpStatus in setOf(500, 502, 503, 504) && networkRetryCount < 2) {
+                        delay(350L * (networkRetryCount + 1))
+                        return@use fetchProtectedPageBitmap(
+                            binding = binding,
+                            pageNumber = pageNumber,
+                            retriedAfterRefresh = retriedAfterRefresh,
+                            networkRetryCount = networkRetryCount + 1,
+                        )
                     }
                     err
                 } else {
@@ -442,10 +454,21 @@ class VaultRepository(
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IOException) {
+            if (networkRetryCount < 2) {
+                delay(350L * (networkRetryCount + 1))
+                return@withContext fetchProtectedPageBitmap(
+                    binding = binding,
+                    pageNumber = pageNumber,
+                    retriedAfterRefresh = retriedAfterRefresh,
+                    networkRetryCount = networkRetryCount + 1,
+                )
+            }
             VaultResult.Failure(
                 "NETWORK_ERROR",
-                "Could not reach server. If using a free-tier host, it may be waking up from sleep.",
+                "Could not reach server after automatic retries. If using a free-tier host, it may be waking up from sleep.",
             )
         } catch (_: Exception) {
             VaultResult.Failure("UNEXPECTED_ERROR", "Failed to load protected page.")
