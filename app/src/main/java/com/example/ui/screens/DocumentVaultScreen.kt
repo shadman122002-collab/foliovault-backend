@@ -138,15 +138,15 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
                 Text(binding.ownerNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(8.dp))
-            Text("Approved device", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("Registered device key", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Text(
-                "${binding.deviceId.take(8)}…${binding.deviceId.takeLast(4)}",
-                style = MaterialTheme.typography.labelSmall,
+                "Access is bound to the approved key on this installation.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                KeySecurityLevel.fromApi(binding.keySecurityLevel).displayLabel,
-                style = MaterialTheme.typography.bodySmall,
+                "Key protection • ${KeySecurityLevel.fromApi(binding.keySecurityLevel).displayLabel}",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
