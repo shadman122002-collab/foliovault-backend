@@ -47,7 +47,7 @@
 - [x] Added encrypted Owner FCM token storage/migration, Owner-session-authenticated token registration endpoint, Android OwnerViewModel registration after session restore/sign-in, and Owner system push dispatch for newly created renewal requests. Code is committed but not compile/test-verified.
 - [ ] FCM project/service-account secrets and an actual Render Background Worker must be configured by Owner; app-closed physical delivery remains unverified. Owner token refresh/pruning and end-to-end notification acceptance remain in final A-to-Z/physical acceptance.
 - [ ] App-closed/background system push remains BLOCKED until Firebase project configuration (google-services.json) and backend FCM service credentials are supplied and configured. Do not repeat the prior failed configuration attempt; keep secrets out of Git.
-- [ ] Add durable/deduplicated server scheduling for the 10-minute and 5-minute warnings, expiry event, and once-daily post-expiry reminder. In-app notifications alone do not satisfy this requirement.
+- [x] Durable/deduplicated PostgreSQL scheduling for 10-minute and 5-minute warnings, expiry, and once-daily post-expiry reminders is implemented in `backend/app/notification_worker.py`; jobs are grant/device/expiry-scoped and stale expiry jobs are cancelled. Worker backfills existing grants and avoids sending stale 10m/5m warning labels. **Not run or deployment-verified; Owner must provision the Render Background Worker and Firebase secrets.**
 - [ ] Owner/Recipient physical permission prompt, Android system-tray delivery, tap/deep-link routing, background/terminated-app delivery, and device acceptance are Owner-run after the final APK.
 
 ## Section 7 — Chat System Remaining Tasks
@@ -462,3 +462,14 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Fixed Owner monitoring polling so it starts after either restored Owner session or fresh sign-in. Owner UI now includes last connection and reader heartbeat, with expiry/heartbeat timestamps converted to the device's local timezone and a remaining countdown.
 - The GitHub PR metadata endpoint may lag the branch Contents API; continue from the latest branch file/commit checkpoint, not the older PR head snapshot. Branch remains `ui-first-messenger-profile-20261201`, PR #7 Draft/Open/Unmerged.
 - No build/CI/tests/audits/migration validation were run. Next tasks remain final implementation and then final A-to-Z verification; Owner Firebase/Render-worker setup and physical acceptance are parked.
+
+
+## Superseding implementation checkpoint — 2 December 2026, non-test work continues
+
+- **PR #7 current head:** `ea31b41a30a4d00ba7e36112a48cea219c340d53` — Draft/Open/Unmerged. No merge, release, production deployment or production migration.
+- Android FCM notification intent metadata scope was corrected: grant and notification IDs are passed into the notification builder explicitly rather than referencing an out-of-scope `data` map.
+- Notification worker backfill now skips late 10-minute/5-minute warnings rather than emitting misleading warning text after the warning time has passed; expiry event is still scheduled for due grants.
+- FCM delivery now prunes a stored registration token only when Firebase explicitly returns the `NOT_FOUND/UNREGISTERED` provider error. Network/transient errors remain retryable and do not delete token records.
+- **No tests, builds, CI, audits, security scans or migration validation have been run.** Continue non-test implementation only. Final A-to-Z remains deferred until the implementation checklist is complete.
+- **Outstanding Owner/physical dependencies:** Firebase Android config and backend service-account secrets; actual Render Background Worker provisioning; physical system notification permission/app-closed delivery; visual/device acceptance. Never commit secrets.
+- **Still incomplete in code:** capture escalation duration must be selectable between 3 and 7 days (current backend temporary ban is 24 hours and does not yet match Owner policy); full passcode-gated vault reveal/3D door still needs complete implementation; Key Attestation verifier is blocked on approved trusted verifier/signing/device policy. Keep these open and do not call the app ready.
