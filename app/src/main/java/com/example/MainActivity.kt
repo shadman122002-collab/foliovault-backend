@@ -996,16 +996,21 @@ fun OwnerProfileDialog(
     isAuthenticated: Boolean,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val preferences = context.getSharedPreferences("foliovault_profile", MODE_PRIVATE)
+    val displayName = preferences.getString("owner_display_name", "Owner")
+        ?.take(40)?.ifBlank { "Owner" } ?: "Owner"
+    val avatarPalette = preferences.getInt("owner_avatar_palette", 0).coerceIn(0, 3)
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioInitialsAvatar(displayName = "Owner", size = 44.dp)
+            FolioInitialsAvatar(displayName = displayName, size = 44.dp, paletteIndex = avatarPalette)
         },
-        title = { Text("FolioVault Owner") },
+        title = { Text(displayName) },
         text = {
             Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "FOUNDER & SOLE OWNER",
+                    "OWNER PROFILE",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
