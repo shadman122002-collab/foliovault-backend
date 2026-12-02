@@ -606,6 +606,12 @@ fun OwnerConsoleScreen(
                             }
                         }
                     }
+                    AccessHistoryCard(
+                        history = uiState.accessHistory,
+                        isBusy = effectiveUiState.isBusy,
+                        onRefresh = onRefreshHistory,
+                        onClearRequest = { showClearHistoryConfirmation = true },
+                    )
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.FOLDERS
@@ -911,12 +917,6 @@ fun OwnerConsoleScreen(
                     onDeleteOrphan = { pendingOrphanDeleteKey = it },
                 )
 
-                AccessHistoryCard(
-                    history = uiState.accessHistory,
-                    isBusy = effectiveUiState.isBusy,
-                    onRefresh = onRefreshHistory,
-                    onClearRequest = { showClearHistoryConfirmation = true },
-                )
                 }
             }
         }
@@ -1773,7 +1773,7 @@ private fun OwnerOverviewCard(
                 )
             }
             TextButton(
-                onClick = onOpenStorage,
+                onClick = onOpenActivity,
                 modifier = Modifier.testTag("owner_overview_view_access_history"),
             ) { Text("View all") }
         }
