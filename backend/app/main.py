@@ -3278,6 +3278,7 @@ def report_capture_event(
     request: Request,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     """Record a client-reported Android recording-visibility event for its registered key.
 
@@ -3320,9 +3321,10 @@ def report_capture_event(
         outcome = "warning"
         message = "Screen recording was reported. A repeated confirmed report will temporarily disable this registered key."
     elif count == 2:
-        state.temporary_banned_until = now + timedelta(hours=24)
+        ban_days = settings.CAPTURE_TEMPORARY_BAN_DAYS
+        state.temporary_banned_until = now + timedelta(days=ban_days)
         outcome = "temporary_ban"
-        message = "Access for this registered key is temporarily disabled for 24 hours after the second reported event."
+        message = f"Access for this registered key is temporarily disabled for {ban_days} days after the second reported event."
     else:
         state.temporary_banned_until = None
         state.permanently_banned = True
@@ -3344,6 +3346,7 @@ def report_capture_event(
     return {
         "status": outcome,
         "capture_count": count,
+        "temporary_ban_days": settings.CAPTURE_TEMPORARY_BAN_DAYS if outcome == "temporary_ban" else None,
         "temporary_banned_until": ensure_utc(state.temporary_banned_until).isoformat() if state.temporary_banned_until else None,
         "permanently_banned": state.permanently_banned,
         "message": message,
