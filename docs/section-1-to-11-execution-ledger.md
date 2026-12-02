@@ -352,3 +352,11 @@ No PR merge, production migration/deployment, production backup/restore, product
 - PR #7 remains Draft/Open/Unmerged. No merge, release APK, production deployment/migration, production secret change or destructive storage action.
 - Staging remains Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging roundtrip/integration validation is deferred to final A-to-Z.
 - External/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
+
+
+## Section 1–2 continuation — 3 December 2026
+
+- **Section 1 — Owner Profile & Identity:** reviewed the current Owner identity surfaces on the PR branch. The fixed FolioVault/Vault Guardian identity, static brand avatar, sole-owner role and authenticated-session status remain consistent; no editable profile-photo/name path or duplicate identity heading was introduced. Source implementation is present; final compile, accessibility/device review and A-to-Z verification remain deferred.
+- **Section 2 — Folder-Based PDF Management:** corrected Owner folder mutation refresh behavior. Rename, delete, move-to-folder and remove-from-folder now invoke the existing single `refreshDocuments()` cascade, which refreshes the document inventory plus dependent storage, access history, folders, renewal requests and notifications. This prevents stale folder associations in the PDFs/unfiled view and stale folder names in storage inventory.
+- No tests, builds, audits, CI, staging checks or migration validation were run. The final A-to-Z testing freeze remains in force.
+- Repository: `shadman122001/foliovault-backend`; PR #7 remains Draft/Open/Unmerged. No merge, release, production deployment/migration, production secret change or destructive storage operation was performed.

@@ -259,8 +259,9 @@ class OwnerViewModel(
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "Folder renamed to '${res.data.name}'.") }
-                    refreshFolders()
-                    refreshStorageInventory()
+                    // Folder metadata is also reflected in the document and storage inventories.
+                    // Use the single refresh cascade to keep every Owner surface consistent.
+                    refreshDocuments()
                 }
             }
         }
@@ -279,8 +280,8 @@ class OwnerViewModel(
                             statusBanner = "Folder deleted. ${res.data.unassignedDocumentCount} PDF(s) were preserved in the library.",
                         )
                     }
-                    refreshFolders()
-                    refreshStorageInventory()
+                    // Deleting a folder unassigns its PDFs; refresh the document inventory too.
+                    refreshDocuments()
                 }
             }
         }
@@ -294,8 +295,8 @@ class OwnerViewModel(
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "PDF added to folder.") }
-                    refreshFolders()
-                    refreshStorageInventory()
+                    // The PDF's folder association is part of the Owner document inventory.
+                    refreshDocuments()
                 }
             }
         }
@@ -309,8 +310,8 @@ class OwnerViewModel(
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
                     _uiState.update { it.copy(isBusy = false, statusBanner = "PDF removed from folder; document and grant remain active.") }
-                    refreshFolders()
-                    refreshStorageInventory()
+                    // Keep folder, unfiled-PDF and storage views synchronized after removal.
+                    refreshDocuments()
                 }
             }
         }
