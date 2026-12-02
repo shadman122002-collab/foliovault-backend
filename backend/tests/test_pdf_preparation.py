@@ -1,4 +1,6 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 from cryptography.exceptions import InvalidTag
 import pytest
@@ -9,6 +11,7 @@ from app.pdf_preparation import (
     prepared_page_blob_key,
     _render_page_with_retry,
     _PAGE_RENDER_RETRY_DELAYS,
+    _device_access_expired,
 )
 
 
@@ -56,6 +59,24 @@ def test_prepared_page_object_key_is_scoped_to_document_grant_device_and_page():
     key = prepared_page_blob_key("doc", "grant", "device", 12)
     assert key == "prepared_pages/doc/grant/device/page-12.bin"
     assert "documents/" not in key
+
+
+def test_preparation_worker_treats_expired_and_naive_access_expiry_as_inactive():
+    now = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+    assert not _device_access_expired(
+        SimpleNamespace(access_expires_at=now + timedelta(minutes=1)),
+        now,
+    )
+    assert _device_access_expired(
+        SimpleNamespace(access_expires_at=now - timedelta(seconds=1)),
+        now,
+    )
+    # SQLite may return a naive UTC timestamp while PostgreSQL returns aware UTC.
+    assert not _device_access_expired(
+        SimpleNamespace(access_expires_at=(now + timedelta(minutes=1)).replace(tzinfo=None)),
+        now,
+    )
+    assert _device_access_expired(SimpleNamespace(access_expires_at=None), now)
 
 
 @pytest.mark.asyncio
