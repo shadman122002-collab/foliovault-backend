@@ -1117,6 +1117,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — repeat-document activation flow
+
+- [x] When an already configured Recipient adds another PDF, ActivationScreen now opens directly to the integrated vault keypad and retains the saved server address instead of re-showing the initial server-setup step.
+- [x] The keypad stage still provides an explicit Back to documents action, and activation remains the same server-verified one-time code bound to the current device key.
+- [x] Added source regression coverage for the repeat-document path (no server setup screen, integrated keypad and back action).
+- [ ] Source-only implementation/test; no build/test or physical device run. Point 2 remains active.
+
 ## Point 2 continuation — mechanical lock motion
 
 - [x] The central steel wheel now rotates as the vault reveal animates, using its own local transform so the wheel/spokes move together while the door leaf swings on its hinge.
