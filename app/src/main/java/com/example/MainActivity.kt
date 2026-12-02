@@ -683,7 +683,15 @@ fun FolioVaultAppShell(
                         label = "app-tab-transition",
                     ) { tab ->
                     if (tab == AppRoleTab.RECIPIENT) {
-                        when (recipientState.screenState) {
+                        if (recipientState.vaultRevealBinding != null) {
+                            ActivationScreen(
+                                uiState = recipientState,
+                                onServerUrlChange = recipientViewModel::updateServerUrl,
+                                onActivationCodeChange = recipientViewModel::updateActivationCode,
+                                onActivateClick = recipientViewModel::activateDevice,
+                                onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
+                            )
+                        } else when (recipientState.screenState) {
                             RecipientScreenState.Bootstrapping -> {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                     CircularProgressIndicator()
@@ -695,6 +703,7 @@ fun FolioVaultAppShell(
                                     onServerUrlChange = recipientViewModel::updateServerUrl,
                                     onActivationCodeChange = recipientViewModel::updateActivationCode,
                                     onActivateClick = recipientViewModel::activateDevice,
+                                    onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
                                 )
                             }
                             else -> {
@@ -705,6 +714,7 @@ fun FolioVaultAppShell(
                                         onActivationCodeChange = recipientViewModel::updateActivationCode,
                                         onActivateClick = recipientViewModel::activateDevice,
                                         onBackToVault = recipientViewModel::cancelAddingDocument,
+                                        onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
                                     )
                                 } else {
                                     DocumentVaultScreen(
