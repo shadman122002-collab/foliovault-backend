@@ -302,8 +302,19 @@ fun DocumentVaultScreen(
                                             .testTag("recipient_folder_document_${pdf.activationRef}"),
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth()) {
-                                            Text(pdf.title, style = MaterialTheme.typography.bodyMedium)
-                                            Text("${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(
+                                                pdf.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                "${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                             if (binding == null) {
                                                 Text(
                                                     "Not bound on this device • Activate this PDF on the approved device.",
@@ -437,12 +448,23 @@ fun DocumentVaultScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(notification.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                    Text(
+                                        notification.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                     if (!notification.isRead) {
                                         SecurityStatusPill(label = "NEW", tone = PillTone.COBALT)
                                     }
                                 }
-                                Text(notification.body, style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    notification.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.deviceId }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

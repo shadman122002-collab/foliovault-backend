@@ -739,3 +739,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Shared ChatThreadCard header constrains title and document subtitle to one line with ellipsis when rendered with its own header.
 - [x] Owner identity card bounds the Owner display name and role label to one line so narrow layouts do not push presence information out of the card.
 - [ ] Source-only layout refinement; no build, tests or device visual acceptance run. Final A-to-Z verification remains pending.
+
+
+## Completed implementation item — Recipient folder and notification text bounds
+
+- [x] Recipient folder PDF titles are limited to two lines with ellipsis; page-count/file-size metadata stays on one line on compact cards.
+- [x] Notification titles are limited to two lines and notification bodies to four lines with ellipsis, preventing unusually long server-provided text from dominating the activity feed.
+- [ ] Source-only UI change; no build, tests or physical-device acceptance run. Final A-to-Z verification remains pending.
