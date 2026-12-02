@@ -191,3 +191,10 @@
 - Preparation screen now communicates automatic retry and resume behavior.
 - Final A-to-Z run 46906657872 failed before runner assignment: backend and Android jobs both have runner_id 0, zero steps and no usable logs. This is a GitHub Actions dispatch/account/repository-setting blocker rather than a reported source compilation error. No further CI retry was initiated.
 - PR #7 remains Draft/Open/Unmerged. Point 1 remains in progress; no merge, release, APK delivery or production deployment.
+
+
+## Messenger conversation-row polish — 2 December 2026
+
+- Commit `c41c04cdb626fe8cf648cd610c163ab49392ed50` updates the conversation list to the shared outlined editorial surface, gives the message preview a two-line limit, presents status as a compact neutral chip, and uses a compact unread-count badge (capped visually at 99+).
+- Conversation rows expose button semantics and unread state to assistive technology. Existing routing, refresh, unread calculation, request actions and server authorization are unchanged.
+- This is a focused Point 1 UI slice, not full redesign acceptance. Source-only; no compile, tests, screenshots or physical-device review have run.
