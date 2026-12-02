@@ -1886,6 +1886,28 @@ private fun OwnerDocumentCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (dev.captureViolationCount > 0) {
+                            Text(
+                                text = "Screen-capture reports: ${dev.captureViolationCount}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (dev.capturePermanentlyBanned) {
+                            Text(
+                                "Permanent capture-policy restriction",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            dev.captureTemporaryBannedUntil?.takeIf { it.isNotBlank() }?.let { until ->
+                                Text(
+                                    text = "Temporarily restricted until ${formatTimestampLocal(until)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
                         dev.accessExpiresAt?.takeIf { it.isNotBlank() }?.let { expiry ->
                             Text(
                                 text = "Access valid until ${formatTimestampLocal(expiry)} • ${formatAccessCountdown(expiry)}",
