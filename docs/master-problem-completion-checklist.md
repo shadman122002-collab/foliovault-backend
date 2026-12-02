@@ -1009,6 +1009,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — batch upload control
+
+- [x] Active Owner batch upload now exposes an explicit **Stop batch** control beside truthful overall/current-file progress. Stopping clears the local progress presentation and explains that files completed before cancellation remain uploaded; no automatic retry or false rollback is claimed.
+- [ ] Source-only implementation; no upload/cancellation runtime test or build run. Point 1 remains active.
+
 ## Point 1 continuation — verified Owner profile surfaces
 
 - [x] Global Owner profile dialog now shows the same fixed canonical name/role, original brand avatar, and verified identity status as the Owner profile workspace.
