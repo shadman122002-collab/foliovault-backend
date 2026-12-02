@@ -223,3 +223,11 @@
 - All push bodies are privacy-preserving and omit message/request/report text, PDF metadata and activation/access secrets.
 - Notification launch context is retained until the matching Owner/Recipient thread is selected; system and in-app Chat notifications now route to the exact conversation rather than only the inbox.
 - Android regression tests were updated for the new routes and UI controls, but no tests/build/audit/CI/staging validation was run.
+
+## Point 1 implementation handoff checkpoint — 2 December 2026
+
+- PR #7 current head: `89d73490f0f8bcec70b96f03e918971b7c670c43`; Draft/Open/Unmerged.
+- Assistant-executable source work in the six Point 1 workstreams has been advanced through the current implementation batch: Owner/Recipient UI polish, Vault activation/accessibility, Reader page navigation and controls, folder/backend integration, preparation concurrency/revocation cleanup, chat routing/push notifications and regression-test updates.
+- **Not complete/verified:** current branch has not been compiled or tested; final A-to-Z workflow remains blocked by the previously observed GitHub runner-allocation failure (runner_id 0, no job steps). Do not retry that blocked runner task without new authorization.
+- **Owner-blocked acceptance:** Firebase credentials/config for real FCM delivery; approved attestation verifier/signing identity/device policy; physical Android visual/interaction and GLES lifecycle/performance acceptance.
+- No merge, release APK, production deployment/migration, production secret change or destructive storage action.
