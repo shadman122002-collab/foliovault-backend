@@ -3,6 +3,8 @@ package com.example.ui.screens
 import android.animation.ValueAnimator
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -109,6 +111,17 @@ fun FolioVaultBrandMark(
             painter = painterResource(R.drawable.ic_foliovault_mark),
             contentDescription = "FolioVault",
             modifier = Modifier.size(size * 0.84f),
+        )
+    }
+}
+
+/** Release a persisted picker grant when a local profile photo is replaced or removed. */
+fun releaseFolioProfilePhotoPermission(context: Context, rawUri: String?) {
+    if (rawUri.isNullOrBlank()) return
+    runCatching {
+        context.contentResolver.releasePersistableUriPermission(
+            Uri.parse(rawUri),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
         )
     }
 }
