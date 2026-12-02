@@ -1009,6 +1009,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — Owner document grant decluttering
+
+- [x] Owner PDF cards now show a compact recipient-access summary with active/total grant counts; individual activation/device controls are tucked behind a per-document **Manage / Hide** disclosure instead of stacking all grant controls on every library card.
+- [x] Added source regression coverage that grant actions are collapsed initially and become available after the Manage disclosure is opened.
+- [ ] Source-only UI/test update; no build or tests run. Point 1 remains active.
+
 ## Point 1 continuation — consistent Vault Guardian and touch/motion polish
 
 - [x] Global Owner profile dialog and header avatar now use the same original FolioVault Vault Guardian mark as the Owner profile workspace.
