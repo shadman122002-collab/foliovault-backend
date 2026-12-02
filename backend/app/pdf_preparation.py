@@ -5,6 +5,7 @@ fetch them through the existing signed device-proof API after the job is READY.
 """
 import asyncio
 import os
+import threading
 from datetime import datetime, timezone
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -20,7 +21,7 @@ from app.storage import get_blob_store
 
 _PAGE_PREFIX = b"FVP1"
 _PREPARATION_TASKS: dict[str, asyncio.Task] = {}
-_PREPARATION_TASK_LOCK = asyncio.Lock()
+_PREPARATION_TASK_LOCK = threading.Lock()
 
 
 async def _storage_operation_with_retry(operation, *args):
@@ -115,7 +116,7 @@ def is_pdf_preparation_running(preparation_id: str) -> bool:
 
 async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None:
     """Start one in-process worker; persisted state lets a later request restart it."""
-    async with _PREPARATION_TASK_LOCK:
+    with _PREPARATION_TASK_LOCK:
         current = _PREPARATION_TASKS.get(preparation_id)
         if current is not None and not current.done():
             return
