@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.animation.ValueAnimator
+import android.os.Build
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -328,9 +330,10 @@ private fun VaultUnlockedReveal(
     var doorOpening by remember(binding.deviceId) { mutableStateOf(false) }
     var identityVisible by remember(binding.deviceId) { mutableStateOf(false) }
     LaunchedEffect(binding.deviceId) {
-        delay(180)
+        val animationsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+        delay(if (animationsEnabled) 180 else 0)
         doorOpening = true
-        delay(1050)
+        delay(if (animationsEnabled) 1050 else 0)
         identityVisible = true
     }
     val vaultLabel = binding.ownerNote.trim().ifBlank { binding.documentTitle }
