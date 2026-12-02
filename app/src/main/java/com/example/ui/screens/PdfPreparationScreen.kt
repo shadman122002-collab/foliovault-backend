@@ -71,13 +71,19 @@ fun PdfPreparationScreen(
                             maxLines = 2,
                         )
                         Text(
-                            text = if (failed) "Preparation needs another attempt" else "Preparing your protected PDF",
+                            text = when {
+                                failed -> "Preparation needs another attempt"
+                                state.status == "finalizing" -> "Opening your protected reader"
+                                else -> "Preparing your protected PDF"
+                            },
                             style = MaterialTheme.typography.headlineSmall,
                             textAlign = TextAlign.Center,
                         )
                         Text(
                             text = if (failed) {
                                 state.errorMessage ?: "The document was not fully prepared."
+                            } else if (state.status == "finalizing") {
+                                "All pages are ready. Loading the first page before opening the reader."
                             } else {
                                 "Every page is being watermarked and checked before the reader opens."
                             },
