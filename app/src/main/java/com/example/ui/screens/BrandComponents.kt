@@ -1,6 +1,14 @@
 package com.example.ui.screens
 
 import android.animation.ValueAnimator
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.os.Build
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -101,6 +109,64 @@ fun FolioVaultBrandMark(
             painter = painterResource(R.drawable.ic_foliovault_mark),
             contentDescription = "FolioVault",
             modifier = Modifier.size(size * 0.84f),
+        )
+    }
+}
+
+/**
+ * Photo-capable local profile avatar. Images are decoded off the main thread,
+ * sampled to a small display-sized bitmap, and fall back to the initials avatar
+ * if the stored URI is no longer readable.
+ */
+@Composable
+fun FolioProfileAvatar(
+    displayName: String,
+    photoUri: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    paletteIndex: Int = 0,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val image by produceState<ImageBitmap?>(initialValue = null, photoUri, size, context) {
+        value = null
+        value = photoUri?.let { raw ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val uri = Uri.parse(raw)
+                    val targetPx = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= targetPx &&
+                        bounds.outHeight / (sample * 2) >= targetPx
+                    ) sample *= 2
+                    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                    val bitmap = context.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, options)
+                    } ?: return@runCatching null
+                    bitmap.asImageBitmap()
+                }.getOrNull()
+            }
+        }
+    }
+    if (image == null) {
+        FolioInitialsAvatar(
+            displayName = displayName,
+            modifier = modifier,
+            size = size,
+            paletteIndex = paletteIndex,
+        )
+    } else {
+        Image(
+            bitmap = image!!,
+            contentDescription = "$displayName profile photo",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .size(size)
+                .shadow(5.dp, CircleShape)
+                .clip(CircleShape)
+                .semantics { this.contentDescription = "$displayName profile photo" },
         )
     }
 }
