@@ -504,6 +504,9 @@ class FolioVaultRobolectricTest {
         assertEquals("notification-1", markedId)
         composeRule.onNodeWithTag("recipient_notification_open_notification-1").performScrollTo().performClick()
         assertEquals("RENEWAL_APPROVED", openedNotification?.notificationType)
+        composeRule.onNodeWithTag("recipient_section_tab_profile").performClick()
+        composeRule.onNodeWithText("Document bindings (1)").assertIsDisplayed()
+        composeRule.onNodeWithText("Public-key fingerprint • FINGERPRINT").assertIsDisplayed()
     }
 
     @Test
