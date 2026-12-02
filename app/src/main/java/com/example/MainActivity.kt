@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
@@ -147,6 +148,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var activeProtectedDeviceId: String? = null
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
+    private var onTrimMemoryCallback: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -237,6 +239,7 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(lifecycleOwner) {
                     onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
                     onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
+                    onTrimMemoryCallback = { recipientViewModel.onViewerMemoryPressure() }
 
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
@@ -251,6 +254,7 @@ class MainActivity : ComponentActivity() {
                         lifecycleOwner.lifecycle.removeObserver(observer)
                         onFocusLostCallback = null
                         onFocusGainedCallback = null
+                        onTrimMemoryCallback = null
                     }
                 }
 
@@ -357,6 +361,13 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val FOLIOVAULT_NOTIFICATION_CHANNEL_ID = "foliovault_access_updates"
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            onTrimMemoryCallback?.invoke()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

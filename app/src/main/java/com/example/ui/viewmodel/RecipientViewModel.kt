@@ -718,6 +718,34 @@ class RecipientViewModel(
         pageFetchJobs.clear()
     }
 
+    /**
+     * Releases decoded PDF page memory when Android reports foreground memory pressure.
+     * The protected document stays open; its current page is fetched again through the
+     * same signed, device-bound endpoint after the cache has been cleared.
+     */
+    fun onViewerMemoryPressure() {
+        val viewer = _uiState.value.viewer
+        if (!viewer.isOpen) {
+            purgeMemoryPageCache()
+            return
+        }
+        val pageToRestore = viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1))
+        cancelViewerPageJobs()
+        _uiState.update { state ->
+            state.copy(
+                viewer = state.viewer.copy(
+                    currentBitmap = null,
+                    pageBitmaps = emptyMap(),
+                    loadingPages = emptySet(),
+                    isLoadingPage = false,
+                    pageErrors = state.viewer.pageErrors - pageToRestore,
+                ),
+            )
+        }
+        purgeMemoryPageCache()
+        requestViewerPage(pageToRestore)
+    }
+
     fun onViewerPausedOrBackgrounded() {
         stopReaderPresence()
         if (!_uiState.value.viewer.isOpen) return

@@ -772,3 +772,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Expanded the protected reader's Go to page dialog with a bounded page-range explanation, selected-page feedback, and a slider for visual navigation alongside the existing numeric page entry. Both controls share the same validated page value; the Go action remains disabled for invalid/out-of-range input and retains the existing page-scroll behavior.
 - [ ] Source-only change; no Android build, UI test, accessibility audit or physical-device acceptance was run. Reader performance, full document acceptance and final A-to-Z validation remain open.
+
+
+## Foundational implementation item — Android low-memory PDF recovery
+
+- [x] Connected Android's foreground low-memory callback to the Recipient ViewModel. When Android reports running-low or more severe memory pressure, the protected reader cancels in-flight page fetches, drops decoded page bitmaps and its small RAM cache, then requests the current page again through the existing signed device-bound API. The viewer remains open and does not persist PDF bytes locally.
+- [x] If the viewer is not open, the callback only purges the bounded in-memory page cache.
+- [ ] Source-only lifecycle change; no Android build, memory-pressure instrumentation, UI test or physical-device acceptance was run. Verify callback behavior, bitmap lifecycle and page restoration in final A-to-Z/device validation.
