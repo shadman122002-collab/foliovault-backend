@@ -1249,3 +1249,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] All repository signing paths (activation challenge, authenticated requests, chat proof and FCM registration) map invalidation to the explicit rebind-required error; the Recipient clears the unusable local access token and receives Owner-directed recovery guidance.
 - [x] Reader resume preference identity now depends on the activation reference rather than document title, so an Owner title edit does not discard the saved page position.
 - [ ] Source-only changes. No build, Keystore simulation, test, accessibility audit, GL runtime or physical-device acceptance was run. Point 5/6 implementation and final A-to-Z verification remain in progress.
+
+
+## Point 6 implementation closure — 2 December 2026
+
+- [x] Assistant-executable source pass for responsive/accessibility completion is closed for sequencing: compact/wide layouts, tablet/landscape content width, keyboard/inset-aware screens, independent light/dark themes, bounded progress semantics, screen-reader labels/state, 48dp keypad targets, animation-scale respect, accessible Reader navigation/zoom/bedtime controls, and Vault inspection semantics/gestures.
+- [x] Latest source refinements add bounded PDF page pan, binding-stable Reader resume, GL-thread-safe pinch zoom in the unlocked Vault reveal, and explicit handling of permanently invalidated device signing keys.
+- [x] Point 6 source implementation is complete for sequencing. Visual quality, contrast, keyboard/IME, screen-reader behavior, animation smoothness, GL/GPU performance, process restart, memory pressure and physical-device acceptance remain unverified.
+- [ ] Final A-to-Z build/tests/audits/migration validation and APK assembly are not complete. Previous final workflow attempts failed before runner assignment (runner_id 0, no steps/logs); that blocked workflow has not been retried. No current workflow run is attached to the latest source head.
+- [ ] Current source head at this checkpoint: 10cc626e5889951d7d69f58ccc97537d26fa9924. PR #7 remains Draft/Open/Unmerged. No final APK until successful build/artifact verification and Owner physical UI acceptance.
