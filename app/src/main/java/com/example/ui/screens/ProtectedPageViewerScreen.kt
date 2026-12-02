@@ -46,7 +46,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -291,10 +290,6 @@ fun ProtectedPageViewerScreen(
                 // every page in the continuous document viewer.
                 val pageScale = pageZooms[pageNumber] ?: 1f
                 val pageOffset = pageOffsets[pageNumber] ?: Offset.Zero
-                // pointerInput is keyed by page identity, so keep its gesture
-                // callbacks connected to the latest Compose state as zoom/pan changes.
-                val latestPageScale by rememberUpdatedState(pageScale)
-                val latestPageOffset by rememberUpdatedState(pageOffset)
                 val candidateBitmap = viewer.pageBitmaps[pageNumber]
                     ?: viewer.currentBitmap?.takeIf { viewer.currentPage == pageNumber }
                 val pageBitmap = candidateBitmap?.takeUnless { it.isRecycled }
@@ -325,10 +320,10 @@ fun ProtectedPageViewerScreen(
                                 .fillMaxWidth()
                                 .pointerInput(pageNumber) {
                                     detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (latestPageScale * zoom).coerceIn(1f, 4f)
+                                        val newScale = (pageScale * zoom).coerceIn(1f, 4f)
                                         pageZooms = pageZooms + (pageNumber to newScale)
                                         pageOffsets = if (newScale > 1f) {
-                                            pageOffsets + (pageNumber to (latestPageOffset + pan))
+                                            pageOffsets + (pageNumber to (pageOffset + pan))
                                         } else {
                                             pageOffsets - pageNumber
                                         }
@@ -337,7 +332,7 @@ fun ProtectedPageViewerScreen(
                                 .pointerInput(pageNumber) {
                                     detectTapGestures(
                                         onDoubleTap = {
-                                            if (latestPageScale > 1.05f) {
+                                            if (pageScale > 1.05f) {
                                                 pageZooms = pageZooms + (pageNumber to 1f)
                                                 pageOffsets = pageOffsets - pageNumber
                                             } else {

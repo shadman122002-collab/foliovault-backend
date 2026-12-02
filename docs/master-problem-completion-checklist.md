@@ -699,3 +699,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Fixed page-local pinch zoom and pan state handling in `ProtectedPageViewerScreen.kt`: long-lived gesture handlers now read the latest page scale/offset instead of stale values captured when the page's pointer input first started. Double-tap reset/zoom uses the same latest scale. No reader architecture, page bytes or authorization behavior changed.
 - [ ] Source implementation only; no Android build or test was run, per Owner instruction. Final A-to-Z compile/device verification remains open.
+
+
+## Completed implementation item — final verification workflow safety
+
+- [x] Corrected `.github/workflows/final-a-to-z-verification.yml`: final backend/Android verification is manual-dispatch only, requires the explicit `run_final_tests=true` input, and no longer starts the full test workflow on every implementation push. This prevents ordinary code pushes from automatically launching the final test phase against the Owner's testing freeze.
+- [x] Existing run `46869368022` finished before the branch update (conclusion: failure); it was not cancelled or modified. No new test run was started by the workflow correction.
