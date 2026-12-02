@@ -173,3 +173,11 @@
 - Current continuation branch head: `b879d675637a6b2121fca2e45654226ad3cfa7e1`. PR #7 remains Draft/Open/Unmerged; no merge/release/production deployment performed.
 - No tests/audits/migration validation have been run in this implementation phase. Final A-to-Z testing remains deferred.
 - The backend workflow's migration-head assertion update remains BLOCKED by repository-tool safety: `.github/workflows/backend-validation.yml` still expects `0015_capture_policy_state`, while the new migration is `0016_pdf_preparation`. This needs an authorized repository edit before final backend validation.
+
+
+## Debug APK artifact and build evidence — 2 December 2026
+
+- Android build-only run `46833607543` succeeded for commit `b4ecb2fe9a7cc05ba7f1dbc26404e42f3932f5bc`; assemble, artifact verification, and upload succeeded; unit tests were skipped.
+- GitHub artifact `15581286862` (`foliovault-debug-apk`) was downloaded and verified as an Android APK. SHA-256: `742baaca6aef753399f71ad685e457d1a384795ee463239c771c7e2286b900a8`.
+- The Android source did not change after `b4ec...`; the later continuation commits are backend/docs only. Therefore this artifact covers the current Android UI/PDF preparation client code. Physical device installation and visual acceptance remain pending.
+- Current PR/continuation head: `ed46e3154b773b03ba51512702928a0693ee37d1`. Backend-only changes after the successful Android build remain untested until final A-to-Z.
