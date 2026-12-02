@@ -2003,7 +2003,7 @@ async def get_document_preparation_status(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "PREPARATION_NOT_STARTED", "message": "PDF preparation has not been started."},
         )
-    if job.status == "processing" and not is_pdf_preparation_running(job.id):
+    if job.status in {"queued", "processing"} and not is_pdf_preparation_running(job.id):
         # A Render restart can interrupt an in-process task. Persisted state lets
         # the next authenticated poll resume preparation instead of hanging forever.
         await start_pdf_preparation(job.id, settings)
