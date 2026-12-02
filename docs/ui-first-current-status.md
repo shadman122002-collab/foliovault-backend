@@ -238,3 +238,10 @@
 - Point 1 source implementation is closed for sequencing: Owner/Recipient premium UI, navigation, profile/avatar, library/folder/upload, chat inbox/thread, and protected-reader presentation have received the implementation pass. Final compilation, tests, accessibility/contrast review and physical visual acceptance remain deferred.
 - Point 2 is now active: full-screen interactive 3D Vault onboarding/reveal, including camera orbit interaction and server-authorized identity reveal. No Point 3 implementation has started.
 - No build/test/CI/audit/migration validation was run during implementation.
+
+## Corrected execution order — 2 December 2026
+
+- The prior status saying Point 1 was closed and Point 2 started was premature; it is superseded by the Owner-confirmed full UI replacement brief. Point 1 remains active. Point 2 and later points are not started.
+- The unapproved profile-photo picker was removed; the approved design retains the static FolioVault/Vault Guardian avatar.
+- Vault orbit/reveal UI work is preparatory only and does not count as Point 2 completion.
+- Continue implementing Point 1 source changes sequentially; do not run tests/build until the final A-to-Z phase.
