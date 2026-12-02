@@ -131,7 +131,8 @@ class OwnerViewModel(
     }
 
     private fun registerOwnerPushToken(serverUrl: String) {
-        FirebaseMessaging.getInstance().token
+        val messaging = runCatching { FirebaseMessaging.getInstance() }.getOrNull() ?: return
+        messaging.token
             .addOnSuccessListener { token ->
                 if (token.isNullOrBlank()) return@addOnSuccessListener
                 viewModelScope.launch {
