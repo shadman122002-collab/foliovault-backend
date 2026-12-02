@@ -1,13 +1,13 @@
 # Current execution checkpoint — 2 December 2026
 
-**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Do not restart from Section 1 after an isolated error; record the reason once, skip that blocked task, and continue. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
+**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. All implementation/configuration/documentation work proceeds before the final A-to-Z test phase. Do not run unit/integration tests, dependency audits, security scans or migration validation until that final phase. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
 - [x] Owner/Recipient identity regression and compact-layout test cases added.
 - [x] Run 818 (`46789851483`) on `729f7b0...` failed at `:app:compileDebugUnitTestKotlin`; exact delegated-state import error and cascading unresolved selected-binding properties were identified.
 - [x] Added Compose `getValue`/`setValue` imports in fix commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Current corrected-source Android run **46808422611** is in progress at `Validate Android unit tests`; wait for tests, APK assembly, artifact verification and upload before closing Section 1.
+- [x] Debug APK was assembled, verified and uploaded in run **46814806387**; test suite completion from that earlier run is historical only. Current test freeze is active; do not run tests again before final A-to-Z.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
@@ -15,13 +15,13 @@
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
 - [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
 - [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
-- [ ] Current Android run **46808422611** includes the folder/identity regression suite and is still in progress. Section 2 remains open until this run passes.
+- [x] Android debug APK artifact was verified/uploaded in run **46814806387**. Final test confirmation remains deferred under the current test freeze.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
 - [x] Exact activation-reference-to-binding mapping preserved.
 - [x] Continuous viewer retry/close, multi-PDF folder open/return, and long-document scroll tests added.
-- [ ] Android run 815 pending.
+- [ ] Final A-to-Z test verification is deferred by Owner instruction.
 
 ## Section 4 — Owner Folder Dashboard
 - [x] Folder/PDF inventory shows PDF count, enabled/disabled state, recipient grant state, and approved-device status.
@@ -29,7 +29,7 @@
 - [x] Advanced storage inventory shows Folder name while keeping raw object keys hidden in the default view.
 - [x] Upload/delete/rename/move/remove operations refresh the relevant folder/storage inventory.
 - [x] Removed duplicate refresh calls: upload/delete/folder assignment rely on one refreshDocuments() cascade instead of repeating folder/storage requests.
-- [ ] Android run 815 and backend run 540 pending.
+- [ ] Final A-to-Z test verification is deferred by Owner instruction.
 
 ## Section 5 — 24-Hour Access Renewal with Owner Approval
 - [x] Expired-session UI explains Owner approval; action label distinguishes Request Renewal from Renew Access.
@@ -41,7 +41,7 @@
 - [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
 - [x] Owner renewal notification Open routes to the matching approval dialog.
 - [x] Duplicate pending-renewal notification regression added.
-- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; do not repeat the prior failed configuration attempt.
+- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; Owner must provide Firebase configuration. Do not repeat the prior failed configuration attempt.
 - [ ] Android notification permission and physical push acceptance are Owner-run.
 
 ## Section 7 — Chat System Remaining Tasks
@@ -52,7 +52,7 @@
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
 - [ ] Premium UI redesign and final Owner/Recipient dashboard visual pass remain in the Google AI Studio handoff brief; not complete and must precede final/release APK.
-- [ ] Android run 815 pending; keyboard/IME and physical-device acceptance remain Owner-run.
+- [ ] Keyboard/IME and physical-device acceptance remain Owner-run; final A-to-Z test verification is deferred.
 
 ## Section 9 — Protected PDF Viewer
 - [x] Continuous vertical list with no Prev/Next/page-jump controls.
@@ -60,11 +60,11 @@
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
 - [x] Backend revoke/disabled-device authorization remains enforced by existing tests.
-- [ ] Android run 815 pending; low-memory, process restart, long-document and performance acceptance on physical device are Owner-run.
+- [ ] Low-memory, process restart, long-document and performance acceptance on physical device are Owner-run; final A-to-Z test verification is deferred.
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
-- [ ] Android Key Attestation trusted-root/revocation/challenge validation is BLOCKED/not implemented; do not claim hardware attestation.
+- [ ] Android Key Attestation trusted-root/revocation/challenge validation is BLOCKED/not implemented; requires trusted verifier hosting, production signing identity and supported-device policy. Do not claim hardware attestation.
 - [ ] Reinstall/key-loss/rebind and physical access acceptance are Owner-run.
 
 ## Section 11 — Neon, Render & Storage Integration
@@ -72,8 +72,9 @@
 - [x] Query-count regression added using three PDFs/grants/devices.
 - [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
 - [x] Neon private uploads bucket upload/list/read was previously verified.
-- [ ] Current backend run 540 pending.
-- [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
+- [x] Render staging service is Live and connected to separate Neon staging project `foliovault-staging`; database migration revision is `0015_capture_policy_state` and private `uploads` storage is configured.
+- [x] Render Docker build-context mismatch was resolved; staging is deployed on the backend commit that includes migrations 0014 and 0015.
+- [ ] Final integration test/health acceptance remains deferred until final A-to-Z testing.
 
 ## Section 12 — Android CI & APK Verification
 - [x] Android run 815 (46730708047) failed Kotlin compilation: duplicate FolderDeviceDto import and missing Boolean return after upload refresh. Fixed in commit 1590cbdb4a516e7515dec26d9e154fd3786c8c83.
