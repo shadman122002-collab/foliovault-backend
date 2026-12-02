@@ -42,6 +42,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,6 +94,13 @@ internal fun ownerOperationsBusy(isViewModelBusy: Boolean, isBatchUploadActive: 
     isViewModelBusy || isBatchUploadActive
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+private enum class OwnerWorkspaceSection(val title: String) {
+    OVERVIEW("Overview"),
+    LIBRARY("Documents"),
+    ACTIVITY("Activity"),
+    STORAGE("Storage"),
+}
 
 @Composable
 fun OwnerConsoleScreen(
@@ -157,6 +166,7 @@ fun OwnerConsoleScreen(
     var pendingAssignFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
+    var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -253,9 +263,24 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                OwnerProfileCard(uiState = effectiveUiState)
-                OwnerAiAutoReplyCard()
-                OwnerOverviewCard(uiState = effectiveUiState)
+                ScrollableTabRow(
+                    selectedTabIndex = ownerWorkspaceSection.ordinal,
+                    edgePadding = 0.dp,
+                    modifier = Modifier.fillMaxWidth().testTag("owner_workspace_navigation"),
+                ) {
+                    OwnerWorkspaceSection.values().forEachIndexed { index, section ->
+                        Tab(
+                            selected = ownerWorkspaceSection == section,
+                            onClick = { ownerWorkspaceSection = section },
+                            text = { Text(section.title) },
+                            modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
+                        )
+                    }
+                }
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
+                    OwnerProfileCard(uiState = effectiveUiState)
+                    OwnerOverviewCard(uiState = effectiveUiState)
+                }
 
                 if (isResolvingPickerMetadata) {
                     Row(
@@ -321,6 +346,7 @@ fun OwnerConsoleScreen(
                     }
                 }
 
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY) {
                 if (uiState.documents.isEmpty() && uiState.folders.isEmpty() && !effectiveUiState.isBusy) {
                     EditorialCard {
                         Text(
@@ -357,6 +383,8 @@ fun OwnerConsoleScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
+                }
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.ACTIVITY) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -427,6 +455,8 @@ fun OwnerConsoleScreen(
                             }
                         }
                     }
+                }
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -563,6 +593,7 @@ fun OwnerConsoleScreen(
                 // Recipient conversations are managed in the dedicated Chats inbox.
 
 
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.STORAGE) {
                 StorageInventoryCard(
                     inventory = uiState.storageInventory,
                     isBusy = effectiveUiState.isBusy,
@@ -576,6 +607,7 @@ fun OwnerConsoleScreen(
                     onRefresh = onRefreshHistory,
                     onClearRequest = { showClearHistoryConfirmation = true },
                 )
+                }
             }
         }
     }
