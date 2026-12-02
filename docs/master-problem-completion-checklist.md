@@ -337,3 +337,30 @@
 - PR #7 remains Draft/Open/Unmerged. Its title and body were updated to state the complete release gate and explicitly prohibit an interim APK. No merge/release/production action is authorized.
 - Latest documentation commit: `fc9e6fa13379afe4e832e67f47582d46ac2418ae`. No Android code was changed in that commit; no new APK was built or offered.
 - Work cannot run in the background after the active ChatGPT turn ends. Do not represent a future/background completion as guaranteed. Continue only with tasks that can actually be executed and verified in the active session, and never label blocked or unimplemented work as complete.
+
+
+## Additional Owner-approved access monitoring, renewal and violation policy — 2 December 2026
+
+These are additional requirements. They do **not** replace, reduce, or reorder the previously approved full UI redesign, 3D vault, PDF preparation/reader, folder, server, security, reliability or final acceptance work. Keep all prior checklist items.
+
+### P0/P1 — Owner live access monitoring and grant countdown
+- Owner dashboard must list each recipient/device/document (or assigned folder grant) and its access state: actively viewing in the protected PDF reader, not currently viewing, expired, revoked/blocked, and last-seen/connection status.
+- Implement server-authoritative reader presence using authenticated heartbeat/session state. Show active only while the server has a fresh heartbeat; after connection loss, mark stale/last seen rather than claiming the recipient is still reading.
+- Show each grant's remaining time as a live countdown and its exact expiry date/time, using the server's canonical expiry timestamp and the owner's local timezone for display.
+- A grant remains valid for the agreed 24-hour window. Countdown/presence display must not extend access; authorization is always checked server-side.
+
+### P0/P1 — Recipient renewal request and expiry reminders
+- Recipient can request renewal for the specific PDF/document or assigned folder grant. Owner receives a renewal request and can approve or decline; approval creates a new server-authorized 24-hour grant according to the established access policy. A request alone must not extend access.
+- Send an in-app notification (and supported OS notification where permission is granted) shortly before expiry; support 10-minute and 5-minute warning thresholds. Avoid duplicate warnings for the same grant/threshold.
+- At expiry, immediately revoke server access and notify the recipient that the document/folder has expired and renewal is required.
+- If the owner has not renewed/regranted and the recipient has not renewed access, send a once-per-day expired reminder until renewal, revocation or permanent restriction. Keep reminders deduplicated and respect notification permissions/preferences.
+- Owner can see request status and the grant's expiry/renewal history.
+
+### P0/P1 — Escalating screenshot/screen-capture violation enforcement
+- Preserve Android protected-window screenshot/screen-recording prevention (including FLAG_SECURE where applicable). Do not claim the app can reliably detect every attempted screenshot: Android OS/device versions may block capture without delivering a dependable attempt event. Use supported platform signals only and record detection limitations accurately.
+- When a screen-capture violation is reliably detected, record a server-side event scoped to the recipient, approved device and grant. First detected violation: show a clear warning explaining that another detected attempt will cause a temporary device restriction.
+- Second detected violation: server blocks protected-content access on that approved device for the configured temporary period (owner/product policy may select 3 or 7 days; preserve the user's stated one-week/three-day policy choice). The app may still launch and show the restriction/appeal status, but protected server content and APIs must deny access.
+- Third detected violation: permanent server-side ban for the recipient/device according to the violation policy. Denial must be enforced by the backend, not merely hidden or disabled UI.
+- Restriction/ban must be device-bound and tamper-resistant; reinstalling or clearing app data must not bypass server enforcement. Preserve audit history and provide owner-visible violation/restriction status.
+- Keep broader violation handling/moderation and banning marked OFF/DEFERRED until the core UI, PDF, folders and server work is complete; do not delete this requirement. When activated, implement this specified staged policy with clear notice and auditable server enforcement.
+
