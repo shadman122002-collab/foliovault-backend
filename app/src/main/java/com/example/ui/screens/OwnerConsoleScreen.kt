@@ -2589,9 +2589,9 @@ private fun OwnerProfileCard(
                     modifier = Modifier.testTag("owner_profile_remove_photo"),
                 ) { Text("Remove") }
             }
+        }
         avatarPickerError?.let { error ->
             Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
         }
         Spacer(Modifier.height(8.dp))
         Text(
