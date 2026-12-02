@@ -231,6 +231,11 @@ class VaultRepository(
             )
             val signatureB64 = try {
                 keyManager.signPayload(payload, binding.keyAlias)
+            } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+                return@withContext VaultResult.Failure(
+                    "DEVICE_KEY_INVALIDATED",
+                    "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+                )
             } catch (_: Exception) {
                 return@withContext VaultResult.Failure(
                     "KEYSTORE_SIGN_ERROR",
@@ -297,6 +302,11 @@ class VaultRepository(
             )
             val signature = try {
                 keyManager.signPayload(payload, binding.keyAlias)
+            } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+                return@withContext VaultResult.Failure(
+                "DEVICE_KEY_INVALIDATED",
+                "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+                )
             } catch (_: Exception) {
                 return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
             }
@@ -399,6 +409,11 @@ class VaultRepository(
         )
         val signature = try {
             keyManager.signPayload(payload, binding.keyAlias)
+        } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+            return@withContext VaultResult.Failure(
+            "DEVICE_KEY_INVALIDATED",
+            "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+            )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
         }
@@ -928,6 +943,11 @@ class VaultRepository(
             )
             val signature = try {
                 keyManager.signPayload(payload, activeBinding.keyAlias)
+            } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+                return@withContext VaultResult.Failure(
+                "DEVICE_KEY_INVALIDATED",
+                "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+                )
             } catch (_: Exception) {
                 return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
             }
@@ -1426,6 +1446,11 @@ class VaultRepository(
         )
         val signatureB64 = try {
             keyManager.signPayload(payload, binding.keyAlias)
+        } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+            return@withContext VaultResult.Failure(
+                "DEVICE_KEY_INVALIDATED",
+                "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+            )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure(
                 "KEYSTORE_SIGN_ERROR",
