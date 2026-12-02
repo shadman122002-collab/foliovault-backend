@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,15 +131,18 @@ fun ActivationScreen(
                         Button(
                             onClick = {
                                 val url = uiState.serverUrl.trim()
-                                if (url.startsWith("https://", ignoreCase = true) ||
-                                    url.startsWith("http://10.0.2.2", ignoreCase = true) ||
-                                    url.startsWith("http://127.0.0.1", ignoreCase = true) ||
-                                    url.startsWith("http://localhost", ignoreCase = true)
-                                ) {
+                                val parsedUrl = runCatching { Uri.parse(url) }.getOrNull()
+                                val scheme = parsedUrl?.scheme?.lowercase()
+                                val host = parsedUrl?.host?.lowercase()
+                                val isHttps = scheme == "https" && !host.isNullOrBlank()
+                                val isLocalDevelopmentHttp = scheme == "http" &&
+                                    host in setOf("10.0.2.2", "127.0.0.1", "localhost")
+                                val hasNoUserInfo = parsedUrl?.userInfo == null
+                                if ((isHttps || isLocalDevelopmentHttp) && hasNoUserInfo) {
                                     serverUrlError = null
                                     vaultStage = true
                                 } else {
-                                    serverUrlError = "Enter a secure HTTPS server URL before opening the vault."
+                                    serverUrlError = "Use an HTTPS server URL. HTTP is allowed only for localhost development."
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("continue_to_vault"),
