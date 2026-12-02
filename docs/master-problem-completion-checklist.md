@@ -148,3 +148,14 @@
 - On an error, record the exact available reason once, skip that task without repeated retries, and continue independent work.
 - One grant = one recipient + one approved cryptographic device key; rebind only through Owner reset/approval. No IMEI or hidden hardware fingerprinting.
 - No raw object keys by default, no automatic orphan deletion, and no fabricated upload progress.
+
+
+## Current execution checkpoint — 2 December 2026, 12:21 Bangladesh time
+
+- **Owner instruction:** complete all non-testing work first; run the complete A-to-Z test phase only at the end. No new unit/integration tests, audits, security scans, or migration validation were started in this checkpoint.
+- The Android and backend validation workflows are configured so test stages run only through explicit final-verification dispatch/call with `run_final_tests=true`. The final orchestrator defaults to `false` and runs backend before Android.
+- Android run **46823527782** is still in progress at **Assemble debug APK**. APK verification and upload are pending; the final unit-test step has not started. No artifact is listed yet for this run. This is an existing build-only workflow, not a new test run.
+- Current PR head at the last repository inspection: `64a8dbf9f0fd14a4ee48883eed8c9955034e494f`; PR #7 remains Draft/Open/Unmerged.
+- Render staging is Live on separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. This is staging only.
+- Remaining non-testing blockers/dependencies: Firebase config for FCM; approved trusted verifier/signing/device policy for full Key Attestation; Google AI Studio premium UI design output/review; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED in the checklist.
+- No merge, release APK, production deployment/migration, production secret change, or destructive storage cleanup is authorized.
