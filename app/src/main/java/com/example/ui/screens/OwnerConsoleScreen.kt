@@ -716,8 +716,16 @@ fun OwnerConsoleScreen(
                             it.isRegistered && it.documentId != null && it.documentId in folderDocumentIds
                         }
                         EditorialCard {
+                            val disabledPdfCount = folder.documents.count { !it.isEnabled }
                             Text(folder.name, style = MaterialTheme.typography.titleMedium)
                             Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            if (disabledPdfCount > 0) {
+                                Text(
+                                    "${disabledPdfCount} disabled PDF(s) must be enabled before this folder can be assigned.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                             Text(
                                 if (uiState.storageInventory == null) {
                                     "Storage mapping not loaded • Refresh Storage & privacy"
@@ -761,7 +769,7 @@ fun OwnerConsoleScreen(
                                     )
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = { Text("Assign to Recipient") },
-                                        enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy,
+                                        enabled = folder.pdfCount > 0 && folder.documents.all { it.isEnabled } && !effectiveUiState.isBusy,
                                         onClick = {
                                             folderActionsExpanded = false
                                             pendingAssignFolder = folder
