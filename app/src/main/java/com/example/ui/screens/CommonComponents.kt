@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,52 +92,65 @@ fun EditorialCard(
             maxWidth < 600.dp -> 20.dp
             else -> 24.dp
         }
-        val glassBase = containerColor ?: MaterialTheme.colorScheme.surface
         Surface(
-            color = glassBase,
+            color = containerColor ?: MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.extraLarge,
             border = BorderStroke(
                 1.dp,
                 borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f),
             ),
-            tonalElevation = 2.dp,
-            shadowElevation = 5.dp,
+            tonalElevation = 1.dp,
+            shadowElevation = 3.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                glassBase,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.13f),
-                                glassBase,
-                            ),
+            Column(
+                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * Selective liquid-glass surface for focused interactions (such as the Vault keypad).
+ * It uses layered optical highlights and a restrained droplet sheen; content remains
+ * backed by a dark, readable material rather than transparent blur.
+ */
+@Composable
+fun LiquidGlassSurface(
+    modifier: Modifier = Modifier,
+    baseColor: Color = Color(0xE9162638),
+    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.large,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Surface(
+        color = baseColor,
+        shape = shape,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        tonalElevation = 4.dp,
+        shadowElevation = 18.dp,
+        modifier = modifier,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.13f),
+                            baseColor.copy(alpha = 0.96f),
+                            Color(0xFF6EA6D8).copy(alpha = 0.10f),
                         ),
                     ),
-            ) {
-                // Thin, low-opacity specular sheen creates a glass-like rim without
-                // washing out text or relying on unreadable transparent backdrops.
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f),
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.025f),
-                                ),
-                            ),
-                        ),
                 )
-                Column(
-                    modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
-                    content = content,
-                )
-            }
-        }
+                .background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                        radius = 260f,
+                    ),
+                ),
+            content = content,
+        )
     }
 }
 
