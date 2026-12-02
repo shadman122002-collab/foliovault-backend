@@ -237,6 +237,11 @@ fun ProtectedPageViewerScreen(
                             steps = 3,
                             modifier = Modifier.weight(1f).testTag("viewer_bedtime_warmth"),
                         )
+                        Text(
+                            "${(bedtimeWarmth * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
