@@ -107,6 +107,7 @@ from app.schemas import (
     ChatMessageItem,
     ChatPresenceResponse,
     FcmTokenRegistrationRequest,
+    FcmTokenChallengeRegistrationRequest,
     ReaderPresenceRequest,
 )
 from app.security import (
@@ -888,6 +889,95 @@ def recipient_register_push_token(
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "PUSH_TOKEN_REGISTRATION_CONFLICT", "message": "This device push-token registration conflicted with another update. Retry registration."}) from exc
     return {"status": "registered", "device_id": device.id}
+
+
+@app.post("/api/v1/recipient/push-token/challenge", status_code=status.HTTP_200_OK)
+@limiter.limit("60/hour")
+def recipient_register_push_token_with_challenge(
+    request: Request,
+    body: FcmTokenChallengeRegistrationRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Register an FCM token using a fresh device-key challenge, even after access expiry.
+
+    This endpoint only changes push delivery metadata; it does not issue an access token
+    or extend the 24-hour document grant.
+    """
+    device = db.get(DeviceBinding, body.device_id)
+    if device is None or device.document_id != body.document_id:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Approved device binding not found."})
+    if device.is_revoked:
+        raise HTTPException(status_code=403, detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the Owner."})
+    ensure_device_not_banned(db, device.key_fingerprint)
+    document = db.get(Document, device.document_id)
+    grant = db.get(RecipientGrant, device.grant_id)
+    if document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the Owner."})
+    if grant is None or grant.is_revoked or grant.document_id != document.id:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_REVOKED", "message": "Recipient authorization is revoked."})
+
+    challenge = db.get(AuthChallenge, body.nonce_id)
+    if (
+        challenge is None
+        or challenge.device_id != device.id
+        or challenge.document_id != document.id
+        or challenge.grant_id != grant.id
+    ):
+        raise HTTPException(status_code=400, detail={"code": "INVALID_CHALLENGE", "message": "Authentication challenge not found."})
+    now = datetime.now(timezone.utc)
+    try:
+        signed_timestamp = datetime.fromisoformat(body.timestamp_iso.replace("Z", "+00:00"))
+        if signed_timestamp.tzinfo is None or signed_timestamp.utcoffset() is None:
+            raise ValueError("Timezone is required.")
+        signed_timestamp = signed_timestamp.astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail={"code": "INVALID_TIMESTAMP", "message": "A timezone-aware ISO-8601 timestamp is required."})
+    if abs((now - signed_timestamp).total_seconds()) > settings.REQUEST_POP_WINDOW_SECONDS:
+        raise HTTPException(status_code=401, detail={"code": "TIMESTAMP_OUT_OF_WINDOW", "message": "Signed timestamp is outside the allowed window."})
+    if challenge.is_used:
+        raise HTTPException(status_code=409, detail={"code": "CHALLENGE_USED", "message": "Authentication challenge was already consumed."})
+    if ensure_utc(challenge.expires_at) <= now:
+        raise HTTPException(status_code=401, detail={"code": "CHALLENGE_EXPIRED", "message": "Authentication challenge expired."})
+
+    payload = build_challenge_signing_payload(
+        nonce_b64=challenge.nonce_b64,
+        device_id=device.id,
+        document_id=document.id,
+        timestamp_iso=body.timestamp_iso,
+    )
+    if not verify_ecdsa_p256_signature(device.public_key_spki_b64, payload, body.signature_b64):
+        db.commit()
+        raise HTTPException(status_code=401, detail={"code": "INVALID_SIGNATURE", "message": "Device private-key proof failed."})
+
+    challenge.is_used = True
+    ciphertext, nonce, digest = encrypt_fcm_token(
+        body.token.strip(), settings.master_key_bytes, device.id, grant.id
+    )
+    existing = db.scalar(select(FcmDeviceToken).where(FcmDeviceToken.device_id == device.id))
+    if existing is None:
+        existing = FcmDeviceToken(
+            device_id=device.id,
+            grant_id=grant.id,
+            token_ciphertext_b64=ciphertext,
+            token_nonce_b64=nonce,
+            token_digest=digest,
+            updated_at=now,
+        )
+        db.add(existing)
+    else:
+        if existing.grant_id != grant.id:
+            raise HTTPException(status_code=403, detail={"code": "PUSH_TOKEN_GRANT_MISMATCH", "message": "Push token registration does not match this grant."})
+        existing.token_ciphertext_b64 = ciphertext
+        existing.token_nonce_b64 = nonce
+        existing.token_digest = digest
+        existing.updated_at = now
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": "PUSH_TOKEN_REGISTRATION_CONFLICT", "message": "Push-token registration conflicted; retry with a fresh challenge."}) from exc
+    return {"status": "registered", "device_id": device.id, "grant_id": grant.id}
 
 
 @app.delete("/api/v1/recipient/push-token", status_code=status.HTTP_200_OK)
