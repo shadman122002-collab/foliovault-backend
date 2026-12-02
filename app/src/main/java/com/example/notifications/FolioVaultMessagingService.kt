@@ -66,6 +66,7 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
             notificationType = data["notification_type"],
             relatedId = data["related_id"],
             grantId = data["grant_id"],
+            deviceId = data["device_id"],
             notificationIdValue = data["notification_id"],
         )
     }
@@ -77,6 +78,7 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
         notificationType: String?,
         relatedId: String?,
         grantId: String?,
+        deviceId: String?,
         notificationIdValue: String?,
     ) {
         val intent = Intent(this, MainActivity::class.java).apply {
@@ -84,6 +86,7 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
             putExtra("notification_type", notificationType)
             putExtra("related_id", relatedId)
             putExtra("grant_id", grantId)
+            putExtra("device_id", deviceId)
             putExtra("notification_id", notificationIdValue)
         }
         val pendingIntent = PendingIntent.getActivity(
