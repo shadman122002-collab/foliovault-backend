@@ -163,6 +163,7 @@ class OwnerViewModel(
                     refreshFolders()
                     refreshOwnerRenewalRequests()
                     refreshOwnerNotifications()
+                    refreshAccessHistory()
                 }
             }
         }
