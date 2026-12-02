@@ -18,6 +18,11 @@ name: Backend validation
         required: true
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      run_final_tests:
+        required: true
+        type: boolean
   pull_request:
     paths:
       - "backend/**"
@@ -29,7 +34,7 @@ concurrency:
 
 jobs:
   pytest:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests
+    if: ((github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.run_final_tests)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
