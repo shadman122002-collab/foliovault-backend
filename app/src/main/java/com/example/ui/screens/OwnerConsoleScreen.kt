@@ -206,8 +206,6 @@ fun OwnerConsoleScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val ownerDisplayName = "FolioVault Owner"
-
     var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var isResolvingPickerMetadata by remember { mutableStateOf(false) }
@@ -331,7 +329,6 @@ fun OwnerConsoleScreen(
             } else {
                 OwnerDashboardHeader(
                     uiState = effectiveUiState,
-                    ownerDisplayName = ownerDisplayName,
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = {
@@ -1588,7 +1585,6 @@ private fun OwnerSignInCard(
 @Composable
 private fun OwnerDashboardHeader(
     uiState: OwnerUiState,
-    ownerDisplayName: String,
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
