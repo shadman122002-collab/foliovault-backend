@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -684,27 +685,59 @@ fun OwnerConsoleScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (selectedFolder == null) {
-                                        TextButton(
-                                            onClick = { openedFolderId = folder.folderId },
-                                            modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
-                                        ) { Text("Open") }
-                                    }
-                                    TextButton(onClick = {
-                                        pendingRenameFolder = folder
-                                        renameFolderName = folder.name
-                                    }) { Text("Rename") }
+                            var folderActionsExpanded by remember(folder.folderId) { mutableStateOf(false) }
+                            Row(
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                TextButton(
+                                    onClick = { if (selectedFolder == null) openedFolderId = folder.folderId },
+                                    enabled = selectedFolder == null,
+                                    modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
+                                ) {
+                                    Text(if (selectedFolder == null) "Open folder" else "Folder open")
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(
-                                        onClick = { pendingAssignFolder = folder; folderRecipientName = "" },
-                                        enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy,
-                                    ) { Text("Assign to Recipient") }
-                                    TextButton(onClick = { pendingDeleteFolder = folder }) {
-                                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                                androidx.compose.material3.IconButton(
+                                    onClick = { folderActionsExpanded = true },
+                                    modifier = Modifier.testTag("owner_folder_actions_${folder.folderId}"),
+                                ) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "Folder actions")
+                                }
+                                androidx.compose.material3.DropdownMenu(
+                                    expanded = folderActionsExpanded,
+                                    onDismissRequest = { folderActionsExpanded = false },
+                                ) {
+                                    if (selectedFolder == null) {
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text("Open") },
+                                            onClick = { folderActionsExpanded = false; openedFolderId = folder.folderId },
+                                        )
                                     }
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Rename") },
+                                        onClick = {
+                                            folderActionsExpanded = false
+                                            pendingRenameFolder = folder
+                                            renameFolderName = folder.name
+                                        },
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Assign to Recipient") },
+                                        enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy,
+                                        onClick = {
+                                            folderActionsExpanded = false
+                                            pendingAssignFolder = folder
+                                            folderRecipientName = ""
+                                        },
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            folderActionsExpanded = false
+                                            pendingDeleteFolder = folder
+                                        },
+                                    )
                                 }
                             }
                             if (selectedFolder != null) {
