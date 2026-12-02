@@ -2759,8 +2759,10 @@ def owner_create_chat_request(
 def recipient_create_chat_request(
     request: Request,
     body: RecipientChatRequestCreate,
+    background_tasks: BackgroundTasks,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     """Recipient initiates a text-only chat request from their grant-bound device."""
     initial_message = body.initial_message.strip()
@@ -2799,6 +2801,15 @@ def recipient_create_chat_request(
     db.add(message_request)
     db.commit()
     db.refresh(message_request)
+    background_tasks.add_task(
+        send_notification_to_owner,
+        title="New chat request",
+        body="A recipient requested a private conversation. Open Chats to review it.",
+        notification_type="CHAT_REQUEST_PENDING",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=message_request.id,
+    )
     return ChatRequestItem(
         request_id=message_request.id,
         conversation_id=message_request.conversation_id,
@@ -2875,8 +2886,10 @@ def owner_decide_chat_request(
     request: Request,
     request_id: str,
     body: ChatRequestDecision,
+    background_tasks: BackgroundTasks,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     row = db.get(ChatMessageRequest, request_id)
     if row is None:
@@ -2909,6 +2922,16 @@ def owner_decide_chat_request(
     _touch_chat_presence(conversation, "owner", now)
     db.commit()
     db.refresh(row)
+    background_tasks.add_task(
+        send_notification_to_grant,
+        grant.id,
+        title="Chat request updated",
+        body="The Owner responded to your chat request. Open Chats to continue.",
+        notification_type="CHAT_REQUEST_ACCEPTED" if body.accept else "CHAT_REQUEST_REJECTED",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=row.id,
+    )
     return ChatRequestItem(
         request_id=row.id,
         conversation_id=row.conversation_id,
