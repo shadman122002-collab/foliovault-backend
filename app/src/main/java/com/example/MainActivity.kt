@@ -20,6 +20,16 @@ import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -594,54 +604,46 @@ fun FolioVaultAppShell(
             },
             bottomBar = {
                 if (!useNavigationRail) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.RECIPIENT) {
-                                        Icons.AutoMirrored.Filled.MenuBook
-                                    } else {
-                                        Icons.AutoMirrored.Outlined.MenuBook
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
-                            modifier = Modifier.testTag("nav_recipient_tab"),
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.CHAT,
-                            onClick = { activeTab = AppRoleTab.CHAT },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.ChatBubbleOutline,
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text("Chats") },
-                            modifier = Modifier.testTag("nav_chat_tab"),
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.OWNER) {
-                                        Icons.Filled.AdminPanelSettings
-                                    } else {
-                                        Icons.Outlined.AdminPanelSettings
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_owner)) },
-                            modifier = Modifier.testTag("nav_owner_tab"),
-                        )
+                    Surface(
+                        color = MaterialTheme.colorScheme.background,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            FolioBottomNavItem(
+                                label = stringResource(R.string.mode_recipient),
+                                selected = activeTab == AppRoleTab.RECIPIENT,
+                                icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
+                                testTag = "nav_recipient_tab",
+                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                            )
+                            FolioBottomNavItem(
+                                label = "Chats",
+                                selected = activeTab == AppRoleTab.CHAT,
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                testTag = "nav_chat_tab",
+                                onClick = { activeTab = AppRoleTab.CHAT },
+                            )
+                            FolioBottomNavItem(
+                                label = stringResource(R.string.mode_owner),
+                                selected = activeTab == AppRoleTab.OWNER,
+                                icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
+                                testTag = "nav_owner_tab",
+                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                            )
+                        }
                     }
                 }
             },
+
         ) { innerPadding ->
             Row(
                 modifier = Modifier
@@ -869,6 +871,48 @@ fun FolioVaultAppShell(
     }
 
 
+
+
+@Composable
+private fun FolioBottomNavItem(
+    label: String,
+    selected: Boolean,
+    icon: ImageVector,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    val itemShape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clip(itemShape)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .clickable(
+                onClick = onClick,
+                role = Role.Tab,
+            )
+            .semantics {
+                this.selected = selected
+            }
+            .testTag(testTag)
+            .padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
 
 @Composable
 fun OwnerProfileDialog(
