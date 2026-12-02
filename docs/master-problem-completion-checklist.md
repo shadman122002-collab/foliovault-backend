@@ -990,4 +990,5 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Added PostgreSQL cross-instance PDF preparation locking and lock probing using a dedicated NullPool connection engine; normal app DB pool remains available for page progress and auth queries.
 - [x] Preparation worker re-sweeps prepared-page objects after it observes revocation/disable/delete, covering a final-write race after the Owner's initial cleanup.
 - [x] Folder create/rename maps unique-name races to a clear 409 response; folder metadata fields are bounded in the Owner UI.
+- [x] Folder assignment action is disabled while any contained PDF is disabled, and the folder card explains the exact enablement requirement.
 - [ ] Implementation is source-reviewed only. No build/test/audit/CI/staging validation was run during the testing freeze. Point 1 remains open until assistant-executable implementation is complete; external configuration and physical acceptance remain Owner-blocked.
