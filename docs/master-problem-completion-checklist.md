@@ -540,3 +540,14 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The server URL is entered first, then the Recipient sees a full-screen vault door composition with integrated digital code entry. The existing one-time activation code, server verification, and cryptographic device binding remain the authorization path; no client-side unlock or new passcode backend was invented.
 - This is an implementation step only. It is **not** a verified realistic 3D asset, final vault experience, build success, test success, or Owner visual acceptance.
 - No build, tests, audits, migration validation, APK generation/download, merge, release, or production action was performed. Continue implementation from this point and keep final A-to-Z validation at the end.
+
+
+## Latest server checkpoint — 2 December 2026
+
+- **Current branch head:** `5b9045781903e7a2c27663777b234b66d3924691` — PR #7 Draft/Open/Unmerged.
+- Added capture-policy reset as a dedicated Owner action that does not clear chat moderation state; Owner confirmation button is wired in the latest Android source.
+- Added Owner access-history events for renewal requested and renewal rejected (including requests auto-rejected after grant/device invalidation).
+- Added FCM challenge-signature binding to the token hash on the backend and Kotlin canonical signer. **Android repository still needs to switch to the new payload builder**; do not treat token-rotation registration as complete until that wiring is committed.
+- Static review identified a compile issue in notification routing: MainActivity currently refers to `PersistedDeviceBinding.grantId`, but the persisted binding has no such field. Fix by carrying the exact `device_id` in recipient FCM payload/intents and matching `binding.deviceId` (fallback to document ID) in one atomic Android commit.
+- **Build-only Android run 46850219588** is still in progress at commit `eacbbf644883868aefc4faa62ad74c957adb8cc8`; wait for it to finish before any app/Gradle commit. Earlier build-only runs 46849683924 and 46849921985 were cancelled by subsequent app pushes; do not repeat this.
+- No tests, backend tests, audits, security scans or migration validation were run. Android workflow's unit-test step remains gated off; only its automatic debug assembly is in progress.
