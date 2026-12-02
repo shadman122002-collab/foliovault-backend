@@ -1009,3 +1009,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Completed source-level interaction and responsive polish across the six foundational Point 1 workstreams. Point 1 implementation is now closed for sequencing; Point 2 may begin.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance. No compile/test result is implied by this implementation checkpoint.
 
+## Current sequencing correction — 2 December 2026
+
+- The earlier checkpoint that labeled Point 1 implementation closed and Point 2 started was premature and is superseded by the Owner-confirmed **full UI replacement** requirement above. Point 1 remains active until the full Owner/Recipient redesign is implemented; Point 2 must not be treated as started or complete yet.
+- The local profile-photo picker was removed because the approved redesign brief explicitly keeps the static FolioVault/Vault Guardian avatar and does not authorize profile-image upload/storage.
+- The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
+- Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
+
