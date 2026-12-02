@@ -100,10 +100,18 @@ fun DocumentVaultScreen(
             when (val screen = uiState.screenState) {
                 is RecipientScreenState.BoundVault -> {
                     PremiumWorkspaceHero(
-                        kicker = "PRIVATE RECIPIENT LIBRARY",
-                        title = "Your documents",
-                        subtitle = "A private library for PDFs shared with this registered device.",
-                        statusLabel = "${screen.grants.bindings.size} assigned PDF(s)",
+                        kicker = "PRIVATE RECIPIENT WORKSPACE",
+                        title = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) "Your documents" else "Notifications",
+                        subtitle = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
+                            "A private library for PDFs shared with this registered device."
+                        } else {
+                            "Updates about your document access and Owner actions."
+                        },
+                        statusLabel = if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
+                            "${screen.grants.bindings.size} assigned PDF(s)"
+                        } else {
+                            "${uiState.notifications.count { !it.isRead }} unread"
+                        },
                         statusTone = PillTone.COBALT,
                     )
                     ScrollableTabRow(
