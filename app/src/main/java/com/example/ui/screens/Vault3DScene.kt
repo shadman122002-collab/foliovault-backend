@@ -253,6 +253,12 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         // Recessed door panels, raised bevels and central steel wheel.
         drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.27f, 0.36f, 0.49f))
         drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.13f, 0.21f, 0.31f))
+        // Raised edge rails catch the key light and define the armored door's thickness.
+        val bevelColor = floatArrayOf(0.36f, 0.46f, 0.58f)
+        drawCube(doorModel, 0f, 1.98f, 0.29f, 3.02f, 0.075f, 0.085f, bevelColor)
+        drawCube(doorModel, 0f, -1.98f, 0.29f, 3.02f, 0.075f, 0.085f, bevelColor)
+        drawCube(doorModel, -1.47f, 0f, 0.29f, 0.075f, 3.92f, 0.085f, bevelColor)
+        drawCube(doorModel, 1.47f, 0f, 0.29f, 0.075f, 3.92f, 0.085f, bevelColor)
         for (row in -1..1) {
             for (col in -1..1) {
                 if (row == 0 && col == 0) continue
