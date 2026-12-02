@@ -341,6 +341,7 @@ fun DocumentVaultScreen(
                             Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else if (
                             selectedRecipientFolder != null && libraryQuery.isNotBlank() &&
+                            !selectedRecipientFolder.name.lowercase().contains(libraryQuery) &&
                             selectedRecipientFolder.documents.none { it.title.lowercase().contains(libraryQuery) }
                         ) {
                             Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -372,7 +373,9 @@ fun DocumentVaultScreen(
                                 }
                                 if (selectedRecipientFolder != null) {
                                 folder.documents.filter { pdf ->
-                                    libraryQuery.isBlank() || pdf.title.lowercase().contains(libraryQuery)
+                                    libraryQuery.isBlank() ||
+                                        folder.name.lowercase().contains(libraryQuery) ||
+                                        pdf.title.lowercase().contains(libraryQuery)
                                 }.forEach { pdf ->
                                     val binding = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
                                     HorizontalDivider()
