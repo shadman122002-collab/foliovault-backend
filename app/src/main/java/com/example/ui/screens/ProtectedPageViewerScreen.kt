@@ -180,9 +180,10 @@ fun ProtectedPageViewerScreen(
                 }
                 // A quiet document-position rail gives continuous-reader context without
                 // adding another card or competing with the protected document itself.
+                val activePage = viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1))
+                val activePageZoom = pageZooms[activePage] ?: 1f
                 val readingProgress = (
-                    viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1)).toFloat() /
-                        viewer.totalPages.coerceAtLeast(1).toFloat()
+                    activePage.toFloat() / viewer.totalPages.coerceAtLeast(1).toFloat()
                     ).coerceIn(0f, 1f)
                 Box(
                     modifier = Modifier
@@ -211,18 +212,18 @@ fun ProtectedPageViewerScreen(
                     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
-                                val page = viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1))
-                                val next = ((pageZooms[page] ?: 1f) / 1.25f).coerceAtLeast(1f)
-                                pageZooms = pageZooms + (page to next)
-                                if (next <= 1f) pageOffsets = pageOffsets - page
+                                val next = (activePageZoom / 1.25f).coerceAtLeast(1f)
+                                pageZooms = pageZooms + (activePage to next)
+                                if (next <= 1f) pageOffsets = pageOffsets - activePage
                             },
+                            enabled = activePageZoom > 1f,
                             modifier = Modifier.testTag("viewer_zoom_out"),
                         ) { Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out current page") }
                         IconButton(
                             onClick = {
-                                val page = viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1))
-                                pageZooms = pageZooms + (page to ((pageZooms[page] ?: 1f) * 1.25f).coerceAtMost(4f))
+                                pageZooms = pageZooms + (activePage to (activePageZoom * 1.25f).coerceAtMost(4f))
                             },
+                            enabled = activePageZoom < 4f,
                             modifier = Modifier.testTag("viewer_zoom_in"),
                         ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
 
