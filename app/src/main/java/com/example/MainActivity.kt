@@ -117,7 +117,7 @@ private fun hasValidatedInternet(
 
 enum class AppRoleTab { RECIPIENT, CHAT, OWNER }
 
-internal data class NotificationLaunch(
+data class NotificationLaunch(
     val notificationType: String,
     val relatedId: String?,
     val grantId: String?,
