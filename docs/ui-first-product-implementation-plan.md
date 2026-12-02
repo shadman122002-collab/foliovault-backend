@@ -56,3 +56,31 @@ One grant = one recipient + one approved cryptographic key; rebind requires Owne
 - PR #7 remains Draft/Open/Unmerged. No merge, release APK, production deployment/migration, production secret change or destructive storage action.
 - Staging remains Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging roundtrip/integration validation is deferred to final A-to-Z.
 - External/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
+
+
+## Owner priority reset — 2 December 2026 (supersedes older UI-first notes)
+
+### P0 — Complete premium product UI/UX before remaining server backlog
+- Replace the current fragmented/cluttered screen structure with one coherent, clean, premium commercial-app design system; this is a complete information-architecture and visual/interaction redesign, not a few cosmetic cards.
+- Redesign Owner and Recipient dashboards/library, navigation, profile/avatar, upload, folders, storage, notifications, Messenger inbox/thread and protected PDF reader. Remove unnecessary visible sections and avoid adding deferred features to the active UI. Preserve previously accepted overflow/layout fixes.
+- Owner upload must show truthful byte-based upload progress plus clear uploading/processing/ready/failed states.
+- Complete the incomplete folder workflows and ensure folder membership, document/grant mapping, and owner/recipient views remain coherent.
+
+### P0 — Full-document PDF preparation before Reader
+- Recipient Open must start a server-side full-document preparation job: watermark/render every page before opening the reader. The reader must not progressively trigger page generation during reading.
+- Show a premium preparation/loading screen. Display a numeric percentage only when backend progress is real and measured; otherwise show indeterminate progress. Open only after all pages are prepared and verified ready.
+- Add bounded automatic retries with backoff for transient page-render failures, retry only failed page work where safe, and prevent duplicate/inconsistent prepared output. Exhausted retries must produce a clear recoverable error.
+- Reader is read-only and reading-focused: clean professional layout, zoom in/out, page-specific zoom, page navigation, smooth continuous reading and a reading-break mode. Do not add PDF editing tools.
+
+### P1 — Remaining backend/server work
+- After P0 UI, full-PDF readiness/retry, upload and folder work, continue all remaining assistant-executable server tasks from this master checklist.
+- External dependencies (Firebase configuration, approved attestation verifier/signing/device policy, Owner physical acceptance) remain clearly marked as Owner-blocked; do not claim complete.
+
+### Deferred feature set — keep in master checklist, not current UI
+- AI auto-reply/AI chat, expanded violation/moderation and banning, and other extra features remain OFF/DEFERRED until the main product experience and server backlog are complete. Do not delete their checklist scope.
+
+### Final verification
+- No interim test runs. Perform the complete A-to-Z testing phase only after all non-test implementation work is finished, as explicitly instructed by Owner.
+- Report code changes, build status, test status and physical/device acceptance separately. Never call code/build completion visual or device acceptance.
+- PR remains Draft/Open/Unmerged; no production deployment, merge, release, production secret change or destructive storage operation without explicit approval.
+
