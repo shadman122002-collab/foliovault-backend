@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -67,6 +68,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
@@ -107,17 +109,23 @@ internal fun formatTimestampLocal(timestamp: String?): String {
         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z"))
 }
 
-internal fun formatAccessCountdown(expiry: String?): String {
+internal fun formatAccessCountdown(
+    expiry: String?,
+    nowEpochMillis: Long = System.currentTimeMillis(),
+): String {
     val instant = runCatching { expiry?.let(Instant::parse) }.getOrNull()
         ?: return "Remaining time unavailable"
-    val seconds = Duration.between(Instant.now(), instant).seconds
+    val seconds = Duration.between(Instant.ofEpochMilli(nowEpochMillis), instant).seconds
     if (seconds <= 0) return "Expired"
     val days = seconds / 86_400
     val hours = (seconds % 86_400) / 3_600
     val minutes = (seconds % 3_600) / 60
-    return if (days > 0) "${days}d ${hours}h remaining"
-    else if (hours > 0) "${hours}h ${minutes}m remaining"
-    else "${minutes}m remaining"
+    val remainderSeconds = seconds % 60
+    return when {
+        days > 0 -> "${days}d ${hours}h remaining"
+        hours > 0 -> "${hours}h ${minutes}m remaining"
+        else -> "${minutes}m ${remainderSeconds}s remaining"
+    }
 }
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -189,6 +197,14 @@ fun OwnerConsoleScreen(
     val effectiveUiState = uiState.copy(
         isBusy = ownerOperationsBusy(uiState.isBusy, batchUploadJob?.isActive == true),
     )
+    var countdownNowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection) {
+        if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
+        while (true) {
+            delay(1000)
+            countdownNowEpochMillis = System.currentTimeMillis()
+        }
+    }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -670,6 +686,7 @@ fun OwnerConsoleScreen(
                         OwnerDocumentCard(
                             doc = doc,
                             isBusy = effectiveUiState.isBusy,
+                            countdownNowEpochMillis = countdownNowEpochMillis,
                             onGenerateCode = { onGenerateCode(doc.documentId) },
                             onCreateRecipientGrant = { label -> onCreateRecipientGrant(doc.documentId, label) },
                             onReissueGrantCode = onReissueGrantCode,
@@ -1536,6 +1553,7 @@ private fun OwnerMetricTile(
 private fun OwnerDocumentCard(
     doc: OwnerDocumentItemDto,
     isBusy: Boolean,
+    countdownNowEpochMillis: Long,
     onGenerateCode: () -> Unit,
     onCreateRecipientGrant: (String) -> Unit,
     onReissueGrantCode: (String) -> Unit,
@@ -1928,7 +1946,7 @@ private fun OwnerDocumentCard(
                         }
                         dev.accessExpiresAt?.takeIf { it.isNotBlank() }?.let { expiry ->
                             Text(
-                                text = "Access valid until ${formatTimestampLocal(expiry)} • ${formatAccessCountdown(expiry)}",
+                                text = "Access valid until ${formatTimestampLocal(expiry)} • ${formatAccessCountdown(expiry, countdownNowEpochMillis)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
