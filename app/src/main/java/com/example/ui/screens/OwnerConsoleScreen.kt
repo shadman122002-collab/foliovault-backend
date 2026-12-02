@@ -537,22 +537,27 @@ fun OwnerConsoleScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (selectedFolder == null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (selectedFolder == null) {
+                                        TextButton(
+                                            onClick = { openedFolderId = folder.folderId },
+                                            modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
+                                        ) { Text("Open") }
+                                    }
+                                    TextButton(onClick = {
+                                        pendingRenameFolder = folder
+                                        renameFolderName = folder.name
+                                    }) { Text("Rename") }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(
-                                        onClick = { openedFolderId = folder.folderId },
-                                        modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
-                                    ) { Text("Open") }
-                                }
-                                TextButton(onClick = {
-                                    pendingRenameFolder = folder
-                                    renameFolderName = folder.name
-                                }) { Text("Rename") }
-                                TextButton(onClick = { pendingAssignFolder = folder; folderRecipientName = "" }, enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy) {
-                                    Text("Assign to Recipient")
-                                }
-                                TextButton(onClick = { pendingDeleteFolder = folder }) {
-                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                        onClick = { pendingAssignFolder = folder; folderRecipientName = "" },
+                                        enabled = folder.pdfCount > 0 && !effectiveUiState.isBusy,
+                                    ) { Text("Assign to Recipient") }
+                                    TextButton(onClick = { pendingDeleteFolder = folder }) {
+                                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                             }
                             if (selectedFolder != null) {
