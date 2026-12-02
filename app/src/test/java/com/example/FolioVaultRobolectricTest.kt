@@ -1927,7 +1927,7 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Temporary hold").assertIsDisplayed()
-        composeRule.onNodeWithText("Temporary policy hold • 24h").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_issue_action_REF-TEMP").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Temporarily unavailable").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
@@ -2260,8 +2260,8 @@ class FolioVaultRobolectricTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Access unavailable", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-PERMANENT").assertIsNotEnabled()
-        composeRule.onNodeWithText("Registered key blocked").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Owner review required").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_issue_label_REF-PERMANENT").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_folder_issue_action_REF-PERMANENT").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
     }

@@ -261,12 +261,14 @@ fun DocumentVaultScreen(
                                                         issueLabel,
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.testTag("recipient_folder_issue_label_${pdf.activationRef}"),
                                                     )
                                                     issueAction?.let { action ->
                                                         Text(
                                                             action,
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.error,
+                                                            modifier = Modifier.testTag("recipient_folder_issue_action_${pdf.activationRef}"),
                                                         )
                                                     }
                                                 } else {
