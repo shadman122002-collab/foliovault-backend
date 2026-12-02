@@ -178,6 +178,30 @@ fun ProtectedPageViewerScreen(
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 }
+                // A quiet document-position rail gives continuous-reader context without
+                // adding another card or competing with the protected document itself.
+                val readingProgress = (
+                    viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1)).toFloat() /
+                        viewer.totalPages.coerceAtLeast(1).toFloat()
+                    ).coerceIn(0f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .semantics {
+                            contentDescription = "Reading progress ${(readingProgress * 100).toInt()} percent"
+                        }
+                        .testTag("viewer_reading_progress_track"),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(readingProgress)
+                            .height(3.dp)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .testTag("viewer_reading_progress_value"),
+                    )
+                }
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -284,6 +308,7 @@ fun ProtectedPageViewerScreen(
             items(
                 count = viewer.totalPages.coerceAtLeast(1),
                 key = { index -> "protected-page-${index + 1}" },
+                contentType = { "protected-pdf-page" },
             ) { index ->
                 val pageNumber = index + 1
                 // Zoom/pan is page-local: interacting with one page must not transform

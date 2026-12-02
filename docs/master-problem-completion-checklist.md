@@ -753,3 +753,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] The full-screen vault activation surface now detects compact portrait/short-landscape windows and centers a wider, more usable integrated keypad instead of pinning it to the right edge. The secondary server footer is suppressed in this compact state to prevent collision with the keypad; server verification and device-key binding remain communicated in the main vault flow. This is a layout adaptation within foundational workstream 2, not completion of the 3D Vault requirement.
 - [x] PDF preparation task-registry reads and completion-callback cleanup now use the same lock as task registration, preventing unsynchronized access to the in-process task map while requests poll and task callbacks complete.
 - [ ] Both changes are source-only and unverified. No build, tests, audits, migration validation or CI run was started. The actual 3D asset/door experience, full onboarding acceptance, cross-process worker coordination and final A-to-Z verification remain open.
+
+
+## Foundational implementation item — protected reader position and lazy-page reuse
+
+- [x] Added a slim, accessible reading-position rail to the protected continuous PDF reader. It tracks the current visible page against total pages without adding a competing card or changing page authorization, navigation, or rendering behavior.
+- [x] Added a stable LazyColumn content type for protected PDF pages so Compose can reuse like-for-like page item compositions while preserving the existing stable per-page keys and three-bitmap ViewModel cache.
+- [ ] Source-only change; no Android build, tests, performance benchmark or physical-device visual acceptance was run. This does not complete long-document acceptance or PDF performance validation.
