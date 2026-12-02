@@ -164,6 +164,39 @@ class DeviceBinding(Base):
     )
 
 
+class PdfPreparation(Base):
+    """Server-side full-document render readiness, scoped to one grant and approved device."""
+
+    __tablename__ = "pdf_preparations"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id",
+            "grant_id",
+            "device_id",
+            name="uq_pdf_preparation_grant_device",
+        ),
+        Index("ix_pdf_preparation_status_updated", "status", "updated_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    grant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    page_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    pages_ready: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class AuthChallenge(Base):
     __tablename__ = "auth_challenges"
 
