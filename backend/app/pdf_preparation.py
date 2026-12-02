@@ -23,6 +23,17 @@ _PREPARATION_TASKS: dict[str, asyncio.Task] = {}
 _PREPARATION_TASK_LOCK = asyncio.Lock()
 
 
+async def _storage_operation_with_retry(operation, *args):
+    delays = (0.25, 0.75, 1.5)
+    for attempt in range(len(delays) + 1):
+        try:
+            return await asyncio.to_thread(operation, *args)
+        except Exception:
+            if attempt >= len(delays):
+                raise
+            await asyncio.sleep(delays[attempt])
+
+
 def prepared_page_blob_key(document_id: str, grant_id: str, device_id: str, page_number: int) -> str:
     return f"prepared_pages/{document_id}/{grant_id}/{device_id}/page-{page_number}.bin"
 
@@ -171,7 +182,7 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
             db.commit()
 
         store = get_blob_store(settings)
-        encrypted_pdf = await asyncio.to_thread(store.get_encrypted_blob, blob_key)
+        encrypted_pdf = await _storage_operation_with_retry(store.get_encrypted_blob, blob_key)
         plaintext_pdf = decrypt_pdf_envelope(
             ciphertext=encrypted_pdf,
             wrapped_dek_b64=wrapped_dek_b64,
@@ -237,7 +248,7 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
                 page_number=page_number,
             )
             object_key = prepared_page_blob_key(document_id, grant_id, device_id, page_number)
-            await asyncio.to_thread(store.put_encrypted_blob, object_key, encrypted_page)
+            await _storage_operation_with_retry(store.put_encrypted_blob, object_key, encrypted_page)
             del png_bytes, encrypted_page
 
             with SessionLocal() as db:
