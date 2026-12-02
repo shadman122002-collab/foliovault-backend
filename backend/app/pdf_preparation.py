@@ -208,6 +208,24 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
                 settings=settings,
                 cache_key=f"{document_id}:{grant_id}:{device_id}",
             )
+            with SessionLocal() as db:
+                job = db.get(PdfPreparation, preparation_id)
+                document = db.get(Document, document_id)
+                grant = db.get(RecipientGrant, grant_id)
+                device = db.get(DeviceBinding, device_id)
+                if (
+                    job is None
+                    or job.status != "processing"
+                    or document is None
+                    or grant is None
+                    or device is None
+                    or not document.is_enabled
+                    or grant.is_revoked
+                    or device.is_revoked
+                ):
+                    del png_bytes
+                    raise RuntimeError("Access changed while the page was being rendered.")
+
             encrypted_page = encrypt_prepared_page(
                 png_bytes=png_bytes,
                 settings=settings,
