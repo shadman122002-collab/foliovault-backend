@@ -841,3 +841,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner dashboard quick navigation:** the overview now includes direct actions to the PDF library, Activity and Storage sections. Actions switch the existing workspace tab state (no duplicate screen state or altered backend calls).
 - [ ] Point 1 remains active; source-only change. Build and navigation interaction tests remain in final A-to-Z.
+
+
+- [x] **Owner profile information architecture:** moved the Owner identity/security profile out of the Overview card into a dedicated **Profile** workspace section. Profile now has a first-class navigation destination; Overview remains focused on metrics and quick actions.
+- [ ] Point 1 remains active. This is source-only; navigation, layout and accessibility acceptance are pending final validation.

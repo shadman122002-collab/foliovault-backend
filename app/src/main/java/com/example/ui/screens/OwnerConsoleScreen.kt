@@ -142,6 +142,7 @@ private enum class OwnerWorkspaceSection(val title: String) {
     LIBRARY("Documents"),
     ACTIVITY("Activity"),
     STORAGE("Storage"),
+    PROFILE("Profile"),
 }
 
 private enum class OwnerLibrarySection(val title: String) {
@@ -361,6 +362,8 @@ fun OwnerConsoleScreen(
                         onOpenActivity = { ownerWorkspaceSection = OwnerWorkspaceSection.ACTIVITY },
                         onOpenStorage = { ownerWorkspaceSection = OwnerWorkspaceSection.STORAGE },
                     )
+                }
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
                     OwnerProfileCard(uiState = effectiveUiState)
                 }
 
