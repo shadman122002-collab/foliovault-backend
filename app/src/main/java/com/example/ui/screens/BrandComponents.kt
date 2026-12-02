@@ -7,6 +7,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +124,56 @@ fun FolioVaultWordmark(
     }
 }
 
+
+
+/** Shared, horizontally scrollable pill navigation for Owner and Recipient workspaces. */
+@Composable
+fun FolioWorkspaceTabs(
+    labels: List<String>,
+    tabIds: List<String>,
+    selectedIndex: Int,
+    navigationTag: String,
+    tabTagPrefix: String,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag(navigationTag),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        labels.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            val tabShape = RoundedCornerShape(18.dp)
+            Surface(
+                modifier = Modifier
+                    .clip(tabShape)
+                    .clickable(role = Role.Tab) { onSelect(index) }
+                    .semantics { this.selected = selected }
+                    .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
+                shape = tabShape,
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                tonalElevation = if (selected) 1.dp else 0.dp,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
 
 /** A shared editorial hero for the Owner and Recipient workspaces. */
 @Composable
