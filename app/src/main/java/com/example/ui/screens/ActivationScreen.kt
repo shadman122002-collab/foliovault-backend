@@ -197,6 +197,7 @@ fun ActivationScreen(
                 code.isNotBlank() -> VaultDisplayStatus.ENTERING
                 else -> VaultDisplayStatus.SEALED
             },
+            interactive = false,
             modifier = Modifier.fillMaxSize().testTag("full_screen_vault_door"),
         )
 
@@ -218,7 +219,6 @@ fun ActivationScreen(
                 }
             }
             Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFF91A7C2), fontSize = 9.sp, letterSpacing = 1.5.sp)
-            Text("DRAG TO INSPECT", color = Color(0xFF6F89A8), fontSize = 8.sp, letterSpacing = 1.4.sp)
         }
 
         LiquidGlassSurface(
@@ -412,7 +412,15 @@ private fun VaultUnlockedReveal(
         Vault3DScene(
             open = doorOpening,
             displayStatus = if (identityVisible) VaultDisplayStatus.UNLOCKED else VaultDisplayStatus.OPENING,
+            interactive = true,
             modifier = Modifier.fillMaxSize(),
+        )
+        Text(
+            "DRAG TO INSPECT",
+            color = Color(0xFF6F89A8),
+            fontSize = 9.sp,
+            letterSpacing = 1.4.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 82.dp),
         )
         if (identityVisible) {
             Surface(
