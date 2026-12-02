@@ -433,3 +433,10 @@ data class ChatReportRequestDto(val reason: String)
 
 @JsonClass(generateAdapter = true)
 data class FcmTokenRegistrationRequestDto(val token: String)
+
+
+@JsonClass(generateAdapter = true)
+data class ReaderPresenceRequestDto(
+    @Json(name = "session_id") val sessionId: String,
+    @Json(name = "is_reading") val isReading: Boolean,
+)
