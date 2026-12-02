@@ -305,6 +305,46 @@ class RecipientViewModel(
         }
     }
 
+    fun requestFolderRenewal(bindings: List<PersistedDeviceBinding>) {
+        val uniqueBindings = bindings.distinctBy { it.deviceId }
+        if (uniqueBindings.isEmpty()) {
+            _uiState.update { it.copy(statusBanner = null, errorBanner = "No expired, bound PDFs in this folder can request renewal.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            var requested = 0
+            var stillActive = 0
+            var declined = 0
+            var failed = 0
+            uniqueBindings.forEach { binding ->
+                when (val result = repository.renewAccessToken(binding)) {
+                    is VaultResult.Success -> stillActive++
+                    is VaultResult.Failure -> when (result.code) {
+                        "RENEWAL_REQUESTED" -> requested++
+                        "RENEWAL_REJECTED" -> declined++
+                        else -> failed++
+                    }
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    statusBanner = buildString {
+                        if (requested > 0) append("$requested renewal request(s) sent to the Owner. ")
+                        if (stillActive > 0) append("$stillActive PDF(s) are still active according to the server. ")
+                        if (declined > 0) append("$declined request(s) were previously declined; contact the Owner. ")
+                        if (failed > 0) append("$failed PDF(s) could not request renewal.")
+                    }.trim().ifBlank { "Folder renewal requests processed." },
+                    errorBanner = if (failed > 0) "Some folder renewal requests could not be submitted." else null,
+                )
+            }
+            uniqueBindings.firstOrNull(repository::hasValidRecipientTokenInMemory)?.let {
+                refreshRecipientNotifications(it)
+            }
+        }
+    }
+
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
         stopReaderPresence()
         preparationJob?.cancel()
