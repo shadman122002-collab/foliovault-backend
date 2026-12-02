@@ -492,6 +492,11 @@ def test_watermark_baked_into_rendered_page_image():
 
         _prepare_document(client, doc_id, priv, device_id, token)
         page_path = f"/api/v1/documents/{doc_id}/pages/1"
+        not_ready = client.get(
+            page_path,
+            headers=_sign_pop_headers(priv, device_id, token, "GET", page_path),
+        )
+        assert not_ready.status_code == 409
         headers = _sign_pop_headers(priv, device_id, token, "GET", page_path)
         res = client.get(page_path, headers=headers)
         assert res.status_code == 200
