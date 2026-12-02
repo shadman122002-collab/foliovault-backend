@@ -644,3 +644,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Owner and Recipient now use the shared `FolioWorkspaceTabs` component: rounded selectable pill surfaces, clear selected color/border, horizontal scrolling on narrow screens, tab semantics and the original automation tags. This replaces the standard Material tab indicator in both workspaces and aligns their navigation visual language.
 - Latest implementation commits: `88bca5eb1e6241d546f1fcfd3fa9873a4ecca54c`, `b724bddb0ae816417d5c7e9eda90572104f5a999`, `5deef226561ccaed2f5476610bb4d8b808319b20`, `e59eaf5c0b3d1eb9a743b6743cba75375b36d5d3`, `96ec0ceeefe8992f94bc581519dc3d4b66068e90`.
 - Source-only and uncompiled; final A-to-Z validation remains deferred.
+
+## Owner access countdown refinement
+
+- Owner grant countdown now receives a local epoch timestamp that updates once per second while the Owner is viewing the Documents workspace. Under one hour, it displays minutes and seconds; server expiry timestamp remains the source of truth and is still shown alongside the countdown. This display never extends/re-authorizes access.
+- Commits: `fe845def0bd903560fb6c7ff5a503391f663dac5`, `a472091c5609d541bb84d211e809abdc4da8775e`. Source-only; no build/test/physical acceptance.
