@@ -5,16 +5,17 @@
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
 - [x] Owner/Recipient identity regression and compact-layout test cases added.
-- [x] Run 818 (`46789851483`) on commit `729f7b0f94037480501ea28941c469408bcaf217` completed **FAILURE** at `:app:compileDebugUnitTestKotlin`.
-- [x] Exact compile errors recorded: missing Compose delegated-state `getValue/setValue` imports at test line 2671 caused selectedBinding delegate failure and follow-on unresolved `documentTitle`, `activationRef`, `pageCount`/type errors at lines 2717–2723.
-- [x] Fixed by adding `androidx.compose.runtime.getValue` and `setValue` imports in commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
-- [ ] Re-run current corrected source through Android CI. GitHub Actions run-list returned no run for the fix commit; this connector cannot dispatch `workflow_dispatch`. Section 1 remains open until the corrected test/build validation passes.
+- [x] Run 818 (`46789851483`) on `729f7b0...` failed at `:app:compileDebugUnitTestKotlin`; exact delegated-state import error and cascading unresolved selected-binding properties were identified.
+- [x] Added Compose `getValue`/`setValue` imports in fix commit `5b81f157454789141cd3b3fb0efd5e4b77269be7`.
+- [ ] Current corrected-source Android run **46808422611** is in progress at `Validate Android unit tests`; wait for tests, APK assembly, artifact verification and upload before closing Section 1.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
 - [x] Upload progress uses real bounded byte counts; 100% is reserved for confirmed batch success.
 - [x] Per-PDF grant and activation-reference mapping regression expanded to three PDFs in one folder.
-- [ ] Backend run 540 pending for current folder/storage/performance changes.
+- [x] Backend validation run **541** (`46731518202`) passed backend tests, dependency/security checks, PostgreSQL 18 and SQLite migration validation through `0015_capture_policy_state`; this covers the folder/storage backend changes already on the branch.
+- [x] Folder API regression tests present for create/list/rename, add-document/inventory, delete preserving PDF/grant, per-PDF activation grants, remove preserving grant, device-bound recipient listing and empty-folder assignment rejection.
+- [ ] Current Android run **46808422611** includes the folder/identity regression suite and is still in progress. Section 2 remains open until this run passes.
 
 ## Section 3 — Recipient Folder Interface
 - [x] Folder PDF rows show explicit device access status; access issue disables Open and displays the reason.
