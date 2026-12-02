@@ -49,6 +49,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -163,6 +164,7 @@ fun OwnerConsoleScreen(
     onRefreshNotifications: () -> Unit = {},
     onMarkNotificationRead: (String) -> Unit = {},
     onOpenNotification: (AppNotificationDto) -> Unit = {},
+    externalRenewalRequestId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -194,6 +196,14 @@ fun OwnerConsoleScreen(
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(externalRenewalRequestId, uiState.renewalRequests) {
+        val requestId = externalRenewalRequestId ?: return@LaunchedEffect
+        if (uiState.renewalRequests.any { it.requestId == requestId }) {
+            ownerWorkspaceSection = OwnerWorkspaceSection.ACTIVITY
+            pendingRenewalNotificationId = requestId
+        }
+    }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
