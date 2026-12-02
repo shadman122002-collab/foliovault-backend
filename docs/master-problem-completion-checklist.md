@@ -801,3 +801,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner overview hierarchy slice:** the dashboard now places its live workspace metrics before the profile identity card, and each metric has a clear, consistent icon/label/value/detail hierarchy with bounded text for compact widths. Metric values and server-derived data sources are unchanged.
 - [ ] Point 1 remains active. This improves the Owner dashboard but does not complete the full Owner/Recipient redesign. Source-only; no build/tests/CI or device acceptance.
+
+
+- [x] **Responsive Owner metric grid:** Owner overview now uses a two-column metric grid on compact widths and a three-column grid on wider workspace widths, while preserving the same six server-derived metrics and their order. No values or authorization behavior changed.
+- [ ] Source-only responsive layout change; no build, screenshot, accessibility or physical-device acceptance. Point 1 remains in progress.

@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -146,6 +147,13 @@ private enum class OwnerLibrarySection(val title: String) {
     FOLDERS("Folders"),
     DOCUMENTS("PDFs"),
 }
+
+private data class OwnerMetricData(
+    val label: String,
+    val value: String,
+    val detail: String,
+    val icon: ImageVector,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1502,38 +1510,67 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
             )
         }
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OwnerMetricTile(
+        val metrics = listOf(
+            OwnerMetricData(
                 label = "REGISTERED PDFS",
-                icon = Icons.Outlined.Description,
                 value = uiState.documents.size.toString(),
                 detail = "Owner library records",
-                modifier = Modifier.weight(1f),
-            )
-            OwnerMetricTile(
+                icon = Icons.Outlined.Description,
+            ),
+            OwnerMetricData(
                 label = "ACTIVE GRANTS",
-                icon = Icons.Outlined.Key,
                 value = activeGrants.toString(),
                 detail = "Recipient assignments",
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OwnerMetricTile(
+                icon = Icons.Outlined.Key,
+            ),
+            OwnerMetricData(
                 label = "BOUND DEVICES",
-                icon = Icons.Outlined.PhoneAndroid,
                 value = activeDevices.toString(),
                 detail = "Registered keys",
-                modifier = Modifier.weight(1f),
-            )
-            OwnerMetricTile(
+                icon = Icons.Outlined.PhoneAndroid,
+            ),
+            OwnerMetricData(
                 label = "STORAGE USED",
-                icon = Icons.Outlined.Dns,
                 value = inventory?.let { formatStorageBytes(it.totalSizeBytes) } ?: "—",
                 detail = inventory?.let { "${it.objectCount} total object(s)" } ?: "Waiting for inventory",
-                modifier = Modifier.weight(1f),
-            )
+                icon = Icons.Outlined.Dns,
+            ),
+            OwnerMetricData(
+                label = "READING NOW",
+                value = activeReaders.toString(),
+                detail = "Fresh reader heartbeat",
+                icon = Icons.Outlined.Visibility,
+            ),
+            OwnerMetricData(
+                label = "PENDING RENEWALS",
+                value = pendingRenewals.toString(),
+                detail = "Awaiting Owner decision",
+                icon = Icons.Outlined.Refresh,
+            ),
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth >= 500.dp) 3 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                metrics.chunked(columns).forEach { rowMetrics ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        rowMetrics.forEach { metric ->
+                            OwnerMetricTile(
+                                label = metric.label,
+                                value = metric.value,
+                                detail = metric.detail,
+                                icon = metric.icon,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(columns - rowMetrics.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
         inventory?.quotaLabel?.let { quotaLabel ->
             Spacer(Modifier.height(10.dp))
@@ -1541,23 +1578,6 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
                 text = "Quota reference: $quotaLabel",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OwnerMetricTile(
-                label = "READING NOW",
-                icon = Icons.Outlined.Visibility,
-                value = activeReaders.toString(),
-                detail = "Fresh reader heartbeat",
-                modifier = Modifier.weight(1f),
-            )
-            OwnerMetricTile(
-                label = "PENDING RENEWALS",
-                icon = Icons.Outlined.Refresh,
-                value = pendingRenewals.toString(),
-                detail = "Awaiting Owner decision",
-                modifier = Modifier.weight(1f),
             )
         }
 
