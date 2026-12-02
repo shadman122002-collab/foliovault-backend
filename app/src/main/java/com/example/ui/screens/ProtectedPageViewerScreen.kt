@@ -108,6 +108,9 @@ fun ProtectedPageViewerScreen(
     val readerPageSurface = if (isBedtimeMode) warmReaderPageColor(bedtimeWarmth) else MaterialTheme.colorScheme.surface
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
+    val safeTotalPages = viewer.totalPages.coerceAtLeast(1)
+    val activePage = viewer.currentPage.coerceIn(1, safeTotalPages)
+    val activePageZoom = pageZooms[activePage] ?: 1f
     val readerScope = rememberCoroutineScope()
 
     BackHandler {
@@ -163,7 +166,7 @@ fun ProtectedPageViewerScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Page ${viewer.currentPage} of ${viewer.totalPages} • Protected reader",
+                            text = "Page $activePage of $safeTotalPages • Protected reader",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -180,11 +183,7 @@ fun ProtectedPageViewerScreen(
                 }
                 // A quiet document-position rail gives continuous-reader context without
                 // adding another card or competing with the protected document itself.
-                val activePage = viewer.currentPage.coerceIn(1, viewer.totalPages.coerceAtLeast(1))
-                val activePageZoom = pageZooms[activePage] ?: 1f
-                val readingProgress = (
-                    activePage.toFloat() / viewer.totalPages.coerceAtLeast(1).toFloat()
-                    ).coerceIn(0f, 1f)
+                val readingProgress = (activePage.toFloat() / safeTotalPages.toFloat()).coerceIn(0f, 1f)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
