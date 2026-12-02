@@ -40,7 +40,8 @@
 ## Section 6 — Notification System (in-app bell + Android system push)
 - [x] Recipient notification bell/inbox and Owner notification bell/inbox remain in-app surfaces; notification Open routing is preserved.
 - [x] Android app declares POST_NOTIFICATIONS, creates a dedicated FolioVault access-update channel, requests runtime notification permission on Android 13+, and includes an FCM message receiver that displays server-originated messages in the Android system tray. These source changes are committed but require a build-only CI pass before they are considered compile-verified.
-- [ ] Complete FCM delivery path: securely register/refresh each approved device's FCM token against its recipient/device-bound grant; implement backend token storage and server-originated FCM sends for Owner renewal requests, recipient renewal decisions, 10-minute/5-minute expiry warnings, expiry, and daily expired reminders. Tokens must be scoped to the correct Owner/recipient/device and never be logged or exposed.
+- [x] Backend FCM token foundation added: new `FcmDeviceToken` table stores token ciphertext encrypted with AES-256-GCM and associated data binding it to the approved device + grant; authenticated proof-of-possession recipient endpoints register/rotate and unregister tokens; token digest uniqueness prevents one token being registered to multiple devices. Migration `0017_fcm_device_tokens` added. **Not compile/test/migration-verified yet.**
+- [ ] Complete Android registration/refresh integration using the authenticated device proof-of-possession flow; add backend FCM sender and server-originated sends for Owner renewal requests, recipient renewal decisions, 10-minute/5-minute expiry warnings, expiry, and daily expired reminders. Tokens must remain scoped and never be logged or exposed.
 - [ ] App-closed/background system push remains BLOCKED until Firebase project configuration (google-services.json) and backend FCM service credentials are supplied and configured. Do not repeat the prior failed configuration attempt; keep secrets out of Git.
 - [ ] Add durable/deduplicated server scheduling for the 10-minute and 5-minute warnings, expiry event, and once-daily post-expiry reminder. In-app notifications alone do not satisfy this requirement.
 - [ ] Owner/Recipient physical permission prompt, Android system-tray delivery, tap/deep-link routing, background/terminated-app delivery, and device acceptance are Owner-run after the final APK.
@@ -375,3 +376,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - **Next implementation tasks:** device-bound FCM token registration/refresh and secure persistence; backend FCM sender/configuration; durable scheduled/deduplicated expiry warnings and reminders; notification deep-link routing; complete Owner live reader presence and grant countdown; finish remaining core UI/backend/security tasks before final A-to-Z verification.
 - **Owner-required setup, parked without blocking independent work:** Firebase project/app configuration and server credentials; keep all secrets out of Git. Later physical Android permission and app-closed system push acceptance.
 - Continue from this checkpoint; do not restart the checklist from Section 1. Preserve all previous checklist items and deferred features.
+
+
+## Live continuation checkpoint — 2 December 2026, current code head
+
+- **PR #7 head:** `6788aa3b45282c886dbe6ff3b49fc9c7bf8b6558` (Draft/Open/Unmerged). No merge, release or production deployment.
+- Added encrypted per-approved-device FCM token persistence and proof-of-possession authenticated register/rotate/unregister endpoints. Added Alembic migration `0017_fcm_device_tokens` and advanced PostgreSQL/SQLite migration-head assertions plus FCM table existence assertion in backend validation workflow.
+- **Verification remains pending:** no tests, audit, migration validation, or CI run was launched during this work; testing freeze is respected. New backend/Android notification code and migration are not yet verified.
+- **Next:** integrate FCM token refresh on Android with existing device-authenticated API signing; implement credential-backed FCM sender and durable/deduplicated reminder scheduling; then continue the remaining core checklist and final A-to-Z testing only at the final stage.
+- Owner-provided Firebase app config/server credentials remain parked as a physical/configuration dependency. Never commit credentials or secrets.
