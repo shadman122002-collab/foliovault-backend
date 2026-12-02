@@ -49,6 +49,8 @@ data class DeviceSummaryDto(
     @Json(name = "last_seen_at") val lastSeenAt: String? = null,
     @Json(name = "created_at") val createdAt: String,
     @Json(name = "access_expires_at") val accessExpiresAt: String? = null,
+    @Json(name = "reader_last_heartbeat_at") val readerLastHeartbeatAt: String? = null,
+    @Json(name = "is_actively_reading") val isActivelyReading: Boolean = false,
 )
 
 @JsonClass(generateAdapter = true)
