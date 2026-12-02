@@ -201,3 +201,15 @@ The current UI is not accepted as final. A complete UI/UX replacement is require
 - **PDF Bedtime/Night Reading:** low-light mode with dark surrounding reader and PDF page/text rendered in a warm, comfortable luminous reading appearance. Keep all previously listed PDF requirements, including full-document server preparation/watermarking before opening, real progress, retries/recovery, continuous reading, page-specific zoom, direct page navigation where applicable, Reading Break and other checklist features.
 - The user's examples were reminders, not a complete feature list. Do not mark PDF or UI complete until the full master checklist is implemented and owner/device visual acceptance is obtained.
 - OFF/DEFERRED until core work is complete: AI-integrated chat/AI auto-reply, expanded moderation/violation handling and banning. Keep them in the checklist. The vault and bedtime mode are required, not deferred.
+
+## Source continuation — Owner-confirmed profile and information architecture (2 December 2026)
+
+- Owner identity is fixed and must not be editable or use a profile-photo picker: **FolioVault Owner**, **FOUNDER & SOLE OWNER**, static Vault Guardian avatar using the original FolioVault mark, and a verified-identity indicator. The authenticated/signed-out session status is separate from the fixed product identity.
+- Keep the global app role switch explicit: **Recipient / Chats / Owner** on compact bottom navigation and the wide-screen rail. The Recipient workspace content section remains **Library**.
+- Keep one global bottom navigation/rail. Owner and Recipient inner workspace sections use compact top pill tabs; do not add a second stacked bottom bar inside either dashboard.
+- Owner Overview includes six live operational metrics, a recent server-returned access/security event preview and quick actions. “View all” opens Activity.
+- Activity contains renewal requests, Owner notifications and full Access History (refresh/clear-confirmation). Storage focuses on object inventory and registered/orphan storage details.
+- Owner PDF cards keep grant controls collapsed behind Manage/Hide; expanded grant details expose grant status, device label, abbreviated public-key fingerprint, reported key backing, access expiry/unknown state and last-seen data where available.
+- Owner batch upload displays truthful progress and a Stop batch action; completed files remain uploaded if a batch is stopped.
+- Reader controls are horizontally scrollable on narrow widths to prevent toolbar clipping; preserve continuous page rendering, page-specific zoom, page navigation, Bedtime and Reading Break.
+- These are source-level updates only. Do not claim compile/test/screenshot/physical acceptance until the final A-to-Z phase. Point 1 remains active until all assistant-executable UI implementation is complete; Point 2 is not authorized to begin early.
