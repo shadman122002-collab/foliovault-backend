@@ -1415,6 +1415,16 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
             if device_ids else []
         )
     }
+    fingerprints = list({device.key_fingerprint for device in devices})
+    capture_by_fingerprint = {
+        policy.key_fingerprint: policy
+        for policy in (
+            db.scalars(
+                select(CapturePolicyState).where(CapturePolicyState.key_fingerprint.in_(fingerprints))
+            ).all()
+            if fingerprints else []
+        )
+    }
     owner_now = datetime.now(timezone.utc)
 
     items: list[OwnerDocumentItem] = []
@@ -1447,6 +1457,19 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                         and not device.is_revoked
                         and not grant.is_revoked
                         and doc.is_enabled
+                    ),
+                    capture_violation_count=(
+                        capture_by_fingerprint[device.key_fingerprint].capture_count
+                        if device.key_fingerprint in capture_by_fingerprint else 0
+                    ),
+                    capture_temporary_banned_until=(
+                        ensure_utc(capture_by_fingerprint[device.key_fingerprint].temporary_banned_until)
+                        if device.key_fingerprint in capture_by_fingerprint
+                        and capture_by_fingerprint[device.key_fingerprint].temporary_banned_until else None
+                    ),
+                    capture_permanently_banned=(
+                        capture_by_fingerprint[device.key_fingerprint].permanently_banned
+                        if device.key_fingerprint in capture_by_fingerprint else False
                     ),
                 )
                 for device in devices_by_grant.get(grant.id, [])
