@@ -978,6 +978,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 ## Point 1 implementation continuation — 2 December 2026
 
 - [x] Added bounded Reader page navigation with numeric input and slider, preserving the continuous LazyColumn reader and its page-scoped zoom state.
+- [x] Updated the existing Android UI regression test to assert continuous scrolling remains and the bounded page-jump dialog/input/slider are present; test code was updated but not executed.
 - [x] Hardened the activation server-address gate using strict URI parsing: exact scheme/host, exact localhost-only HTTP development exceptions, and rejection of user-info, query/fragment, whitespace and invalid ports.
 - [x] Completed the activation keypad for the full generated non-ambiguous code alphabet; letters are available through a compact two-page touch keypad, with input normalization and accessible control labels.
 - [x] Vault reveal animation now respects Android's disabled-system-animations setting.
