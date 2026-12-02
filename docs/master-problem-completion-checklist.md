@@ -974,3 +974,16 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Advisory-lock connections use a separate NullPool engine, so long-running document preparation does not occupy the normal application DB connection pool needed for progress and authorization queries.
 - [x] Preparation worker now performs a second grant/device-scoped prepared-object cleanup after it observes revocation/disable/delete, closing the race where a final encrypted page write could finish after the Owner endpoint's first cleanup sweep.
 - [ ] Source implementation only. No build, test, audit, CI, staging validation, screenshot or physical-device acceptance was run. Point 1 remains in implementation; final A-to-Z validation is still deferred.
+
+## Point 1 implementation continuation — 2 December 2026
+
+- [x] Added bounded Reader page navigation with numeric input and slider, preserving the continuous LazyColumn reader and its page-scoped zoom state.
+- [x] Hardened the activation server-address gate using strict URI parsing: exact scheme/host, exact localhost-only HTTP development exceptions, and rejection of user-info, query/fragment, whitespace and invalid ports.
+- [x] Completed the activation keypad for the full generated non-ambiguous code alphabet; letters are available through a compact two-page touch keypad, with input normalization and accessible control labels.
+- [x] Vault reveal animation now respects Android's disabled-system-animations setting.
+- [x] Chat inbox search covers loaded message bodies and pending-review text in addition to recipient/document/request preview.
+- [x] Owner/Recipient folder search behavior corrected for queries matching the folder name itself.
+- [x] Added PostgreSQL cross-instance PDF preparation locking and lock probing using a dedicated NullPool connection engine; normal app DB pool remains available for page progress and auth queries.
+- [x] Preparation worker re-sweeps prepared-page objects after it observes revocation/disable/delete, covering a final-write race after the Owner's initial cleanup.
+- [x] Folder create/rename maps unique-name races to a clear 409 response; folder metadata fields are bounded in the Owner UI.
+- [ ] Implementation is source-reviewed only. No build/test/audit/CI/staging validation was run during the testing freeze. Point 1 remains open until assistant-executable implementation is complete; external configuration and physical acceptance remain Owner-blocked.
