@@ -1009,6 +1009,15 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — consistent Vault Guardian and touch/motion polish
+
+- [x] Global Owner profile dialog and header avatar now use the same original FolioVault Vault Guardian mark as the Owner profile workspace.
+- [x] Recipient-facing chat inbox and selected thread use the fixed Vault Guardian brand avatar for Owner identity; recipient avatars remain participant initials.
+- [x] Workspace tab touch targets now meet the 48dp minimum, and avatar palette selection targets are 48dp.
+- [x] FolioVault brand-mark alpha and scale entrance both honor Android's disabled system animator setting.
+- [x] Owner workspace hero title no longer uses the obsolete editable profile name; it is the concise fixed “Your secure library” title.
+- [ ] Source-only updates. No build, tests, screenshots, accessibility audit or physical-device acceptance was run; Point 1 remains active.
+
 ## Point 1 continuation — fixed Owner identity and navigation hierarchy
 
 - [x] Removed the legacy saved display-name/avatar-palette dependency from the Owner profile dialog and header action. The canonical Vault Guardian identity is now consistent across the Owner workspace, global profile dialog, profile header action and Recipient-facing chat identity.
