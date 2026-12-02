@@ -1383,6 +1383,56 @@ class VaultRepository(
         const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
     }
 
+    suspend fun recipientRegisterPushTokenWithChallenge(
+        binding: PersistedDeviceBinding,
+        token: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val normalizedToken = token.trim()
+        if (normalizedToken.length < 20 || normalizedToken.length > 4096) {
+            return@withContext VaultResult.Failure("INVALID_PUSH_TOKEN", "Firebase returned an invalid push token.")
+        }
+        val api = buildApi(binding.serverUrl)
+        val challengeResult = safeApiCall {
+            api.createChallenge(
+                ChallengeRequestDto(
+                    deviceId = binding.deviceId,
+                    documentId = binding.documentId,
+                ),
+            )
+        }
+        val challenge = when (challengeResult) {
+            is VaultResult.Failure -> return@withContext challengeResult
+            is VaultResult.Success -> challengeResult.data
+        }
+        val timestampIso = Instant.ofEpochSecond(adjustedEpochSeconds()).toString()
+        val payload = RequestProofSigner.buildChallengePayload(
+            nonceB64 = challenge.nonceB64,
+            deviceId = binding.deviceId,
+            documentId = binding.documentId,
+            timestampIso = timestampIso,
+        )
+        val signatureB64 = try {
+            keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "KEYSTORE_SIGN_ERROR",
+                "Failed to sign the FCM registration challenge with Android Keystore.",
+            )
+        }
+        safeApiCall {
+            api.recipientRegisterPushTokenWithChallenge(
+                FcmTokenChallengeRegistrationRequestDto(
+                    deviceId = binding.deviceId,
+                    documentId = binding.documentId,
+                    nonceId = challenge.nonceId,
+                    timestampIso = timestampIso,
+                    signatureB64 = signatureB64,
+                    token = normalizedToken,
+                ),
+            )
+        }
+    }
+
     suspend fun recipientRegisterPushToken(
         binding: PersistedDeviceBinding,
         token: String,
