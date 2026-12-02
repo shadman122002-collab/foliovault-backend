@@ -313,7 +313,7 @@ fun ChatInboxScreen(
                 ) { Text("← Chats") }
                 Spacer(Modifier.width(4.dp))
                 if (selectedRecipientBinding != null) {
-                    FolioVaultBrandMark(size = 40.dp)
+                    FolioVaultBrandMark(size = 40.dp, contentDescription = "FolioVault Owner profile avatar")
                 } else {
                     FolioInitialsAvatar(displayName = title, size = 40.dp)
                 }
