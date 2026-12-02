@@ -1,21 +1,31 @@
 name: Final A-to-Z verification
 
 "on":
-  # Final A-to-Z testing is deliberately manual; implementation pushes must not start tests.
+  # Trigger one complete final validation pass on the implementation branch.
+  # Do not push new commits while this workflow is running.
+  push:
+    branches:
+      - ui-first-messenger-profile-20261201
+    paths:
+      - ".github/workflows/final-a-to-z-verification.yml"
   workflow_dispatch:
     inputs:
       run_final_tests:
         description: "Explicitly start the complete final backend and Android verification"
         required: true
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: final-a-to-z-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   backend:
-    if: inputs.run_final_tests == true
+    if: github.event_name == 'push' || inputs.run_final_tests == true
     uses: ./.github/workflows/backend-validation.yml
     with:
       run_final_tests: true
