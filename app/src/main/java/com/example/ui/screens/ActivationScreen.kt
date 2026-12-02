@@ -316,7 +316,7 @@ fun ActivationScreen(
                             enabled = !uiState.isBusy,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                        ) { Text(if (letterKeyPage == 0) "More" else "Back", fontSize = 9.sp) }
+                        ) { Text(if (letterKeyPage == 0) "More" else "Back", fontSize = 11.sp) }
                     }
                     OutlinedButton(
                         onClick = { onActivationCodeChange("") },
@@ -325,11 +325,11 @@ fun ActivationScreen(
                             contentDescription = "Clear activation code"
                         },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                    ) { Text("CLR", fontSize = 9.sp) }
+                    ) { Text("CLR", fontSize = 11.sp) }
                     OutlinedButton(
                         onClick = { onActivationCodeChange(formatVaultActivationCode(code.dropLast(1))) },
                         enabled = !uiState.isBusy && code.isNotEmpty(),
-                        modifier = Modifier.weight(1f).height(32.dp).semantics {
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
                             contentDescription = "Delete last activation code character"
                         },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
