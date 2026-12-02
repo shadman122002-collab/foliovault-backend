@@ -129,3 +129,11 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - The server URL is entered first, then the Recipient sees a full-screen vault door composition with integrated digital code entry. The existing one-time activation code, server verification, and cryptographic device binding remain the authorization path; no client-side unlock or new passcode backend was invented.
 - This is an implementation step only. It is **not** a verified realistic 3D asset, final vault experience, build success, test success, or Owner visual acceptance.
 - No build, tests, audits, migration validation, APK generation/download, merge, release, or production action was performed. Continue implementation from this point and keep final A-to-Z validation at the end.
+
+## Current continuation checkpoint — 2 December 2026, after Android run 902
+
+- Android validation run **46850219588 / run 902** completed with **FAILURE** at `:app:compileDebugKotlin` for commit `eacbbf644883868aefc4faa62ad74c957adb8cc8`. Debug APK assembly failed; artifact verification/upload and the gated unit-test stage were skipped. This run did not produce an APK.
+- The failure log included Recipient library scope/syntax errors, MainActivity class-scope and notification-device lookup errors, missing Owner capture-reset state, and a missing coroutine `isActive` import. Later branch commits through `483f39fd8976240d52f364fbac110d5e986bf27c` corrected these source issues and exact Recipient device notification routing. **Those corrections remain unverified by a build.**
+- Commit `436fc793bbfa49d5d578c72a9f1afe43ad4942c4` disabled automatic Android builds during implementation to avoid cancelling active runs. Continue the testing freeze: no build, tests, audits, security scans or migration validation until final A-to-Z verification.
+- Owner renewal approval/decline now refreshes the Owner document summary and dependent storage, folder, renewal-request, notification and access-history views via one refresh cascade. Duplicate access-history refresh was removed. Commit: `6f42694302b8be4566dbd3c7c95a087c43bcaaa1`.
+- Current branch remains `ui-first-messenger-profile-20261201`, PR #7 Draft/Open/Unmerged. No interim APK delivery, merge, release or production action.
