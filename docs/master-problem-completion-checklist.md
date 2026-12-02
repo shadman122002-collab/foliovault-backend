@@ -130,8 +130,8 @@
 
 ## Remaining dependencies and limitations
 
-- [ ] Firebase project/config is absent; FCM push is inactive.
-- [ ] Android Key Attestation trusted-root, revocation and challenge verification is not implemented. Do not claim hardware attestation or immutable handset identity.
+- [ ] Firebase project/config is absent; FCM push is inactive until Owner provides Firebase configuration.
+- [ ] Android Key Attestation trusted-root, revocation and challenge verification is not implemented; requires approved trusted verifier hosting, production signing identity and supported-device policy. Do not claim hardware attestation or immutable handset identity.
 - [ ] AI runtime remains disabled until age/eligibility, privacy/retention, provider terms, region, safety, multilingual quality and cost gates are reviewed and approved. Never send PDFs, page images, document keys, activation/share codes, tokens, credentials or private keys to AI.
 - [ ] Moderation is a reviewed token/phrase filter, not comprehensive coercion/threat/suspicious-link classification.
 
@@ -142,6 +142,7 @@
 
 ## Execution rules
 
+- Testing freeze: do not run tests, audits, security scans or migration validation until the final A-to-Z phase. Use `.github/workflows/final-a-to-z-verification.yml` only when the Owner explicitly authorizes final testing.
 - Remove completed tasks from the active list only after implementation and required verification pass.
 - On an error, record the exact available reason once, skip that task without repeated retries, and continue independent work.
 - One grant = one recipient + one approved cryptographic device key; rebind only through Owner reset/approval. No IMEI or hidden hardware fingerprinting.
