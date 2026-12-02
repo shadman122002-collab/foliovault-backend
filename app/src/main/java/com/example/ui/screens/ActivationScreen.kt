@@ -207,6 +207,7 @@ fun ActivationScreen(
                 }
             }
             Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFF91A7C2), fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("DRAG TO INSPECT", color = Color(0xFF6F89A8), fontSize = 8.sp, letterSpacing = 1.4.sp)
         }
 
         LiquidGlassSurface(
@@ -380,7 +381,7 @@ private fun VaultUnlockedReveal(
     val vaultLabel = binding.ownerNote.trim().ifBlank { binding.documentTitle }
     val vaultReference = binding.activationRef.takeLast(8).uppercase()
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))),
         ),
@@ -392,12 +393,19 @@ private fun VaultUnlockedReveal(
                 shape = MaterialTheme.shapes.extraLarge,
                 border = BorderStroke(1.dp, VaultEdge),
                 shadowElevation = 24.dp,
-                modifier = Modifier.align(Alignment.Center).padding(20.dp).widthIn(max = 440.dp).fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(20.dp)
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight - 32.dp),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 22.dp, vertical = 26.dp)
+                        .verticalScroll(rememberScrollState()),
                 ) {
                     Text("VAULT UNLOCKED", color = VaultMint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(vaultLabel, color = Color(0xFFF4F7FC), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
