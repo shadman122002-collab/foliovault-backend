@@ -1202,6 +1202,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Point 3 is now **implementation-complete for sequencing**. Point 4 may begin. Long-document, low-memory, cold/warm, process-restart, screenshot and physical acceptance remain final A-to-Z/Point 6 validation—not claimed as passed.
 - [ ] No build, tests, benchmark, CI, audit, migration validation or physical-device acceptance was run during this implementation pass.
 
+## Point 5 implementation continuation — preparation expiry safety
+
+- [x] PDF preparation worker now checks the exact device binding's access expiry before starting, before each page render, after rendering, after encrypted object write, and before marking the job READY.
+- [x] If access expires during preparation, the job fails with an expiry-specific code, resets ready-page count and purges only that document/grant/device's prepared-page objects. A job can no longer finish READY after the bound access window has expired.
+- [x] Added backend source regression coverage for aware UTC, naive SQLite UTC, future/past and missing expiry timestamps.
+- [ ] Source-only security correction/test; no backend tests, migration validation, build or staging verification run. Point 5 remains active.
+
 ## Point 4 implementation closure — 2 December 2026
 
 - [x] Completed the assistant-executable source implementation pass for Owner/Recipient folder and document assignment, recipient/device-scoped inventory, per-grant activation references, atomic multi-PDF assignment/rollback, safe folder deletion/unassignment, staging auth and signed device-proof endpoints, private encrypted storage, server-side preparation/page endpoints, and source migration consistency.
