@@ -53,6 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -84,6 +87,10 @@ fun ProtectedPageViewerScreen(
 ) {
     val listState = rememberLazyListState()
     var isBreakMode by remember { mutableStateOf(false) }
+    var isBedtimeMode by remember { mutableStateOf(false) }
+    val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
+    val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
+    val readerPageSurface = if (isBedtimeMode) Color(0xFFF3E3C5) else MaterialTheme.colorScheme.surface
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
     var showPageJump by remember { mutableStateOf(false) }
@@ -108,12 +115,12 @@ fun ProtectedPageViewerScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(readerBackground)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surface,
+            color = readerSurface,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -193,6 +200,12 @@ fun ProtectedPageViewerScreen(
                             )
                         }
                     }
+                    TextButton(
+                        onClick = { isBedtimeMode = !isBedtimeMode },
+                        modifier = Modifier.testTag("viewer_bedtime_mode"),
+                    ) {
+                        Text(if (isBedtimeMode) "Day mode" else "Bedtime")
+                    }
                     TextButton(onClick = { isBreakMode = true }, modifier = Modifier.testTag("viewer_break_mode")) {
                         Text("Take a break")
                     }
@@ -266,7 +279,7 @@ fun ProtectedPageViewerScreen(
                     pageBitmap != null && !pageBitmap.isRecycled -> {
                         val imageBitmap = remember(pageBitmap) { pageBitmap.asImageBitmap() }
                         Surface(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = readerPageSurface,
                             shape = MaterialTheme.shapes.small,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
@@ -303,6 +316,12 @@ fun ProtectedPageViewerScreen(
                                 bitmap = imageBitmap,
                                 contentDescription = "Protected PDF page $pageNumber of ${viewer.totalPages}",
                                 contentScale = ContentScale.FillWidth,
+                                colorFilter = if (isBedtimeMode) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                    0.92f, 0.18f, 0.05f, 0f, 18f,
+                                    0.08f, 0.86f, 0.04f, 0f, 10f,
+                                    0.02f, 0.10f, 0.70f, 0f, 0f,
+                                    0f, 0f, 0f, 1f, 0f,
+                                ))) else null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(pageBitmap.width.toFloat() / pageBitmap.height.toFloat())
