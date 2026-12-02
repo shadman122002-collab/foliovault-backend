@@ -1399,6 +1399,29 @@ class VaultRepository(
         }
     }
 
+
+    suspend fun ownerRegisterPushToken(
+        serverUrl: String,
+        token: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val sessionToken = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        val normalizedToken = token.trim()
+        if (normalizedToken.length < 20 || normalizedToken.length > 4096) {
+            return@withContext VaultResult.Failure("INVALID_PUSH_TOKEN", "Firebase returned an invalid push token.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerRegisterPushToken(
+                "Bearer $sessionToken",
+                FcmTokenRegistrationRequestDto(normalizedToken),
+            )
+        }
+    }
+
+
 }
 
 private class ProgressRequestBody(
