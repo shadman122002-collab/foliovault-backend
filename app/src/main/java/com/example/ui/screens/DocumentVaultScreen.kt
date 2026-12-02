@@ -257,7 +257,7 @@ fun DocumentVaultScreen(
                                                     val issueLabel = when (accessIssueCode) {
                                                         "DEVICE_POLICY_BANNED" -> "Registered key blocked"
                                                         "DEVICE_REVOKED" -> "Device revoked"
-                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold"
+                                                        "CAPTURE_TEMPORARY_BAN" -> accessIssue?.takeIf { it.isNotBlank() } ?: "Temporary policy restriction"
                                                         "DOCUMENT_DISABLED" -> "Access paused"
                                                         else -> accessIssue?.takeIf { it.isNotBlank() }
                                                             ?: "Access unavailable. Contact the Owner."
@@ -265,7 +265,7 @@ fun DocumentVaultScreen(
                                                     val issueAction = when (accessIssueCode) {
                                                         "DEVICE_POLICY_BANNED" -> "Owner review required"
                                                         "DEVICE_REVOKED" -> "Owner action required"
-                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy restriction • server-enforced expiry"
+                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary restriction • server-enforced expiry"
                                                         "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
                                                         else -> null
                                                     }
@@ -336,6 +336,7 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
+                    }
                     OutlinedButton(
                         onClick = onAddDocument,
                         enabled = !uiState.isBusy,
@@ -367,7 +368,7 @@ fun DocumentVaultScreen(
                                 }
                                 Text(notification.body, style = MaterialTheme.typography.bodySmall)
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
+                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.deviceId }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (!notification.isRead && notificationBinding != null) {
                                         TextButton(
