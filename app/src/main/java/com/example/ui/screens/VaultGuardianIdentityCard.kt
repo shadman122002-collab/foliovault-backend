@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /** Shared server identity presentation. Profile-image upload is intentionally not faked locally. */
@@ -34,22 +33,11 @@ fun VaultGuardianIdentityCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(if (compact) 42.dp else 58.dp),
+                modifier = Modifier
+                    .size(if (compact) 42.dp else 58.dp)
+                    .semantics { contentDescription = "FolioVault Owner verified profile avatar" },
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(if (compact) 38.dp else 54.dp)
-                        .clip(RoundedCornerShape(if (compact) 13.dp else 18.dp))
-                        .background(MaterialTheme.colorScheme.primary),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ManageAccounts,
-                        contentDescription = "FolioVault Owner profile avatar",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(if (compact) 26.dp else 36.dp),
-                    )
-                }
+                FolioVaultBrandMark(size = if (compact) 38.dp else 54.dp)
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
