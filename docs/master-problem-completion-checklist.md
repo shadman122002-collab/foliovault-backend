@@ -531,3 +531,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Added a dedicated Owner capture-restriction reset path, separate from chat moderation reset. It clears only capture-policy state for the approved device key, records an access-history event, and is exposed through Owner API/repository/ViewModel and a confirmation action in Owner's bound-device card.
 - **Build-only Android workflow:** run `46849683924` is pending for the latest app commit. Do not push further `app/**` or Gradle changes until this run finishes. Earlier run `46848756102` was cancelled by a subsequent app-source push before completion; preserve this exact record and avoid repeating the interruption. Unit-test stage remains gated off.
 - No backend tests, audits, security scans or migration validation were run.
+
+
+## Continuation checkpoint — 2 December 2026, 15:20 Bangladesh time
+
+- Resumed from the latest recorded PR #7 branch state and continued on the existing branch; no new branch or release was created.
+- Activation UI commits: `7063994130fdc478d6086b8bd07a0bd1d3cb4521` (staged server URL → full-screen vault access UI with integrated keypad) and `eacbbf644883868aefc4faa62ad74c957adb8cc8` (Compose import/color-literal correction).
+- The server URL is entered first, then the Recipient sees a full-screen vault door composition with integrated digital code entry. The existing one-time activation code, server verification, and cryptographic device binding remain the authorization path; no client-side unlock or new passcode backend was invented.
+- This is an implementation step only. It is **not** a verified realistic 3D asset, final vault experience, build success, test success, or Owner visual acceptance.
+- No build, tests, audits, migration validation, APK generation/download, merge, release, or production action was performed. Continue implementation from this point and keep final A-to-Z validation at the end.
