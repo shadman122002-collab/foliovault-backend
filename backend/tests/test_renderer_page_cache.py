@@ -76,3 +76,95 @@ def test_decrypted_pdf_cache_rejects_payload_over_memory_budget(monkeypatch):
     monkeypatch.setattr(renderer, "_PDF_CACHE_MAX_BYTES", 8)
     renderer._cache_decrypted_pdf(document_id, b"0123456789")
     assert renderer.get_cached_decrypted_pdf(document_id) is None
+
+
+
+def test_renderer_retries_transient_worker_failures(monkeypatch):
+    import asyncio
+    import pytest
+    from fastapi import HTTPException, status
+    import app.renderer as renderer
+
+    settings = SimpleNamespace(
+        RENDER_DPI=150,
+        RENDER_MAX_DIMENSION_PX=3508,
+        MAX_PDF_PAGES=100,
+        RENDER_WORKER_MEMORY_MB=256,
+        RENDER_WORKER_CPU_SECONDS=25,
+    )
+    attempts = 0
+    sleeps = []
+
+    async def fake_worker(header, pdf_bytes, worker_settings):
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "RENDER_BUSY", "message": "temporary"},
+            )
+        return b"prepared-png"
+
+    async def fake_sleep(seconds):
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(renderer, "_run_worker", fake_worker)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+    import asyncio as event_loop
+    result = event_loop.run
+
+    async def run():
+        return await renderer.render_watermarked_page_png(
+            pdf_bytes=b"test-pdf",
+            page_number=1,
+            recipient_label="Recipient",
+            activation_ref="REF",
+            settings=settings,
+        )
+
+    # The test module uses pytest's async plugin when available; keep this
+    # synchronous wrapper compatible with the existing backend test suite.
+    import anyio
+    assert anyio.run(run) == b"prepared-png"
+    assert attempts == 3
+    assert sleeps == [0.25, 0.75]
+
+
+def test_renderer_does_not_retry_deterministic_page_errors(monkeypatch):
+    import pytest
+    from fastapi import HTTPException, status
+    import app.renderer as renderer
+
+    settings = SimpleNamespace(
+        RENDER_DPI=150,
+        RENDER_MAX_DIMENSION_PX=3508,
+        MAX_PDF_PAGES=100,
+        RENDER_WORKER_MEMORY_MB=256,
+        RENDER_WORKER_CPU_SECONDS=25,
+    )
+    attempts = 0
+
+    async def fake_worker(header, pdf_bytes, worker_settings):
+        nonlocal attempts
+        attempts += 1
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "PAGE_OUT_OF_RANGE", "message": "bad page"},
+        )
+
+    monkeypatch.setattr(renderer, "_run_worker", fake_worker)
+
+    import anyio
+    async def run():
+        return await renderer.render_watermarked_page_png(
+            pdf_bytes=b"test-pdf",
+            page_number=101,
+            recipient_label="Recipient",
+            activation_ref="REF",
+            settings=settings,
+        )
+
+    with pytest.raises(HTTPException):
+        anyio.run(run)
+    assert attempts == 1
