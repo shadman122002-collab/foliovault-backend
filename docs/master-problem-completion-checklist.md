@@ -1209,3 +1209,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Point 4 is now **implementation-complete for sequencing**. Point 5 may begin. Staging migration execution, auth/PDF roundtrip, integration tests and any deployment are deferred to final A-to-Z; no production changes are authorized.
 - [ ] No tests, build, CI, migration validation, staging roundtrip or deployment was run during this implementation pass.
 
+
+
+## Point 5 continuation — device-local reader recovery and bounded vault inspection
+
+- [x] Protected Reader now saves the last visible page per document/device-binding identity using a compact SHA-256-derived preference key; the raw activation reference is not used as a preference key. On a later Reader session, the saved page is restored after the document page count becomes available.
+- [x] Restore/save ordering is guarded so the initial LazyColumn page observation cannot overwrite a previously saved page before restoration completes.
+- [x] The 3D vault reveal supports pinch-to-zoom with camera-distance bounds; camera updates are queued on the GL thread alongside orbit updates to avoid cross-thread matrix/camera mutation.
+- [x] Protected PDF page panning is clamped to the visible zoom bounds; returning to 1× clears page offset.
+- [ ] Source-only reliability/interaction changes. No build, tests, GL runtime, process-restart, memory, benchmark or physical-device acceptance was run. Point 5 remains in implementation; final A-to-Z verification is still reserved for the end.
