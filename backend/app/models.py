@@ -345,3 +345,22 @@ class OwnerFcmToken(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+
+
+
+class ReaderPresence(Base):
+    """Heartbeat state for a protected PDF reader session on an approved device."""
+
+    __tablename__ = "reader_presence"
+
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), primary_key=True
+    )
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
+    document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    is_reading: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_heartbeat_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
