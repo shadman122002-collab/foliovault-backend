@@ -72,11 +72,11 @@ jobs:
           retention-days: 7
 
       - name: Validate Android unit tests (final verification stage)
-        if: success() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.run_final_tests)
+        if: success() && inputs.run_final_tests
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Upload Android unit test reports
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_final_tests
+        if: always() && inputs.run_final_tests
         uses: actions/upload-artifact@v7
         with:
           name: android-unit-test-results
