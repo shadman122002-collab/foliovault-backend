@@ -163,7 +163,6 @@ class OwnerViewModel(
                     refreshFolders()
                     refreshOwnerRenewalRequests()
                     refreshOwnerNotifications()
-                    refreshAccessHistory()
                 }
             }
         }
@@ -192,8 +191,7 @@ class OwnerViewModel(
                             statusBanner = if (approve) "Renewal approved. Recipient must reopen the PDF to obtain a new device-bound token." else "Renewal declined.",
                         )
                     }
-                    refreshOwnerRenewalRequests()
-                    refreshOwnerNotifications()
+                    refreshDocuments()
                 }
             }
         }
