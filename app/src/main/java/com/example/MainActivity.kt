@@ -105,6 +105,7 @@ import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.ChatInboxScreen
+import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.FolioVaultBrandMark
 import com.example.ui.screens.FolioInitialsAvatar
@@ -418,6 +419,7 @@ fun FolioVaultAppShell(
         )
     }
     var previousChatFeedback by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var pendingChatLaunch by remember { mutableStateOf<ChatThreadLaunch?>(null) }
 
     // Centralized action feedback: all Owner/Recipient operations that publish
     // a status or error now receive a visible snackbar confirmation.
@@ -478,7 +480,14 @@ fun FolioVaultAppShell(
                 onConsumeNotificationLaunch()
             }
             launch.notificationType.startsWith("CHAT") -> {
-                lastRoleTab = AppRoleTab.RECIPIENT
+                val ownerChat = launch.deviceId == null && launch.grantId == null
+                pendingChatLaunch = ChatThreadLaunch(
+                    isOwner = ownerChat,
+                    grantId = launch.grantId,
+                    deviceId = launch.deviceId,
+                    conversationId = launch.relatedId,
+                )
+                lastRoleTab = if (ownerChat) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
                 activeTab = AppRoleTab.CHAT
                 onConsumeNotificationLaunch()
             }
@@ -823,6 +832,12 @@ fun FolioVaultAppShell(
                                                 notification.notificationType == "RENEWAL_APPROVED" && binding != null ->
                                                     recipientViewModel.openProtectedDocument(binding)
                                                 notification.notificationType.startsWith("CHAT") -> {
+                                                    pendingChatLaunch = ChatThreadLaunch(
+                                                        isOwner = false,
+                                                        grantId = notification.recipientId,
+                                                        deviceId = notification.deviceId,
+                                                        conversationId = notification.relatedId,
+                                                    )
                                                     lastRoleTab = AppRoleTab.RECIPIENT
                                                     activeTab = AppRoleTab.CHAT
                                                 }
@@ -886,6 +901,11 @@ fun FolioVaultAppShell(
                             onMarkNotificationRead = ownerViewModel::markOwnerNotificationRead,
                             onOpenNotification = { notification ->
                                 if (notification.notificationType.startsWith("CHAT")) {
+                                    pendingChatLaunch = ChatThreadLaunch(
+                                        isOwner = true,
+                                        grantId = notification.recipientId,
+                                        conversationId = notification.relatedId,
+                                    )
                                     lastRoleTab = AppRoleTab.OWNER
                                     activeTab = AppRoleTab.CHAT
                                 }
@@ -905,6 +925,8 @@ fun FolioVaultAppShell(
                             recipientBindings = recipientBindings,
                             ownerTargets = ownerTargets,
                             chatUiState = chatState,
+                            initialThreadLaunch = pendingChatLaunch,
+                            onConsumeInitialThreadLaunch = { pendingChatLaunch = null },
                             onRefreshRecipientChat = { binding, markRead -> chatViewModel.refreshRecipientChats(listOf(binding), markRead) },
                             onStartRecipientRequest = { binding, message ->
                                 chatViewModel.startRecipientChat(binding, message)
