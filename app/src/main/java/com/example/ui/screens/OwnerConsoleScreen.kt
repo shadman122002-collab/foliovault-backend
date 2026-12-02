@@ -198,13 +198,6 @@ fun OwnerConsoleScreen(
         isBusy = ownerOperationsBusy(uiState.isBusy, batchUploadJob?.isActive == true),
     )
     var countdownNowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection) {
-        if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
-        while (true) {
-            delay(1000)
-            countdownNowEpochMillis = System.currentTimeMillis()
-        }
-    }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
@@ -218,6 +211,13 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
+    LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection) {
+        if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
+        while (true) {
+            delay(1000)
+            countdownNowEpochMillis = System.currentTimeMillis()
+        }
+    }
     var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by remember { mutableStateOf<String?>(null) }
 
