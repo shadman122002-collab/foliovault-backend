@@ -92,6 +92,13 @@ def send_fcm_message(
     message: dict[str, Any] = {
         "token": registration_token,
         "notification": {"title": title[:180], "body": body[:500]},
+        "android": {
+            "priority": "HIGH",
+            "notification": {
+                "channel_id": "foliovault_access_updates",
+                "visibility": "PRIVATE",
+            },
+        },
     }
     if data:
         message["data"] = {str(key): str(value) for key, value in data.items() if value is not None}
