@@ -171,7 +171,14 @@ async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None
         current = _PREPARATION_TASKS.get(preparation_id)
         if current is not None and not current.done():
             return
-        if _postgres_preparation_lock_is_held(preparation_id):
+
+    # Do not hold the task-registry mutex during a network database probe.
+    if _postgres_preparation_lock_is_held(preparation_id):
+        return
+
+    with _PREPARATION_TASK_LOCK:
+        current = _PREPARATION_TASKS.get(preparation_id)
+        if current is not None and not current.done():
             return
         task = asyncio.create_task(_run_pdf_preparation(preparation_id, settings))
         _PREPARATION_TASKS[preparation_id] = task
