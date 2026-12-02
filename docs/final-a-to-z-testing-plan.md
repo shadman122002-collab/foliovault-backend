@@ -94,7 +94,6 @@
 - [ ] Confirm premium hierarchy, spacing, typography, contrast, touch targets and no clipping/overlap at 360dp, 600dp/wide, landscape and enlarged font scale.
 - [ ] Check light/dark themes, screen reader semantics, keyboard/IME, loading/empty/error states and motion with system animations disabled.
 - [ ] Owner reviews the visual direction and requests any final refinements before release.
-- [ ] Owner/Recipient profile photo selection, persisted URI after process restart, replacement/removal permission release, unavailable-photo monogram fallback, and picker cancellation.
 
 ## Phase 10 — Protected PDF Viewer
 
