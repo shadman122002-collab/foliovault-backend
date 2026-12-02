@@ -5,6 +5,7 @@ import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import android.view.MotionEvent
 import android.os.Build
 import android.view.animation.DecelerateInterpolator
 import androidx.compose.runtime.Composable
@@ -12,8 +13,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
@@ -40,13 +39,7 @@ fun Vault3DScene(
     val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
     AndroidView(
         modifier = modifier
-            .semantics { contentDescription = "Interactive three-dimensional vault. Drag to rotate the view." }
-            .pointerInput(viewHolder) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    viewHolder.view?.orbitBy(dragAmount.x, dragAmount.y)
-                }
-            },
+            .semantics { contentDescription = "Interactive three-dimensional vault. Drag to rotate the view." },
         factory = { context -> FolioVault3DView(context).also { viewHolder.view = it } },
         update = { view ->
             viewHolder.view = view
@@ -79,6 +72,28 @@ private class VaultViewHolder {
 
 private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
     private val vaultRenderer = VaultRenderer()
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastTouchX = event.x
+                lastTouchY = event.y
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastTouchX
+                val dy = event.y - lastTouchY
+                lastTouchX = event.x
+                lastTouchY = event.y
+                if (dx != 0f || dy != 0f) orbitBy(dx, dy)
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+        }
+        return super.onTouchEvent(event)
+    }
     private var doorAnimator: ValueAnimator? = null
     private var targetOpen = false
 
