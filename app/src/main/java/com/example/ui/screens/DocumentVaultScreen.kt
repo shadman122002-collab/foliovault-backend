@@ -183,20 +183,14 @@ fun DocumentVaultScreen(
                         },
                         statusTone = PillTone.COBALT,
                     )
-                    ScrollableTabRow(
-                        selectedTabIndex = recipientWorkspaceSection.ordinal,
-                        edgePadding = 0.dp,
-                        modifier = Modifier.fillMaxWidth().testTag("recipient_workspace_navigation"),
-                    ) {
-                        RecipientWorkspaceSection.values().forEach { section ->
-                            Tab(
-                                selected = recipientWorkspaceSection == section,
-                                onClick = { recipientWorkspaceSection = section },
-                                text = { Text(section.title) },
-                                modifier = Modifier.testTag("recipient_section_tab_${section.name.lowercase()}"),
-                            )
-                        }
-                    }
+                    FolioWorkspaceTabs(
+                        labels = RecipientWorkspaceSection.values().map { it.title },
+                        tabIds = RecipientWorkspaceSection.values().map { it.name.lowercase() },
+                        selectedIndex = recipientWorkspaceSection.ordinal,
+                        navigationTag = "recipient_workspace_navigation",
+                        tabTagPrefix = "recipient_section",
+                        onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
+                    )
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
                     val folderedActivationRefs = uiState.recipientFolders
                         .flatMap { it.documents }
