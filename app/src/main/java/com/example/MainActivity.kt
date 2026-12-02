@@ -114,6 +114,7 @@ import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.PdfPreparationScreen
+import com.example.ui.screens.SecurityStatusPill
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.ChatViewModel
