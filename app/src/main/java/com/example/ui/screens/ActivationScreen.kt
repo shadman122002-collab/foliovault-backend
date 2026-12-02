@@ -144,7 +144,12 @@ fun ActivationScreen(
                                 val isLocalDevelopmentHttp = scheme == "http" &&
                                     host != null && host in setOf("10.0.2.2", "127.0.0.1", "localhost")
                                 val hasNoUserInfo = parsedUrl?.userInfo == null
-                                if ((isHttps || isLocalDevelopmentHttp) && hasNoUserInfo) {
+                                val hasNoQueryOrFragment = parsedUrl?.query == null && parsedUrl?.fragment == null
+                                val hasValidPort = parsedUrl != null && (parsedUrl.port == -1 || parsedUrl.port in 1..65535)
+                                val hasNoWhitespace = url.none { it.isWhitespace() }
+                                if ((isHttps || isLocalDevelopmentHttp) &&
+                                    hasNoUserInfo && hasNoQueryOrFragment && hasValidPort && hasNoWhitespace
+                                ) {
                                     serverUrlError = null
                                     vaultStage = true
                                 } else {
