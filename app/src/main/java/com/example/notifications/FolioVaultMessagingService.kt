@@ -47,6 +47,8 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("notification_type", notificationType)
             putExtra("related_id", relatedId)
+            putExtra("grant_id", data["grant_id"])
+            putExtra("notification_id", data["notification_id"])
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
