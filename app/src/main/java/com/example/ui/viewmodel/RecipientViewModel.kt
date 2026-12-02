@@ -79,6 +79,7 @@ data class RecipientUiState(
     val viewer: ViewerState = ViewerState(),
     val pdfPreparation: PdfPreparationUiState? = null,
     val vaultRevealBinding: PersistedDeviceBinding? = null,
+    val pendingVaultFolderId: String? = null,
 ) {
     // FLAG_SECURE is applied app-wide to protect PDFs, chats, and Owner surfaces.
     val shouldEnforceFlagSecure: Boolean
@@ -231,19 +232,22 @@ class RecipientViewModel(
                 is VaultResult.Success -> {
                     val secLevel = KeySecurityLevel.fromApi(res.data.keySecurityLevel)
                     val bindings = repository.loadBindings()
+                    registerPushToken(res.data)
+                    // Resolve folder membership before the reveal can route the Recipient
+                    // into the correct folder or the single-document reader.
+                    refreshAssignedFolders(res.data)
                     _uiState.update {
                         it.copy(
                             isBusy = false,
                             activationCodeInput = "",
                             isAddingDocument = false,
                             vaultRevealBinding = res.data,
-                            statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
+                            pendingVaultFolderId = null,
+                            statusBanner = "Document added and bound to this device (\${secLevel.displayLabel}).",
                             errorBanner = null,
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
                         )
                     }
-                    registerPushToken(res.data)
-                    refreshAssignedFolders(res.data)
                 }
             }
         }
@@ -251,7 +255,27 @@ class RecipientViewModel(
 
 
     fun dismissVaultReveal() {
-        _uiState.update { it.copy(vaultRevealBinding = null) }
+        val state = _uiState.value
+        val binding = state.vaultRevealBinding ?: return
+        val assignedFolder = state.recipientFolders.firstOrNull { folder ->
+            folder.documents.any { it.activationRef == binding.activationRef }
+        }
+        val bindings = (state.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
+        _uiState.update {
+            it.copy(
+                vaultRevealBinding = null,
+                pendingVaultFolderId = assignedFolder?.folderId,
+            )
+        }
+        when {
+            assignedFolder != null -> Unit // The library opens directly into this folder.
+            bindings.size == 1 -> openProtectedDocument(binding)
+            else -> Unit // Multiple unfiled grants stay in the library for selection.
+        }
+    }
+
+    fun consumePendingVaultFolderEntry() {
+        _uiState.update { it.copy(pendingVaultFolderId = null) }
     }
 
     private fun registerPushToken(binding: PersistedDeviceBinding) {
