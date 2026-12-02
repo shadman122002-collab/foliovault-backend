@@ -1329,9 +1329,15 @@ private fun AccessHistoryCard(
         }
         if (history == null) {
             Text("History has not been loaded.", style = MaterialTheme.typography.bodyMedium)
-        } else if (history.events.isEmpty()) {
+        } else if (history.events.isEmpty() && history.totalCount == 0) {
             Text(
                 "No access events recorded.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (history.events.isEmpty()) {
+            Text(
+                "The server reports recorded events, but none are available in this response. Refresh to try again.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
