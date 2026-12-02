@@ -123,11 +123,36 @@ def purge_prepared_pages(
     return removed
 
 
+def _postgres_preparation_lock_is_held(preparation_id: str) -> bool:
+    """Probe the cross-process lock without leaving a lock behind."""
+    if engine.dialect.name != "postgresql":
+        return False
+    with engine.connect() as connection:
+        acquired = connection.execute(
+            text("SELECT pg_try_advisory_lock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
+            {"job_id": preparation_id},
+        ).scalar()
+        if acquired:
+            connection.execute(
+                text("SELECT pg_advisory_unlock(hashtext('foliovault_pdf_prep'), hashtext(:job_id))"),
+                {"job_id": preparation_id},
+            )
+            return False
+        return True
+
+
 def is_pdf_preparation_running(preparation_id: str) -> bool:
     # The registry is read by request handlers while task callbacks may mutate it.
     with _PREPARATION_TASK_LOCK:
         task = _PREPARATION_TASKS.get(preparation_id)
-        return task is not None and not task.done()
+        if task is not None and not task.done():
+            return True
+    try:
+        return _postgres_preparation_lock_is_held(preparation_id)
+    except Exception:
+        # If the database cannot be reached, let the authenticated caller attempt
+        # normal recovery; the worker still must acquire the advisory lock.
+        return False
 
 
 async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None:
@@ -135,6 +160,8 @@ async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None
     with _PREPARATION_TASK_LOCK:
         current = _PREPARATION_TASKS.get(preparation_id)
         if current is not None and not current.done():
+            return
+        if _postgres_preparation_lock_is_held(preparation_id):
             return
         task = asyncio.create_task(_run_pdf_preparation(preparation_id, settings))
         _PREPARATION_TASKS[preparation_id] = task
