@@ -110,4 +110,5 @@ jobs:
           rm -f migration-validation.db
           python -m alembic upgrade head
           python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0017_fcm_device_tokens', row; db.close()"
+          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); assert db.execute(\"SELECT name FROM sqlite_master WHERE type='table' AND name='fcm_device_tokens'\").fetchone(); db.close()"
           rm -f migration-validation.db
