@@ -66,6 +66,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -468,7 +472,15 @@ fun OwnerConsoleScreen(
                     if (batchUploadProgress != null) {
                         LinearProgressIndicator(
                             progress = batchUploadProgress!!.coerceIn(0f, 1f),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription = "Batch upload progress"
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        batchUploadProgress!!.coerceIn(0f, 1f),
+                                        0f..1f,
+                                    )
+                                },
                         )
                         Text(
                             "${batchUploadLabel.orEmpty()} • ${(batchUploadProgress!!.coerceIn(0f, 1f) * 100).toInt()}%",
@@ -479,7 +491,15 @@ fun OwnerConsoleScreen(
                     if (uiState.uploadProgressPercent != null) {
                         LinearProgressIndicator(
                             progress = uiState.uploadProgressPercent.coerceIn(0, 100) / 100f,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription = "Single PDF upload progress"
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        uiState.uploadProgressPercent.coerceIn(0, 100) / 100f,
+                                        0f..1f,
+                                    )
+                                },
                         )
                         Text(
                             "${uiState.uploadProgressPercent}% • ${uiState.uploadProgressText.orEmpty()}",
