@@ -198,3 +198,12 @@
 - Commit `c41c04cdb626fe8cf648cd610c163ab49392ed50` updates the conversation list to the shared outlined editorial surface, gives the message preview a two-line limit, presents status as a compact neutral chip, and uses a compact unread-count badge (capped visually at 99+).
 - Conversation rows expose button semantics and unread state to assistive technology. Existing routing, refresh, unread calculation, request actions and server authorization are unchanged.
 - This is a focused Point 1 UI slice, not full redesign acceptance. Source-only; no compile, tests, screenshots or physical-device review have run.
+
+## Superseding Point 1 implementation checkpoint — 2 December 2026
+
+- PR #7 head: `9444db161576a0021bcf4905ad4086dde6573d27`; Draft/Open/Unmerged.
+- Continued source implementation across Reader page navigation, full activation-code keypad alphabet, strict server URL validation, reduced-motion vault reveal, full-message inbox search, folder search recovery, concurrent folder-name conflict handling, PostgreSQL cross-instance PDF-preparation locking, and revoke-race prepared-page cleanup.
+- Updated the master checklist and final A-to-Z plan to match the bounded page-navigation control while preserving continuous reading.
+- No build, tests, audits, CI, staging roundtrip or migration validation were run in this continuation. These remain reserved for the final A-to-Z phase.
+- Owner/external blockers remain: Firebase project/config and service credentials for app-closed push; approved trusted verifier, signing identity and supported-device policy for hardware Key Attestation; physical Android visual/interaction acceptance. These cannot be truthfully marked complete without the Owner inputs/device.
+- No merge, release APK, production deployment/migration, production secret change or destructive storage action.
