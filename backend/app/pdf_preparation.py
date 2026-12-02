@@ -1,0 +1,226 @@
+"""Durable, grant/device-scoped full-document PDF preparation.
+
+Prepared pages are encrypted before private object storage. A Recipient can only
+fetch them through the existing signed device-proof API after the job is READY.
+"""
+import asyncio
+import os
+from datetime import datetime, timezone
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sqlalchemy import select
+
+from app.config import Settings
+from app.crypto import decrypt_pdf_envelope
+from app.database import SessionLocal
+from app.models import DeviceBinding, Document, PdfPreparation, RecipientGrant
+from app.renderer import render_watermarked_page_png
+from app.storage import get_blob_store
+
+
+_PAGE_PREFIX = b"FVP1"
+_PREPARATION_TASKS: dict[str, asyncio.Task] = {}
+_PREPARATION_TASK_LOCK = asyncio.Lock()
+
+
+def prepared_page_blob_key(document_id: str, grant_id: str, device_id: str, page_number: int) -> str:
+    return f"prepared_pages/{document_id}/{grant_id}/{device_id}/page-{page_number}.bin"
+
+
+def _prepared_page_aad(
+    document_id: str,
+    grant_id: str,
+    device_id: str,
+    activation_ref: str,
+    page_number: int,
+) -> bytes:
+    return (
+        f"FolioVault:prepared-page:v1:{document_id}:{grant_id}:"
+        f"{device_id}:{activation_ref}:{page_number}"
+    ).encode("utf-8")
+
+
+def encrypt_prepared_page(
+    png_bytes: bytes,
+    settings: Settings,
+    document_id: str,
+    grant_id: str,
+    device_id: str,
+    activation_ref: str,
+    page_number: int,
+) -> bytes:
+    nonce = os.urandom(12)
+    aad = _prepared_page_aad(document_id, grant_id, device_id, activation_ref, page_number)
+    ciphertext = AESGCM(settings.master_key_bytes).encrypt(nonce, png_bytes, aad)
+    return _PAGE_PREFIX + nonce + ciphertext
+
+
+def decrypt_prepared_page(
+    payload: bytes,
+    settings: Settings,
+    document_id: str,
+    grant_id: str,
+    device_id: str,
+    activation_ref: str,
+    page_number: int,
+) -> bytes:
+    if not payload.startswith(_PAGE_PREFIX) or len(payload) < len(_PAGE_PREFIX) + 12 + 16:
+        raise ValueError("Prepared page envelope is invalid.")
+    offset = len(_PAGE_PREFIX)
+    nonce = payload[offset : offset + 12]
+    ciphertext = payload[offset + 12 :]
+    aad = _prepared_page_aad(document_id, grant_id, device_id, activation_ref, page_number)
+    return AESGCM(settings.master_key_bytes).decrypt(nonce, ciphertext, aad)
+
+
+async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None:
+    """Start one in-process worker; persisted state lets a later request restart it."""
+    async with _PREPARATION_TASK_LOCK:
+        current = _PREPARATION_TASKS.get(preparation_id)
+        if current is not None and not current.done():
+            return
+        task = asyncio.create_task(_run_pdf_preparation(preparation_id, settings))
+        _PREPARATION_TASKS[preparation_id] = task
+
+        def remove_finished(done_task: asyncio.Task) -> None:
+            if _PREPARATION_TASKS.get(preparation_id) is done_task:
+                _PREPARATION_TASKS.pop(preparation_id, None)
+
+        task.add_done_callback(remove_finished)
+
+
+def _set_job_failed(preparation_id: str, code: str, message: str) -> None:
+    with SessionLocal() as db:
+        job = db.get(PdfPreparation, preparation_id)
+        if job is None:
+            return
+        job.status = "failed"
+        job.error_code = code[:64]
+        job.error_message = message[:300]
+        job.updated_at = datetime.now(timezone.utc)
+        db.commit()
+
+
+async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
+    try:
+        with SessionLocal() as db:
+            job = db.get(PdfPreparation, preparation_id)
+            if job is None:
+                return
+            document = db.get(Document, job.document_id)
+            grant = db.get(RecipientGrant, job.grant_id)
+            device = db.get(DeviceBinding, job.device_id)
+            if (
+                document is None
+                or grant is None
+                or device is None
+                or grant.document_id != document.id
+                or device.document_id != document.id
+                or device.grant_id != grant.id
+                or document.is_enabled is False
+                or grant.is_revoked
+                or device.is_revoked
+            ):
+                raise RuntimeError("Access is no longer active.")
+            document_id = document.id
+            grant_id = grant.id
+            device_id = device.id
+            activation_ref = device.activation_ref
+            recipient_label = grant.recipient_label
+            blob_key = document.blob_key
+            wrapped_dek_b64 = document.wrapped_dek_b64
+            dek_nonce_b64 = document.dek_nonce_b64
+            pdf_nonce_b64 = document.pdf_nonce_b64
+            page_count = document.page_count
+            job.status = "processing"
+            job.page_count = page_count
+            job.pages_ready = 0
+            job.error_code = None
+            job.error_message = None
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+
+        store = get_blob_store(settings)
+        encrypted_pdf = await asyncio.to_thread(store.get_encrypted_blob, blob_key)
+        plaintext_pdf = decrypt_pdf_envelope(
+            ciphertext=encrypted_pdf,
+            wrapped_dek_b64=wrapped_dek_b64,
+            dek_nonce_b64=dek_nonce_b64,
+            pdf_nonce_b64=pdf_nonce_b64,
+            master_key=settings.master_key_bytes,
+            document_id=document_id,
+        )
+        del encrypted_pdf
+
+        for page_number in range(1, page_count + 1):
+            # Revocation or Owner disablement during preparation immediately stops
+            # additional work and prevents the job from becoming READY.
+            with SessionLocal() as db:
+                job = db.get(PdfPreparation, preparation_id)
+                document = db.get(Document, document_id)
+                grant = db.get(RecipientGrant, grant_id)
+                device = db.get(DeviceBinding, device_id)
+                if (
+                    job is None
+                    or document is None
+                    or grant is None
+                    or device is None
+                    or not document.is_enabled
+                    or grant.is_revoked
+                    or device.is_revoked
+                ):
+                    raise RuntimeError("Access is no longer active.")
+
+            png_bytes = await render_watermarked_page_png(
+                pdf_bytes=plaintext_pdf,
+                page_number=page_number,
+                recipient_label=recipient_label,
+                activation_ref=activation_ref,
+                settings=settings,
+                cache_key=f"{document_id}:{grant_id}:{device_id}",
+            )
+            encrypted_page = encrypt_prepared_page(
+                png_bytes=png_bytes,
+                settings=settings,
+                document_id=document_id,
+                grant_id=grant_id,
+                device_id=device_id,
+                activation_ref=activation_ref,
+                page_number=page_number,
+            )
+            object_key = prepared_page_blob_key(document_id, grant_id, device_id, page_number)
+            await asyncio.to_thread(store.put_encrypted_blob, object_key, encrypted_page)
+            del png_bytes, encrypted_page
+
+            with SessionLocal() as db:
+                job = db.get(PdfPreparation, preparation_id)
+                if job is None:
+                    raise RuntimeError("Preparation state was removed.")
+                job.pages_ready = page_number
+                job.status = "processing"
+                job.updated_at = datetime.now(timezone.utc)
+                db.commit()
+
+        with SessionLocal() as db:
+            job = db.get(PdfPreparation, preparation_id)
+            if job is not None:
+                job.status = "ready"
+                job.pages_ready = page_count
+                job.error_code = None
+                job.error_message = None
+                job.updated_at = datetime.now(timezone.utc)
+                db.commit()
+    except asyncio.CancelledError:
+        with SessionLocal() as db:
+            job = db.get(PdfPreparation, preparation_id)
+            if job is not None and job.status == "processing":
+                job.status = "queued"
+                job.updated_at = datetime.now(timezone.utc)
+                db.commit()
+        raise
+    except Exception:
+        _set_job_failed(
+            preparation_id,
+            "PDF_PREPARATION_FAILED",
+            "The PDF could not be prepared completely. Retry preparation to continue.",
+        )
