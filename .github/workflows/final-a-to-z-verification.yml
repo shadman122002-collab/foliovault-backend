@@ -7,138 +7,25 @@ name: Final A-to-Z verification
   workflow_dispatch:
     inputs:
       run_final_tests:
-        description: "Run complete final backend and Android verification"
+        description: "Explicitly start the complete final backend and Android verification"
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: foliovault
-          POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: foliovault_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U foliovault -d foliovault_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - name: Install backend dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Install PostgreSQL 18 client tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-18
-      - name: Audit Python dependencies
-        run: |
-          python -m pip install pip-audit
-          python -m pip_audit -r requirements.txt
-      - name: Run Bandit static security checks
-        run: |
-          python -m pip install bandit
-          python -m bandit -r app -ll -iii
-      - name: Run backend tests
-        env:
-          FOLIOVAULT_BACKUP_TEST_DATABASE_URL: postgresql://foliovault:ci-only-password@localhost:5432/foliovault_test?sslmode=disable
-        run: python -m pytest -q tests
-      - name: Validate PostgreSQL migrations
-        env:
-          PGPASSWORD: ci-only-password
-          DATABASE_URL: postgresql://foliovault:ci-only-password@localhost:5432/foliovault_migration_test?sslmode=disable
-        run: |
-          createdb --host localhost --username foliovault foliovault_migration_test
-          cleanup() { dropdb --if-exists --host localhost --username foliovault foliovault_migration_test; }
-          trap cleanup EXIT
-          python -m alembic upgrade head
-          actual_revision="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM alembic_version")"
-          test "$actual_revision" = "0020_reader_presence"
-          fingerprint_length="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT character_maximum_length FROM information_schema.columns WHERE table_name = 'device_bindings' AND column_name = 'key_fingerprint'")"
-          test "$fingerprint_length" = "64"
-          for table in device_policy_states capture_policy_states pdf_preparations fcm_device_tokens scheduled_access_notifications owner_fcm_tokens reader_presence; do
-            psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.$table')" | grep -Fx "$table"
-          done
-      - name: Validate SQLite migrations
-        env:
-          DATABASE_URL: sqlite:///./migration-validation.db
-        run: |
-          rm -f migration-validation.db
-          python -m alembic upgrade head
-          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0020_reader_presence', row; db.close()"
-          rm -f migration-validation.db
+    if: github.event_name == 'push' || inputs.run_final_tests
+    uses: ./.github/workflows/backend-validation.yml
+    with:
+      run_final_tests: true
 
+  # Run Android validation independently so a backend runner/service failure
+  # cannot silently skip the Android build and final UI regression suite.
   android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          cmdline-tools-version: "15859902"
-          accept-android-sdk-licenses: true
-          packages: "platforms;android-36 platform-tools"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: "9.3.1"
-          cache-provider: basic
-      - name: Create temporary debug signing keystore
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-      - name: Assemble debug APK
-        run: gradle --no-daemon assembleDebug
-      - name: Verify debug APK artifact
-        run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          APK_SHA256="$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)"
-          APK_BYTES="$(stat -c '%s' app/build/outputs/apk/debug/app-debug.apk)"
-          echo "Debug APK size: ${APK_BYTES} bytes" >> "$GITHUB_STEP_SUMMARY"
-          echo "Debug APK SHA-256: ${APK_SHA256}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload debug APK for device testing
-        uses: actions/upload-artifact@v7
-        with:
-          name: foliovault-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-      - name: Run Android unit tests
-        run: gradle --no-daemon testDebugUnitTest
-      - name: Upload Android unit test reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-unit-test-results
-          path: app/build/test-results/testDebugUnitTest/
-          if-no-files-found: ignore
-          retention-days: 7
+    if: github.event_name == 'push' || inputs.run_final_tests
+    uses: ./.github/workflows/android-validation.yml
+    with:
+      run_final_tests: true
