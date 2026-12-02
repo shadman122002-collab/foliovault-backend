@@ -162,6 +162,24 @@ def build_challenge_signing_payload(
     return "\n".join(f"{len(v.encode('utf-8'))}:{v}" for v in fields).encode("utf-8")
 
 
+def build_fcm_token_registration_payload(
+    nonce_b64: str,
+    device_id: str,
+    document_id: str,
+    timestamp_iso: str,
+    raw_fcm_token: str,
+) -> bytes:
+    """Bind an FCM token update to the signed one-use device challenge."""
+    fields = [
+        nonce_b64,
+        device_id,
+        document_id,
+        timestamp_iso,
+        hash_token_b64url(raw_fcm_token),
+    ]
+    return "\n".join(f"{len(v.encode('utf-8'))}:{v}" for v in fields).encode("utf-8")
+
+
 def canonicalize_query_params(query_items: list[tuple[str, str]]) -> str:
     if not query_items:
         return ""
