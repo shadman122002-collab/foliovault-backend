@@ -73,6 +73,11 @@ def decrypt_prepared_page(
     return AESGCM(settings.master_key_bytes).decrypt(nonce, ciphertext, aad)
 
 
+def is_pdf_preparation_running(preparation_id: str) -> bool:
+    task = _PREPARATION_TASKS.get(preparation_id)
+    return task is not None and not task.done()
+
+
 async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None:
     """Start one in-process worker; persisted state lets a later request restart it."""
     async with _PREPARATION_TASK_LOCK:
