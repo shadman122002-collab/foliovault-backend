@@ -44,7 +44,8 @@
 - [x] Android integration now retrieves the current Firebase Messaging token when recipient bindings initialize and after a new grant is activated, then registers it through the repository's existing device-key proof-of-possession signed request. Refreshing the current token at app launch covers token rotations while the app was inactive; compile/device verification remains pending.
 - [x] Added secret-backed Firebase FCM HTTP v1 sender (service-account OAuth assertion; no token/credential logging) and recipient grant delivery helper. Owner-approved/rejected renewal decisions now enqueue best-effort background system pushes to the matching recipient grant after the DB commit.
 - [x] Added durable PostgreSQL-backed schedule jobs for 10-minute, 5-minute and expiry notifications when a device is activated or renewed; stale jobs are invalidated against the current server expiry. Added a separate worker command that persists the in-app notification and continues daily reminders while the access remains expired. **Code added; no build/test/migration validation run yet.**
-- [ ] Owner system push for renewal requests still needs Owner-token registration/delivery path. FCM project/service-account secrets and an actual Render Background Worker must be configured by Owner; app-closed physical delivery remains unverified.
+- [x] Added encrypted Owner FCM token storage/migration, Owner-session-authenticated token registration endpoint, Android OwnerViewModel registration after session restore/sign-in, and Owner system push dispatch for newly created renewal requests. Code is committed but not compile/test-verified.
+- [ ] FCM project/service-account secrets and an actual Render Background Worker must be configured by Owner; app-closed physical delivery remains unverified. Owner token refresh/pruning and end-to-end notification acceptance remain in final A-to-Z/physical acceptance.
 - [ ] App-closed/background system push remains BLOCKED until Firebase project configuration (google-services.json) and backend FCM service credentials are supplied and configured. Do not repeat the prior failed configuration attempt; keep secrets out of Git.
 - [ ] Add durable/deduplicated server scheduling for the 10-minute and 5-minute warnings, expiry event, and once-daily post-expiry reminder. In-app notifications alone do not satisfy this requirement.
 - [ ] Owner/Recipient physical permission prompt, Android system-tray delivery, tap/deep-link routing, background/terminated-app delivery, and device acceptance are Owner-run after the final APK.
@@ -406,3 +407,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Activation and Owner-approved renewal already schedule jobs for the exact server-authoritative 24h expiry. Renewal makes old jobs stale; worker checks expected expiry and cancels stale jobs. Recipient renewal decisions trigger best-effort system push after commit.
 - Migration validation workflow now expects revision `0018_scheduled_access_notifications` and checks the FCM and schedule tables on PostgreSQL/SQLite.
 - **Unverified:** no CI, tests, audits, or migration validation were run during this implementation period. Firebase secrets/project, actual Render background-worker provisioning, Owner-side system push and physical app-closed acceptance remain Owner setup/acceptance tasks.
+
+
+## Live continuation checkpoint — 2 December 2026, Owner push path added
+
+- **Current PR #7 head:** `d39ff645c48cf396c463e308131aacce0cc749cf` (Draft/Open/Unmerged).
+- Added encrypted Owner FCM token storage and migration `0019_owner_fcm_tokens`; Owner-authenticated backend registration; Android OwnerViewModel registers the current FCM token after session restoration/sign-in; renewal-request creation now dispatches a best-effort system push to registered Owner devices after the database commit.
+- Migration CI assertions now expect `0019_owner_fcm_tokens` and check the Owner token table in PostgreSQL/SQLite. No CI or tests were launched.
+- **Next:** continue remaining backend/UI requirements, then final A-to-Z verification. Owner still needs Firebase Android/server configuration and a Render Background Worker; system notification permission and app-closed delivery require final physical acceptance.
