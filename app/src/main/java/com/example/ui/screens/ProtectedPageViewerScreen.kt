@@ -217,7 +217,11 @@ fun ProtectedPageViewerScreen(
             )
             val targetPage = savedPage.coerceIn(1, viewer.totalPages)
             if (targetPage > 1) listState.scrollToItem(targetPage - 1)
+            // Persist and publish the restored page before the initial scroll observation
+            // can overwrite the saved position with page 1.
+            readerPreferences.edit().putInt(readerPositionKey, targetPage).apply()
             hasRestoredReaderPosition = true
+            onPageVisible(targetPage)
         }
     }
 
@@ -225,10 +229,12 @@ fun ProtectedPageViewerScreen(
         snapshotFlow { listState.firstVisibleItemIndex + 1 }
             .distinctUntilChanged()
             .collect { pageNumber ->
-                onPageVisible(pageNumber)
-                readerPreferences.edit()
-                    .putInt(readerPositionKey, pageNumber.coerceIn(1, viewer.totalPages.coerceAtLeast(1)))
-                    .apply()
+                if (hasRestoredReaderPosition) {
+                    onPageVisible(pageNumber)
+                    readerPreferences.edit()
+                        .putInt(readerPositionKey, pageNumber.coerceIn(1, viewer.totalPages.coerceAtLeast(1)))
+                        .apply()
+                }
             }
     }
 
