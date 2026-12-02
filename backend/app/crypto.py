@@ -227,3 +227,35 @@ def verify_access_token(token: str, signing_secret: str) -> dict:
         algorithms=["HS256"],
         options={"require": ["sub", "doc", "ref", "grant", "iat", "exp", "jti"]},
     )
+
+
+def encrypt_fcm_token(token: str, master_key: bytes, device_id: str, grant_id: str) -> tuple[str, str, str]:
+    """Encrypt a device push token at rest and return ciphertext, nonce and digest."""
+    if len(master_key) != 32:
+        raise ValueError("Master key must be 32 bytes for AES-256-GCM.")
+    nonce = os.urandom(12)
+    aad = f"fcm-token:{device_id}:{grant_id}".encode("utf-8")
+    ciphertext = AESGCM(master_key).encrypt(nonce, token.encode("utf-8"), aad)
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return (
+        base64.b64encode(ciphertext).decode("ascii"),
+        base64.b64encode(nonce).decode("ascii"),
+        digest,
+    )
+
+
+def decrypt_fcm_token(
+    ciphertext_b64: str,
+    nonce_b64: str,
+    master_key: bytes,
+    device_id: str,
+    grant_id: str,
+) -> str:
+    """Decrypt a push token only for its originally bound device and grant."""
+    try:
+        ciphertext = base64.b64decode(ciphertext_b64, validate=True)
+        nonce = base64.b64decode(nonce_b64, validate=True)
+        aad = f"fcm-token:{device_id}:{grant_id}".encode("utf-8")
+        return AESGCM(master_key).decrypt(nonce, ciphertext, aad).decode("utf-8")
+    except (InvalidTag, ValueError, UnicodeDecodeError) as exc:
+        raise ValueError("FCM token integrity check failed.") from exc
