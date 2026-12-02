@@ -439,8 +439,15 @@ def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session
         raise HTTPException(status_code=409, detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."})
     folder = Folder(name=name)
     db.add(folder)
-    db.commit()
-    db.refresh(folder)
+    try:
+        db.commit()
+        db.refresh(folder)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."},
+        )
     return {"folder_id": folder.id, "name": folder.name, "pdf_count": 0, "created_at": ensure_utc(folder.created_at)}
 
 
@@ -461,7 +468,14 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
         raise HTTPException(status_code=409, detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."})
     folder.name = name
     folder.updated_at = datetime.now(timezone.utc)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "FOLDER_NAME_EXISTS", "message": "A Folder with this name already exists."},
+        )
     return {"folder_id": folder.id, "name": folder.name, "updated_at": ensure_utc(folder.updated_at)}
 
 
