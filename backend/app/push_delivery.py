@@ -68,3 +68,46 @@ def send_notification_to_grant(
                 # The durable notification worker retries expiry/reminder deliveries.
                 continue
     return successful_sends
+
+
+def send_notification_to_owner(
+    *,
+    title: str,
+    body: str,
+    notification_type: str,
+    related_id: str | None,
+    settings: Settings,
+    notification_id: str | None = None,
+) -> int:
+    """Send a system push to all currently registered authenticated Owner app tokens."""
+    if not settings.FCM_PROJECT_ID or not settings.FCM_SERVICE_ACCOUNT_JSON:
+        return 0
+    successful_sends = 0
+    with SessionLocal() as db:
+        from app.models import OwnerFcmToken
+
+        rows = db.scalars(select(OwnerFcmToken).order_by(OwnerFcmToken.updated_at.desc())).all()
+        for record in rows:
+            try:
+                token = decrypt_fcm_token(
+                    record.token_ciphertext_b64,
+                    record.token_nonce_b64,
+                    settings.master_key_bytes,
+                    "owner",
+                    "owner",
+                )
+                send_fcm_message(
+                    settings,
+                    token,
+                    title=title,
+                    body=body,
+                    data={
+                        "notification_type": notification_type,
+                        "related_id": related_id or "",
+                        "notification_id": notification_id or "",
+                    },
+                )
+                successful_sends += 1
+            except Exception:
+                continue
+    return successful_sends
