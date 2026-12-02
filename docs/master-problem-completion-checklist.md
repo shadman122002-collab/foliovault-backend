@@ -857,3 +857,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Recipient Profile structure:** added a clear Document Bindings section with count and a compact Bound status pill on each grant card, while retaining the device/key and document-specific references.
 - [ ] Point 1 remains active; source-only profile layout change, visual/accessibility testing pending.
+
+
+- [x] **Owner Profile security action:** the dedicated Profile section now exposes the existing Security & Sessions dialog directly, including credential rotation and active-session revocation. The same protected dialog and callbacks are reused; no duplicate security state was introduced.
+- [ ] Point 1 remains active; source-only, no interaction/build test.

@@ -364,7 +364,10 @@ fun OwnerConsoleScreen(
                     )
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
-                    OwnerProfileCard(uiState = effectiveUiState)
+                    OwnerProfileCard(
+                        uiState = effectiveUiState,
+                        onOpenSecurityDialog = { showSecurityDialog = true },
+                    )
                 }
 
                 if (isResolvingPickerMetadata) {
@@ -2340,7 +2343,10 @@ private fun OwnerSecurityDialog(
 
 
 @Composable
-private fun OwnerProfileCard(uiState: OwnerUiState) {
+private fun OwnerProfileCard(
+    uiState: OwnerUiState,
+    onOpenSecurityDialog: () -> Unit,
+) {
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2384,6 +2390,15 @@ private fun OwnerProfileCard(uiState: OwnerUiState) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onOpenSecurityDialog,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner_profile_security_action"),
+        ) {
+            Icon(Icons.Outlined.LockReset, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Security & sessions")
+        }
     }
 }
 
