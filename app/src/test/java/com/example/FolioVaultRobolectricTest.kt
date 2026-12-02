@@ -434,6 +434,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
         composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
+        val keyBounds = composeRule.onNodeWithTag("vault_activation_key_A").fetchSemanticsNode().boundsInRoot
+        assertTrue(keyBounds.height >= with(composeRule.density) { 48.dp.toPx() })
         composeRule.onNodeWithTag("vault_activation_key_A").performClick()
         assertEquals("A", enteredCharacters.last())
         composeRule.onAllNodesWithText("VAULT UNLOCKED").assertCountEquals(0)
