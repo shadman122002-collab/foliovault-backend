@@ -1,0 +1,371 @@
+package com.example.ui.screens
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import android.os.Build
+import android.view.animation.DecelerateInterpolator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.ShortBuffer
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Procedural OpenGL ES vault scene. The door is real 3D geometry with depth, lighting,
+ * a hinged transform, a steel frame, hinge barrels, bolts and a wheel assembly.
+ * It intentionally contains no access logic; activation remains server-authorized.
+ */
+@Composable
+fun Vault3DScene(
+    open: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    AndroidView(
+        modifier = modifier,
+        factory = { context -> FolioVault3DView(context) },
+        update = { view -> view.setDoorOpen(open) },
+    ).also { /* Keep the renderer hosted by AndroidView; lifecycle is handled below. */ }
+
+    // The View is retrieved through a remembered holder so Compose can pause its GL surface.
+    val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
+    DisposableEffect(lifecycleOwner, viewHolder) {
+        val observer = LifecycleEventObserver { _, event ->
+            viewHolder.view?.let { view ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> view.onResume()
+                    Lifecycle.Event.ON_PAUSE -> view.onPause()
+                    else -> Unit
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewHolder.view?.onPause()
+            viewHolder.view?.releaseAnimator()
+            viewHolder.view = null
+        }
+    }
+}
+
+private class VaultViewHolder {
+    var view: FolioVault3DView? = null
+}
+
+private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
+    private val vaultRenderer = VaultRenderer()
+    private var doorAnimator: ValueAnimator? = null
+    private var targetOpen = false
+
+    init {
+        setEGLContextClientVersion(2)
+        setPreserveEGLContextOnPause(true)
+        setRenderer(vaultRenderer)
+        renderMode = RENDERMODE_WHEN_DIRTY
+        setZOrderOnTop(false)
+    }
+
+    fun setDoorOpen(open: Boolean) {
+        if (targetOpen == open) return
+        targetOpen = open
+        doorAnimator?.cancel()
+        val start = vaultRenderer.openFraction
+        val target = if (open) 1f else 0f
+        val duration = if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) 0L else 1050L
+        doorAnimator = ValueAnimator.ofFloat(start, target).apply {
+            this.duration = duration
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                vaultRenderer.openFraction = it.animatedValue as Float
+                requestRender()
+            }
+            start()
+        }
+    }
+
+    fun releaseAnimator() {
+        doorAnimator?.cancel()
+        doorAnimator = null
+    }
+}
+
+private class VaultRenderer : GLSurfaceView.Renderer {
+    @Volatile var openFraction: Float = 0f
+
+    private var program = 0
+    private var positionHandle = 0
+    private var normalHandle = 0
+    private var mvpHandle = 0
+    private var modelHandle = 0
+    private var normalMatrixHandle = 0
+    private var colorHandle = 0
+
+    private lateinit var cube: Mesh
+    private lateinit var wheelRing: Mesh
+    private val projection = FloatArray(16)
+    private val view = FloatArray(16)
+    private val vp = FloatArray(16)
+
+    override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
+        GLES20.glClearColor(0.015f, 0.025f, 0.045f, 1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glEnable(GLES20.GL_CULL_FACE)
+        GLES20.glCullFace(GLES20.GL_BACK)
+        program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+        positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
+        mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
+        modelHandle = GLES20.glGetUniformLocation(program, "uModel")
+        normalMatrixHandle = GLES20.glGetUniformLocation(program, "uNormal")
+        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        cube = createCubeMesh()
+        wheelRing = createTorusMesh(0.62f, 0.075f, 36, 12)
+    }
+
+    override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
+        val safeHeight = height.coerceAtLeast(1)
+        GLES20.glViewport(0, 0, width, safeHeight)
+        Matrix.perspectiveM(projection, 0, 40f, width.toFloat() / safeHeight.toFloat(), 0.1f, 40f)
+        Matrix.setLookAtM(view, 0, 0.15f, 0.10f, 8.8f, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
+    }
+
+    override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        if (program == 0) return
+        GLES20.glUseProgram(program)
+
+        // Dark recessed chamber behind the door.
+        drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.025f, 0.045f, 0.075f))
+
+        val frameColor = floatArrayOf(0.34f, 0.43f, 0.55f)
+        val frameDark = floatArrayOf(0.10f, 0.16f, 0.24f)
+        // Deep steel surround and four structural beams.
+        drawCube(identity(), -1.78f, 0f, -0.05f, 0.32f, 4.82f, 0.72f, frameColor)
+        drawCube(identity(), 1.78f, 0f, -0.05f, 0.32f, 4.82f, 0.72f, frameColor)
+        drawCube(identity(), 0f, 2.25f, -0.05f, 3.85f, 0.32f, 0.72f, frameColor)
+        drawCube(identity(), 0f, -2.25f, -0.05f, 3.85f, 0.32f, 0.72f, frameColor)
+        drawCube(identity(), 0f, 0f, -0.32f, 3.30f, 4.48f, 0.16f, frameDark)
+
+        // The steel leaf rotates around its left hinge in true 3D space.
+        val doorWidth = 3.18f
+        val doorModel = identity()
+        Matrix.translateM(doorModel, 0, -doorWidth / 2f, 0f, 0f)
+        Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 78f, 0f, 1f, 0f)
+        Matrix.translateM(doorModel, 0, doorWidth / 2f, 0f, 0f)
+        drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.19f, 0.27f, 0.38f))
+
+        // Recessed door panels, raised bevels and central steel wheel.
+        drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.27f, 0.36f, 0.49f))
+        drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.13f, 0.21f, 0.31f))
+        for (row in -1..1) {
+            for (col in -1..1) {
+                if (row == 0 && col == 0) continue
+                drawCube(doorModel, col * 0.82f, row * 1.08f, 0.30f, 0.64f, 0.82f, 0.055f, floatArrayOf(0.22f, 0.31f, 0.43f))
+            }
+        }
+
+        drawTorus(doorModel, 0f, 0f, 0.355f, wheelRing, floatArrayOf(0.72f, 0.80f, 0.88f))
+        drawCube(doorModel, 0f, 0f, 0.37f, 0.18f, 1.12f, 0.075f, floatArrayOf(0.74f, 0.82f, 0.90f))
+        for (angle in 0 until 6) {
+            val radians = Math.toRadians(angle * 60.0).toFloat()
+            val x = cos(radians) * 0.43f
+            val y = sin(radians) * 0.43f
+            val spoke = doorModel.copyOf()
+            Matrix.translateM(spoke, 0, x, y, 0.37f)
+            Matrix.rotateM(spoke, 0, angle * 60f, 0f, 0f, 1f)
+            Matrix.scaleM(spoke, 0, 0.10f, 0.72f, 0.075f)
+            drawMesh(cube, spoke, floatArrayOf(0.68f, 0.77f, 0.86f))
+        }
+        drawCube(doorModel, 0f, 0f, 0.43f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.82f, 0.88f, 0.94f))
+
+        // Hinges remain anchored to the frame while the door leaf swings away.
+        for (y in listOf(-1.42f, 0f, 1.42f)) {
+            drawCube(identity(), -1.72f, y, 0.34f, 0.18f, 0.46f, 0.30f, floatArrayOf(0.66f, 0.75f, 0.85f))
+            drawCube(identity(), -1.72f, y, 0.34f, 0.22f, 0.13f, 0.34f, floatArrayOf(0.25f, 0.35f, 0.48f))
+        }
+
+        // Visible armored bolts around the frame perimeter.
+        for (i in 0 until 7) {
+            val y = -1.72f + i * 0.57f
+            drawCube(identity(), -1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.78f, 0.85f, 0.92f))
+            drawCube(identity(), 1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.78f, 0.85f, 0.92f))
+        }
+    }
+
+    private fun drawCube(parent: FloatArray, x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, color: FloatArray) {
+        val model = parent.copyOf()
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        drawMesh(cube, model, color)
+    }
+
+    private fun drawTorus(parent: FloatArray, x: Float, y: Float, z: Float, mesh: Mesh, color: FloatArray) {
+        val model = parent.copyOf()
+        Matrix.translateM(model, 0, x, y, z)
+        drawMesh(mesh, model, color)
+    }
+
+    private fun drawMesh(mesh: Mesh, model: FloatArray, color: FloatArray) {
+        val mvp = FloatArray(16)
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
+        val inverse = FloatArray(16)
+        val normal = FloatArray(16)
+        if (Matrix.invertM(inverse, 0, model, 0)) Matrix.transposeM(normal, 0, inverse, 0)
+        else Matrix.setIdentityM(normal, 0)
+
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
+        GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normal, 0)
+        GLES20.glUniform3fv(colorHandle, 1, color, 0)
+
+        mesh.vertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 24, mesh.vertices)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+        mesh.vertices.position(3)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 24, mesh.vertices)
+        GLES20.glEnableVertexAttribArray(normalHandle)
+        mesh.vertices.position(0)
+        mesh.indices.position(0)
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, mesh.indexCount, GLES20.GL_UNSIGNED_SHORT, mesh.indices)
+    }
+
+    private fun identity() = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+
+    private fun createProgram(vertexSource: String, fragmentSource: String): Int {
+        val vertex = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource)
+        val fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource)
+        val result = GLES20.glCreateProgram()
+        GLES20.glAttachShader(result, vertex)
+        GLES20.glAttachShader(result, fragment)
+        GLES20.glLinkProgram(result)
+        val status = IntArray(1)
+        GLES20.glGetProgramiv(result, GLES20.GL_LINK_STATUS, status, 0)
+        GLES20.glDeleteShader(vertex)
+        GLES20.glDeleteShader(fragment)
+        return if (status[0] == GLES20.GL_TRUE) result else 0
+    }
+
+    private fun compileShader(type: Int, source: String): Int {
+        val shader = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(shader, source)
+        GLES20.glCompileShader(shader)
+        val status = IntArray(1)
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
+        return shader
+    }
+
+    private data class Mesh(val vertices: FloatBuffer, val indices: ShortBuffer, val indexCount: Int)
+
+    private fun createCubeMesh(): Mesh {
+        val vertices = ArrayList<Float>(144)
+        val indices = ArrayList<Short>(36)
+        val faces = listOf(
+            Face(floatArrayOf(0f, 0f, 1f), arrayOf(floatArrayOf(-0.5f,-0.5f,0.5f),floatArrayOf(0.5f,-0.5f,0.5f),floatArrayOf(0.5f,0.5f,0.5f),floatArrayOf(-0.5f,0.5f,0.5f))),
+            Face(floatArrayOf(0f,0f,-1f), arrayOf(floatArrayOf(0.5f,-0.5f,-0.5f),floatArrayOf(-0.5f,-0.5f,-0.5f),floatArrayOf(-0.5f,0.5f,-0.5f),floatArrayOf(0.5f,0.5f,-0.5f))),
+            Face(floatArrayOf(1f,0f,0f), arrayOf(floatArrayOf(0.5f,-0.5f,0.5f),floatArrayOf(0.5f,-0.5f,-0.5f),floatArrayOf(0.5f,0.5f,-0.5f),floatArrayOf(0.5f,0.5f,0.5f))),
+            Face(floatArrayOf(-1f,0f,0f), arrayOf(floatArrayOf(-0.5f,-0.5f,-0.5f),floatArrayOf(-0.5f,-0.5f,0.5f),floatArrayOf(-0.5f,0.5f,0.5f),floatArrayOf(-0.5f,0.5f,-0.5f))),
+            Face(floatArrayOf(0f,1f,0f), arrayOf(floatArrayOf(-0.5f,0.5f,0.5f),floatArrayOf(0.5f,0.5f,0.5f),floatArrayOf(0.5f,0.5f,-0.5f),floatArrayOf(-0.5f,0.5f,-0.5f))),
+            Face(floatArrayOf(0f,-1f,0f), arrayOf(floatArrayOf(-0.5f,-0.5f,-0.5f),floatArrayOf(0.5f,-0.5f,-0.5f),floatArrayOf(0.5f,-0.5f,0.5f),floatArrayOf(-0.5f,-0.5f,0.5f))),
+        )
+        var base = 0
+        for (face in faces) {
+            for (point in face.points) {
+                vertices.add(point[0]); vertices.add(point[1]); vertices.add(point[2])
+                vertices.add(face.normal[0]); vertices.add(face.normal[1]); vertices.add(face.normal[2])
+            }
+            indices.add(base.toShort()); indices.add((base + 1).toShort()); indices.add((base + 2).toShort())
+            indices.add(base.toShort()); indices.add((base + 2).toShort()); indices.add((base + 3).toShort())
+            base += 4
+        }
+        return mesh(vertices, indices)
+    }
+
+    private data class Face(val normal: FloatArray, val points: Array<FloatArray>)
+
+    private fun createTorusMesh(majorRadius: Float, tubeRadius: Float, majorSegments: Int, minorSegments: Int): Mesh {
+        val vertices = ArrayList<Float>()
+        val indices = ArrayList<Short>()
+        for (i in 0..majorSegments) {
+            val u = 2.0 * Math.PI * i / majorSegments
+            for (j in 0..minorSegments) {
+                val v = 2.0 * Math.PI * j / minorSegments
+                val cv = cos(v).toFloat()
+                val sv = sin(v).toFloat()
+                val cu = cos(u).toFloat()
+                val su = sin(u).toFloat()
+                val radial = majorRadius + tubeRadius * cv
+                vertices.add(radial * cu); vertices.add(radial * su); vertices.add(tubeRadius * sv)
+                vertices.add(cv * cu); vertices.add(cv * su); vertices.add(sv)
+            }
+        }
+        val stride = minorSegments + 1
+        for (i in 0 until majorSegments) {
+            for (j in 0 until minorSegments) {
+                val a = (i * stride + j).toShort()
+                val b = ((i + 1) * stride + j).toShort()
+                val c = ((i + 1) * stride + j + 1).toShort()
+                val d = (i * stride + j + 1).toShort()
+                indices.add(a); indices.add(b); indices.add(c)
+                indices.add(a); indices.add(c); indices.add(d)
+            }
+        }
+        return mesh(vertices, indices)
+    }
+
+    private fun mesh(vertexValues: List<Float>, indexValues: List<Short>): Mesh {
+        val vertexBuffer = ByteBuffer.allocateDirect(vertexValues.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        vertexValues.forEach(vertexBuffer::put)
+        vertexBuffer.position(0)
+        val indexBuffer = ByteBuffer.allocateDirect(indexValues.size * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
+        indexValues.forEach(indexBuffer::put)
+        indexBuffer.position(0)
+        return Mesh(vertexBuffer, indexBuffer, indexValues.size)
+    }
+
+    companion object {
+        private const val VERTEX_SHADER = """
+            uniform mat4 uMvp;
+            uniform mat4 uModel;
+            uniform mat4 uNormal;
+            attribute vec3 aPosition;
+            attribute vec3 aNormal;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            void main() {
+                vec4 world = uModel * vec4(aPosition, 1.0);
+                vPosition = world.xyz;
+                vNormal = normalize((uNormal * vec4(aNormal, 0.0)).xyz);
+                gl_Position = uMvp * vec4(aPosition, 1.0);
+            }
+        """
+        private const val FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform vec3 uColor;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            void main() {
+                vec3 n = normalize(vNormal);
+                vec3 light = normalize(vec3(-0.45, 0.75, 0.85));
+                float diffuse = max(dot(n, light), 0.0);
+                vec3 viewDir = normalize(vec3(0.0, 0.0, 8.8) - vPosition);
+                vec3 halfDir = normalize(light + viewDir);
+                float specular = pow(max(dot(n, halfDir), 0.0), 24.0) * 0.38;
+                float illumination = 0.22 + diffuse * 0.72;
+                gl_FragColor = vec4(uColor * illumination + vec3(specular), 1.0);
+            }
+        """
+    }
+}
