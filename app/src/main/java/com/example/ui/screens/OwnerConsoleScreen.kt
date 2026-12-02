@@ -102,6 +102,11 @@ private enum class OwnerWorkspaceSection(val title: String) {
     STORAGE("Storage"),
 }
 
+private enum class OwnerLibrarySection(val title: String) {
+    FOLDERS("Folders"),
+    DOCUMENTS("PDFs"),
+}
+
 @Composable
 fun OwnerConsoleScreen(
     uiState: OwnerUiState,
@@ -167,6 +172,7 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
+    var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.FOLDERS) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -247,6 +253,7 @@ fun OwnerConsoleScreen(
                     onPickPdf = {
                         if (!effectiveUiState.isBusy && !isResolvingPickerMetadata && batchUploadJob?.isActive != true) {
                             ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY
+                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
                             pdfPickerLauncher.launch(arrayOf("application/pdf"))
                         }
                     },
@@ -385,6 +392,20 @@ fun OwnerConsoleScreen(
                         )
                     }
                 }
+                    ScrollableTabRow(
+                        selectedTabIndex = ownerLibrarySection.ordinal,
+                        edgePadding = 0.dp,
+                        modifier = Modifier.fillMaxWidth().testTag("owner_library_navigation"),
+                    ) {
+                        OwnerLibrarySection.values().forEach { section ->
+                            Tab(
+                                selected = ownerLibrarySection == section,
+                                onClick = { ownerLibrarySection = section },
+                                text = { Text(section.title) },
+                                modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
+                            )
+                        }
+                    }
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.ACTIVITY) {
                     Row(
@@ -458,7 +479,9 @@ fun OwnerConsoleScreen(
                         }
                     }
                 }
-                if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY) {
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
+                    ownerLibrarySection == OwnerLibrarySection.FOLDERS
+                ) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -572,6 +595,10 @@ fun OwnerConsoleScreen(
                         }
                     }
 
+                }
+                if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
+                    ownerLibrarySection == OwnerLibrarySection.DOCUMENTS
+                ) {
                     Text(
                         text = "Server File Library • ${uiState.documents.size} PDF(s)",
                         style = MaterialTheme.typography.titleMedium,
