@@ -34,6 +34,7 @@ import kotlin.math.sin
 fun Vault3DScene(
     open: Boolean,
     displayStatus: VaultDisplayStatus = VaultDisplayStatus.SEALED,
+    interactive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -42,7 +43,11 @@ fun Vault3DScene(
     AndroidView(
         modifier = modifier
             .semantics {
-                contentDescription = "Interactive three-dimensional vault. Drag to rotate the view."
+                contentDescription = if (interactive) {
+                    "Interactive three-dimensional vault. Drag to rotate the view."
+                } else {
+                    "Three-dimensional vault door with integrated digital keypad."
+                }
                 stateDescription = displayStatus.accessibleLabel
             },
         factory = { context -> FolioVault3DView(context).also { viewHolder.view = it } },
@@ -50,6 +55,7 @@ fun Vault3DScene(
             viewHolder.view = view
             view.setDoorOpen(open)
             view.setDisplayStatus(displayStatus)
+            view.setInteractive(interactive)
         },
     )
     DisposableEffect(lifecycleOwner, viewHolder) {
@@ -89,8 +95,14 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
     private val vaultRenderer = VaultRenderer()
     private var lastTouchX = 0f
     private var lastTouchY = 0f
+    @Volatile private var isInteractive = true
+
+    fun setInteractive(enabled: Boolean) {
+        isInteractive = enabled
+    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isInteractive) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
@@ -146,6 +158,7 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
     }
 
     fun orbitBy(deltaX: Float, deltaY: Float) {
+        if (!isInteractive) return
         queueEvent {
             vaultRenderer.orbitBy(deltaX, deltaY)
             requestRender()
