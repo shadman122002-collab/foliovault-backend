@@ -1117,6 +1117,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — accessible 3D inspection affordance
+
+- [x] The embedded GL vault scene exposes the accessible instruction “Interactive three-dimensional vault. Drag to rotate the view.” and the visual “DRAG TO INSPECT” cue.
+- [x] Added a source regression assertion for the interaction description.
+- [ ] Source-only; native gesture and GL scene still require runtime/physical-device validation. Point 2 remains active.
+
 ## Point 2 continuation — live mounted vault display
 
 - [x] Added a renderer-owned display-state contract (sealed, entering, verifying, opening, unlocked, error). The physical segmented strip on the door changes state from the Compose activation flow and server-returned binding reveal.
