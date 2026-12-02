@@ -83,8 +83,8 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
         }
         Spacer(Modifier.height(14.dp))
         SecurityStatusPill(
-            label = "Access remains server-authorized",
-            tone = PillTone.EMERALD,
+            label = "Device-bound profile",
+            tone = PillTone.COBALT,
             icon = Icons.Outlined.Shield,
         )
         Text(
