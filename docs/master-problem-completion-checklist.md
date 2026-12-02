@@ -695,7 +695,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] No tests, audits, build validation or CI test stage were run for this implementation continuation, per Owner instruction. Compile and final visual/physical acceptance remain in the single final A-to-Z phase.
 
 
-## Completed implementation item — final verification workflow safety
+## Completed implementation item — protected PDF gesture state
 
-- [x] Corrected `.github/workflows/final-a-to-z-verification.yml`: final backend/Android verification is now manual-dispatch only, requires the explicit `run_final_tests=true` input, and no longer starts the full test workflow on every implementation push. This prevents ordinary code pushes from automatically launching the final test phase against the Owner's testing freeze.
-- [ ] Existing active CI run `46869368022` was already in progress before this workflow correction; it was not cancelled or modified. This workflow change is staged on `batch-core-implementation-20261202` and must be transferred to PR #7 after that run finishes.
+- [x] Fixed page-local pinch zoom and pan state handling in `ProtectedPageViewerScreen.kt`: long-lived gesture handlers now read the latest page scale/offset instead of stale values captured when the page's pointer input first started. Double-tap reset/zoom uses the same latest scale. No reader architecture, page bytes or authorization behavior changed.
+- [ ] Source implementation only; no Android build or test was run, per Owner instruction. Final A-to-Z compile/device verification remains open.
