@@ -997,9 +997,13 @@ class VaultRepository(
         )
     }
 
-    suspend fun reportCaptureEventFromCurrentBinding(): VaultResult<OwnerActionResponseDto> {
-        val binding = loadBindings().firstOrNull(::hasValidRecipientTokenInMemory)
-            ?: return VaultResult.Failure("RECIPIENT_BINDING_UNAVAILABLE", "No active recipient device binding is available to report this event.")
+    suspend fun reportCaptureEventFromCurrentBinding(activeDeviceId: String?): VaultResult<OwnerActionResponseDto> {
+        if (activeDeviceId.isNullOrBlank()) {
+            return VaultResult.Failure("NO_ACTIVE_PROTECTED_DOCUMENT", "No protected PDF is currently open; no capture-policy event was submitted.")
+        }
+        val binding = loadBindings().firstOrNull {
+            it.deviceId == activeDeviceId && hasValidRecipientTokenInMemory(it)
+        } ?: return VaultResult.Failure("RECIPIENT_BINDING_UNAVAILABLE", "The active protected PDF's approved device binding is unavailable.")
         return recipientChatCall(
             binding = binding,
             method = "POST",
