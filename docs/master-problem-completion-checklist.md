@@ -1026,6 +1026,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Active Owner batch upload now exposes an explicit **Stop batch** control beside truthful overall/current-file progress. Stopping clears the local progress presentation and explains that files completed before cancellation remain uploaded; no automatic retry or false rollback is claimed.
 - [ ] Source-only implementation; no upload/cancellation runtime test or build run. Point 1 remains active.
 
+## Point 1 continuation — global Owner avatar verification cue
+
+- [x] Global Owner profile action now overlays the verified badge on the fixed Vault Guardian mark, matching the Owner profile workspace and Recipient-side Guardian identity card.
+- [x] The badge is decorative within the button; the parent action retains the canonical accessible profile label.
+- [ ] Source-only UI update; no build or screenshot/device acceptance. Point 1 remains active.
+
 ## Point 1 continuation — verified Owner profile surfaces
 
 - [x] Global Owner profile dialog now shows the same fixed canonical name/role, original brand avatar, and verified identity status as the Owner profile workspace.
