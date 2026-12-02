@@ -1677,7 +1677,8 @@ private fun OwnerOverviewCard(
             "Profile" to onOpenProfile,
         )
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val actionRows = if (maxWidth < 380.dp) {
+            val isCompactLayout = maxWidth < 380.dp
+            val actionRows = if (isCompactLayout) {
                 quickActions.map { listOf(it) }
             } else {
                 listOf(quickActions)
@@ -1703,7 +1704,7 @@ private fun OwnerOverviewCard(
                                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        repeat(if (maxWidth < 380.dp) 0 else quickActions.size - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(if (isCompactLayout) 0 else quickActions.size - rowActions.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
