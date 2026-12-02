@@ -51,7 +51,7 @@
 ## Section 8 — Mobile UI, Fonts & Text Layout
 - [x] Long Recipient folder titles wrap/ellipsize without pushing the PDF-count pill out of bounds.
 - [x] 360dp large-text/dark-theme and 600dp landscape folder/Owner dashboard regression coverage added/expanded.
-- [ ] Premium UI redesign and final Owner/Recipient dashboard visual pass remain in the Google AI Studio handoff brief; not complete and must precede final/release APK.
+- [x] Code-level premium UI pass completed at the end of the non-test work: shared premium workspace hero for Owner, Recipient library and Chats; refined status chips/cards and Owner overview metrics. [ ] Latest UI edits still need final A-to-Z compile/test and Owner visual/device acceptance before release.
 - [ ] Android run 823 failed two access-state assertions; follow-up test targeting in commit `1f6c817` is pending/validating in run **46813521378**; keyboard/IME and physical-device acceptance remain Owner-run.
 
 ## Section 9 — Protected PDF Viewer
@@ -159,3 +159,13 @@
 - Render staging is Live on separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. This is staging only.
 - Remaining non-testing blockers/dependencies: Firebase config for FCM; approved trusted verifier/signing/device policy for full Key Attestation; Google AI Studio premium UI design output/review; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED in the checklist.
 - No merge, release APK, production deployment/migration, production secret change, or destructive storage cleanup is authorized.
+
+
+## Superseding checkpoint — 2 December 2026, after non-test implementation + premium UI pass
+
+- Owner instruction: complete all non-testing work first; perform one comprehensive A-to-Z test phase at the end. No new tests, audits, security scans or migration validation were started during this continuation.
+- Android run **46823527782** completed successfully as a **build/artifact-only** run: debug APK assembled, artifact verified and uploaded; unit-test and test-report steps were **skipped**. Artifact: `foliovault-debug-apk`, 21,486,765 bytes, SHA-256 `d8560083abd56561ee3a3665646902386ee16e5dda6e3fce88c3a95cd8d617f3`. [Actions run](https://github.com/SH55052/foliovault-backend/actions/runs/46823527782). This artifact is from commit `2a3292ea16b9f8b748c4fd050c23173650d6e7c9`, before the premium UI edits below; it is not the latest UI build or a release APK.
+- **Premium UI code pass completed last:** shared premium workspace hero added to Owner, Recipient library and Chats; Owner dashboard actions simplified around the hero; status chips/cards refined; Owner overview metric tiles polished. Changes are committed on PR #7. The latest UI edits have not been compiled or visually/device verified yet; that belongs in the final A-to-Z phase.
+- PR #7 remains Draft/Open/Unmerged. No merge, release APK, production deployment/migration, production secret change or destructive storage action.
+- Staging remains Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging roundtrip/integration validation is deferred to final A-to-Z.
+- External/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
