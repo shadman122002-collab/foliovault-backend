@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,12 +28,14 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +61,7 @@ import com.example.R
 import com.example.ui.viewmodel.RecipientUiState
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private val VaultNight = Color(0xFF07111D)
 private val VaultSteel = Color(0xFF26384D)
@@ -70,11 +76,18 @@ fun ActivationScreen(
     onActivationCodeChange: (String) -> Unit,
     onActivateClick: () -> Unit,
     onBackToVault: (() -> Unit)? = null,
+    onVaultRevealDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var vaultStage by rememberSaveable { mutableStateOf(false) }
     var serverUrlError by rememberSaveable { mutableStateOf<String?>(null) }
     val code = uiState.activationCodeInput
+    val revealBinding = uiState.vaultRevealBinding
+
+    if (revealBinding != null) {
+        VaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
+        return
+    }
 
     if (!vaultStage) {
         Box(
@@ -365,6 +378,107 @@ fun ActivationScreen(
                 maxLines = 2,
             )
             Text("Server verified • Key-bound access", color = Color(0xFF8EA7C2), fontSize = 9.sp)
+        }
+    }
+}
+ 
+@Composable
+private fun VaultUnlockedReveal(
+    binding: com.example.security.PersistedDeviceBinding,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var doorOpening by remember(binding.deviceId) { mutableStateOf(false) }
+    var identityVisible by remember(binding.deviceId) { mutableStateOf(false) }
+    LaunchedEffect(binding.deviceId) {
+        delay(180)
+        doorOpening = true
+        delay(950)
+        identityVisible = true
+    }
+    val doorRotation by animateFloatAsState(
+        targetValue = if (doorOpening) 76f else 0f,
+        animationSpec = tween(durationMillis = 1100),
+        label = "vault-door-open",
+    )
+    val vaultLabel = binding.ownerNote.trim().ifBlank { binding.documentTitle }
+    val vaultReference = binding.activationRef.takeLast(8).uppercase()
+
+    Box(
+        modifier = modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))),
+        ),
+    ) {
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                rotationY = doorRotation
+                cameraDistance = 26f * density
+            },
+        ) {
+            val doorSize = androidx.compose.ui.geometry.Size(size.width * 0.78f, size.height * 0.82f)
+            val topLeft = Offset(size.width * 0.11f, size.height * 0.09f)
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    listOf(Color(0xFF71869E), Color(0xFF1A2B40), Color(0xFF4B617A), Color(0xFF0A1422)),
+                    start = topLeft,
+                    end = Offset(topLeft.x + doorSize.width, topLeft.y + doorSize.height),
+                ),
+                topLeft = topLeft,
+                size = doorSize,
+                cornerRadius = CornerRadius(28.dp.toPx()),
+            )
+            drawRoundRect(
+                color = Color(0xFFB8C8DC).copy(alpha = 0.7f),
+                topLeft = topLeft,
+                size = doorSize,
+                cornerRadius = CornerRadius(28.dp.toPx()),
+                style = Stroke(3.dp.toPx()),
+            )
+            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+            val radius = minOf(size.width, size.height) * 0.22f
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFF9EB4CD), Color(0xFF263B54), Color(0xFF08121F)), center, radius),
+                radius = radius,
+                center = center,
+            )
+            drawCircle(Color(0xFFE0E9F4), radius * 0.92f, center, style = Stroke(5.dp.toPx()))
+            drawCircle(Color(0xFF14263A), radius * 0.72f, center)
+            drawCircle(Color(0xFF9EB4CD), radius * 0.68f, center, style = Stroke(3.dp.toPx()))
+            for (i in 0 until 10) {
+                val angle = Math.toRadians(i * 36.0).toFloat()
+                drawCircle(
+                    Color(0xFFDCE6F1),
+                    5.dp.toPx(),
+                    Offset(center.x + kotlin.math.cos(angle) * radius * 0.84f, center.y + kotlin.math.sin(angle) * radius * 0.84f),
+                )
+            }
+        }
+        if (identityVisible) {
+            Surface(
+                color = VaultNight.copy(alpha = 0.98f),
+                shape = MaterialTheme.shapes.extraLarge,
+                border = BorderStroke(1.dp, VaultEdge),
+                shadowElevation = 24.dp,
+                modifier = Modifier.align(Alignment.Center).padding(20.dp).widthIn(max = 440.dp).fillMaxWidth(),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                ) {
+                    Text("VAULT UNLOCKED", color = VaultMint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text(vaultLabel, color = Color(0xFFF4F7FC), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("The one-time access code was verified by the server.", color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    HorizontalDivider(color = Color(0xFF52677E))
+                    Text("VAULT REFERENCE  •  $vaultReference", color = Color(0xFF9FC7F3), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Assigned to  •  ${binding.recipientLabel}", color = Color(0xFFE2EAF4), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Document  •  ${binding.documentTitle}", color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Approved device  •  …${binding.deviceId.takeLast(6).uppercase()}", color = VaultMint, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("vault_reveal_enter_button")) {
+                        Text("Enter vault")
+                    }
+                }
+            }
         }
     }
 }
