@@ -327,6 +327,14 @@ class FcmTokenRegistrationRequest(BaseModel):
     token: str = Field(..., min_length=20, max_length=4096)
 
 
+class FcmTokenChallengeRegistrationRequest(BaseModel):
+    device_id: str = Field(..., min_length=36, max_length=36)
+    document_id: str = Field(..., min_length=36, max_length=36)
+    nonce_id: str = Field(..., min_length=36, max_length=36)
+    timestamp_iso: str = Field(..., min_length=16, max_length=64)
+    signature_b64: str = Field(..., min_length=32, max_length=1024)
+    token: str = Field(..., min_length=20, max_length=4096)
+
 
 class ReaderPresenceRequest(BaseModel):
     session_id: str = Field(..., min_length=36, max_length=36)
