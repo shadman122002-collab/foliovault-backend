@@ -217,9 +217,9 @@ fun ActivationScreen(
                 radius = radius,
                 center = Offset(cx, cy),
             )
-            drawCircle(Color(0xFFC0CFDF), radius * 0.96f, Offset(cx, cy), style = Stroke(7.dp.toPx()))
+            drawCircle(Color(0xFFC0CFDF), radius * 0.96f, Offset(cx, cy), style = Stroke(7.dp.toPx())))
             drawCircle(Color(0xFF15263A), radius * 0.89f, Offset(cx, cy))
-            drawCircle(Color(0xFF7E96B2), radius * 0.82f, Offset(cx, cy), style = Stroke(3.dp.toPx()))
+            drawCircle(Color(0xFF7E96B2), radius * 0.82f, Offset(cx, cy), style = Stroke(3.dp.toPx())))
             drawCircle(
                 brush = Brush.radialGradient(listOf(Color(0xFF435B77), Color(0xFF1C3048), Color(0xFF08121F)), Offset(cx, cy), radius * 0.78f),
                 radius = radius * 0.77f,
@@ -238,7 +238,7 @@ fun ActivationScreen(
                 drawCircle(Color(0xFFE0E9F4), 5.dp.toPx(), Offset(cx + cos(angle) * radius * 0.86f, cy + sin(angle) * radius * 0.86f))
             }
             drawCircle(Color(0xFF050B14), radius * 0.39f, Offset(cx, cy))
-            drawCircle(Color(0xFF9EB4CD), radius * 0.37f, Offset(cx, cy), style = Stroke(4.dp.toPx()))
+            drawCircle(Color(0xFF9EB4CD), radius * 0.37f, Offset(cx, cy), style = Stroke(4.dp.toPx())))
             drawCircle(Color(0xFF213B56), radius * 0.29f, Offset(cx, cy))
             drawLine(Color(0xFFB9C9DB), Offset(cx, cy - radius * 0.25f), Offset(cx, cy + radius * 0.25f), 4.dp.toPx())
             drawLine(Color(0xFFB9C9DB), Offset(cx - radius * 0.25f, cy), Offset(cx + radius * 0.25f, cy), 4.dp.toPx())
@@ -444,9 +444,9 @@ private fun VaultUnlockedReveal(
                 radius = radius,
                 center = center,
             )
-            drawCircle(Color(0xFFE0E9F4), radius * 0.92f, center, style = Stroke(5.dp.toPx())))
+            drawCircle(Color(0xFFE0E9F4), radius * 0.92f, center, style = Stroke(5.dp.toPx()))
             drawCircle(Color(0xFF14263A), radius * 0.72f, center)
-            drawCircle(Color(0xFF9EB4CD), radius * 0.68f, center, style = Stroke(3.dp.toPx())))
+            drawCircle(Color(0xFF9EB4CD), radius * 0.68f, center, style = Stroke(3.dp.toPx()))
             for (i in 0 until 10) {
                 val angle = Math.toRadians(i * 36.0).toFloat()
                 drawCircle(
