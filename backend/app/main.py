@@ -709,6 +709,7 @@ def owner_decide_renewal_request(
         message = "The Owner approved your renewal. Reopen the document to securely renew its access token."
         notification_type = "RENEWAL_APPROVED"
     else:
+        _record_access_event(db, "renewal_rejected", doc, grant, device)
         title = "Access renewal declined"
         message = "The Owner declined this renewal. Contact the Owner for further access."
         notification_type = "RENEWAL_REJECTED"
@@ -2274,6 +2275,7 @@ def exchange_signed_challenge_for_token(
                 created_at=now,
             )
             db.add(owner_notification)
+            _record_access_event(db, "renewal_requested", doc, grant, device)
         # Persist challenge consumption and the request before returning the expected
         # approval-required response; the same challenge cannot be replayed.
         db.commit()
