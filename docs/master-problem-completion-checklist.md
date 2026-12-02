@@ -892,3 +892,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Latest final A-to-Z run `46884742798` failed Android `:app:compileDebugKotlin` with two source errors: `OwnerConsoleScreen.kt:1706` (`maxWidth` referenced from a nested receiver context) and `ProtectedPageViewerScreen.kt:193` (missing semantics `contentDescription` property import). Backend job passed; Android tests/artifact verification were skipped after compilation failed.
 - Corrected the Owner compact-layout check by capturing `isCompactLayout` within `BoxWithConstraints` before the nested `repeat` and using the captured Boolean in that nested scope. Added the Compose semantics `contentDescription` import in the protected reader.
 - Fix commit: `2daebf2af82004b2bfd46c28898a6a5e23ad294e`. Source correction only; **not yet compile-verified**. Keep build/tests/audits/migration validation reserved for final A-to-Z; do not claim APK success until that run passes.
+
+
+## Source continuation after Android compile failure — 2 December 2026
+
+- `2daebf2af82004b2bfd46c28898a6a5e23ad294e`: corrected the two Kotlin compile errors reported by final A-to-Z run `46884742798` (Owner compact quick-action nested `maxWidth` access; missing Compose reader semantics `contentDescription` import). These source fixes remain uncompiled until the final validation phase.
+- `ff097632cb49b6cf7065102e4e0619b0e6e15d58`: Owner Profile dialog now reads the saved display name and avatar palette, matching the profile action and profile workspace; removed the mismatched hard-coded identity label.
+- `8e4e2c0d636534bac1e6b91ea592ff97e051ce89`: light theme surface tokens now follow the warm editorial palette (alabaster `#FAF9F6`, neutral stone surfaces, ink typography) while retaining the cobalt primary accent and the independently composed dark scheme.
+- `ec7d0847af3632754e20f808095df1c35f96a73a`: protected reader progress rail now exposes a bounded 0–1 progress range to assistive technology in addition to its spoken percentage.
+- `833c3d3b48fac3248b1902c4fba44f436b38042a`: server-connection screen background now follows the selected light/dark theme instead of remaining hard-coded light.
+- These are implementation/source-review changes only. No Android build, tests, audit, security scan, migration validation, CI test stage, APK generation or physical-device acceptance was run. Keep the final A-to-Z phase at the end; do not mark compile/visual acceptance passed.
