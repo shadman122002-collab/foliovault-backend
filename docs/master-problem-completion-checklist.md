@@ -436,4 +436,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Reader monitoring path added: `0020_reader_presence`, recipient PoP heartbeat endpoint, Android 15-second reader heartbeat/stop-on-pause-close, server-side 45-second freshness, Owner document response status, Owner UI heartbeat/expiry/countdown, and 15-second monitoring refresh.
 - Worker backfills expiry schedules for existing active device grants at startup, not only new activations.
 - Migration CI is advanced through `0020_reader_presence` with table checks. **No CI/test/audit/migration validation has been run during this continuation.**
-- **Still pending:** notification tap/deep-link routing to exact Owner renewal or Recipient document/chat; compile and final A-to-Z verification; Firebase project/service-account secrets; provisioning the Render Background Worker; physical system-tray, reader presence and countdown acceptance. Continue from this checkpoint; do not restart completed work.
+- [x] Added notification tap routing: FCM payload carries notification/grant IDs; Android handles cold-start and onNewIntent; Recipient expiry/renewal taps select the matching bound PDF, and Owner renewal-request taps open the matching approval dialog after Owner authentication.
+- **Still pending:** compile and final A-to-Z verification; Firebase project/service-account secrets; provisioning the Render Background Worker; physical system-tray, reader presence and countdown acceptance. Continue from this checkpoint; do not restart completed work.
+
+
+## Live continuation checkpoint — 2 December 2026, notification tap routing
+
+- **Current PR #7 head:** `6016db9ecf46ea06aeb4394b62f03d1725d0fa0a` (Draft/Open/Unmerged).
+- FCM system notification tap now carries notification/grant context into Android Activity intents, including cold-start and `onNewIntent`. App shell routes Owner renewal request to Owner Activity/approval dialog and Recipient renewal/expiry notifications to the exact matching grant's protected PDF. The notification bell/in-app list remains available.
+- Code is committed; no CI/build/test was run. Deep-link routing and Android behavior remain unverified until final A-to-Z and physical acceptance.
