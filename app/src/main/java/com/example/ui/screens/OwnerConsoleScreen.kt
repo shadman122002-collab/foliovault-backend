@@ -2373,6 +2373,13 @@ private fun OwnerProfileCard(
     uiState: OwnerUiState,
     onOpenSecurityDialog: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var avatarPalette by remember {
+        mutableStateOf(
+            context.getSharedPreferences("foliovault_profile", 0)
+                .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
+        )
+    }
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2399,6 +2406,7 @@ private fun OwnerProfileCard(
             FolioInitialsAvatar(
                 displayName = "Owner",
                 size = 64.dp,
+                paletteIndex = avatarPalette,
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
@@ -2408,6 +2416,26 @@ private fun OwnerProfileCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Avatar color", style = MaterialTheme.typography.labelLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("Cobalt", "Emerald", "Violet", "Amber").forEachIndexed { index, label ->
+                OutlinedButton(
+                    onClick = {
+                        avatarPalette = index
+                        context.getSharedPreferences("foliovault_profile", 0)
+                            .edit().putInt("owner_avatar_palette", index).apply()
+                    },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("owner_avatar_palette_$index"),
+                ) {
+                    Text(if (avatarPalette == index) "✓ $label" else label, maxLines = 1)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

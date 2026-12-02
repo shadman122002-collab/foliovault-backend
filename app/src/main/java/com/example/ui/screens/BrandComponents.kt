@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -109,7 +110,14 @@ fun FolioInitialsAvatar(
     displayName: String,
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
+    paletteIndex: Int = 0,
 ) {
+    val avatarGradient = when (paletteIndex.coerceIn(0, 3)) {
+        1 -> listOf(Color(0xFF087F68), Color(0xFF6DD5B0))
+        2 -> listOf(Color(0xFF6546A5), Color(0xFFB7A0F2))
+        3 -> listOf(Color(0xFFB86A16), Color(0xFFFFD08A))
+        else -> listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+    }
     val initials = remember(displayName) {
         displayName.trim()
             .split(Regex("\\s+"))
@@ -126,10 +134,7 @@ fun FolioInitialsAvatar(
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary,
-                    ),
+                    avatarGradient,
                 ),
             )
             .semantics { contentDescription = "$displayName profile avatar" },
