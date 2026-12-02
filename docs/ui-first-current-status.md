@@ -309,3 +309,12 @@ The testing freeze is lifted only for this final validation phase. Do not merge/
 - Current head has no workflow run and no verified APK artifact. The available GitHub connector has no workflow-dispatch action; its contents commit did not trigger the current-head run.
 - No rerun was initiated because the task failed before execution and the agreed workflow is to record the blocker and not give the same failed task repeated attempts. The final workflow is ready for a manual GitHub Actions dispatch with `run_final_tests=true` after runner allocation is restored.
 - No current-head APK can be provided. No merge, deployment or production/staging migration was performed.
+
+
+## UI continuity implementation — 3 December 2026
+
+- Owner workspace section, Owner library sub-section, opened folder and library search now use saveable Compose state so Android activity/process recreation restores the user's current navigation and search context.
+- Recipient workspace section, opened folder and library search use the same saveable-state approach.
+- Chat inbox selected thread and search query are saveable, keyed by Owner/Recipient role, to preserve inbox context through recreation without leaking selection between roles.
+- Source commits: `e36ff132bd89c77b2d567d3e8f48382d186f3854`, `1d4dad09108e64ebbb9c6ab9732ff650a968fd8f`, `c89ef4ad36272cad02fb7b7a6774c5c3a4462564`.
+- Static source edit checks confirmed each intended state declaration was replaced exactly once. No build, unit tests, CI, or physical-device verification was run in this continuation. Point 1 remains active; Point 2 has not started.
