@@ -502,13 +502,16 @@ fun DocumentVaultScreen(
                                 folder.documents.any { it.title.lowercase().contains(libraryQuery) }
                         }
                     ) {
-                        EditorialCard {
-                            Text("No matches", style = MaterialTheme.typography.titleMedium)
+                        EditorialCard(modifier = Modifier.testTag("recipient_library_no_results")) {
+                            Text("No matching documents or folders", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Try another PDF or folder name.",
+                                "Try another PDF or folder name, or clear your search.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            TextButton(onClick = { recipientLibrarySearch = "" }) {
+                                Text("Clear search")
+                            }
                         }
                     }
                     OutlinedButton(
