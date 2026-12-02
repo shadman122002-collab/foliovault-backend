@@ -136,7 +136,7 @@ fun ActivationScreen(
                                 val host = parsedUrl?.host?.lowercase()
                                 val isHttps = scheme == "https" && !host.isNullOrBlank()
                                 val isLocalDevelopmentHttp = scheme == "http" &&
-                                    host in setOf("10.0.2.2", "127.0.0.1", "localhost")
+                                    host != null && host in setOf("10.0.2.2", "127.0.0.1", "localhost")
                                 val hasNoUserInfo = parsedUrl?.userInfo == null
                                 if ((isHttps || isLocalDevelopmentHttp) && hasNoUserInfo) {
                                     serverUrlError = null
