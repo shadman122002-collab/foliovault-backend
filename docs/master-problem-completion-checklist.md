@@ -586,3 +586,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - The one-time activation code is now visually masked while entered on the integrated vault keypad. The unlock animation rotates the vault door from a left-side hinge; the verified assignment reveal remains server-gated.
 - Commit: `0a7f6fa7b9099bb542d202a7302f7699a9320184`. This remains Compose-drawn, not photorealistic 3D, and has not been compiled or visually accepted. Full premium UI replacement and final verification remain open.
+
+## Latest non-test source correction — 2 December 2026
+
+- Fixed two missing closing parentheses in the animated vault-door ring `drawCircle(... Stroke(...))` calls in `ActivationScreen.kt`, identified during source review after the server-verified reveal implementation. Commit: `7057abc330ead69df801a51b43c6c86514d0d4a8`.
+- This was a source-level correction only; no build/test was run. Continue implementation and reserve all build, tests, audits, security scans and migration validation for the final A-to-Z phase. The premium UI redesign, true rendered 3D vault, passcode ownership/scope decision, Firebase/Render setup, Key Attestation verifier and physical acceptance remain open.
