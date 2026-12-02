@@ -260,3 +260,12 @@ Current source-only work in this continuation:
 - Source regression tests updated for static Owner identity, grant disclosure and recent access event navigation.
 
 No build, tests, CI, audits, migration validation, screenshots or physical-device acceptance were run. All remain deferred to final A-to-Z. PR #7 remains unmerged; no APK is claimed.
+
+## Owner UI implementation continuation — latest batch
+
+- Owner grant/device details now expose paused/revoked state, key fingerprint prefix, reported key backing, expiry countdown/unknown and last-seen metadata.
+- Owner access-history empty state no longer equates an empty response with no events when the server total is nonzero.
+- Owner batch upload has an explicit Stop batch control with honest partial-completion messaging.
+- Global role label is Recipient (not ambiguous Library); inner Recipient section remains Library.
+- Vault Guardian verified-avatar semantics were deduplicated, and Owner profile semantics/tests were aligned to the fixed identity.
+- Current PR head at this checkpoint: `623e668079334c5ab309af3009b62ce974fc1991`. PR #7 remains Draft/Open/Unmerged. No build/test/CI/audit or APK generation has been run; Point 1 remains active.
