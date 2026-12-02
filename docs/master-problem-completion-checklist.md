@@ -1,6 +1,6 @@
 # Current execution checkpoint — 2 December 2026
 
-**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Do not restart from Section 1 after an isolated error; record the reason once, skip that blocked task, and continue. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
+**Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Complete all implementation/configuration/documentation work first. Do not run tests, audits, migration validation, or CI test stages until the final A-to-Z testing phase. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
@@ -41,7 +41,7 @@
 - [x] Recipient notification Open routes renewal notifications to the matching PDF and chat notifications to Chats.
 - [x] Owner renewal notification Open routes to the matching approval dialog.
 - [x] Duplicate pending-renewal notification regression added.
-- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; do not repeat the prior failed configuration attempt.
+- [ ] FCM/app-closed push is BLOCKED: Firebase project/config (google-services.json) is absent; Owner must provide the Firebase project/config. Do not repeat the prior failed configuration attempt.
 - [ ] Android notification permission and physical push acceptance are Owner-run.
 
 ## Section 7 — Chat System Remaining Tasks
@@ -64,7 +64,7 @@
 
 ## Section 10 — Owner Session & Access Security
 - [x] Existing 24-hour Owner session, encrypted persisted session metadata, RAM-only Recipient token, session revoke/rotation and one-grant/one-device controls remain implemented/tested.
-- [ ] Android Key Attestation trusted-root/revocation/challenge validation is BLOCKED/not implemented; do not claim hardware attestation.
+- [ ] Android Key Attestation trusted-root/revocation/challenge validation is BLOCKED/not implemented; complete only after trusted verifier hosting, production signing identity, and supported-device policy are selected. Do not claim hardware attestation.
 - [ ] Reinstall/key-loss/rebind and physical access acceptance are Owner-run.
 
 ## Section 11 — Neon, Render & Storage Integration
@@ -73,7 +73,7 @@
 - [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
 - [x] Neon private uploads bucket upload/list/read was previously verified.
 - [ ] Backend run 541 passed.
-- [ ] Render staging remains BLOCKED by the previously recorded Dockerfile/build-context mismatch; no repeated attempt and no production change.
+- [x] Render staging service is Live on separate Neon staging project; migrations are at 0015_capture_policy_state; private Neon Object Storage uploads bucket and production-like config are connected. This is staging only; no production change.
 
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
@@ -86,6 +86,7 @@
 # FolioVault — Remaining Task Checklist
 
 **Updated:** 2 December 2026, Bangladesh time  
+**Testing policy:** all testing/audits/migration validation are frozen until final A-to-Z testing. CI workflow stages are gated accordingly.  
 **Repository:** `SH55052/foliovault-backend`  
 **PR #7:** Draft / Open / Unmerged — `ui-first-messenger-profile-20261201`  
 **Current code/test head:** `3da37e2867b018b2bfab89acaebf0354459a9b02`
