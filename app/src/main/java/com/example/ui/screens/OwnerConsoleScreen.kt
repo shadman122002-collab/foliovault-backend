@@ -69,6 +69,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.Instant
 import com.example.R
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.AppNotificationDto
@@ -95,6 +97,20 @@ internal fun batchUploadProgressFraction(
 
 internal fun ownerOperationsBusy(isViewModelBusy: Boolean, isBatchUploadActive: Boolean): Boolean =
     isViewModelBusy || isBatchUploadActive
+
+
+internal fun formatAccessCountdown(expiry: String?): String {
+    val instant = runCatching { expiry?.let(Instant::parse) }.getOrNull()
+        ?: return "Remaining time unavailable"
+    val seconds = Duration.between(Instant.now(), instant).seconds
+    if (seconds <= 0) return "Expired"
+    val days = seconds / 86_400
+    val hours = (seconds % 86_400) / 3_600
+    val minutes = (seconds % 3_600) / 60
+    return if (days > 0) "${days}d ${hours}h remaining"
+    else if (hours > 0) "${hours}h ${minutes}m remaining"
+    else "${minutes}m remaining"
+}
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
@@ -1832,9 +1848,21 @@ private fun OwnerDocumentCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Text(
+                            text = if (dev.isActivelyReading) "Actively reading • live heartbeat" else "Not actively reading",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (dev.isActivelyReading) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        dev.readerLastHeartbeatAt?.takeIf { it.isNotBlank() }?.let { heartbeat ->
+                            Text(
+                                text = "Last reader heartbeat ${heartbeat.replace('T', ' ').take(19)} UTC",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         dev.accessExpiresAt?.takeIf { it.isNotBlank() }?.let { expiry ->
                             Text(
-                                text = "Access valid until ${expiry.replace('T', ' ').take(16)} UTC",
+                                text = "Access valid until ${expiry.replace('T', ' ').take(16)} UTC • ${formatAccessCountdown(expiry)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
