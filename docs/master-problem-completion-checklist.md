@@ -1241,3 +1241,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Android Keystore signing now distinguishes a permanently invalidated P-256 key from a generic signing failure. It does not silently generate a replacement key for an existing device binding.
 - [x] The repository returns an explicit DEVICE_KEY_INVALIDATED failure for signed API/chat/FCM registration requests; Recipient handling clears the unusable local access token and directs the user to have the Owner revoke the old binding and issue a fresh activation code.
 - [ ] Source-only security handling. No Android build, Keystore invalidation simulation, tests or device acceptance was run. Point 5 remains active; final A-to-Z validation is reserved for the end.
+
+
+## Point 5/6 continuation — key lifecycle and reader/vault ergonomics
+
+- [x] Permanently invalidated Keystore keys are now detected both when retrieving an existing key entry and when signing. The app never silently replaces the key associated with an existing binding.
+- [x] All repository signing paths (activation challenge, authenticated requests, chat proof and FCM registration) map invalidation to the explicit rebind-required error; the Recipient clears the unusable local access token and receives Owner-directed recovery guidance.
+- [x] Reader resume preference identity now depends on the activation reference rather than document title, so an Owner title edit does not discard the saved page position.
+- [ ] Source-only changes. No build, Keystore simulation, test, accessibility audit, GL runtime or physical-device acceptance was run. Point 5/6 implementation and final A-to-Z verification remain in progress.
