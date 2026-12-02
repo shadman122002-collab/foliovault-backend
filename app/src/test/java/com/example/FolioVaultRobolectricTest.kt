@@ -576,7 +576,7 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `protected PDF viewer presents pages in one continuous vertical list without navigation controls`() {
+    fun `protected PDF viewer keeps continuous scroll and exposes bounded page navigation`() {
         val pageOne = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
         val pageTwo = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
         composeRule.setContent {
@@ -603,8 +603,11 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
         composeRule.onAllNodesWithTag("viewer_prev_page_button").assertCountEquals(0)
         composeRule.onAllNodesWithTag("viewer_next_page_button").assertCountEquals(0)
-        composeRule.onAllNodesWithTag("viewer_page_jump").assertCountEquals(0)
-        composeRule.onAllNodesWithTag("viewer_page_jump_input").assertCountEquals(0)
+        composeRule.onNodeWithTag("viewer_page_jump").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("viewer_page_jump_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("viewer_page_jump_confirm").assertIsDisplayed()
+        composeRule.onNodeWithTag("viewer_page_jump_slider").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
 
     }
 
