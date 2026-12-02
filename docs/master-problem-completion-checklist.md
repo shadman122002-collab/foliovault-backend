@@ -790,7 +790,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 ## Point 1 — Premium UI/UX redesign (sequential implementation)
 
 - [x] **Historical profile identity slice (superseded):** an earlier version used initials in Owner profile action/dialog. On 2 December this was replaced by the fixed Vault Guardian mark, canonical name and verified Owner identity; do not restore the editable/initials Owner profile.
-- [x] **Primary navigation labels:** the three global destinations now read **Library / Chats / Owner** on both compact bottom navigation and the wide-screen navigation rail. Existing role switching, test tags, and notification routing are unchanged.
+- [x] **Primary navigation labels (historical):** the global destinations were previously **Library / Chats / Owner**. This was superseded by the current explicit role label **Recipient / Chats / Owner** on compact bottom navigation and the wide-screen rail; navigation IDs, role state and notification routing remain unchanged.
 - [ ] This is a completed implementation slice within Point 1, not completion of the full redesign. Full Owner/Recipient dashboards, profile editing, library/folder/upload/inbox/thread and reader visual architecture remain in this same workstream; Point 2 will not start until Point 1 is complete.
 - [ ] Source-only change. No build, tests, CI, screenshots, accessibility audit or physical-device acceptance was run; final A-to-Z validation remains reserved.
 
