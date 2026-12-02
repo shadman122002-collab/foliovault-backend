@@ -130,7 +130,7 @@
 ## Owner-run physical Android acceptance
 
 - [ ] Owner/Recipient activation, one-grant/one-device binding, different-device rejection, key loss/reinstall/restore, session renewal and revocation.
-- [ ] Protected PDF continuous scroll/zoom, long files, low-memory behavior, cold/warm render and process restart.
+- [ ] **Final A-to-Z acceptance:** protected PDF continuous scroll/zoom, long files, low-memory behavior, cold/warm render and process restart. Source implementation is complete; this is runtime/physical validation only.
 - [ ] Owner upload/storage/history, folder assignment, chat moderation and capture-policy reset.
 - [ ] Notifications, keyboard/IME/insets, capture behavior on supported Android versions.
 - [ ] 360dp/600dp/landscape, large text, dark theme, screen reader and accessibility review.
@@ -1194,4 +1194,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] The only server-verified credential remains the Owner-issued one-time activation code; it is cleared from UI state after success and is never shown again in the reveal. No separate reusable passcode API was invented.
 - [x] Point 2 is now **implementation-complete for sequencing**. Point 3 may begin. This does not claim photoreal imported assets, GL runtime/performance validation, screenshots or physical-device acceptance; those remain in Point 6/final A-to-Z.
 - [ ] No build, tests, CI, audits, migration validation, GL runtime or physical-device acceptance was run in this implementation pass.
+
+## Point 3 implementation closure — 2 December 2026
+
+- [x] Completed the assistant-executable source implementation pass for full-document server-side PDF preparation and protected reader: persistent job state/progress, cross-process advisory lock, resumable per-page encrypted prepared artifacts, retry/backoff, revoke/disable invalidation, bounded renderer concurrency, worker memory/CPU/time limits, encrypted page storage, watermarked page output, authenticated page fetch, and cold/warm cache handling.
+- [x] Android source includes continuous page rendering, page-specific zoom, direct page navigation, Reading Break, Bedtime/warm tone, long-document slider scalability, retry/reopen recovery, bounded bitmap cache and memory-pressure handling.
+- [x] Point 3 is now **implementation-complete for sequencing**. Point 4 may begin. Long-document, low-memory, cold/warm, process-restart, screenshot and physical acceptance remain final A-to-Z/Point 6 validation—not claimed as passed.
+- [ ] No build, tests, benchmark, CI, audit, migration validation or physical-device acceptance was run during this implementation pass.
 
