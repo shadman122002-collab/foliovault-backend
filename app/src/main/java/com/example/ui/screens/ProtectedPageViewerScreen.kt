@@ -163,7 +163,7 @@ fun ProtectedPageViewerScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Page ${viewer.currentPage} of ${viewer.totalPages} • Protected • ${activationRef}",
+                            text = "Page ${viewer.currentPage} of ${viewer.totalPages} • Protected reader",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
