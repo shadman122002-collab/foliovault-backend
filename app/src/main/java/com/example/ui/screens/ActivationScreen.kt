@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import android.animation.ValueAnimator
 import android.os.Build
-import android.net.Uri
+import java.net.URI
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -137,14 +137,14 @@ fun ActivationScreen(
                         Button(
                             onClick = {
                                 val url = uiState.serverUrl.trim()
-                                val parsedUrl = runCatching { Uri.parse(url) }.getOrNull()
+                                val parsedUrl = runCatching { URI(url) }.getOrNull()
                                 val scheme = parsedUrl?.scheme?.lowercase()
                                 val host = parsedUrl?.host?.lowercase()
                                 val isHttps = scheme == "https" && !host.isNullOrBlank()
                                 val isLocalDevelopmentHttp = scheme == "http" &&
                                     host != null && host in setOf("10.0.2.2", "127.0.0.1", "localhost")
-                                val hasNoUserInfo = parsedUrl?.userInfo == null
-                                val hasNoQueryOrFragment = parsedUrl?.query == null && parsedUrl?.fragment == null
+                                val hasNoUserInfo = parsedUrl?.rawUserInfo == null
+                                val hasNoQueryOrFragment = parsedUrl?.rawQuery == null && parsedUrl?.rawFragment == null
                                 val hasValidPort = parsedUrl != null && (parsedUrl.port == -1 || parsedUrl.port in 1..65535)
                                 val hasNoWhitespace = url.none { it.isWhitespace() }
                                 if ((isHttps || isLocalDevelopmentHttp) &&
