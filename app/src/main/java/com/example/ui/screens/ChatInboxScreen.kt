@@ -312,7 +312,11 @@ fun ChatInboxScreen(
                     modifier = Modifier.testTag("chat_back_to_inbox"),
                 ) { Text("← Chats") }
                 Spacer(Modifier.width(4.dp))
-                FolioInitialsAvatar(displayName = title, size = 40.dp)
+                if (selectedRecipientBinding != null) {
+                    FolioVaultBrandMark(size = 40.dp)
+                } else {
+                    FolioInitialsAvatar(displayName = title, size = 40.dp)
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -428,14 +432,10 @@ private fun ConversationListRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(48.dp).clip(CircleShape),
-                color = if (isOwnerIdentity) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                shape = CircleShape,
-            ) {
-                androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                    Text(initials, style = MaterialTheme.typography.titleSmall, color = if (isOwnerIdentity) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer)
-                }
+            if (isOwnerIdentity) {
+                FolioVaultBrandMark(size = 48.dp)
+            } else {
+                FolioInitialsAvatar(displayName = title, size = 48.dp)
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
