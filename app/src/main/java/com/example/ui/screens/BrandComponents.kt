@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
@@ -331,6 +332,72 @@ fun PremiumWorkspaceHero(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SecurityStatusPill(label = statusLabel, tone = statusTone)
+            }
+        }
+    }
+}
+
+
+/** Accessible avatar palette selector shared by Owner and Recipient profiles. */
+@Composable
+fun FolioAvatarPaletteSelector(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val labels = listOf("Cobalt", "Emerald", "Violet", "Amber")
+    val swatches = listOf(
+        MaterialTheme.colorScheme.primary,
+        Color(0xFF16856B),
+        Color(0xFF7051B2),
+        Color(0xFFB86A16),
+    )
+    Row(
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        labels.forEachIndexed { index, label ->
+            val selected = selectedIndex == index
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.RadioButton) { onSelect(index) }
+                        .semantics {
+                            this.selected = selected
+                            contentDescription = "$label avatar color"
+                        }
+                        .testTag("${testTagPrefix}_$index"),
+                    shape = CircleShape,
+                    color = swatches[index],
+                    border = BorderStroke(
+                        width = if (selected) 3.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    tonalElevation = if (selected) 2.dp else 0.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (selected) {
+                            Text(
+                                "✓",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

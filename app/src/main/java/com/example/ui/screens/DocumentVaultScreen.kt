@@ -101,24 +101,15 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
         )
         Spacer(Modifier.height(10.dp))
         Text("Avatar color", style = MaterialTheme.typography.labelLarge)
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("Cobalt", "Emerald", "Violet", "Amber").forEachIndexed { index, label ->
-                OutlinedButton(
-                    onClick = {
-                        avatarPalette = index
-                        context.getSharedPreferences("foliovault_profile", 0)
-                            .edit().putInt("recipient_avatar_palette", index).apply()
-                    },
-                    modifier = Modifier.heightIn(min = 44.dp).testTag("recipient_avatar_palette_$index"),
-                ) {
-                    Text(if (avatarPalette == index) "✓ $label" else label, maxLines = 1)
-                }
-            }
-        }
+        FolioAvatarPaletteSelector(
+            selectedIndex = avatarPalette,
+            onSelect = { index ->
+                avatarPalette = index
+                context.getSharedPreferences("foliovault_profile", 0)
+                    .edit().putInt("recipient_avatar_palette", index).apply()
+            },
+            testTagPrefix = "recipient_avatar_palette",
+        )
         Spacer(Modifier.height(6.dp))
         Text(
             "This profile describes the bindings stored on this installation. It does not replace the Owner's server authorization or the approved device-key check.",

@@ -2421,24 +2421,15 @@ private fun OwnerProfileCard(
         }
         Spacer(Modifier.height(10.dp))
         Text("Avatar color", style = MaterialTheme.typography.labelLarge)
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf("Cobalt", "Emerald", "Violet", "Amber").forEachIndexed { index, label ->
-                OutlinedButton(
-                    onClick = {
-                        avatarPalette = index
-                        context.getSharedPreferences("foliovault_profile", 0)
-                            .edit().putInt("owner_avatar_palette", index).apply()
-                    },
-                    modifier = Modifier.heightIn(min = 44.dp).testTag("owner_avatar_palette_$index"),
-                ) {
-                    Text(if (avatarPalette == index) "✓ $label" else label, maxLines = 1)
-                }
-            }
-        }
+        FolioAvatarPaletteSelector(
+            selectedIndex = avatarPalette,
+            onSelect = { index ->
+                avatarPalette = index
+                context.getSharedPreferences("foliovault_profile", 0)
+                    .edit().putInt("owner_avatar_palette", index).apply()
+            },
+            testTagPrefix = "owner_avatar_palette",
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             "Owner controls are protected by an encrypted, time-limited session. Recipient access is bound to a registered cryptographic device key; this is not an Android-wide handset lock.",
