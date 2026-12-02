@@ -1449,9 +1449,10 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         .map { it.deviceId }
         .distinct()
         .size
-    val activeReaders = uiState.documents
-        .flatMap { it.boundDevices }
-        .count { it.isActivelyReading }
+    val activeReaders = uiState.documents.sumOf { document ->
+        if (!document.isEnabled) 0
+        else document.boundDevices.count { !it.isRevoked && it.isActivelyReading }
+    }
     val pendingRenewals = uiState.renewalRequests.count { it.status.equals("pending", ignoreCase = true) }
     val inventory = uiState.storageInventory
 
