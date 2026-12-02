@@ -863,7 +863,7 @@ def recipient_register_push_token(
     if device.grant_id != grant.id or device.document_id != grant.document_id:
         raise HTTPException(status_code=403, detail={"code": "DEVICE_GRANT_MISMATCH", "message": "Push token registration is not bound to this approved device."})
     ciphertext, nonce, digest = encrypt_fcm_token(
-        body.token.strip(), settings.master_key_bytes, device.id, grant.id
+        token, settings.master_key_bytes, device.id, grant.id
     )
     existing = db.scalar(select(FcmDeviceToken).where(FcmDeviceToken.device_id == device.id))
     if existing is None:
@@ -939,6 +939,10 @@ def recipient_register_push_token_with_challenge(
         raise HTTPException(status_code=409, detail={"code": "CHALLENGE_USED", "message": "Authentication challenge was already consumed."})
     if ensure_utc(challenge.expires_at) <= now:
         raise HTTPException(status_code=401, detail={"code": "CHALLENGE_EXPIRED", "message": "Authentication challenge expired."})
+
+    token = body.token.strip()
+    if len(token) < 20 or len(token) > 4096:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PUSH_TOKEN", "message": "Firebase returned an invalid push token."})
 
     payload = build_challenge_signing_payload(
         nonce_b64=challenge.nonce_b64,
