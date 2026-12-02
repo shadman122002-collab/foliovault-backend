@@ -825,3 +825,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Search usability finish:** Owner and Recipient library search fields now expose a visible Clear action only when a query exists. Owner PDF search has an explicit no-results state instead of leaving a zero-count heading with an empty list.
 - [ ] Point 1 remains active; source-only, no compile or device interaction test.
+
+
+- [x] **Opened-folder search feedback:** both Owner and Recipient folder views now distinguish a genuinely empty folder from a folder whose documents are simply filtered out by the current search.
+- [ ] Source-only; interaction and visual acceptance remain deferred.

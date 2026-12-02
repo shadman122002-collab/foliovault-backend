@@ -625,6 +625,11 @@ fun OwnerConsoleScreen(
                     }
                     if (selectedFolder != null && selectedFolder.documents.isEmpty()) {
                         Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (
+                        selectedFolder != null && libraryQuery.isNotBlank() &&
+                        selectedFolder.documents.none { it.title.lowercase().contains(libraryQuery) }
+                    ) {
+                        Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     visibleFolders.forEach { folder ->
                         val folderDocumentIds = folder.documents.map { it.documentId }.toSet()
