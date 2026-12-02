@@ -86,6 +86,7 @@ def send_notification_to_grant(
                         "notification_type": notification_type,
                         "related_id": related_id or "",
                         "grant_id": grant_id,
+                        "device_id": device.id,
                         "notification_id": notification_id or "",
                     },
                 )
