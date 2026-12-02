@@ -27,14 +27,14 @@
 
 ## Still open
 
-See [Master Incomplete Task Checklist](master-problem-completion-checklist.md). Main remaining assistant work:
-1. Finish premium UI state/responsive/accessibility review and automated regression coverage.
-2. Verify upload batch failure/stop behavior and offline/reconnect/session-error states.
-3. Continue all remaining assistant-executable Sections 1–11 tasks.
-4. Repair Render staging configuration if a new safe path is available; current PR-to-staging/Neon verification remains incomplete.
-5. FCM, Key Attestation and AI remain gated by missing configuration/implementation/approval.
-6. Owner performs physical Android acceptance separately.
-7. Release/final APK remains gated until assistant-executable work is complete and Owner acceptance/approval is obtained.
+- Final A-to-Z verification remains intentionally deferred until all non-test work is complete.
+- Latest premium UI changes are committed: shared Owner/Recipient/Chats workspace hero, refined cards/status chips, Owner metrics, and accessible heading semantics. The latest UI commit still needs a build-only CI run and later visual/device acceptance.
+- Staging API/Neon integration is configured and Live; staging roundtrip/authorization/PDF verification remains part of final A-to-Z testing.
+- FCM requires Owner-provided Firebase configuration.
+- Full Key Attestation requires approved trusted verifier hosting, production signing identity and supported-device policy.
+- Owner physical Android acceptance remains separate.
+- AI chat, expanded moderation/violation handling and banning remain OFF/DEFERRED.
+- Release APK, PR merge and production deployment require separate Owner approval.
 
 ## Preserved known failures / limitations
 
@@ -63,3 +63,11 @@ See [Master Incomplete Task Checklist](master-problem-completion-checklist.md). 
 - PR #7 remains Draft/Open/Unmerged. No merge, release APK, production deployment/migration, production secret change or destructive storage action.
 - Staging remains Live on separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Staging roundtrip/integration validation is deferred to final A-to-Z.
 - External/Owner dependencies: Firebase config for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; Owner physical Android acceptance. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
+
+
+## Superseding status — 2 December 2026
+
+- Build-only Android run **46823527782** succeeded: debug APK artifact verified/uploaded; unit-test and report steps skipped. Artifact SHA-256: `d8560083abd56561ee3a3665646902386ee16e5dda6e3fce88c3a95cd8d617f3`. It predates premium UI changes.
+- Latest premium UI code includes accessible heading semantics and is committed in `debd0481f4197330e860e71a7c14472e7fc66572`. Android workflow is configured to run build/artifact steps on app changes while tests remain gated to explicit final A-to-Z dispatch.
+- Staging is Live on separate Neon staging project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Integration roundtrip remains deferred until final tests.
+- PR #7 is Draft/Open/Unmerged. No merge, release or production deployment has been performed.
