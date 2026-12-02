@@ -635,10 +635,39 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("viewer_page_jump_input").assertIsDisplayed()
         composeRule.onNodeWithTag("viewer_page_jump_confirm").assertIsDisplayed()
         composeRule.onNodeWithTag("viewer_page_jump_slider").assertIsDisplayed()
+        val pageSliderSemantics = composeRule.onNodeWithTag("viewer_page_jump_slider").fetchSemanticsNode().config
+        assertEquals("Page selector", pageSliderSemantics[SemanticsProperties.ContentDescription].first())
+        assertEquals("Page 2 of 2", pageSliderSemantics[SemanticsProperties.StateDescription])
         composeRule.onNodeWithText("Cancel").performClick()
 
     }
 
+
+    @Test
+    fun `protected reader page slider remains bounded for very long documents`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ProtectedPageViewerScreen(
+                    documentTitle = "Long document",
+                    activationRef = "REF-LONG",
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 25_000,
+                        pageBitmaps = emptyMap(),
+                    ),
+                    onNavigatePage = {},
+                    onRetryPage = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("viewer_page_jump").performClick()
+        val pageSlider = composeRule.onNodeWithTag("viewer_page_jump_slider").fetchSemanticsNode().config
+        assertEquals("Page selector", pageSlider[SemanticsProperties.ContentDescription].first())
+        assertEquals("Page 1 of 25000", pageSlider[SemanticsProperties.StateDescription])
+    }
 
     @Test
     fun protectedViewerRetriesTheExactFailedPageAndClosesBackToCaller() {
