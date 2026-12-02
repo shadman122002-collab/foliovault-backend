@@ -1117,6 +1117,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — live mounted vault display
+
+- [x] Added a renderer-owned display-state contract (sealed, entering, verifying, opening, unlocked, error). The physical segmented strip on the door changes state from the Compose activation flow and server-returned binding reveal.
+- [x] The display uses status colors only and never draws or stores the one-time activation code.
+- [ ] Source-only OpenGL/Compose change; no runtime GL test, screenshot, animation test or physical-device acceptance. Point 2 remains active.
+
 ## Point 2 continuation — activation code keypad correctness
 
 - [x] The server-generated activation code is formatted as **XXXX-XXXX-XXXX**. Vault text entry and integrated keypad now canonicalize the 12 safe characters and insert separators automatically, so the keypad can enter the exact code format without a missing hyphen key.
