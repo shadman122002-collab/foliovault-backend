@@ -849,9 +849,16 @@ fun OwnerConsoleScreen(
                             doc.ownerNote.lowercase().contains(libraryQuery)
                     }
                     if (libraryQuery.isNotBlank() && filteredDocuments.isEmpty()) {
-                        EditorialCard {
-                            Text("No PDFs found", style = MaterialTheme.typography.titleMedium)
-                            Text("Try another title, recipient or Owner note.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        EditorialCard(modifier = Modifier.testTag("owner_document_no_results")) {
+                            Text("No matching PDFs", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Try another title, recipient or Owner note, or clear your search.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { ownerLibrarySearch = "" }) {
+                                Text("Clear search")
+                            }
                         }
                     }
                     Text(
