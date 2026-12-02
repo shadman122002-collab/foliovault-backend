@@ -73,6 +73,7 @@
 - [ ] Verify generic CHAT_MESSAGE_PENDING_REVIEW push opens the exact Owner/Recipient conversation and contains no message body, PDF title, activation code or token.
 - [ ] Verify CHAT_REQUEST_PENDING and CHAT_REQUEST_ACCEPTED/REJECTED pushes open the exact conversation in the correct role without exposing request text.
 - [ ] Verify CHAT_BLOCKED_BY_RECIPIENT, CHAT_REPORT, CHAT_BLOCKED_BY_OWNER and CHAT_REOPENED pushes route to the exact conversation; report reason stays out of push payload.
+- [ ] Verify CHAT_MESSAGE_REVIEWED pushes route to the exact conversation after either participant's moderation decision and contain no message body.
 - [ ] Android notification permission and physical push acceptance.
 - [ ] Confirm no notification leaks PDF contents, tokens or activation codes.
 
