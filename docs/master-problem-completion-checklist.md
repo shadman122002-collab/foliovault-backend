@@ -1009,6 +1009,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — Activity/Storage information architecture
+
+- [x] Moved the full Access History surface from Storage into Activity alongside renewal requests and notifications. Storage now focuses on object inventory, registered/orphan distinction and storage operations.
+- [x] Owner Overview's “View all” recent-security-activity action now opens Activity, where the full history has refresh and clear-with-confirmation controls. Clearing history still explicitly does not revoke access.
+- [x] Added source regression coverage for the Overview → Activity → Access History navigation path.
+- [ ] Source-only UI/test update; no build or tests run. Point 1 remains active.
+
 ## Point 1 continuation — Owner overview security feed
 
 - [x] Owner Overview now includes the three latest server-returned access/security events, with event type, document title, recipient/device context and timestamp; it distinguishes history still loading, truly empty history and an empty event response with a nonzero total.
