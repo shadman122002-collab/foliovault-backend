@@ -206,12 +206,7 @@ fun OwnerConsoleScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    var ownerDisplayName by remember {
-        mutableStateOf(
-            context.getSharedPreferences("foliovault_profile", 0)
-                .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner",
-        )
-    }
+    val ownerDisplayName = "FolioVault Owner"
 
     var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -380,12 +375,6 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
                     OwnerProfileCard(
                         uiState = effectiveUiState,
-                        displayName = ownerDisplayName,
-                        onDisplayNameChange = { updated ->
-                            ownerDisplayName = updated
-                            context.getSharedPreferences("foliovault_profile", 0)
-                                .edit().putString("owner_display_name", updated).apply()
-                        },
                         onOpenSecurityDialog = { showSecurityDialog = true },
                     )
                 }
@@ -2477,17 +2466,8 @@ private fun OwnerSecurityDialog(
 @Composable
 private fun OwnerProfileCard(
     uiState: OwnerUiState,
-    displayName: String,
-    onDisplayNameChange: (String) -> Unit,
     onOpenSecurityDialog: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var avatarPalette by remember {
-        mutableStateOf(
-            context.getSharedPreferences("foliovault_profile", 0)
-                .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
-        )
-    }
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2505,45 +2485,38 @@ private fun OwnerProfileCard(
                 icon = Icons.Outlined.AdminPanelSettings,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            FolioInitialsAvatar(
-                displayName = displayName,
+            FolioVaultBrandMark(
                 size = 64.dp,
-                paletteIndex = avatarPalette,
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
-                Text(displayName, style = MaterialTheme.typography.titleMedium)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("FolioVault Owner", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    if (uiState.isAuthenticated) "Secure Owner workspace" else "Sign in to manage your documents",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "FOUNDER & SOLE OWNER",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                SecurityStatusPill(
+                    label = "Verified Owner identity",
+                    tone = PillTone.EMERALD,
+                    icon = Icons.Outlined.AdminPanelSettings,
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = displayName,
-            onValueChange = { value -> onDisplayNameChange(value.take(40)) },
-            label = { Text("Display name") },
-            supportingText = { Text("${displayName.length}/40") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("owner_profile_display_name"),
-        )
-        Text("Avatar color", style = MaterialTheme.typography.labelLarge)
-        FolioAvatarPaletteSelector(
-            selectedIndex = avatarPalette,
-            onSelect = { index ->
-                avatarPalette = index
-                context.getSharedPreferences("foliovault_profile", 0)
-                    .edit().putInt("owner_avatar_palette", index).apply()
-            },
-            testTagPrefix = "owner_avatar_palette",
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "This is the fixed Vault Guardian identity. It cannot be renamed or replaced with a profile photo.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -2551,7 +2524,7 @@ private fun OwnerProfileCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         OutlinedButton(
             onClick = onOpenSecurityDialog,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("owner_profile_security_action"),
