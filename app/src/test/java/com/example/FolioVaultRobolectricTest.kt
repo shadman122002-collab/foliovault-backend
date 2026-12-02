@@ -1539,6 +1539,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.onNodeWithTag("owner_profile_action").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Open Owner profile for FolioVault Owner").assertIsDisplayed()
         assertTrue(opened)
     }
 
