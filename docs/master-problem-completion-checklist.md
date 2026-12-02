@@ -666,3 +666,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Owner document summaries now include a canonical `server_epoch_seconds` field (no migration required). Android parses it and estimates a server/client clock offset, then advances the live countdown using that offset rather than trusting the device wall clock alone. Exact server expiry timestamp remains visible.
 - Commits: `95b08499e81ddd75b299d871026beb7dc80565ec`, `0419dbc0eef819d4dfc2268f458cf77877b917a9`, `2bb7c054f77e5deef9b7c94e98c765e155caacdf`, `34d309e4bab514240d3649088c330770983b5e11`. Source-only; no backend tests, build, or migration validation.
+
+## Owner clock + dashboard final implementation notes
+
+- Owner countdown uses the server epoch supplied in the same Owner document-summary response and a locally maintained offset. It updates once per second while the Documents workspace is visible; under one hour it displays minutes and seconds. Commits: `95b08499e81ddd75b299d871026beb7dc80565ec`, `0419dbc0eef819d4dfc2268f458cf77877b917a9`, `2bb7c054f77e5deef9b7c94e98c765e155caacdf`, `34d309e4bab514240d3649088c330770983b5e11`.
+- Owner Overview includes active-reader and pending-renewal metrics; active-reader count excludes disabled documents and revoked devices. Commits: `8222b419651fff42346e3e368f31059cc6e9a4c1`, `2893a0326b221e7733f946cc18b92e36e2193d1e`.
+- No backend test, Android build, audit, security scan or migration validation was run. All verification remains for final A-to-Z.
