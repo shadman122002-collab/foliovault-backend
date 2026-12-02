@@ -685,6 +685,8 @@ def owner_decide_renewal_request(
             body="The Owner declined this renewal. Contact the Owner for further access.",
             related_id=item.id,
         ))
+        if doc is not None:
+            _record_access_event(db, "renewal_rejected", doc, grant, device)
         db.commit()
         background_tasks.add_task(
             send_notification_to_grant,
