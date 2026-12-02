@@ -420,6 +420,7 @@ data class OwnerRenewalRequestDto(
 data class AppNotificationDto(
     @Json(name = "notification_id") val notificationId: String,
     @Json(name = "recipient_id") val recipientId: String? = null,
+    @Json(name = "device_id") val deviceId: String? = null,
     @Json(name = "notification_type") val notificationType: String,
     val title: String,
     val body: String,
