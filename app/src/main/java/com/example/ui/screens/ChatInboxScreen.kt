@@ -1,5 +1,12 @@
 package com.example.ui.screens
 
+data class ChatThreadLaunch(
+    val isOwner: Boolean,
+    val grantId: String? = null,
+    val deviceId: String? = null,
+    val conversationId: String? = null,
+)
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +77,8 @@ fun ChatInboxScreen(
     onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
     onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     onSetOwnerChatBlocked: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    initialThreadLaunch: ChatThreadLaunch? = null,
+    onConsumeInitialThreadLaunch: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedThreadKey by remember(isOwner) { mutableStateOf<String?>(null) }
@@ -103,6 +113,42 @@ fun ChatInboxScreen(
     val selectedOwnerTarget = if (isOwner) ownerTargets.firstOrNull { it.grantId == selectedThreadKey } else null
     val selectedRecipientBinding = if (!isOwner) recipientBindings.firstOrNull { it.deviceId == selectedThreadKey } else null
     val threadIsOpen = selectedOwnerTarget != null || selectedRecipientBinding != null
+    LaunchedEffect(
+        initialThreadLaunch,
+        isOwner,
+        isOwnerAuthenticated,
+        ownerTargets,
+        recipientBindings,
+        chatUiState.ownerThreads,
+        chatUiState.recipientThreads,
+    ) {
+        val launch = initialThreadLaunch ?: return@LaunchedEffect
+        if (launch.isOwner != isOwner || (isOwner && !isOwnerAuthenticated)) return@LaunchedEffect
+        if (isOwner) {
+            val target = ownerTargets.firstOrNull { it.grantId == launch.grantId }
+                ?: ownerTargets.firstOrNull {
+                    launch.conversationId != null &&
+                        chatUiState.ownerThreads[it.grantId]?.conversationId == launch.conversationId
+                }
+            if (target != null) {
+                selectedThreadKey = target.grantId
+                onRefreshOwnerChat(target.grantId, true)
+                onConsumeInitialThreadLaunch()
+            }
+        } else {
+            val binding = recipientBindings.firstOrNull {
+                it.deviceId == launch.deviceId ||
+                    (launch.grantId != null && it.grantId == launch.grantId) ||
+                    (launch.conversationId != null &&
+                        chatUiState.recipientThreads[it.deviceId]?.conversationId == launch.conversationId)
+            }
+            if (binding != null) {
+                selectedThreadKey = binding.deviceId
+                onRefreshRecipientChat(binding, true)
+                onConsumeInitialThreadLaunch()
+            }
+        }
+    }
     LaunchedEffect(threadIsOpen) { if (threadIsOpen) inboxScrollState.scrollTo(0) }
 
     Box(
