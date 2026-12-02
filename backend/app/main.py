@@ -2038,8 +2038,11 @@ async def start_document_preparation(
         return _pdf_preparation_status_payload(job)
     if job.status != "processing":
         job.status = "queued"
+        if job.page_count != doc.page_count:
+            job.pages_ready = 0
+        else:
+            job.pages_ready = min(max(0, job.pages_ready), doc.page_count)
         job.page_count = doc.page_count
-        job.pages_ready = 0
         job.error_code = None
         job.error_message = None
         job.updated_at = datetime.now(timezone.utc)
