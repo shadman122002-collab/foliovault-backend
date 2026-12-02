@@ -152,6 +152,11 @@ def _process_job(job_id: str, settings) -> None:
             job.app_notification_id = notification.id
             db.commit()
 
+        # Persist the next daily reminder independently of transient FCM availability.
+        if job.notification_type in ("ACCESS_EXPIRED", "ACCESS_EXPIRED_DAILY"):
+            _schedule_daily_reminder(db, job, now)
+            db.commit()
+
         sent = send_notification_to_grant(
             grant.id,
             title=notification.title,
@@ -167,8 +172,6 @@ def _process_job(job_id: str, settings) -> None:
         job.status = "sent"
         job.processing_at = None
         job.last_error = None
-        if job.notification_type in ("ACCESS_EXPIRED", "ACCESS_EXPIRED_DAILY"):
-            _schedule_daily_reminder(db, job, now)
         db.commit()
 
 
