@@ -187,8 +187,8 @@ fun ActivationScreen(
             .background(Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))))
             .testTag("full_screen_vault_experience"),
     ) {
-        // Keep the integrated keypad usable on compact portrait phones and short landscape windows.
-        val compactVault = maxWidth < 390.dp || maxHeight < 560.dp
+        // Use a generous keypad on normal phones; constrain and scroll it only on short/narrow windows.
+        val compactVault = maxWidth < 360.dp || maxHeight < 520.dp
         Vault3DScene(
             open = false,
             displayStatus = when {
@@ -226,18 +226,21 @@ fun ActivationScreen(
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
-                .padding(horizontal = if (compactVault) 20.dp else 14.dp)
+                .padding(horizontal = if (compactVault) 16.dp else 20.dp)
                 .widthIn(
-                    min = if (compactVault) 164.dp else 140.dp,
-                    max = if (compactVault) 220.dp else 164.dp,
+                    min = if (compactVault) 180.dp else 220.dp,
+                    max = if (compactVault) 220.dp else 250.dp,
                 )
+                .heightIn(max = maxHeight - 72.dp)
                 .graphicsLayer { rotationY = -4f; cameraDistance = 24f * density }
                 .testTag("vault_integrated_keypad"),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .verticalScroll(rememberScrollState()),
             ) {
                 Text("VAULT ACCESS", color = Color(0xFF86B8E8), fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                 Surface(
@@ -285,12 +288,12 @@ fun ActivationScreen(
                             OutlinedButton(
                                 onClick = { onActivationCodeChange(formatVaultActivationCode(code + key)) },
                                 enabled = !uiState.isBusy,
-                                modifier = Modifier.weight(1f).height(32.dp).semantics {
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
                                     contentDescription = "Enter activation character $key"
                                 }.testTag("vault_activation_key_$key"),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
-                                Text(key, fontSize = 10.sp, color = Color(0xFFDCE7F5), maxLines = 1)
+                                Text(key, fontSize = 12.sp, color = Color(0xFFDCE7F5), maxLines = 1)
                             }
                         }
                     }
@@ -302,7 +305,7 @@ fun ActivationScreen(
                             letterKeyPage = 0
                         },
                         enabled = !uiState.isBusy,
-                        modifier = Modifier.weight(1.2f).height(32.dp).semantics {
+                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp).semantics {
                             contentDescription = if (showLetterKeys) "Show number keypad" else "Show letter keypad"
                         }.testTag("vault_letter_keypad_toggle"),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
@@ -311,14 +314,14 @@ fun ActivationScreen(
                         OutlinedButton(
                             onClick = { letterKeyPage = 1 - letterKeyPage },
                             enabled = !uiState.isBusy,
-                            modifier = Modifier.weight(1f).height(32.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                         ) { Text(if (letterKeyPage == 0) "More" else "Back", fontSize = 9.sp) }
                     }
                     OutlinedButton(
                         onClick = { onActivationCodeChange("") },
                         enabled = !uiState.isBusy && code.isNotEmpty(),
-                        modifier = Modifier.weight(1f).height(32.dp).semantics {
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
                             contentDescription = "Clear activation code"
                         },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
@@ -341,7 +344,7 @@ fun ActivationScreen(
                 Button(
                     onClick = onActivateClick,
                     enabled = !uiState.isBusy && code.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(42.dp).testTag("activate_button"),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("activate_button"),
                 ) {
                     if (uiState.isBusy) {
                         CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
