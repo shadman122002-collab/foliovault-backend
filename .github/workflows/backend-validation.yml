@@ -95,12 +95,13 @@ jobs:
           trap cleanup EXIT
           python -m alembic upgrade head
           actual_revision="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM alembic_version")"
-          test "$actual_revision" = "0016_pdf_preparation"
+          test "$actual_revision" = "0017_fcm_device_tokens"
           fingerprint_length="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT character_maximum_length FROM information_schema.columns WHERE table_name = 'device_bindings' AND column_name = 'key_fingerprint'")"
           test "$fingerprint_length" = "64"
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.device_policy_states')" | grep -Fx "device_policy_states"
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.capture_policy_states')" | grep -Fx "capture_policy_states"
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.pdf_preparations')" | grep -Fx "pdf_preparations"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.fcm_device_tokens')" | grep -Fx "fcm_device_tokens"
 
       - name: Validate Alembic migrations on SQLite
         env:
@@ -108,5 +109,5 @@ jobs:
         run: |
           rm -f migration-validation.db
           python -m alembic upgrade head
-          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0016_pdf_preparation', row; db.close()"
+          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0017_fcm_device_tokens', row; db.close()"
           rm -f migration-validation.db
