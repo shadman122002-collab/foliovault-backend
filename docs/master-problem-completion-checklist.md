@@ -797,3 +797,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Messenger hierarchy slice:** the inbox now presents its workspace title/status and refresh action first, then search, then Owner/presence identity. This establishes a clear page → search → relationship hierarchy without changing conversation routing, request handling or message state.
 - [ ] Point 1 remains in progress; this does not complete the full premium redesign. Source-only; final compile/test and visual acceptance remain pending.
+
+
+- [x] **Owner overview hierarchy slice:** the dashboard now places its live workspace metrics before the profile identity card, and each metric has a clear, consistent icon/label/value/detail hierarchy with bounded text for compact widths. Metric values and server-derived data sources are unchanged.
+- [ ] Point 1 remains active. This improves the Owner dashboard but does not complete the full Owner/Recipient redesign. Source-only; no build/tests/CI or device acceptance.

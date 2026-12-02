@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material.icons.outlined.Password
@@ -62,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -342,8 +345,8 @@ fun OwnerConsoleScreen(
                     onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
                 )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
-                    OwnerProfileCard(uiState = effectiveUiState)
                     OwnerOverviewCard(uiState = effectiveUiState)
+                    OwnerProfileCard(uiState = effectiveUiState)
                 }
 
                 if (isResolvingPickerMetadata) {
@@ -1502,12 +1505,14 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OwnerMetricTile(
                 label = "REGISTERED PDFS",
+                icon = Icons.Outlined.Description,
                 value = uiState.documents.size.toString(),
                 detail = "Owner library records",
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricTile(
                 label = "ACTIVE GRANTS",
+                icon = Icons.Outlined.Key,
                 value = activeGrants.toString(),
                 detail = "Recipient assignments",
                 modifier = Modifier.weight(1f),
@@ -1517,12 +1522,14 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OwnerMetricTile(
                 label = "BOUND DEVICES",
+                icon = Icons.Outlined.PhoneAndroid,
                 value = activeDevices.toString(),
                 detail = "Registered keys",
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricTile(
                 label = "STORAGE USED",
+                icon = Icons.Outlined.Dns,
                 value = inventory?.let { formatStorageBytes(it.totalSizeBytes) } ?: "—",
                 detail = inventory?.let { "${it.objectCount} total object(s)" } ?: "Waiting for inventory",
                 modifier = Modifier.weight(1f),
@@ -1540,12 +1547,14 @@ private fun OwnerOverviewCard(uiState: OwnerUiState) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OwnerMetricTile(
                 label = "READING NOW",
+                icon = Icons.Outlined.Visibility,
                 value = activeReaders.toString(),
                 detail = "Fresh reader heartbeat",
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricTile(
                 label = "PENDING RENEWALS",
+                icon = Icons.Outlined.Refresh,
                 value = pendingRenewals.toString(),
                 detail = "Awaiting Owner decision",
                 modifier = Modifier.weight(1f),
@@ -1560,6 +1569,7 @@ private fun OwnerMetricTile(
     label: String,
     value: String,
     detail: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.material3.Surface(
@@ -1570,24 +1580,41 @@ private fun OwnerMetricTile(
         tonalElevation = 1.dp,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
         ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 value,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 detail,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
