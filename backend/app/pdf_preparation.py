@@ -73,6 +73,30 @@ def decrypt_prepared_page(
     return AESGCM(settings.master_key_bytes).decrypt(nonce, ciphertext, aad)
 
 
+def purge_prepared_pages(
+    document_id: str,
+    settings: Settings,
+    grant_id: str | None = None,
+    device_id: str | None = None,
+) -> int:
+    """Delete only prepared-page objects tied to the revoked document/grant/device."""
+    prefix = f"prepared_pages/{document_id}/"
+    if grant_id:
+        prefix += f"{grant_id}/"
+    if device_id:
+        if not grant_id:
+            raise ValueError("A grant ID is required when purging one device.")
+        prefix += f"{device_id}/"
+    store = get_blob_store(settings)
+    objects = store.list_objects(prefix=prefix)
+    removed = 0
+    for obj in objects:
+        if obj.key.startswith(prefix):
+            store.delete_encrypted_blob(obj.key)
+            removed += 1
+    return removed
+
+
 def is_pdf_preparation_running(preparation_id: str) -> bool:
     task = _PREPARATION_TASKS.get(preparation_id)
     return task is not None and not task.done()
