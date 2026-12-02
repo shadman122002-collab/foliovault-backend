@@ -61,7 +61,7 @@
 - [x] Historical Android run **46813521378** completed successfully. Latest premium-UI build, keyboard/IME and physical-device acceptance remain pending.
 
 ## Section 9 — Protected PDF Viewer
-- [x] Continuous vertical list with no Prev/Next/page-jump controls.
+- [x] Continuous vertical list with no Prev/Next paging buttons; direct navigation is provided by the bounded Go to page dialog and page-range slider.
 - [x] Exact failed-page retry and close-to-caller tests added.
 - [x] 250-page fast-scroll and multi-PDF folder open/return tests added.
 - [x] Double-tap zoom/reset has an accessible page zoom state and regression test.
