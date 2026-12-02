@@ -256,3 +256,14 @@
 - PR #7 was fast-forwarded to checkpoint commit `cc4fc0ec38beca750893fa52671661279ba668a6`; Android build-only run `46831580036` is still active for that checkpoint. The continuation branch contains additional changes after that commit and must not be pushed to PR #7 until that run finishes.
 - The continuation code has not been built or tested yet. No final A-to-Z tests or physical-device acceptance have been performed.
 - **Blocked repository action:** updating `.github/workflows/backend-validation.yml` from expected Alembic head `0015_capture_policy_state` to `0016_pdf_preparation` was rejected by the GitHub tool's safety check. Do not run final migration tests until that assertion is updated through an authorized repository edit.
+
+
+## Latest continuation details — implementation remains unverified
+
+- Preparation retries now also cover transient private-object-storage reads/writes. The persisted page count resumes at the last successful page rather than re-rendering completed pages. Progress is page-completion-based, not an estimated timer.
+- Prepared artifacts are invalidated on Owner disable/revoke/delete; cleanup is scoped by document/grant/device. The worker rechecks authorization before storing and before READY. Prepared page retrieval no longer renders on demand.
+- Reader has direct page-jump dialog in addition to zoom and Break mode. First page is fetched behind the preparation screen before Reader display.
+- Owner folder workspace now has a folder-list/detail view and retains the move-unfiled-PDF workflow without wide overflowing button rows. Recipient folders also have list/detail navigation. Recipient Chat is kept in its dedicated top-level workspace rather than duplicated in the library.
+- Added renderer retry tests and prepared-page encryption/scope tests, and updated existing API tests to prepare the full PDF before expecting page access. **These tests remain unrun** until the final A-to-Z phase.
+- Latest continuation commits are on `work-continuation-pdf-prep-20261202`; PR #7 has not yet been advanced past checkpoint `2cb4ba02a26643a41c02548aad13be3a1ce91129` because its Android build-only run `46832707483` is still active. Do not push to the PR branch until that run completes.
+- Migration workflow head assertion remains blocked from editing by the GitHub tool safety check (`0015_capture_policy_state` must be changed to `0016_pdf_preparation` before final backend migration tests).
