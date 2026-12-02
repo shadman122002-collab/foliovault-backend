@@ -365,3 +365,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Restriction/ban must be device-bound and tamper-resistant; reinstalling or clearing app data must not bypass server enforcement. Preserve audit history and provide owner-visible violation/restriction status.
 - Keep broader violation handling/moderation and banning marked OFF/DEFERRED until the core UI, PDF, folders and server work is complete; do not delete this requirement. When activated, implement this specified staged policy with clear notice and auditable server enforcement.
 
+
+
+## Live continuation checkpoint — 2 December 2026
+
+- **Current PR #7 head:** `65bfcbf826230ef57bc66d7660de0ff627126c56` — Draft/Open/Unmerged. No merge, release or production deployment.
+- **Latest committed work in this continuation:** Android declares `POST_NOTIFICATIONS`, creates the FolioVault access-update notification channel and requests Android 13+ runtime permission; Firebase Messaging dependency alias and app dependency were added; `FolioVaultMessagingService` was added to display incoming FCM payloads in Android's system tray.
+- **Verification state:** no workflow run is associated with this exact head yet. These notification Android changes are not compile-verified. Earlier successful build artifacts are from older commits and must not be treated as verification of this head.
+- **Next implementation tasks:** device-bound FCM token registration/refresh and secure persistence; backend FCM sender/configuration; durable scheduled/deduplicated expiry warnings and reminders; notification deep-link routing; complete Owner live reader presence and grant countdown; finish remaining core UI/backend/security tasks before final A-to-Z verification.
+- **Owner-required setup, parked without blocking independent work:** Firebase project/app configuration and server credentials; keep all secrets out of Git. Later physical Android permission and app-closed system push acceptance.
+- Continue from this checkpoint; do not restart the checklist from Section 1. Preserve all previous checklist items and deferred features.
