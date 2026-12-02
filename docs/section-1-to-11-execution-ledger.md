@@ -332,3 +332,13 @@ No PR merge, production migration/deployment, production backup/restore, product
 - Android workflow run **46823527782** is assembling/packaging the debug APK after workflow changes; its unit-test step remains gated/skipped for a push event. Allow the active run to finish before further workflow commits.
 - Current external/Owner blockers: Firebase config for FCM; Google AI Studio premium UI redesign/acceptance; physical Android device acceptance; complete Key Attestation requires approved trusted verifier hosting, production signing identity and supported-device policy.
 - Keep AI chat, extended moderation/violation handling and banning OFF/DEFERRED in the master checklist. PR #7 remains Draft/Open/Unmerged; no release APK, merge or production deployment is authorized.
+
+
+## Current execution checkpoint — 2 December 2026, 12:21 Bangladesh time
+
+- Testing freeze is active. No new tests, audits, security scans or migration validation were started.
+- Final A-to-Z test plan and manual orchestrator are present. Android/backend test jobs require explicit `run_final_tests=true`; default is false.
+- Existing Android run **46823527782** remains at debug APK assembly. No artifact is listed yet; APK verification/upload are pending. The final unit-test step has not started.
+- Staging is now configured/live: Render service `foliovault-staging-api` → separate Neon project `foliovault-staging`, migration head `0015_capture_policy_state`, private `uploads` bucket. Earlier Render Dockerfile failure notes are historical and superseded by the current master checklist checkpoint.
+- Continue assistant-executable non-test tasks. Firebase config, full Key Attestation approval/implementation, AI Studio UI output, and physical device acceptance remain external/Owner dependencies.
+- No PR merge, release APK, production operation, or destructive storage cleanup.
