@@ -5,6 +5,8 @@ import android.os.Build
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.testTag
@@ -194,6 +196,39 @@ fun FolioWorkspaceTabs(
         labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
             val tabShape = RoundedCornerShape(18.dp)
+            val selectedContainerColor by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(180),
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "workspace-tab-container",
+            )
+            val selectedTextColor by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(180),
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "workspace-tab-text",
+            )
+            val selectedBorderColor by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    else MaterialTheme.colorScheme.outlineVariant,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(180),
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "workspace-tab-border",
+            )
+            val selectedElevation by animateDpAsState(
+                targetValue = if (selected) 1.dp else 0.dp,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(180),
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "workspace-tab-elevation",
+            )
             Surface(
                 modifier = Modifier
                     .clip(tabShape)
@@ -201,18 +236,14 @@ fun FolioWorkspaceTabs(
                     .semantics { this.selected = selected }
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
                 shape = tabShape,
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                    else MaterialTheme.colorScheme.outlineVariant,
-                ),
-                tonalElevation = if (selected) 1.dp else 0.dp,
+                color = selectedContainerColor,
+                border = BorderStroke(1.dp, selectedBorderColor),
+                tonalElevation = selectedElevation,
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = selectedTextColor,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     maxLines = 1,
                 )
