@@ -194,11 +194,9 @@ fun ActivationScreen(
             Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFF91A7C2), fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
 
-        Surface(
-            color = VaultNight.copy(alpha = 0.97f),
+        LiquidGlassSurface(
+            baseColor = VaultNight.copy(alpha = 0.97f),
             shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, VaultEdge),
-            shadowElevation = 20.dp,
             modifier = Modifier
                 .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
                 .padding(horizontal = if (compactVault) 20.dp else 14.dp)
