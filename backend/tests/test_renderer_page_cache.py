@@ -80,7 +80,6 @@ def test_decrypted_pdf_cache_rejects_payload_over_memory_budget(monkeypatch):
 
 
 def test_renderer_retries_transient_worker_failures(monkeypatch):
-    import asyncio
     import pytest
     from fastapi import HTTPException, status
     import app.renderer as renderer
@@ -109,10 +108,7 @@ def test_renderer_retries_transient_worker_failures(monkeypatch):
         sleeps.append(seconds)
 
     monkeypatch.setattr(renderer, "_run_worker", fake_worker)
-    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
-
-    import asyncio as event_loop
-    result = event_loop.run
+    monkeypatch.setattr(renderer, "asyncio", SimpleNamespace(sleep=fake_sleep))
 
     async def run():
         return await renderer.render_watermarked_page_png(
