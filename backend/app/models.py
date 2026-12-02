@@ -330,3 +330,18 @@ class ScheduledAccessNotification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+
+
+
+class OwnerFcmToken(Base):
+    """Encrypted FCM token registered by the authenticated Owner app installation."""
+
+    __tablename__ = "owner_fcm_tokens"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    token_ciphertext_b64: Mapped[str] = mapped_column(Text, nullable=False)
+    token_nonce_b64: Mapped[str] = mapped_column(String(24), nullable=False)
+    token_digest: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
