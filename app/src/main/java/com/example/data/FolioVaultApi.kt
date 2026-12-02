@@ -35,7 +35,7 @@ interface FolioVaultApi {
         @Header("X-Request-Timestamp") timestamp: String,
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
-    ): Response<OwnerActionResponseDto>
+    ): Response<CaptureEventResponseDto>
 
     @GET("api/v1/documents/{documentId}")
     suspend fun getDocumentMeta(
