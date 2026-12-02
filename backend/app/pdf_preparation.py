@@ -110,8 +110,10 @@ def purge_prepared_pages(
 
 
 def is_pdf_preparation_running(preparation_id: str) -> bool:
-    task = _PREPARATION_TASKS.get(preparation_id)
-    return task is not None and not task.done()
+    # The registry is read by request handlers while task callbacks may mutate it.
+    with _PREPARATION_TASK_LOCK:
+        task = _PREPARATION_TASKS.get(preparation_id)
+        return task is not None and not task.done()
 
 
 async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None:
@@ -124,8 +126,9 @@ async def start_pdf_preparation(preparation_id: str, settings: Settings) -> None
         _PREPARATION_TASKS[preparation_id] = task
 
         def remove_finished(done_task: asyncio.Task) -> None:
-            if _PREPARATION_TASKS.get(preparation_id) is done_task:
-                _PREPARATION_TASKS.pop(preparation_id, None)
+            with _PREPARATION_TASK_LOCK:
+                if _PREPARATION_TASKS.get(preparation_id) is done_task:
+                    _PREPARATION_TASKS.pop(preparation_id, None)
 
         task.add_done_callback(remove_finished)
 

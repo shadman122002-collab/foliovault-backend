@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -171,12 +172,14 @@ fun ActivationScreen(
         return
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))))
             .testTag("full_screen_vault_experience"),
     ) {
+        // Keep the integrated keypad usable on compact portrait phones and short landscape windows.
+        val compactVault = maxWidth < 390.dp || maxHeight < 560.dp
         Canvas(Modifier.fillMaxSize().graphicsLayer { rotationY = -2f; cameraDistance = 36f * density }.testTag("full_screen_vault_door")) {
             val w = size.width
             val h = size.height
@@ -322,9 +325,12 @@ fun ActivationScreen(
             border = androidx.compose.foundation.BorderStroke(1.dp, VaultEdge),
             shadowElevation = 20.dp,
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 14.dp)
-                .widthIn(min = 140.dp, max = 164.dp)
+                .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
+                .padding(horizontal = if (compactVault) 20.dp else 14.dp)
+                .widthIn(
+                    min = if (compactVault) 164.dp else 140.dp,
+                    max = if (compactVault) 220.dp else 164.dp,
+                )
                 .graphicsLayer { rotationY = -4f; cameraDistance = 24f * density }
                 .testTag("vault_integrated_keypad"),
         ) {
@@ -403,18 +409,20 @@ fun ActivationScreen(
             }
         }
 
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 30.dp, end = 190.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Text("SERVER", color = Color(0xFF7F9BB9), fontSize = 8.sp, letterSpacing = 1.5.sp)
-            Text(
-                uiState.serverUrl,
-                color = Color(0xFFD3DFED),
-                fontSize = 10.sp,
-                maxLines = 2,
-            )
-            Text("Server verified • Key-bound access", color = Color(0xFF8EA7C2), fontSize = 9.sp)
+        if (!compactVault) {
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 30.dp, end = 190.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text("SERVER", color = Color(0xFF7F9BB9), fontSize = 8.sp, letterSpacing = 1.5.sp)
+                Text(
+                    uiState.serverUrl,
+                    color = Color(0xFFD3DFED),
+                    fontSize = 10.sp,
+                    maxLines = 2,
+                )
+                Text("Server verified • Key-bound access", color = Color(0xFF8EA7C2), fontSize = 9.sp)
+            }
         }
     }
 }
