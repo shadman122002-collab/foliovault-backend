@@ -328,3 +328,12 @@
 ### Deferred features (retain, do not activate)
 - AI-integrated chat/AI auto-reply, expanded violation/moderation handling and banning remain OFF/DEFERRED until core UI, PDF, folders and server work are complete. Do not delete their checklist entries.
 - Bedtime/Night Reading and the 3D vault onboarding are **not** deferred; they are required core product work.
+
+
+## Owner's A-to-Z execution directive — 2 December 2026
+
+- The owner requires all assistant-executable work to be completed before returning a final deliverable. Do not send intermediate completion reports or interim APK download links.
+- The previous APK is explicitly interim and the current UI is rejected as final. The full replacement scope is recorded above and in the redesign brief; the current code still does not implement the complete approved visual redesign, 3D vault onboarding or Bedtime/Night Reading mode.
+- PR #7 remains Draft/Open/Unmerged. Its title and body were updated to state the complete release gate and explicitly prohibit an interim APK. No merge/release/production action is authorized.
+- Latest documentation commit: `fc9e6fa13379afe4e832e67f47582d46ac2418ae`. No Android code was changed in that commit; no new APK was built or offered.
+- Work cannot run in the background after the active ChatGPT turn ends. Do not represent a future/background completion as guaranteed. Continue only with tasks that can actually be executed and verified in the active session, and never label blocked or unimplemented work as complete.
