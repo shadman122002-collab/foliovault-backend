@@ -96,9 +96,23 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    if (bindings.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Document bindings (${bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size})",
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
     bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.forEach { binding ->
         EditorialCard {
-            Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                SecurityStatusPill(label = "Bound", tone = PillTone.COBALT, icon = Icons.Outlined.Shield)
+            }
             if (binding.ownerNote.isNotBlank()) {
                 Text(binding.ownerNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

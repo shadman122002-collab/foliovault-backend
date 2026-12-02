@@ -853,3 +853,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Recipient profile grant visibility correction:** profile cards now deduplicate by device **and activation reference**, rather than device alone. A single approved device can hold separate document grants; the profile no longer accidentally hides the other PDF binding cards for that same device.
 - [ ] Point 1 remains active; source-only change, no runtime/profile regression test yet.
+
+
+- [x] **Recipient Profile structure:** added a clear Document Bindings section with count and a compact Bound status pill on each grant card, while retaining the device/key and document-specific references.
+- [ ] Point 1 remains active; source-only profile layout change, visual/accessibility testing pending.
