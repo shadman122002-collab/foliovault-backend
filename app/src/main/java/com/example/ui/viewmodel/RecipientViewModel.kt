@@ -78,6 +78,7 @@ data class RecipientUiState(
     val notifications: List<AppNotificationDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
     val pdfPreparation: PdfPreparationUiState? = null,
+    val vaultRevealBinding: PersistedDeviceBinding? = null,
 ) {
     // FLAG_SECURE is applied app-wide to protect PDFs, chats, and Owner surfaces.
     val shouldEnforceFlagSecure: Boolean
@@ -235,6 +236,7 @@ class RecipientViewModel(
                             isBusy = false,
                             activationCodeInput = "",
                             isAddingDocument = false,
+                            vaultRevealBinding = res.data,
                             statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
                             errorBanner = null,
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId, currentAccessIssueCodes() - res.data.deviceId),
@@ -247,6 +249,10 @@ class RecipientViewModel(
         }
     }
 
+
+    fun dismissVaultReveal() {
+        _uiState.update { it.copy(vaultRevealBinding = null) }
+    }
 
     private fun registerPushToken(binding: PersistedDeviceBinding) {
         if (!repository.hasValidRecipientTokenInMemory(binding)) return
