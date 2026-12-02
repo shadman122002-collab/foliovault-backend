@@ -957,3 +957,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Reader page-position text and progress rail use a normalized safe page range, avoiding an invalid “page 0 of 0” presentation during empty/transitional state.
 - [x] Final A-to-Z fresh-database migration expectation is corrected to source head `0020_reader_presence`; staging's deployed migration revision remains separate.
 - [ ] These are source/documentation changes only. No build, tests, audit, CI, migration validation or physical-device acceptance was run. Point 1 remains in progress; final A-to-Z remains reserved.
+
+## Point 1 continuation — navigation, server URL validation and folder/preparation concurrency
+
+- [x] Protected Reader now has a bounded **Go to page** dialog with numeric input, validation against the document page count, and a page-range slider; navigation scrolls the continuous reader to the selected page.
+- [x] Activation server URL validation now parses the URL and checks the actual scheme/host. HTTPS is accepted; plain HTTP is limited to exact localhost development hosts. Prefix lookalikes such as `http://localhost.attacker.example` are no longer accepted.
+- [x] Owner folder create/rename now maps a concurrent unique-name collision to the same clear HTTP 409 response as the pre-check, rather than surfacing a database integrity error.
+- [x] Full-document preparation now uses a PostgreSQL session-level advisory lock per preparation job so separate app instances cannot render the same grant/device job concurrently. The lock is released on completion, failure or connection teardown.
+- [ ] Source implementation only. No build, test, audit, CI, staging validation, screenshot or physical-device acceptance was run. Point 1 remains in implementation; final A-to-Z validation is still deferred.
