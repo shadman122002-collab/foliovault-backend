@@ -282,6 +282,16 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
+                    OutlinedButton(
+                        onClick = onAddDocument,
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("add_another_document_button"),
+                    ) {
+                        Text("Add Another Document")
+                    }
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
                         if (uiState.notifications.isEmpty()) {
@@ -327,36 +337,6 @@ fun DocumentVaultScreen(
                                 }
                             }
                         }
-                    }
-                            title = "FolioVault Owner • ${binding.documentTitle}",
-                            subtitle = "Recipient: ${binding.recipientLabel}",
-                            thread = thread,
-                            isOwner = false,
-                            onRefresh = { onRefreshChats(binding) },
-                            onDecideRequest = { requestId, accept ->
-                                onDecideChatRequest(binding, requestId, accept)
-                            },
-                            onSendMessage = { message ->
-                                thread.conversationId?.let { onSendChatMessage(binding, it, message) }
-                            },
-                            onReviewMessage = { messageId, approve ->
-                                onReviewChatMessage(binding, messageId, approve)
-                            },
-                            onBlockChat = { onBlockRecipientChat(binding) },
-                            onReportChat = { reason ->
-                                thread.conversationId?.let { onReportRecipientChat(binding, it, reason) }
-                            },
-                    }
-                    }
-                    OutlinedButton(
-                        onClick = onAddDocument,
-                        enabled = !uiState.isBusy,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("add_another_document_button"),
-                    ) {
-                        Text("Add Another Document")
                     }
                 }
 
