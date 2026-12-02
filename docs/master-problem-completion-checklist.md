@@ -783,13 +783,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 ## Foundational implementation item — shared Owner/Recipient profile avatar primitive
 
-- [x] Added a reusable, theme-aware circular initials avatar with a restrained primary-to-tertiary gradient, accessible profile description and deterministic two-character monogram fallback. Replaced the brand-logo-as-avatar treatment in both Owner and Recipient profile identity cards; the FolioVault brand mark remains reserved for product branding.
-- [ ] This is one shared identity component, not completion of the profile/avatar redesign. No build, screenshot review, contrast audit or physical-device acceptance was run; editable profile imagery and full profile information architecture remain open.
+- [x] Historical shared-avatar implementation: the reusable theme-aware initials avatar remains the Recipient/participant avatar primitive. Owner identity was subsequently changed to the fixed Vault Guardian brand mark per the Owner-confirmed profile requirement.
+- [ ] This component is not completion of profile/avatar redesign. Owner profile imagery is intentionally static (no image upload); remaining profile information architecture and final visual acceptance stay open. No build, screenshot, contrast audit or physical-device acceptance was run.
 
 
 ## Point 1 — Premium UI/UX redesign (sequential implementation)
 
-- [x] **Profile identity consistency slice:** Owner profile action and Owner profile dialog now use the same initials-avatar system as the Owner/Recipient profile cards. The product brand mark remains for product identity, not as a substitute for a person's avatar.
+- [x] **Historical profile identity slice (superseded):** an earlier version used initials in Owner profile action/dialog. On 2 December this was replaced by the fixed Vault Guardian mark, canonical name and verified Owner identity; do not restore the editable/initials Owner profile.
 - [x] **Primary navigation labels:** the three global destinations now read **Library / Chats / Owner** on both compact bottom navigation and the wide-screen navigation rail. Existing role switching, test tags, and notification routing are unchanged.
 - [ ] This is a completed implementation slice within Point 1, not completion of the full redesign. Full Owner/Recipient dashboards, profile editing, library/folder/upload/inbox/thread and reader visual architecture remain in this same workstream; Point 2 will not start until Point 1 is complete.
 - [ ] Source-only change. No build, tests, CI, screenshots, accessibility audit or physical-device acceptance was run; final A-to-Z validation remains reserved.
@@ -897,7 +897,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 ## Source continuation after Android compile failure — 2 December 2026
 
 - `2daebf2af82004b2bfd46c28898a6a5e23ad294e`: corrected the two Kotlin compile errors reported by final A-to-Z run `46884742798` (Owner compact quick-action nested `maxWidth` access; missing Compose reader semantics `contentDescription` import). These source fixes remain uncompiled until the final validation phase.
-- `ff097632cb49b6cf7065102e4e0619b0e6e15d58`: Owner Profile dialog now reads the saved display name and avatar palette, matching the profile action and profile workspace; removed the mismatched hard-coded identity label.
+- `ff097632cb49b6cf7065102e4e0619b0e6e15d58` is historical: the Owner Profile dialog formerly read saved display name/avatar palette. This behavior was superseded on 2 December by the immutable Vault Guardian identity; saved name/palette preferences are no longer authoritative.
 - `8e4e2c0d636534bac1e6b91ea592ff97e051ce89`: light theme surface tokens now follow the warm editorial palette (alabaster `#FAF9F6`, neutral stone surfaces, ink typography) while retaining the cobalt primary accent and the independently composed dark scheme.
 - `ec7d0847af3632754e20f808095df1c35f96a73a`: protected reader progress rail now exposes a bounded 0–1 progress range to assistive technology in addition to its spoken percentage.
 - `833c3d3b48fac3248b1902c4fba44f436b38042a`: server-connection screen background now follows the selected light/dark theme instead of remaining hard-coded light.
