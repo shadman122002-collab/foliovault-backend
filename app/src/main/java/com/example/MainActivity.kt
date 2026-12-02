@@ -275,16 +275,10 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread { showCapturePolicyWarning() }
                     lifecycleScope.launch {
                         val result = repository.reportCaptureEventFromCurrentBinding(activeProtectedDeviceId)
-                        val serverStatus = when (result) {
-                            is com.example.data.VaultResult.Success -> result.data.status
-                            is com.example.data.VaultResult.Failure -> "report_unavailable"
-                        }
-                        captureWarning.value = when (serverStatus) {
-                            "warning" -> "Screen recording visibility was reported to FolioVault. This warning is tied to the registered key. Android does not detect external cameras."
-                            "temporary_ban" -> "A second screen-recording visibility report was received. This registered key is temporarily blocked for 24 hours."
-                            "permanent_ban" -> "A further report after the temporary-ban period resulted in a permanent registered-key ban. Contact the Owner for review."
-                            else -> "Screen recording visibility was detected, but the signed server report could not be confirmed. No server ban is claimed. Android cannot detect external cameras."
-                        }
+                        val captureResponse = (result as? com.example.data.VaultResult.Success)?.data
+                        captureWarning.value = captureResponse?.message?.let { message ->
+                            "$message Android does not detect external cameras."
+                        } ?: "Screen recording visibility was detected, but the signed server report could not be confirmed. No server ban is claimed. Android cannot detect external cameras."
                     }
                 } else if (state != WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
                     recordingVisible = false
