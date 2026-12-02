@@ -128,6 +128,14 @@ fun PdfPreparationScreen(
                             )
                         }
                         Spacer(Modifier.height(8.dp))
+                        if (!failed) {
+                            Text(
+                                "Temporary page-rendering failures retry automatically. If preparation stops, Retry resumes from the first unfinished page.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         if (failed) {
                             Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(50.dp).testTag("pdf_preparation_retry")) {
                                 Text("Retry preparation")
