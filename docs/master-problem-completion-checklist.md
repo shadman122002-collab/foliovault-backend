@@ -320,8 +320,8 @@
 ### P0 — Full-screen 3D digital vault onboarding
 - After server URL setup, present a dedicated full-screen vault experience—not a popup, dialog, flat card or small vault illustration.
 - The primary screen object is a realistic, premium, bank-style **3D vault door**, with a digital display/keypad integrated into the vault itself.
-- User enters the passcode on the vault's embedded digital panel. Only after successful passcode verification may the vault animate to unlock/open and reveal its identity.
-- After verification, show vault label, vault number/code and the person/device assignment. Never reveal private assignment labeling before successful verification.
+- User enters the existing server-generated one-time activation code on the vault's integrated digital keypad. This is the only server-verified credential currently approved; do not invent a separate reusable passcode/setup API. Only after the server accepts the code and returns the device-bound binding may the vault animate open and reveal identity.
+- After verification, show the vault label, a non-secret vault/activation reference and the person/device assignment. Never reveal private assignment labeling before successful verification; never display or retain the consumed one-time activation code in the reveal.
 - On entering the vault, show folder navigation when the assigned content is foldered; otherwise open the single assigned document view.
 - Preserve existing server authorization, recipient/device binding and security contracts; this UI does not replace server-side validation.
 
@@ -339,7 +339,7 @@
 ## Owner's A-to-Z execution directive — 2 December 2026
 
 - The owner requires all assistant-executable work to be completed before returning a final deliverable. Do not send intermediate completion reports or interim APK download links.
-- The previous APK is explicitly interim and the current UI is rejected as final. The full replacement scope is recorded above and in the redesign brief; the current code still does not implement the complete approved visual redesign, 3D vault onboarding or Bedtime/Night Reading mode.
+- Historical status superseded on 2 December: Point 1's assistant-executable full Owner/Recipient UI source implementation has now been closed for sequencing. Point 2 is active; the current procedural OpenGL ES vault source includes interactive 3D geometry, integrated keypad/display, server-authorized reveal and reader flow, but still requires further implementation/runtime/physical visual acceptance. Bedtime/Night Reading remains required in the PDF workstream and must not be marked complete until the final acceptance pass.
 - PR #7 remains Draft/Open/Unmerged. Its title and body were updated to state the complete release gate and explicitly prohibit an interim APK. No merge/release/production action is authorized.
 - Latest documentation commit: `fc9e6fa13379afe4e832e67f47582d46ac2418ae`. No Android code was changed in that commit; no new APK was built or offered.
 - Work cannot run in the background after the active ChatGPT turn ends. Do not represent a future/background completion as guaranteed. Continue only with tasks that can actually be executed and verified in the active session, and never label blocked or unimplemented work as complete.
@@ -472,7 +472,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - FCM delivery now prunes a stored registration token only when Firebase explicitly returns the `NOT_FOUND/UNREGISTERED` provider error. Network/transient errors remain retryable and do not delete token records.
 - **No tests, builds, CI, audits, security scans or migration validation have been run.** Continue non-test implementation only. Final A-to-Z remains deferred until the implementation checklist is complete.
 - **Outstanding Owner/physical dependencies:** Firebase Android config and backend service-account secrets; actual Render Background Worker provisioning; physical system notification permission/app-closed delivery; visual/device acceptance. Never commit secrets.
-- **Still incomplete in code:** capture escalation duration must be selectable between 3 and 7 days (current backend temporary ban is 24 hours and does not yet match Owner policy); full passcode-gated vault reveal/3D door still needs complete implementation; Key Attestation verifier is blocked on approved trusted verifier/signing/device policy. Keep these open and do not call the app ready.
+- **Still incomplete/blocked:** capture escalation duration must be selectable between 3 and 7 days (current backend temporary ban is 24 hours and does not yet match Owner policy); the procedural 3D Vault/reveal source is implemented but still needs GL build/runtime/visual acceptance and any remaining realism polish; Key Attestation verifier is blocked on approved trusted verifier/signing/device policy. Keep these open and do not call the app ready.
 
 
 ## Superseding non-test checkpoint — 2 December 2026
@@ -590,7 +590,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 ## Latest non-test source correction — 2 December 2026
 
 - Fixed two missing closing parentheses in the animated vault-door ring `drawCircle(... Stroke(...))` calls in `ActivationScreen.kt`, identified during source review after the server-verified reveal implementation. Commit: `7057abc330ead69df801a51b43c6c86514d0d4a8`.
-- This was a source-level correction only; no build/test was run. Continue implementation and reserve all build, tests, audits, security scans and migration validation for the final A-to-Z phase. The premium UI redesign, true rendered 3D vault, passcode ownership/scope decision, Firebase/Render setup, Key Attestation verifier and physical acceptance remain open.
+- This was a historical source-level correction only; no build/test was run. The full UI source implementation is now closed for sequencing; the OpenGL ES Vault is being completed in Point 2 and remains unvalidated. Reserve all build, tests, audits, security scans and migration validation for final A-to-Z. Firebase/Render setup, Key Attestation verifier and physical acceptance remain external/blocked.
 
 ## Current continuation — vault drawing source review
 
@@ -603,7 +603,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - PR #7 remains **Open/Draft/Unmerged**. Branch head at checkpoint: `1b1b5d58b7f44239935d68aab07809e128e4f23a`. No active CI run was found; automatic Android builds remain disabled during implementation to prevent cancellation loops.
 - The latest source review corrected the vault drawing call delimiters; the full `ActivationScreen.kt` has equal raw delimiter counts (407 parentheses pairs, 67 brace pairs). This is only a basic static sanity check, not Kotlin compilation.
 - No build, tests, audit, security scan or migration validation has been run in this continuation. Final A-to-Z validation remains reserved until implementation work is complete.
-- The requested full premium UI replacement and true rendered 3D vault are **not complete**. The current vault remains a Compose-drawn perspective approximation. The existing activation code is the server-verified one-time access credential; no separate passcode setup/ownership API has been invented. Physical Owner review, Firebase/Render setup and trusted Key Attestation verifier remain external/blocked items.
+- Historical status superseded by source continuation: the full premium UI implementation is closed for sequencing, and the Vault scene is now a procedural OpenGL ES 3D model (not a Compose-drawn perspective approximation) with camera orbit, door/wheel animation, mounted keypad/display geometry and server-authorized reveal. It is not an imported photoreal model and still requires runtime/physical visual acceptance. The existing one-time activation code remains the only server-verified credential; no separate passcode API is invented. Firebase/Render setup and trusted Key Attestation verifier remain external/blocked.
 
 ## Implementation continuation — redesigned mobile navigation dock
 
