@@ -1559,6 +1559,7 @@ private fun OwnerDocumentCard(
     var pendingGrantRevocation by remember { mutableStateOf<String?>(null) }
     var pendingDeviceRevocation by remember { mutableStateOf<String?>(null) }
     var pendingCodeReplacement by remember { mutableStateOf<String?>(null) }
+    var pendingCaptureResetGrantId by remember { mutableStateOf<String?>(null) }
     var newRecipientLabel by remember { mutableStateOf("") }
     EditorialCard {
         Row(
