@@ -176,8 +176,25 @@ fun DocumentVaultScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     if (uiState.recipientFolders.isNotEmpty()) {
-                        Text("Your Folders", style = MaterialTheme.typography.titleLarge)
-                        uiState.recipientFolders.forEach { folder ->
+                        val selectedRecipientFolder = uiState.recipientFolders.firstOrNull {
+                            it.folderId == openedRecipientFolderId
+                        }
+                        if (selectedRecipientFolder != null) {
+                            TextButton(
+                                onClick = { openedRecipientFolderId = null },
+                                modifier = Modifier.testTag("recipient_folder_back"),
+                            ) { Text("← All folders") }
+                        }
+                        Text(selectedRecipientFolder?.name ?: "Your Folders", style = MaterialTheme.typography.titleLarge)
+                        val visibleRecipientFolders = if (selectedRecipientFolder == null) {
+                            uiState.recipientFolders
+                        } else {
+                            listOf(selectedRecipientFolder)
+                        }
+                        if (selectedRecipientFolder != null && selectedRecipientFolder.documents.isEmpty()) {
+                            Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        visibleRecipientFolders.forEach { folder ->
                             EditorialCard {
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -195,7 +212,14 @@ fun DocumentVaultScreen(
                                         label = "${folder.pdfCount} PDF(s)",
                                         tone = PillTone.COBALT,
                                     )
+                                    if (selectedRecipientFolder == null) {
+                                        TextButton(
+                                            onClick = { openedRecipientFolderId = folder.folderId },
+                                            modifier = Modifier.testTag("recipient_folder_open_folder_${folder.folderId}"),
+                                        ) { Text("Open") }
+                                    }
                                 }
+                                if (selectedRecipientFolder != null) {
                                 folder.documents.forEach { pdf ->
                                     val binding = screen.grants.bindings.firstOrNull { it.activationRef == pdf.activationRef }
                                     HorizontalDivider()
@@ -278,6 +302,7 @@ fun DocumentVaultScreen(
                                             ) { Text("Open") }
                                         }
                                     }
+                                }
                                 }
                             }
                         }
