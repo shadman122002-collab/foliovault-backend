@@ -273,3 +273,11 @@
 
 - Android build-only run `46832707483` failed at Kotlin compilation because recipient folder navigation referenced `openedRecipientFolderId` without declaring its remembered state. Added the missing state on continuation commit `26a99809c9728af12460a54f035d2150dd0d3258`.
 - This was a build failure, not a test run. Unit tests remain deferred. The corrected continuation must be built again after the active run is finished.
+
+
+## Superseding branch/build status — 2 December 2026
+
+- PR #7 was fast-forwarded through corrected continuation commit `b4ecb2fe9a7cc05ba7f1dbc26404e42f3932f5bc`. Android build-only run `46833607543` is currently active for this head; do not update PR #7 again until it finishes.
+- The prior build failure `46832707483` was due solely to the missing `openedRecipientFolderId` state declaration. The state fix `26a99809c9728af12460a54f035d2150dd0d3258` is included in `b4ec...`.
+- No tests have run in this implementation phase. The active workflow's unit-test stage remains deferred/skipped by the final-testing gate.
+- Earlier checkpoint statements naming PR head `cc4fc...` or `2cb4...` are historical; the current PR head is `b4ec...`.
