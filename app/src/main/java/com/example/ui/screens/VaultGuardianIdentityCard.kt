@@ -38,7 +38,10 @@ fun VaultGuardianIdentityCard(
                     .size(if (compact) 42.dp else 58.dp)
                     .semantics { contentDescription = "FolioVault Owner verified profile avatar" },
             ) {
-                FolioVaultBrandMark(size = if (compact) 38.dp else 54.dp)
+                FolioVaultBrandMark(
+                    size = if (compact) 38.dp else 54.dp,
+                    contentDescription = "FolioVault Owner verified profile avatar",
+                )
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
