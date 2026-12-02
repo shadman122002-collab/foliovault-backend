@@ -1366,6 +1366,18 @@ def update_document_access(
     db.commit()
     if not body.is_enabled:
         purge_document_page_cache(doc.id)
+        db.execute(
+            update(PdfPreparation)
+            .where(PdfPreparation.document_id == doc.id)
+            .values(
+                status="failed",
+                pages_ready=0,
+                error_code="DOCUMENT_DISABLED",
+                error_message="Document access was disabled by the Owner.",
+                updated_at=datetime.now(timezone.utc),
+            )
+        )
+        db.commit()
         try:
             purge_prepared_pages(doc.id, settings)
         except Exception as exc:
@@ -1471,6 +1483,17 @@ def revoke_device(
             _record_access_event(db, "device_revoked", document, grant, device)
         device.is_revoked = True
         device.revoked_at = now
+        db.execute(
+            update(PdfPreparation)
+            .where(PdfPreparation.device_id == device.id)
+            .values(
+                status="failed",
+                pages_ready=0,
+                error_code="DEVICE_REVOKED",
+                error_message="The approved device was revoked.",
+                updated_at=now,
+            )
+        )
         db.commit()
         db.refresh(device)
         if document is not None and grant is not None:
@@ -1514,6 +1537,17 @@ def revoke_recipient_grant(
     grant.revoked_at = grant.revoked_at or now
     db.execute(update(DeviceBinding).where(DeviceBinding.grant_id == grant.id, DeviceBinding.is_revoked.is_(False)).values(is_revoked=True, revoked_at=now))
     db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
+    db.execute(
+        update(PdfPreparation)
+        .where(PdfPreparation.grant_id == grant.id)
+        .values(
+            status="failed",
+            pages_ready=0,
+            error_code="GRANT_REVOKED",
+            error_message="The recipient grant was revoked.",
+            updated_at=now,
+        )
+    )
     db.commit()
     purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
     try:
