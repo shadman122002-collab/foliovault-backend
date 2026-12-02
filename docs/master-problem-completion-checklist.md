@@ -1117,3 +1117,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 1 implementation closure — 2 December 2026
+
+- [x] Completed the assistant-executable source implementation pass for the full Owner/Recipient UI replacement: global role navigation, Owner and Recipient workspace information architecture, canonical fixed Vault Guardian profile/avatar, Owner overview/live metrics/recent security activity, document/folder library and assignment surfaces, upload/progress/stop-batch feedback, Activity/Storage separation, inbox/thread identity and hierarchy, recipient binding profile, and protected-reader visual/control layout.
+- [x] Removed clutter in Owner grant cards with a Manage/Hide disclosure and exposed the meaningful device/key/expiry details when expanded.
+- [x] Reconciled the app-level navigation to one explicit Recipient/Chats/Owner bottom bar or wide-screen rail; inner workspace tabs remain top pills to avoid duplicate stacked navigation.
+- [x] Source regression tests were updated for the fixed Owner identity, profile semantics, grant disclosure, Owner overview recent events/Activity navigation, Recipient fingerprint and reader control rail.
+- [x] Point 1 is now **implementation-complete for sequencing**. Point 2 may begin. This is not a claim of build/test pass, final screenshot acceptance, contrast/accessibility audit or physical-device acceptance; those remain in Point 6/final A-to-Z.
+- [ ] No build, tests, CI, audit, migration validation, screenshots or physical-device acceptance were run in this implementation pass.
+
