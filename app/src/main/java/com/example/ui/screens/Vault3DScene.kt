@@ -12,6 +12,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import java.nio.ByteBuffer
@@ -35,7 +39,14 @@ fun Vault3DScene(
     // Retain the native surface reference so its GL thread follows the Compose lifecycle.
     val viewHolder = androidx.compose.runtime.remember { VaultViewHolder() }
     AndroidView(
-        modifier = modifier,
+        modifier = modifier
+            .semantics { contentDescription = "Interactive three-dimensional vault. Drag to rotate the view." }
+            .pointerInput(viewHolder) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    viewHolder.view?.orbitBy(dragAmount.x, dragAmount.y)
+                }
+            },
         factory = { context -> FolioVault3DView(context).also { viewHolder.view = it } },
         update = { view ->
             viewHolder.view = view
@@ -99,6 +110,13 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
         }
     }
 
+    fun orbitBy(deltaX: Float, deltaY: Float) {
+        queueEvent {
+            vaultRenderer.orbitBy(deltaX, deltaY)
+            requestRender()
+        }
+    }
+
     fun releaseAnimator() {
         doorAnimator?.cancel()
         doorAnimator = null
@@ -117,6 +135,10 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     private var colorHandle = 0
     private var cameraHandle = 0
     private var cameraDistance = 8.8f
+    private var surfaceWidth = 1
+    private var surfaceHeight = 1
+    @Volatile private var cameraYawDegrees = 8f
+    @Volatile private var cameraPitchDegrees = 1.5f
 
     private lateinit var cube: Mesh
     private lateinit var wheelRing: Mesh
@@ -142,13 +164,32 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
+        val safeWidth = width.coerceAtLeast(1)
         val safeHeight = height.coerceAtLeast(1)
-        GLES20.glViewport(0, 0, width, safeHeight)
-        val aspect = width.toFloat() / safeHeight.toFloat()
+        surfaceWidth = safeWidth
+        surfaceHeight = safeHeight
+        GLES20.glViewport(0, 0, safeWidth, safeHeight)
+        val aspect = safeWidth.toFloat() / safeHeight.toFloat()
         // Fit the armored door's width on narrow portrait screens instead of cropping its frame.
         cameraDistance = maxOf(6.7f, 3.9f / (0.728f * aspect.coerceAtLeast(0.1f)))
         Matrix.perspectiveM(projection, 0, 40f, aspect, 0.1f, 40f)
-        Matrix.setLookAtM(view, 0, 0.15f, 0.10f, cameraDistance, 0f, 0f, 0f, 0f, 1f, 0f)
+        updateCameraView()
+    }
+
+    fun orbitBy(deltaX: Float, deltaY: Float) {
+        cameraYawDegrees = (cameraYawDegrees + deltaX * 0.42f).coerceIn(-38f, 38f)
+        cameraPitchDegrees = (cameraPitchDegrees - deltaY * 0.32f).coerceIn(-16f, 18f)
+        updateCameraView()
+    }
+
+    private fun updateCameraView() {
+        val yaw = Math.toRadians(cameraYawDegrees.toDouble())
+        val pitch = Math.toRadians(cameraPitchDegrees.toDouble())
+        val cosPitch = kotlin.math.cos(pitch)
+        val eyeX = (kotlin.math.sin(yaw) * cosPitch * cameraDistance).toFloat()
+        val eyeY = (kotlin.math.sin(pitch) * cameraDistance).toFloat()
+        val eyeZ = (kotlin.math.cos(yaw) * cosPitch * cameraDistance).toFloat()
+        Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 0f, 0f, 0f, 1f, 0f)
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
     }
 
