@@ -485,3 +485,15 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - **Testing remains frozen:** no tests, build, CI, audits, security scans or migration validation were run. All these source changes remain compile/runtime-unverified.
 - **Remaining non-test implementation:** full passcode-gated vault entry/reveal flow and integrated premium 3D door (passcode setter/scope was not previously specified; avoid inventing a security contract); selectable 3-or-7-day capture restriction policy (backend still uses 24h); remaining UI/server review and code-level corrections.
 - **Owner dependencies:** Firebase Android config + server service-account credentials; Render Background Worker provisioning; physical permission/app-closed notification and visual/device acceptance. Keep secrets out of Git. Key Attestation verifier still requires an approved trusted verifier/signing/device policy.
+
+
+## Superseding implementation checkpoint — 2 December 2026, folder renewal + capture policy
+
+- **PR #7 current head before this checklist update:** `eaa8218fc61e28f2190425278138b6e253cc0016` — Draft/Open/Unmerged.
+- Recipient selected-folder view now offers a batch request for expired, bound PDFs. Requests are sent sequentially per grant; the server remains authoritative and Owner approval is still per PDF/grant. No automatic extension is performed for unexpired grants.
+- Capture report endpoint now applies `CAPTURE_TEMPORARY_BAN_DAYS` (allowed values 3 or 7; code default is 3, Owner can set 7 in backend environment). Second report applies that configured period; third report permanently bans the registered key. The server returns the selected duration and exact expiry.
+- Owner document/device summaries now expose capture report count, temporary restriction expiry and permanent capture restriction status. Recipient access error includes the server's exact temporary restriction expiry.
+- Capture reports are bound to the currently open protected PDF's exact device/grant, not the first available local binding. Android shows the server response message rather than a hardcoded 24-hour statement.
+- Activation screen's vault door received a layered metallic/perspective treatment and the numeric keypad/display is integrated into the door surface. This is a code-level visual approximation, not yet physical visual acceptance or a true rendered 3D asset.
+- **No tests/build/CI/audit/security scan/migration validation were run.** Continue non-test work only.
+- **Vault passcode flow remains incomplete:** previous context specified server URL → vault passcode → reveal vault number/label/assignee → folder or document, but did not specify who creates the passcode or its scope. Do not invent a new credential/security contract; this needs a product decision. Key Attestation trusted verifier remains Owner/architecture blocked.
