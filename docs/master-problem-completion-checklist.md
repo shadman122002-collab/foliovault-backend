@@ -654,3 +654,5 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Owner Overview now includes live reader count from fresh server heartbeat state and pending renewal-request count, alongside PDF/grant/device/storage metrics. The UI does not infer activity from local client state; it uses the server-returned `isActivelyReading` status.
 - Commit: `8222b419651fff42346e3e368f31059cc6e9a4c1`. Source-only; no build/tests or physical acceptance.
+
+- Follow-up guard: Owner “Reading now” metric excludes disabled documents and revoked devices; commit `2893a0326b221e7733f946cc18b92e36e2193d1e`. It remains a source-only change pending final verification.
