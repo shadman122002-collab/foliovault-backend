@@ -993,6 +993,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Owner and Recipient message-send endpoints now enqueue generic, privacy-preserving FCM review alerts after the message commit; no message body or PDF metadata is included in the push. Delivery remains dependent on Owner Firebase configuration.
 - [x] Recipient chat-request creation and Owner accept/reject decisions now enqueue generic role-appropriate FCM updates after commit; request text is not included in push content.
 - [x] Recipient block/report and Owner block/reopen actions now enqueue generic role-appropriate push status updates after their state changes commit; report reason is not included in push content.
+- [x] Owner/Recipient message moderation decisions now enqueue generic review-result pushes to the opposite participant after commit; message text is not included.
 - [x] Added an Android regression case that supplies a conversation ID and verifies the matching Owner grant/thread is selected and marked-read refresh is requested; test remains unexecuted.
 - [x] Owner/Recipient folder search behavior corrected for queries matching the folder name itself.
 - [x] Added PostgreSQL cross-instance PDF preparation locking and lock probing using a dedicated NullPool connection engine; normal app DB pool remains available for page progress and auth queries.
