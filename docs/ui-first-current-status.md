@@ -269,3 +269,9 @@ No build, tests, CI, audits, migration validation, screenshots or physical-devic
 - Global role label is Recipient (not ambiguous Library); inner Recipient section remains Library.
 - Vault Guardian verified-avatar semantics were deduplicated, and Owner profile semantics/tests were aligned to the fixed identity.
 - Current PR head at this checkpoint: `623e668079334c5ab309af3009b62ce974fc1991`. PR #7 remains Draft/Open/Unmerged. No build/test/CI/audit or APK generation has been run; Point 1 remains active.
+
+## Sequential handoff — Point 1 implementation closed; Point 2 active
+
+Point 1's assistant-executable UI source implementation is now closed for sequencing. This follows the full Owner/Recipient redesign pass documented in the master checklist; it is not a build/test or physical visual-acceptance claim. Point 2 is now the active workstream: full-screen realistic Vault onboarding and server-authorized unlock/reveal. Point 3 and later workstreams must wait until Point 2 is complete.
+
+No build/test/CI/audit/migration validation or APK generation has been run. Final A-to-Z and Owner physical acceptance remain reserved for the end.
