@@ -65,6 +65,7 @@ import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.ChatThreadCard
 import com.example.ui.screens.ChatInboxScreen
+import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.VaultGuardianIdentityCard
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.batchUploadProgressFraction
@@ -1537,6 +1538,54 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `chat notification opens the conversation matching its conversation id`() {
+        var refreshedGrant: String? = null
+        var consumed = false
+        val acceptedRequest = ChatRequestDto(
+            requestId = "request-target",
+            conversationId = "conversation-target",
+            status = "accepted",
+            initialMessage = "Hello",
+            createdAt = "2026-12-02T00:00:00Z",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatInboxScreen(
+                    isOwner = true,
+                    isOwnerAuthenticated = true,
+                    recipientBindings = emptyList(),
+                    ownerTargets = listOf(
+                        OwnerChatTarget("grant-other", "Bob", "Other PDF"),
+                        OwnerChatTarget("grant-target", "Alice", "Target PDF"),
+                    ),
+                    chatUiState = ChatUiState(
+                        ownerThreads = mapOf("grant-target" to ChatThreadUiState(requests = listOf(acceptedRequest))),
+                    ),
+                    initialThreadLaunch = ChatThreadLaunch(isOwner = true, conversationId = "conversation-target"),
+                    onConsumeInitialThreadLaunch = { consumed = true },
+                    onRefreshRecipientChat = { _, _ -> },
+                    onStartRecipientRequest = { _, _ -> },
+                    onDecideOwnerRequest = { _, _, _ -> },
+                    onSendRecipientMessage = { _, _, _ -> },
+                    onReviewRecipientMessage = { _, _, _ -> },
+                    onRefreshOwnerChat = { grantId, markRead ->
+                        if (markRead) refreshedGrant = grantId
+                    },
+                    onStartOwnerChat = { _, _ -> },
+                    onSendOwnerMessage = { _, _, _ -> },
+                    onReviewOwnerMessage = { _, _, _ -> },
+                    onResetOwnerLanguageBan = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_selected_thread_header").assertIsDisplayed()
+        composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        assertEquals("grant-target", refreshedGrant)
+        assertTrue(consumed)
+    }
+
+    @Test
     fun selectedChatHeaderKeepsRefreshAction() {
         var refreshCount = 0
         composeRule.setContent {
@@ -1604,7 +1653,7 @@ class FolioVaultRobolectricTest {
         val containerBounds = composeRule.onNodeWithTag("narrow_inbox_container").fetchSemanticsNode().boundsInRoot
         val searchBounds = composeRule.onNodeWithTag("chat_inbox_search").fetchSemanticsNode().boundsInRoot
         assertTrue("Search field must remain inside the 360dp inbox container", searchBounds.left >= containerBounds.left && searchBounds.right <= containerBounds.right)
-        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithText("Search recipient, document or message").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_inbox_search").performTextInput("Physics")
         composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertExists()
