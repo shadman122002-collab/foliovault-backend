@@ -2168,12 +2168,7 @@ private fun OwnerProfileCard(uiState: OwnerUiState) {
                 modifier = Modifier.size(64.dp).testTag("owner_profile_avatar"),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.AdminPanelSettings,
-                        contentDescription = "Owner profile avatar",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(32.dp),
-                    )
+                    FolioVaultBrandMark(size = 56.dp)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
