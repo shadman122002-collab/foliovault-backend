@@ -243,3 +243,16 @@
 - Continue premium UI cleanup and remaining folder/server implementation.
 - Sync continuation to the existing PR branch only after the active build run is finished.
 - Run complete A-to-Z testing only after all non-test implementation is complete and the migration-head assertion is updated.
+
+
+## Follow-on implementation checkpoint — 2 December 2026
+
+- Full-PDF preparation now resumes from the last persisted successfully stored page after a failed page or process restart; the progress value is based on persisted page completion. Access is rechecked before/after rendering and before marking READY. Disable/revoke/delete paths invalidate preparation state and purge scoped encrypted artifacts where possible.
+- The Android preparation flow now retries transient start/status API failures, waits for server READY, fetches the first prepared page while the preparation screen remains visible, and only then reveals the Reader. A bounded network retry was added to protected page retrieval.
+- Reader now has page-specific zoom controls, direct “Go to page” navigation, and Reading Break mode; system Back from Break resumes reading.
+- Owner workspace has Overview/Documents/Activity/Storage tabs; the Documents area has Folders/PDFs sub-tabs and folder list/detail navigation. Folder action buttons wrap into separate rows on narrow screens. Unfiled PDF-to-folder assignment was preserved.
+- Recipient workspace has Library/Notifications tabs and folder list/detail navigation. Foldered PDFs are shown inside their selected folder; unfiled PDFs remain in the library. Duplicate chat cards were removed from the library because Chat is a dedicated top-level workspace.
+- Added a branded Owner avatar card and made the clean light editorial palette the default. Existing upload progress and its busy/processing indicator are preserved.
+- PR #7 was fast-forwarded to checkpoint commit `cc4fc0ec38beca750893fa52671661279ba668a6`; Android build-only run `46831580036` is still active for that checkpoint. The continuation branch contains additional changes after that commit and must not be pushed to PR #7 until that run finishes.
+- The continuation code has not been built or tested yet. No final A-to-Z tests or physical-device acceptance have been performed.
+- **Blocked repository action:** updating `.github/workflows/backend-validation.yml` from expected Alembic head `0015_capture_policy_state` to `0016_pdf_preparation` was rejected by the GitHub tool's safety check. Do not run final migration tests until that assertion is updated through an authorized repository edit.
