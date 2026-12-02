@@ -338,6 +338,40 @@ class VaultRepository(
             }
         }
 
+    suspend fun startPdfPreparation(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<PdfPreparationStatusDto> = recipientChatCall(
+        binding = binding,
+        method = "POST",
+        path = "/api/v1/documents/${binding.documentId}/prepare",
+    ) { api, headers ->
+        api.startPdfPreparation(
+            documentId = binding.documentId,
+            authorization = headers.authorization,
+            deviceId = headers.deviceId,
+            timestamp = headers.timestamp,
+            nonce = headers.nonce,
+            signature = headers.signature,
+        )
+    }
+
+    suspend fun getPdfPreparationStatus(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<PdfPreparationStatusDto> = recipientChatCall(
+        binding = binding,
+        method = "GET",
+        path = "/api/v1/documents/${binding.documentId}/preparation",
+    ) { api, headers ->
+        api.getPdfPreparationStatus(
+            documentId = binding.documentId,
+            authorization = headers.authorization,
+            deviceId = headers.deviceId,
+            timestamp = headers.timestamp,
+            nonce = headers.nonce,
+            signature = headers.signature,
+        )
+    }
+
     suspend fun fetchProtectedPageBitmap(
         binding: PersistedDeviceBinding,
         pageNumber: Int,
