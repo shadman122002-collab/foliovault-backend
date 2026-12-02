@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -106,12 +107,29 @@ fun ActivationScreen(
             // remains gated by the existing server-side activation and device binding.
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxWidth().height(300.dp).testTag("full_screen_vault_door"),
+                modifier = Modifier.fillMaxWidth().height(340.dp)
+                    .graphicsLayer {
+                        rotationY = -5f
+                        cameraDistance = 28f * density
+                        shadowElevation = 18.dp.toPx()
+                    }
+                    .testTag("full_screen_vault_door"),
             ) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val cx = size.width / 2f
+                    drawRoundRect(
+                        brush = Brush.linearGradient(listOf(Color(0xFF526783), Color(0xFF101B2B), Color(0xFF31445D))),
+                        size = size,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = Color(0xFFB4C3D7).copy(alpha = 0.62f),
+                        size = size,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                    )
+                    val cx = size.width * 0.40f
                     val cy = size.height / 2f
-                    val radius = minOf(size.width * 0.47f, size.height * 0.48f)
+                    val radius = minOf(size.width * 0.40f, size.height * 0.43f)
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(Color(0xFF657C9D), Color(0xFF253B58), Color(0xFF0B1421)),
@@ -149,20 +167,56 @@ fun ActivationScreen(
                     drawCircle(Color(0xFFD9E6F5), radius * 0.075f, Offset(cx, cy))
                 }
                 Surface(
-                    color = Color(0xFF07131F).copy(alpha = 0.96f),
+                    color = Color(0xFF07131F).copy(alpha = 0.98f),
                     shape = MaterialTheme.shapes.medium,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6C91B9)),
-                    modifier = Modifier.width(158.dp).padding(4.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9CB6D5)),
+                    shadowElevation = 12.dp,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 12.dp)
+                        .width(124.dp),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 9.dp),
                     ) {
-                        Text("DIGITAL ACCESS", color = Color(0xFF8CB8E7), fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(5.dp))
-                        Text(if (uiState.isBusy) "VERIFYING…" else "ENTER CODE", color = Color(0xFFB6F3D3), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text("••••••••", color = Color(0xFF91D7B5), fontSize = 15.sp, letterSpacing = 3.sp)
+                        Text("VAULT ACCESS", color = Color(0xFF8CB8E7), fontSize = 8.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (uiState.isBusy) "VERIFYING…" else if (code.isBlank()) "ENTER CODE" else "CODE • ${code.length}",
+                            color = Color(0xFFB6F3D3),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
+                            maxLines = 1,
+                        )
+                        Text(
+                            if (code.isBlank()) "— — — —" else "•".repeat(code.length.coerceAtMost(12)),
+                            color = Color(0xFF91D7B5),
+                            fontSize = 13.sp,
+                            letterSpacing = 1.4.sp,
+                            maxLines = 1,
+                        )
+                        listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("CLR", "0", "⌫")).forEach { keys ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+                                keys.forEach { key ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            when (key) {
+                                                "CLR" -> onActivationCodeChange("")
+                                                "⌫" -> onActivationCodeChange(code.dropLast(1))
+                                                else -> onActivationCodeChange(code + key)
+                                            }
+                                        },
+                                        enabled = !uiState.isBusy,
+                                        modifier = Modifier.weight(1f).height(29.dp),
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                                    ) {
+                                        Text(key, fontSize = 9.sp, color = Color(0xFFDCE7F5), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -188,7 +242,7 @@ fun ActivationScreen(
                     OutlinedTextField(
                         value = code,
                         onValueChange = onActivationCodeChange,
-                        label = { Text(stringResource(R.string.activation_code_label)) },
+                        label = { Text("Vault activation code") },
                         placeholder = { Text(stringResource(R.string.activation_code_hint)) },
                         leadingIcon = { Icon(Icons.Outlined.Key, contentDescription = null) },
                         textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = com.example.ui.theme.MonoCode),
@@ -197,24 +251,6 @@ fun ActivationScreen(
                         keyboardActions = KeyboardActions(onDone = { onActivateClick() }),
                         modifier = Modifier.fillMaxWidth().testTag("activation_code_input"),
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(listOf("1","2","3"), listOf("4","5","6"), listOf("7","8","9"), listOf("Clear","0","⌫")).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                row.forEach { key ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            when (key) {
-                                                "Clear" -> onActivationCodeChange("")
-                                                "⌫" -> onActivationCodeChange(code.dropLast(1))
-                                                else -> onActivationCodeChange(code + key)
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f).height(38.dp),
-                                    ) { Text(key, fontSize = 12.sp, color = Color(0xFFDCE7F5)) }
-                                }
-                            }
-                        }
-                    }
                     if (uiState.errorBanner != null) BannerNotice(message = uiState.errorBanner, isError = true)
                     if (uiState.statusBanner != null) BannerNotice(message = uiState.statusBanner, isError = false)
                     Button(
