@@ -300,7 +300,7 @@ fun ProtectedPageViewerScreen(
                         OutlinedTextField(
                             value = pageJumpInput,
                             onValueChange = { value ->
-                                pageJumpInput = value.filter(Char::isDigit).take(7)
+                                pageJumpInput = value.filter { it.isDigit() }.take(7)
                                 pageJumpInput.toIntOrNull()?.let { number ->
                                     if (number in 1..safeTotalPages) pageJumpSlider = number.toFloat()
                                 }
