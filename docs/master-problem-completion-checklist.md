@@ -1009,6 +1009,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — honest Activity empty states
+
+- [x] Full Access History now distinguishes a truly empty server history (total count zero) from a response that reports existing events but returns no event rows; the latter offers a refresh rather than falsely claiming no events exist.
+- [ ] Source-only UI correction; no build/test run. Point 1 remains active.
+
 ## Point 1 continuation — Owner grant/device detail hierarchy
 
 - [x] Owner grant status distinguishes Active, Paused (document disabled) and Revoked.
