@@ -1117,6 +1117,16 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 implementation continuation — 3D Vault scene and reveal
+
+- [x] The procedural OpenGL ES Vault now includes a surrounding chamber/floor, raised armored door bevel rails, perimeter lock fasteners, a recessed electronic access module, segmented non-secret status display and raised keypad geometry. Compose's server-gated keypad is mounted visually over the corresponding door module.
+- [x] Vault lighting now combines key/fill illumination, tighter metal specular highlights and a subtle rim/Fresnel edge; the shader camera position follows the actual orbit yaw/pitch.
+- [x] Native GLSurfaceView touch handling now receives drag gestures directly and rotates the camera, avoiding reliance on Compose pointer interception over the embedded GL surface.
+- [x] The door reveal swings to a wider 95-degree angle and retains the server-authorized animation path.
+- [x] Vault reveal animation state is keyed by device + document + activation reference, so a second PDF on the same device receives a fresh reveal instead of reusing the previous grant's visible state.
+- [x] GL renderer transform matrices are reused per frame to reduce repeated matrix allocations during the multi-part door render.
+- [ ] This is source-only. No GL build, runtime frame/performance test, screenshots or physical-device acceptance run. Point 2 remains active.
+
 ## Point 1 implementation closure — 2 December 2026
 
 - [x] Completed the assistant-executable source implementation pass for the full Owner/Recipient UI replacement: global role navigation, Owner and Recipient workspace information architecture, canonical fixed Vault Guardian profile/avatar, Owner overview/live metrics/recent security activity, document/folder library and assignment surfaces, upload/progress/stop-batch feedback, Activity/Storage separation, inbox/thread identity and hierarchy, recipient binding profile, and protected-reader visual/control layout.
