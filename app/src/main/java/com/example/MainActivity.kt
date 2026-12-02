@@ -673,6 +673,7 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
+                                        onRequestFolderRenewal = recipientViewModel::requestFolderRenewal,
                                                     onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
                                         onDecideChatRequest = { binding, requestId, accept ->
                                             chatViewModel.decideRecipientRequest(binding, requestId, accept)
