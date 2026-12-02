@@ -52,6 +52,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
@@ -1073,6 +1074,20 @@ fun OwnerProfileHeaderAction(
             .semantics { contentDescription = "Open Owner profile for FolioVault Owner" }
             .testTag("owner_profile_action"),
     ) {
-        FolioVaultBrandMark(size = 32.dp, contentDescription = "FolioVault Owner profile avatar")
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
+            FolioVaultBrandMark(size = 32.dp, contentDescription = "FolioVault Owner profile avatar")
+            Surface(
+                modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Verified,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
     }
 }
