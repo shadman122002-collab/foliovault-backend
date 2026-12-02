@@ -135,3 +135,12 @@ One grant = one recipient + one approved cryptographic key; rebind requires Owne
 - Added renderer retry tests and prepared-page encryption/scope tests, and updated existing API tests to prepare the full PDF before expecting page access. **These tests remain unrun** until the final A-to-Z phase.
 - Latest continuation commits are on `work-continuation-pdf-prep-20261202`; PR #7 has not yet been advanced past checkpoint `2cb4ba02a26643a41c02548aad13be3a1ce91129` because its Android build-only run `46832707483` is still active. Do not push to the PR branch until that run completes.
 - Migration workflow head assertion remains blocked from editing by the GitHub tool safety check (`0015_capture_policy_state` must be changed to `0016_pdf_preparation` before final backend migration tests).
+
+
+## Latest verification and continuation — 2 December 2026
+
+- Android build-only run `46833607543` on PR head `b4ecb2fe9a7cc05ba7f1dbc26404e42f3932f5bc` succeeded: `assembleDebug`, APK artifact verification, and artifact upload succeeded. Android unit tests were skipped by the final-testing gate. This is a build success, not visual/device acceptance.
+- The continuation branch is ahead of that built PR head. Additional backend changes reserve 100% progress for the committed READY state, use a thread-safe preparation task registry across TestClient event loops, and retain the document ID safely for post-delete artifact cleanup. These changes still need a build-only run after sync.
+- Current continuation branch head: `b879d675637a6b2121fca2e45654226ad3cfa7e1`. PR #7 remains Draft/Open/Unmerged; no merge/release/production deployment performed.
+- No tests/audits/migration validation have been run in this implementation phase. Final A-to-Z testing remains deferred.
+- The backend workflow's migration-head assertion update remains BLOCKED by repository-tool safety: `.github/workflows/backend-validation.yml` still expects `0015_capture_policy_state`, while the new migration is `0016_pdf_preparation`. This needs an authorized repository edit before final backend validation.
