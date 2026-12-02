@@ -39,3 +39,9 @@ services:
         sync: false
       - key: AWS_REGION
         value: us-east-2
+      - key: CAPTURE_TEMPORARY_BAN_DAYS
+        value: "3"
+      - key: FCM_PROJECT_ID
+        sync: false
+      - key: FCM_SERVICE_ACCOUNT_JSON
+        sync: false
