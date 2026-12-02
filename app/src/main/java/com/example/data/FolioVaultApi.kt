@@ -163,6 +163,12 @@ interface FolioVaultApi {
         @Body body: RenewalDecisionRequestDto,
     ): Response<OwnerActionResponseDto>
 
+    @POST("api/v1/owner/push-token")
+    suspend fun ownerRegisterPushToken(
+        @Header("Authorization") authorization: String,
+        @Body body: FcmTokenRegistrationRequestDto,
+    ): Response<OwnerActionResponseDto>
+
     @GET("api/v1/owner/notifications")
     suspend fun ownerListNotifications(
         @Header("Authorization") authorization: String,
