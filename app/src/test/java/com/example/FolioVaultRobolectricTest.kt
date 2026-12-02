@@ -1504,6 +1504,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(
             "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
         ).assertIsDisplayed()
@@ -2195,12 +2199,6 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
-        // Owner profile and Recipient identity use the same canonical name, role and static avatar.
-        composeRule.onAllNodesWithText("FolioVault Owner", substring = false).assertCountEquals(1)
-        composeRule.onAllNodesWithText("FOUNDER & SOLE OWNER", substring = false).assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription("FolioVault Owner profile avatar").assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription("Verified Owner").assertCountEquals(1)
-        
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
@@ -2236,6 +2234,14 @@ class FolioVaultRobolectricTest {
             "Owner upload CTA must remain inside the 360dp viewport",
             upload.left >= container.left && upload.right <= container.right,
         )
+        composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
+        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText("Verified Owner identity").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "This is the fixed Vault Guardian identity. It cannot be renamed or replaced with a profile photo.",
+        ).assertIsDisplayed()
     }
 
     @Test
