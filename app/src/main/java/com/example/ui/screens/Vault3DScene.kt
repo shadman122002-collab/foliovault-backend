@@ -123,7 +123,7 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
                     val distance = pointerDistance(event)
                     if (lastPinchDistance > 0f && distance > 0f) {
                         // Pinch zoom changes camera distance, not the vault's physical geometry.
-                        vaultRenderer.zoomBy((lastPinchDistance - distance) * 0.012f)
+                        zoomBy((lastPinchDistance - distance) * 0.012f)
                     }
                     lastPinchDistance = distance
                     return true
@@ -198,6 +198,14 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
         if (!isInteractive) return
         queueEvent {
             vaultRenderer.orbitBy(deltaX, deltaY)
+            requestRender()
+        }
+    }
+
+    private fun zoomBy(distanceDelta: Float) {
+        if (!isInteractive) return
+        queueEvent {
+            vaultRenderer.zoomBy(distanceDelta)
             requestRender()
         }
     }
