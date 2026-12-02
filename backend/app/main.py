@@ -114,6 +114,7 @@ from app.pdf_preparation import (
     decrypt_prepared_page,
     is_pdf_preparation_running,
     prepared_page_blob_key,
+    purge_prepared_pages,
     start_pdf_preparation,
 )
 
@@ -1346,6 +1347,7 @@ def update_document_access(
     document_id: str,
     body: UpdateDocumentAccessRequest,
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     doc = db.get(Document, document_id)
     if doc is None:
@@ -1364,6 +1366,13 @@ def update_document_access(
     db.commit()
     if not body.is_enabled:
         purge_document_page_cache(doc.id)
+        try:
+            purge_prepared_pages(doc.id, settings)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "PREPARED_PAGE_CLEANUP_FAILED", "message": "Access was disabled, but prepared-page cleanup could not finish."},
+            ) from exc
     db.refresh(doc)
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
@@ -1418,6 +1427,7 @@ def owner_delete_document(
     purge_document_page_cache(doc.id)
 
     try:
+        purge_prepared_pages(doc.id, settings)
         get_blob_store(settings).delete_encrypted_blob(doc.blob_key)
     except Exception as exc:
         # The document remains disabled in the database so a failed storage
@@ -1441,7 +1451,12 @@ def owner_delete_document(
     dependencies=[Depends(require_owner_session)],
 )
 @limiter.limit("60/minute")
-def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db)):
+def revoke_device(
+    request: Request,
+    device_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
     device = db.get(DeviceBinding, device_id)
     if device is None:
         raise HTTPException(
@@ -1458,6 +1473,12 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         device.revoked_at = now
         db.commit()
         db.refresh(device)
+        if document is not None and grant is not None:
+            try:
+                purge_prepared_pages(document.id, settings, grant.id, device.id)
+            except Exception:
+                # Authorization is already revoked; private artifacts remain inaccessible.
+                pass
 
     return DeviceSummary(
         device_id=device.id,
@@ -1476,7 +1497,12 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
 
 @app.post("/api/v1/owner/grants/{grant_id}/revoke", response_model=OwnerGrantItem, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
-def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depends(get_db)):
+def revoke_recipient_grant(
+    request: Request,
+    grant_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
     grant = db.get(RecipientGrant, grant_id)
     if grant is None:
         raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
@@ -1490,6 +1516,11 @@ def revoke_recipient_grant(request: Request, grant_id: str, db: Session = Depend
     db.execute(update(ActivationCode).where(ActivationCode.grant_id == grant.id, ActivationCode.is_consumed.is_(False)).values(is_invalidated=True))
     db.commit()
     purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
+    try:
+        purge_prepared_pages(grant.document_id, settings, grant.id)
+    except Exception:
+        # Grant revocation is authoritative even if private artifact cleanup needs follow-up.
+        pass
     return OwnerGrantItem(grant_id=grant.id, recipient_label=grant.recipient_label, is_revoked=True, revoked_at=ensure_utc(grant.revoked_at), latest_activation=None, bound_devices=[])
 
 
