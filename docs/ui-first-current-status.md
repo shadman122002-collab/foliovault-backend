@@ -215,3 +215,11 @@
 - Added generic FCM review/status alerts for chat requests, accepted/rejected requests, pending-review messages, block/report and reopen actions. Push content excludes message/request/report text and PDF metadata; delivery requires Owner-supplied Firebase configuration.
 - Updated Android regression cases for page navigation, activation alphabet/URL rejection and conversation deep-link routing. These test cases remain unexecuted.
 - No build/test/audit/CI/staging validation was run. No merge, APK release, production deployment/migration, production secret change or destructive storage action.
+
+## Chat notification implementation checkpoint — 2 December 2026
+
+- PR #7 head: `1ed4575ad166c7fe596ccf9a51f3a81d6d367b2f`; still Draft/Open/Unmerged.
+- Added generic FCM alerts after committed chat request creation/decision, message send/review, block/report and reopen actions.
+- All push bodies are privacy-preserving and omit message/request/report text, PDF metadata and activation/access secrets.
+- Notification launch context is retained until the matching Owner/Recipient thread is selected; system and in-app Chat notifications now route to the exact conversation rather than only the inbox.
+- Android regression tests were updated for the new routes and UI controls, but no tests/build/audit/CI/staging validation was run.
