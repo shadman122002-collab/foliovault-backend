@@ -1019,15 +1019,10 @@ fun OwnerProfileDialog(
     isAuthenticated: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val preferences = context.getSharedPreferences("foliovault_profile", Context.MODE_PRIVATE)
-    val displayName = preferences.getString("owner_display_name", "Owner")
-        ?.take(40)?.ifBlank { "Owner" } ?: "Owner"
-    val avatarPalette = preferences.getInt("owner_avatar_palette", 0).coerceIn(0, 3)
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioInitialsAvatar(displayName = displayName, size = 44.dp, paletteIndex = avatarPalette)
+            FolioVaultBrandMark(size = 44.dp)
         },
         title = { Text("FolioVault Owner") },
         text = {
@@ -1037,9 +1032,11 @@ fun OwnerProfileDialog(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (displayName != "Owner") {
-                    Text("Profile display name: $displayName", style = MaterialTheme.typography.bodySmall)
-                }
+                Text(
+                    "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     "OWNER PROFILE",
                     style = MaterialTheme.typography.labelLarge,
@@ -1067,17 +1064,12 @@ fun OwnerProfileDialog(
 fun OwnerProfileHeaderAction(
     onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val displayName = context.getSharedPreferences("foliovault_profile", 0)
-        .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner"
-    val palette = context.getSharedPreferences("foliovault_profile", 0)
-        .getInt("owner_avatar_palette", 0).coerceIn(0, 3)
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .semantics { contentDescription = "Open Owner profile for $displayName" }
+            .semantics { contentDescription = "Open Owner profile for FolioVault Owner" }
             .testTag("owner_profile_action"),
     ) {
-        FolioInitialsAvatar(displayName = displayName, size = 32.dp, paletteIndex = palette)
+        FolioVaultBrandMark(size = 32.dp)
     }
 }
