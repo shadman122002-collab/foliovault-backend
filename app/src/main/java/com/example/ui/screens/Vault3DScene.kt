@@ -246,7 +246,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         val doorWidth = 3.18f
         val doorModel = identity()
         Matrix.translateM(doorModel, 0, -doorWidth / 2f, 0f, 0f)
-        Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 78f, 0f, 1f, 0f)
+        Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 95f, 0f, 1f, 0f)
         Matrix.translateM(doorModel, 0, doorWidth / 2f, 0f, 0f)
         drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.19f, 0.27f, 0.38f))
 
