@@ -988,6 +988,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Vault reveal animation now respects Android's disabled-system-animations setting.
 - [x] Chat inbox search covers loaded message bodies and pending-review text in addition to recipient/document/request preview.
 - [x] In-app and system chat notification routing now carries grant/device/conversation context into the inbox and opens the matching conversation thread; Owner and Recipient notification paths select the correct role.
+- [x] Added an Android regression case that supplies a conversation ID and verifies the matching Owner grant/thread is selected and marked-read refresh is requested; test remains unexecuted.
 - [x] Owner/Recipient folder search behavior corrected for queries matching the folder name itself.
 - [x] Added PostgreSQL cross-instance PDF preparation locking and lock probing using a dedicated NullPool connection engine; normal app DB pool remains available for page progress and auth queries.
 - [x] Preparation worker re-sweeps prepared-page objects after it observes revocation/disable/delete, covering a final-write race after the Owner's initial cleanup.
