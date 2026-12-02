@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -235,7 +236,7 @@ fun OwnerConsoleScreen(
     var pendingAssignFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
-    var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
+    var ownerWorkspaceSection by rememberSaveable { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
         countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
@@ -244,9 +245,9 @@ fun OwnerConsoleScreen(
             countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
         }
     }
-    var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
-    var openedFolderId by remember { mutableStateOf<String?>(null) }
-    var ownerLibrarySearch by remember { mutableStateOf("") }
+    var ownerLibrarySection by rememberSaveable { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
+    var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownerLibrarySearch by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(externalRenewalRequestId, uiState.renewalRequests) {
         val requestId = externalRenewalRequestId ?: return@LaunchedEffect
