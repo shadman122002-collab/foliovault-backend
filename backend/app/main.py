@@ -3713,8 +3713,10 @@ def owner_review_recipient_message(
     request: Request,
     message_id: str,
     body: ChatMessageDecision,
+    background_tasks: BackgroundTasks,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     row = db.get(ChatMessage, message_id)
     if row is None:
@@ -3731,4 +3733,14 @@ def owner_review_recipient_message(
     _touch_chat_presence(conversation, "owner", now)
     db.commit()
     db.refresh(row)
+    background_tasks.add_task(
+        send_notification_to_grant,
+        conversation.grant_id,
+        title="Message review updated",
+        body="The Owner reviewed your message. Open Chats to view the conversation.",
+        notification_type="CHAT_MESSAGE_REVIEWED",
+        related_id=conversation.id,
+        settings=settings,
+        notification_id=row.id,
+    )
     return _chat_message_item(row)
