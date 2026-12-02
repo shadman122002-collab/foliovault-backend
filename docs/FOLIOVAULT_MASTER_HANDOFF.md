@@ -137,3 +137,9 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - Commit `436fc793bbfa49d5d578c72a9f1afe43ad4942c4` disabled automatic Android builds during implementation to avoid cancelling active runs. Continue the testing freeze: no build, tests, audits, security scans or migration validation until final A-to-Z verification.
 - Owner renewal approval/decline now refreshes the Owner document summary and dependent storage, folder, renewal-request, notification and access-history views via one refresh cascade. Duplicate access-history refresh was removed. Commit: `6f42694302b8be4566dbd3c7c95a087c43bcaaa1`.
 - Current branch remains `ui-first-messenger-profile-20261201`, PR #7 Draft/Open/Unmerged. No interim APK delivery, merge, release or production action.
+
+## Continuation — protected PDF preparation failure recovery
+
+- Recipient PDF preparation start/poll failures now clear the app-wide busy flag before returning to the failed preparation screen. This allows the existing Retry preparation / Back to library controls to remain usable after exhausted transient retries or a terminal service error.
+- Owner renewal decision refresh was consolidated through `refreshDocuments()`, which refreshes the current document summary and dependent Owner panels; duplicate access-history refresh was removed. Commits: `6f42694302b8be4566dbd3c7c95a087c43bcaaa1` and `e5412d2df2e642c113b9a4478726233b30f5531a`.
+- Source changes are implementation-only and unverified. Continue the no-test/no-build freeze until final A-to-Z verification.
