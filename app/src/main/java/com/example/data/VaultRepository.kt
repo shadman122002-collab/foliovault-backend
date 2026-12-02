@@ -997,7 +997,7 @@ class VaultRepository(
         )
     }
 
-    suspend fun reportCaptureEventFromCurrentBinding(activeDeviceId: String?): VaultResult<OwnerActionResponseDto> {
+    suspend fun reportCaptureEventFromCurrentBinding(activeDeviceId: String?): VaultResult<CaptureEventResponseDto> {
         if (activeDeviceId.isNullOrBlank()) {
             return VaultResult.Failure("NO_ACTIVE_PROTECTED_DOCUMENT", "No protected PDF is currently open; no capture-policy event was submitted.")
         }
