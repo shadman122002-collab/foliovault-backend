@@ -647,7 +647,21 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Refresh Folders") }
                     if (uiState.folders.isEmpty()) {
-                        Text("No folders created yet.", style = MaterialTheme.typography.bodySmall)
+                        EditorialCard {
+                            Text("Your folder space is ready", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Create a folder to group PDFs into recipient packs. You can assign documents after the folder is created.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = { showCreateFolderDialog = true },
+                                enabled = !effectiveUiState.isBusy,
+                                modifier = Modifier.fillMaxWidth().testTag("owner_empty_folder_create"),
+                            ) {
+                                Text("Create your first folder")
+                            }
+                        }
                     }
                     val matchingFolders = uiState.folders.filter { folder ->
                         libraryQuery.isBlank() || folder.name.lowercase().contains(libraryQuery) ||
