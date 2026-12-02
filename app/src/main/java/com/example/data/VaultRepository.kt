@@ -1274,6 +1274,18 @@ class VaultRepository(
     }
 
 
+    suspend fun ownerResetCaptureBan(
+        serverUrl: String,
+        grantId: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerResetCaptureBan("Bearer $token", grantId) }
+    }
+
     suspend fun ownerResetChatLanguageBan(
         serverUrl: String,
         grantId: String,
