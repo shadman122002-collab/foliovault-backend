@@ -178,3 +178,9 @@ One grant remains bound to one recipient and one approved cryptographic device k
 
 - Protected PDF reader now exposes a warm-page-tone Slider only while Bedtime mode is active. It interpolates the page surface from neutral white toward a soft parchment tone and scales the existing page color filter by the selected warmth. This makes the night-reading treatment adjustable rather than a fixed tint; the secure read-only page rendering path remains unchanged.
 - Commits: `bfefe8fecc884d262e560c681149d94c0995e4c4`, `ba54e1e5f74247f07daaf74bb2838fd32cf1c344`. Source only; no build or visual acceptance has been run. Final A-to-Z verification remains reserved.
+
+## Current UI implementation continuation — 2 December 2026
+
+- Mobile bottom navigation now uses a custom FolioVault floating dock with selected-state capsule and accessible tab semantics, preserving existing navigation and test tags. Source commits: `029863364761c19326b5a7bcb65579ff76ab82f0`, `861b495294874530889416a86ed157ad3e7db0f9`, `9f442fbfb96d70fa0731726da5efab068b4a274f`.
+- Protected PDF Bedtime mode now includes an adjustable warm-page-tone slider and intensity-scaled page tint. Source commits: `bfefe8fecc884d262e560c681149d94c0995e4c4`, `ba54e1e5f74247f07daaf74bb2838fd32cf1c344`.
+- These source changes have not been compiled or visually accepted. No tests/build/audit/migration validation was run; final A-to-Z remains reserved. Full redesign, actual rendered 3D vault, product decision for new passcode ownership/scope, Firebase configuration, trusted Key Attestation verifier, and Owner-run physical acceptance remain unresolved/external.
