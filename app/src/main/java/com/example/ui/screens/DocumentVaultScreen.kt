@@ -89,40 +89,13 @@ fun DocumentVaultScreen(
         ) {
             when (val screen = uiState.screenState) {
                 is RecipientScreenState.BoundVault -> {
-                    EditorialCard(containerColor = MaterialTheme.colorScheme.surface) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            FolioVaultBrandMark(size = 56.dp)
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(
-                                    text = "FOLIOVAULT  /  PRIVATE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = "Your Documents",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                SecurityStatusPill(
-                                    label = "${screen.grants.bindings.size} assigned PDF(s)",
-                                    tone = PillTone.COBALT,
-                                    icon = Icons.Outlined.Shield,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "A secure library for the files shared with this registered device.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    PremiumWorkspaceHero(
+                        kicker = "PRIVATE RECIPIENT LIBRARY",
+                        title = "Your documents",
+                        subtitle = "A private library for PDFs shared with this registered device.",
+                        statusLabel = "${screen.grants.bindings.size} assigned PDF(s)",
+                        statusTone = PillTone.COBALT,
+                    )
                     if (screen.grants.bindings.isEmpty()) {
                         EditorialCard {
                             Icon(
