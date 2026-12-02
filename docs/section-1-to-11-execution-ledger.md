@@ -4,7 +4,8 @@
 
 ## Section 1 — Owner Profile & Identity
 - [x] Removed duplicate Owner name/role from the profile-card header; the shared identity card is the canonical name, role and static avatar.
-- [ ] Owner/Recipient identity regression and compact-layout tests — Android run 815 pending.
+- [x] Owner/Recipient identity regression and compact-layout tests added; fixed run 817 test-compilation imports in commit `729f7b0f94037480501ea28941c469408bcaf217`.
+- [ ] Current-head CI verification BLOCKED: workflow run list has no run for commit `729f7b0f94037480501ea28941c469408`, although the workflow includes `push` on `ui-*`; available GitHub action only reruns a job on its old SHA, not dispatch a fresh current-head run. Do not rerun run 817 against stale source or claim the tests passed.
 
 ## Section 2 — Folder-Based PDF Management
 - [x] Folder create/rename validation regression added (trimmed names, duplicate name, blank rename).
