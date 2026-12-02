@@ -164,3 +164,12 @@
 - The prior build failure `46832707483` was due solely to the missing `openedRecipientFolderId` state declaration. The state fix `26a99809c9728af12460a54f035d2150dd0d3258` is included in `b4ec...`.
 - No tests have run in this implementation phase. The active workflow's unit-test stage remains deferred/skipped by the final-testing gate.
 - Earlier checkpoint statements naming PR head `cc4fc...` or `2cb4...` are historical; the current PR head is `b4ec...`.
+
+
+## Latest verification and continuation — 2 December 2026
+
+- Android build-only run `46833607543` on PR head `b4ecb2fe9a7cc05ba7f1dbc26404e42f3932f5bc` succeeded: `assembleDebug`, APK artifact verification, and artifact upload succeeded. Android unit tests were skipped by the final-testing gate. This is a build success, not visual/device acceptance.
+- The continuation branch is ahead of that built PR head. Additional backend changes reserve 100% progress for the committed READY state, use a thread-safe preparation task registry across TestClient event loops, and retain the document ID safely for post-delete artifact cleanup. These changes still need a build-only run after sync.
+- Current continuation branch head: `b879d675637a6b2121fca2e45654226ad3cfa7e1`. PR #7 remains Draft/Open/Unmerged; no merge/release/production deployment performed.
+- No tests/audits/migration validation have been run in this implementation phase. Final A-to-Z testing remains deferred.
+- The backend workflow's migration-head assertion update remains BLOCKED by repository-tool safety: `.github/workflows/backend-validation.yml` still expects `0015_capture_policy_state`, while the new migration is `0016_pdf_preparation`. This needs an authorized repository edit before final backend validation.
