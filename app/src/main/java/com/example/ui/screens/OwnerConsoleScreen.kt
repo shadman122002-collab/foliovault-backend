@@ -1171,8 +1171,9 @@ fun OwnerConsoleScreen(
             text = {
                 OutlinedTextField(
                     value = newFolderName,
-                    onValueChange = { newFolderName = it },
+                    onValueChange = { newFolderName = it.take(180) },
                     label = { Text("Folder name") },
+                    supportingText = { Text("${newFolderName.length}/180") },
                     singleLine = true,
                 )
             },
@@ -1197,8 +1198,9 @@ fun OwnerConsoleScreen(
             text = {
                 OutlinedTextField(
                     value = renameFolderName,
-                    onValueChange = { renameFolderName = it },
+                    onValueChange = { renameFolderName = it.take(180) },
                     label = { Text("Folder name") },
+                    supportingText = { Text("${renameFolderName.length}/180") },
                     singleLine = true,
                 )
             },
@@ -1243,8 +1245,9 @@ fun OwnerConsoleScreen(
                     Text("${folder.name}: ${folder.pdfCount} PDF(s). Each PDF gets a separate grant and activation code.")
                     OutlinedTextField(
                         value = folderRecipientName,
-                        onValueChange = { folderRecipientName = it },
+                        onValueChange = { folderRecipientName = it.take(120) },
                         label = { Text("Recipient label") },
+                        supportingText = { Text("${folderRecipientName.length}/120") },
                         singleLine = true,
                     )
                 }
