@@ -236,14 +236,39 @@ fun DocumentVaultScreen(
                                                 val accessIssue = screen.grants.accessIssues[binding.deviceId]
                                                 val accessIssueCode = screen.grants.accessIssueCodes[binding.deviceId]
                                                 if (accessIssueCode != null || !accessIssue.isNullOrBlank()) {
-                                                    val visibleIssue = accessIssue?.takeIf { it.isNotBlank() }
-                                                        ?: "Access unavailable. Contact the Owner."
+                                                    val issueLabel = when (accessIssueCode) {
+                                                        "DEVICE_POLICY_BANNED" -> "Registered key blocked"
+                                                        "DEVICE_REVOKED" -> "Device revoked"
+                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold"
+                                                        "DOCUMENT_DISABLED" -> "Access paused"
+                                                        else -> accessIssue?.takeIf { it.isNotBlank() }
+                                                            ?: "Access unavailable. Contact the Owner."
+                                                    }
+                                                    val issueAction = when (accessIssueCode) {
+                                                        "DEVICE_POLICY_BANNED" -> "Owner review required"
+                                                        "DEVICE_REVOKED" -> "Owner action required"
+                                                        "CAPTURE_TEMPORARY_BAN" -> "Temporary policy hold • 24h"
+                                                        "DOCUMENT_DISABLED" -> "Wait for Owner re-enable"
+                                                        else -> null
+                                                    }
                                                     Text(
-                                                        "Access unavailable • $visibleIssue",
+                                                        "Access unavailable",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.error,
                                                         modifier = Modifier.testTag("recipient_folder_access_status_${pdf.activationRef}"),
                                                     )
+                                                    Text(
+                                                        issueLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.error,
+                                                    )
+                                                    issueAction?.let { action ->
+                                                        Text(
+                                                            action,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.error,
+                                                        )
+                                                    }
                                                 } else {
                                                     val expiry = formatRecipientFolderAccessExpiry(pdf.accessExpiresAt)
                                                     Text(
