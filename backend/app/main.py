@@ -50,6 +50,7 @@ from app.models import (
     RecipientGrant,
     PdfPreparation,
     FcmDeviceToken,
+    ScheduledAccessNotification,
 )
 from app.renderer import (
     _cache_decrypted_pdf,
@@ -147,6 +148,48 @@ def _record_access_event(
             created_at=datetime.now(timezone.utc),
         )
     )
+
+
+
+def _schedule_access_expiry_notifications(
+    db: Session,
+    grant: RecipientGrant,
+    device: DeviceBinding,
+    document: Document,
+    now: datetime | None = None,
+) -> None:
+    """Persist deduplicated 10m, 5m and expiry events for this exact grant expiry."""
+    current = ensure_utc(now or datetime.now(timezone.utc))
+    expiry = ensure_utc(device.access_expires_at)
+    schedule = (
+        ("ACCESS_EXPIRING_10M", timedelta(minutes=10)),
+        ("ACCESS_EXPIRING_5M", timedelta(minutes=5)),
+        ("ACCESS_EXPIRED", timedelta(0)),
+    )
+    expiry_key = expiry.isoformat()
+    for notification_type, offset in schedule:
+        dedupe_key = f"{device.id}:{expiry_key}:{notification_type}"
+        exists = db.scalar(
+            select(ScheduledAccessNotification.id).where(
+                ScheduledAccessNotification.dedupe_key == dedupe_key
+            )
+        )
+        if exists:
+            continue
+        db.add(
+            ScheduledAccessNotification(
+                grant_id=grant.id,
+                device_id=device.id,
+                document_id=document.id,
+                notification_type=notification_type,
+                dedupe_key=dedupe_key,
+                expected_access_expires_at=expiry,
+                scheduled_at=max(current, expiry - offset),
+                status="pending",
+                attempts=0,
+                created_at=current,
+            )
+        )
 
 
 settings_init = get_settings()
@@ -655,6 +698,7 @@ def owner_decide_renewal_request(
     item.decided_at = now
     if body.approve:
         device.access_expires_at = now + timedelta(hours=24)
+        _schedule_access_expiry_notifications(db, grant, device, doc, now)
         _record_access_event(db, "renewal_approved", doc, grant, device)
         title = "Access renewal approved"
         message = "The Owner approved your renewal. Reopen the document to securely renew its access token."
@@ -1779,6 +1823,7 @@ def activate_device(
         ) from exc
 
     _record_access_event(db, "device_activated", doc, grant, device)
+    _schedule_access_expiry_notifications(db, grant, device, doc, now)
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
