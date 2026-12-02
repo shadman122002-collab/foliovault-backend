@@ -56,6 +56,7 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.theme.MonoCode
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -143,6 +144,13 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
                 "Access is bound to the approved key on this installation.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "Public-key fingerprint • ${binding.keyFingerprint.take(16)}",
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoCode),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "Key protection • ${KeySecurityLevel.fromApi(binding.keySecurityLevel).displayLabel}",
