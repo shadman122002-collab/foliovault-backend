@@ -12,6 +12,7 @@ import com.example.data.OwnerRenewalRequestDto
 import com.example.data.AppNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,7 +72,10 @@ class OwnerViewModel(
                     sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
                 )
             }
-            if (restoredSession) refreshDocuments()
+            if (restoredSession) {
+                registerOwnerPushToken(savedUrl)
+                refreshDocuments()
+            }
         }
     }
 
@@ -108,10 +112,25 @@ class OwnerViewModel(
                             statusBanner = "Authenticated (Credential v${res.data}).",
                         )
                     }
+                    registerOwnerPushToken(current.serverUrl)
                     refreshDocuments()
                 }
             }
         }
+    }
+
+    private fun registerOwnerPushToken(serverUrl: String) {
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                if (token.isNullOrBlank()) return@addOnSuccessListener
+                viewModelScope.launch {
+                    // Owner session authentication is required by the registration endpoint.
+                    repository.ownerRegisterPushToken(serverUrl, token)
+                }
+            }
+            .addOnFailureListener {
+                // System push registration is best-effort; Owner workspace remains usable.
+            }
     }
 
     fun refreshDocuments() {
