@@ -1880,6 +1880,7 @@ private fun OwnerDocumentCard(
     var pendingCodeReplacement by remember { mutableStateOf<String?>(null) }
     var pendingCaptureResetGrantId by remember { mutableStateOf<String?>(null) }
     var newRecipientLabel by remember { mutableStateOf("") }
+    var showRecipientAccess by remember(doc.documentId) { mutableStateOf(false) }
     EditorialCard {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1942,10 +1943,31 @@ private fun OwnerDocumentCard(
         }
 
         if (doc.grants.isNotEmpty()) {
+            val activeGrantCount = doc.grants.count { !it.isRevoked && doc.isEnabled }
             Spacer(Modifier.height(10.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(8.dp))
-            Text("Recipient Access", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Recipient access", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "$activeGrantCount active • ${doc.grants.size} total grant(s)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = { showRecipientAccess = !showRecipientAccess },
+                    modifier = Modifier.testTag("owner_document_grants_toggle"),
+                ) {
+                    Text(if (showRecipientAccess) "Hide" else "Manage")
+                }
+            }
+            if (showRecipientAccess) {
+                Spacer(Modifier.height(8.dp))
             doc.grants.forEach { grant ->
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1984,6 +2006,7 @@ private fun OwnerDocumentCard(
                         )
                     }
                 }
+            }
             }
         }
 
