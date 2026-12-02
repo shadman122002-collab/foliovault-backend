@@ -456,3 +456,14 @@ data class CaptureEventResponseDto(
     val message: String,
     val source: String? = null,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class FcmTokenChallengeRegistrationRequestDto(
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "nonce_id") val nonceId: String,
+    @Json(name = "timestamp_iso") val timestampIso: String,
+    @Json(name = "signature_b64") val signatureB64: String,
+    val token: String,
+)
