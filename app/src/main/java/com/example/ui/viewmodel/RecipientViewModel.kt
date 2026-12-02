@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -51,6 +52,16 @@ data class ViewerState(
     val documentBinding: PersistedDeviceBinding? = null,
 )
 
+data class PdfPreparationUiState(
+    val binding: PersistedDeviceBinding,
+    val documentTitle: String,
+    val status: String = "queued",
+    val pagesReady: Int = 0,
+    val pageCount: Int = 0,
+    val progressPercent: Int? = null,
+    val errorMessage: String? = null,
+)
+
 data class RecipientUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val activationCodeInput: String = "",
@@ -62,6 +73,7 @@ data class RecipientUiState(
     val recipientFolders: List<RecipientFolderDto> = emptyList(),
     val notifications: List<AppNotificationDto> = emptyList(),
     val viewer: ViewerState = ViewerState(),
+    val pdfPreparation: PdfPreparationUiState? = null,
 ) {
     // FLAG_SECURE is applied app-wide to protect PDFs, chats, and Owner surfaces.
     val shouldEnforceFlagSecure: Boolean
@@ -79,6 +91,7 @@ class RecipientViewModel(
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private val pageFetchJobs = mutableMapOf<Int, Job>()
     private val pageFetchSemaphore = Semaphore(2)
+    private var preparationJob: Job? = null
 
     init {
         initialize()
@@ -261,34 +274,145 @@ class RecipientViewModel(
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
+        preparationJob?.cancel()
         cancelViewerPageJobs()
         purgeMemoryPageCache()
-        viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        preparationJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    errorBanner = null,
+                    statusBanner = null,
+                    pdfPreparation = PdfPreparationUiState(
+                        binding = binding,
+                        documentTitle = binding.documentTitle,
+                        status = "queued",
+                        pageCount = binding.pageCount,
+                    ),
+                )
+            }
             when (val meta = repository.refreshDocumentMeta(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, meta)
-                is VaultResult.Success -> {
-                    val updatedBinding = meta.data
-                    val bindings = repository.loadBindings()
+                is VaultResult.Failure -> {
                     _uiState.update {
                         it.copy(
                             isBusy = false,
-                            isAddingDocument = false,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId, currentAccessIssueCodes() - updatedBinding.deviceId),
-                            viewer = ViewerState(
-                                isOpen = true,
-                                isPrivacyVeilActive = false,
-                                currentPage = 1,
-                                totalPages = updatedBinding.pageCount.coerceAtLeast(1),
-                                isLoadingPage = true,
-                                documentBinding = updatedBinding,
+                            pdfPreparation = it.pdfPreparation?.copy(
+                                status = "failed",
+                                errorMessage = meta.message,
                             ),
                         )
                     }
-                    requestViewerPage(updatedBinding, 1)
+                    handleVaultFailure(binding, meta)
+                }
+                is VaultResult.Success -> {
+                    val updatedBinding = meta.data
+                    val title = updatedBinding.documentTitle.ifBlank { "Protected document" }
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            pdfPreparation = PdfPreparationUiState(
+                                binding = updatedBinding,
+                                documentTitle = title,
+                                status = "queued",
+                                pageCount = updatedBinding.pageCount.coerceAtLeast(1),
+                            ),
+                        )
+                    }
+                    var statusResult = repository.startPdfPreparation(updatedBinding)
+                    if (statusResult is VaultResult.Failure) {
+                        _uiState.update {
+                            it.copy(
+                                pdfPreparation = it.pdfPreparation?.copy(
+                                    status = "failed",
+                                    errorMessage = statusResult.message,
+                                ),
+                            )
+                        }
+                        return@launch
+                    }
+                    var preparation = (statusResult as VaultResult.Success).data
+                    while (preparation.status == "queued" || preparation.status == "processing") {
+                        _uiState.update {
+                            it.copy(
+                                pdfPreparation = it.pdfPreparation?.copy(
+                                    status = preparation.status,
+                                    pagesReady = preparation.pagesReady,
+                                    pageCount = preparation.pageCount,
+                                    progressPercent = preparation.progressPercent,
+                                    errorMessage = null,
+                                ),
+                            )
+                        }
+                        delay(900)
+                        statusResult = repository.getPdfPreparationStatus(updatedBinding)
+                        if (statusResult is VaultResult.Failure) {
+                            _uiState.update {
+                                it.copy(
+                                    pdfPreparation = it.pdfPreparation?.copy(
+                                        status = "failed",
+                                        errorMessage = statusResult.message,
+                                    ),
+                                )
+                            }
+                            return@launch
+                        }
+                        preparation = (statusResult as VaultResult.Success).data
+                    }
+                    if (preparation.status == "ready" &&
+                        preparation.pagesReady == preparation.pageCount &&
+                        preparation.pageCount > 0
+                    ) {
+                        val bindings = repository.loadBindings()
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isAddingDocument = false,
+                                pdfPreparation = null,
+                                screenState = screenStateFor(
+                                    bindings,
+                                    currentAccessIssues() - updatedBinding.deviceId,
+                                    currentAccessIssueCodes() - updatedBinding.deviceId,
+                                ),
+                                viewer = ViewerState(
+                                    isOpen = true,
+                                    isPrivacyVeilActive = false,
+                                    currentPage = 1,
+                                    totalPages = updatedBinding.pageCount.coerceAtLeast(1),
+                                    isLoadingPage = true,
+                                    documentBinding = updatedBinding,
+                                ),
+                            )
+                        }
+                        requestViewerPage(updatedBinding, 1)
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                pdfPreparation = it.pdfPreparation?.copy(
+                                    status = "failed",
+                                    pagesReady = preparation.pagesReady,
+                                    pageCount = preparation.pageCount,
+                                    progressPercent = preparation.progressPercent,
+                                    errorMessage = preparation.errorMessage
+                                        ?: "The complete PDF was not prepared. Retry to continue.",
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    fun cancelPdfPreparation() {
+        preparationJob?.cancel()
+        preparationJob = null
+        _uiState.update { it.copy(isBusy = false, pdfPreparation = null) }
+    }
+
+    fun retryPdfPreparation() {
+        val binding = _uiState.value.pdfPreparation?.binding ?: return
+        openProtectedDocument(binding)
     }
 
     fun navigateToPage(pageNumber: Int) {
@@ -449,6 +573,8 @@ class RecipientViewModel(
     }
 
     fun closeProtectedViewer() {
+        preparationJob?.cancel()
+        preparationJob = null
         cancelViewerPageJobs()
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
