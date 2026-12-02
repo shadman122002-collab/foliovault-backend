@@ -101,6 +101,48 @@ fun FolioVaultBrandMark(
     }
 }
 
+/** A theme-aware monogram avatar for Owner and Recipient identity surfaces. */
+@Composable
+fun FolioInitialsAvatar(
+    displayName: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+) {
+    val initials = remember(displayName) {
+        displayName.trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
+            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+            .joinToString("")
+            .ifBlank { "FV" }
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(5.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.tertiary,
+                    ),
+                ),
+            )
+            .semantics { contentDescription = "$displayName profile avatar" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initials,
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun FolioVaultWordmark(
     contextLabel: String,
