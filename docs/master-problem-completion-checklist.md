@@ -661,3 +661,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - Sealed vault Canvas now uses a layered outer steel frame, inset door leaf/bevel, barrel hinges, and a subtle perspective rotation; the keypad remains integrated on the door surface and the reveal animation stays server-gated.
 - Commits: `cc8c7f0d4b57af10437db8cbcc2aac6e5b2c9bdc`, `09c9c89f5fe5cd128c8c43c649633271e919fbbc`. This improves the Compose-rendered 3D-style approximation; it is still not a true imported 3D model or physical visual acceptance.
+
+## Server-clock alignment for Owner countdown
+
+- Owner document summaries now include a canonical `server_epoch_seconds` field (no migration required). Android parses it and estimates a server/client clock offset, then advances the live countdown using that offset rather than trusting the device wall clock alone. Exact server expiry timestamp remains visible.
+- Commits: `95b08499e81ddd75b299d871026beb7dc80565ec`, `0419dbc0eef819d4dfc2268f458cf77877b917a9`, `2bb7c054f77e5deef9b7c94e98c765e155caacdf`, `34d309e4bab514240d3649088c330770983b5e11`. Source-only; no backend tests, build, or migration validation.
