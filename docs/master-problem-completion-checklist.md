@@ -79,7 +79,7 @@
 - [x] Storage inventory returns Folder name for registered objects; folder count/size summary maps to real object inventory.
 - [x] Neon private uploads bucket upload/list/read was previously verified.
 - [x] Historical backend run 541 passed its then-current backend suite and migration/security stages; no backend tests are being run during the current freeze.
-- [x] Render staging service is Live on separate Neon staging project; migrations are at 0015_capture_policy_state; private Neon Object Storage uploads bucket and production-like config are connected. This is staging only; no production change.
+- [x] Render staging service is Live on separate Neon staging project `foliovault-staging`; private Neon Object Storage `uploads` bucket and staging config are connected. **Staging DB remains at migration 0015_capture_policy_state while source migration head is 0020_reader_presence**; apply/validate the remaining migrations only in the final authorized A-to-Z staging phase. This is staging only; no production change.
 
 ## Section 12 — Android CI & APK Verification
 - [x] Run 818 (`46789851483`, source `729f7b0...`) failed unit-test compilation; exact Kotlin errors are documented in Section 1.
@@ -1201,4 +1201,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Android source includes continuous page rendering, page-specific zoom, direct page navigation, Reading Break, Bedtime/warm tone, long-document slider scalability, retry/reopen recovery, bounded bitmap cache and memory-pressure handling.
 - [x] Point 3 is now **implementation-complete for sequencing**. Point 4 may begin. Long-document, low-memory, cold/warm, process-restart, screenshot and physical acceptance remain final A-to-Z/Point 6 validation—not claimed as passed.
 - [ ] No build, tests, benchmark, CI, audit, migration validation or physical-device acceptance was run during this implementation pass.
+
+## Point 4 implementation closure — 2 December 2026
+
+- [x] Completed the assistant-executable source implementation pass for Owner/Recipient folder and document assignment, recipient/device-scoped inventory, per-grant activation references, atomic multi-PDF assignment/rollback, safe folder deletion/unassignment, staging auth and signed device-proof endpoints, private encrypted storage, server-side preparation/page endpoints, and source migration consistency.
+- [x] Source migration head remains **0020_reader_presence**. Staging remains at **0015_capture_policy_state** and is intentionally not upgraded during the implementation/testing freeze.
+- [x] Point 4 is now **implementation-complete for sequencing**. Point 5 may begin. Staging migration execution, auth/PDF roundtrip, integration tests and any deployment are deferred to final A-to-Z; no production changes are authorized.
+- [ ] No tests, build, CI, migration validation, staging roundtrip or deployment was run during this implementation pass.
 
