@@ -213,3 +213,8 @@ One grant remains bound to one recipient and one approved cryptographic device k
 
 - Owner grant countdown now receives a local epoch timestamp that updates once per second while the Owner is viewing the Documents workspace. Under one hour, it displays minutes and seconds; server expiry timestamp remains the source of truth and is still shown alongside the countdown. This display never extends/re-authorizes access.
 - Commits: `fe845def0bd903560fb6c7ff5a503391f663dac5`, `a472091c5609d541bb84d211e809abdc4da8775e`. Source-only; no build/test/physical acceptance.
+
+## Server-clock alignment for Owner countdown
+
+- Owner document summaries now include a canonical `server_epoch_seconds` field (no migration required). Android parses it and estimates a server/client clock offset, then advances the live countdown using that offset rather than trusting the device wall clock alone. Exact server expiry timestamp remains visible.
+- Commits: `95b08499e81ddd75b299d871026beb7dc80565ec`, `0419dbc0eef819d4dfc2268f458cf77877b917a9`, `2bb7c054f77e5deef9b7c94e98c765e155caacdf`, `34d309e4bab514240d3649088c330770983b5e11`. Source-only; no backend tests, build, or migration validation.
