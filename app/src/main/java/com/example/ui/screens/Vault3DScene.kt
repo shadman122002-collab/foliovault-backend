@@ -24,6 +24,7 @@ import java.nio.FloatBuffer
 import java.nio.ShortBuffer
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Procedural OpenGL ES vault scene. The door is real 3D geometry with depth, lighting,
@@ -44,7 +45,7 @@ fun Vault3DScene(
         modifier = modifier
             .semantics {
                 contentDescription = if (interactive) {
-                    "Interactive three-dimensional vault. Drag to rotate the view."
+                    "Interactive three-dimensional vault. Drag to rotate and pinch to zoom the view."
                 } else {
                     "Three-dimensional vault door with integrated digital keypad."
                 }
@@ -95,6 +96,7 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
     private val vaultRenderer = VaultRenderer()
     private var lastTouchX = 0f
     private var lastTouchY = 0f
+    private var lastPinchDistance = 0f
     @Volatile private var isInteractive = true
 
     fun setInteractive(enabled: Boolean) {
@@ -107,9 +109,25 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
                 lastTouchY = event.y
+                lastPinchDistance = 0f
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount >= 2) {
+                    lastPinchDistance = pointerDistance(event)
+                }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2) {
+                    val distance = pointerDistance(event)
+                    if (lastPinchDistance > 0f && distance > 0f) {
+                        // Pinch zoom changes camera distance, not the vault's physical geometry.
+                        vaultRenderer.zoomBy((lastPinchDistance - distance) * 0.012f)
+                    }
+                    lastPinchDistance = distance
+                    return true
+                }
                 val dx = event.x - lastTouchX
                 val dy = event.y - lastTouchY
                 lastTouchX = event.x
@@ -117,9 +135,28 @@ private class FolioVault3DView(context: Context) : GLSurfaceView(context) {
                 if (dx != 0f || dy != 0f) orbitBy(dx, dy)
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+            MotionEvent.ACTION_POINTER_UP -> {
+                lastPinchDistance = 0f
+                val remaining = if (event.actionIndex == 0) 1 else 0
+                if (remaining < event.pointerCount) {
+                    lastTouchX = event.getX(remaining)
+                    lastTouchY = event.getY(remaining)
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                lastPinchDistance = 0f
+                return true
+            }
         }
         return super.onTouchEvent(event)
+    }
+
+    private fun pointerDistance(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val dx = event.getX(0) - event.getX(1)
+        val dy = event.getY(0) - event.getY(1)
+        return sqrt(dx * dx + dy * dy)
     }
     private var doorAnimator: ValueAnimator? = null
     private var targetOpen = false
@@ -242,6 +279,11 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     fun orbitBy(deltaX: Float, deltaY: Float) {
         cameraYawDegrees = (cameraYawDegrees + deltaX * 0.42f).coerceIn(-38f, 38f)
         cameraPitchDegrees = (cameraPitchDegrees - deltaY * 0.32f).coerceIn(-16f, 18f)
+        updateCameraView()
+    }
+
+    fun zoomBy(distanceDelta: Float) {
+        cameraDistance = (cameraDistance + distanceDelta).coerceIn(5.2f, 12f)
         updateCameraView()
     }
 
