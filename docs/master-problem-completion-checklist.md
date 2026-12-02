@@ -829,3 +829,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Opened-folder search feedback:** both Owner and Recipient folder views now distinguish a genuinely empty folder from a folder whose documents are simply filtered out by the current search.
 - [ ] Source-only; interaction and visual acceptance remain deferred.
+
+
+- [x] **Upload metadata field bounds:** Owner upload title (120 chars), recipient label (80 chars), and note (500 chars) are capped at the input boundary. This is a UI guardrail only; backend validation remains authoritative.
+- [ ] Point 1 remains active; source-only change, no build/picker/upload interaction test performed.
