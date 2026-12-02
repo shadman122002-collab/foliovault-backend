@@ -202,3 +202,9 @@ One grant remains bound to one recipient and one approved cryptographic device k
 
 - Added a dedicated Recipient **Profile** workspace tab alongside Library and Notifications. It shows the local encrypted-binding profile, FolioVault avatar, assigned PDF labels/Owner notes, abbreviated grant/device identifiers, and the reported Keystore backing label with explicit wording that StrongBox/TEE is not server-verified. It does not claim current access status or add a new credential/API.
 - Commits: `4ce3eaadbc2eacad0da9f505157ca94202732ce8`, `7d0e95b621ea1b60c932c93fdd1dac1cfad26e81`. Source-only; no build/test/visual acceptance.
+
+## Shared workspace navigation system
+
+- Added `FolioWorkspaceTabs`, a reusable horizontally scrollable, accessible pill-tab component with selected/unselected surface hierarchy and preserved navigation/test tags. Owner and Recipient workspaces now use the same custom navigation instead of the default Material tab indicator.
+- Commits: `88bca5eb1e6241d546f1fcfd3fa9873a4ecca54c`, `b724bddb0ae816417d5c7e9eda90572104f5a999`, `5deef226561ccaed2f5476610bb4d8b808319b20`, `e59eaf5c0b3d1eb9a743b6743cba75375b36d5d3`, `96ec0ceeefe8992f94bc581519dc3d4b66068e90`.
+- Source only; no build, tests, or visual acceptance.
