@@ -155,6 +155,11 @@ class VaultRepository(
 
         val keyMeta = try {
             keyManager.getOrCreateDeviceKey()
+        } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
+            return@withContext VaultResult.Failure(
+                "DEVICE_KEY_INVALIDATED",
+                "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+            )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure(
                 "KEYSTORE_ERROR",
