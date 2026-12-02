@@ -97,7 +97,7 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "CAPTURE_TEMPORARY_BAN",
-                "message": "FolioVault access is temporarily disabled after a reported screen-capture event.",
+                "message": f"FolioVault access is temporarily disabled until {ensure_utc(capture_state.temporary_banned_until).isoformat()} after a reported screen-capture event.",
                 "retry_at": ensure_utc(capture_state.temporary_banned_until).isoformat(),
             },
         )
