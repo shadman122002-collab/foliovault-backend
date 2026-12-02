@@ -515,3 +515,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Android Firebase service now handles `onNewToken`: attempts Owner token refresh with the stored Owner session and challenge-based registration for each saved Recipient grant. This is best-effort and not runtime-verified.
 - Notification worker deployment guide updated. No database migration was needed.
 - **No tests/build/CI/audits/security scans/migration validation were run.** Continue non-test work only.
+
+
+## Latest non-test checkpoint — 2 December 2026
+
+- **PR #7 current head:** `22fe6bd0ba9a15bbeb56ebd1c9040af3d894b970` — Draft/Open/Unmerged.
+- Static correction: both bearer-authenticated and challenge-signed FCM registration paths now trim and validate the normalized token length before encryption; challenge refresh consumes a fresh challenge and does not extend document access.
+- Current capture-policy duration is deployment-configurable as 3 or 7 days (`CAPTURE_TEMPORARY_BAN_DAYS`; code default 3). Owner device summary includes report count and restriction status. No testing was run.
+- **No tests, build, CI, audits, security scans or migration validation have been run.** Continue non-test implementation only.
