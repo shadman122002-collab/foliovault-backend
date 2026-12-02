@@ -813,3 +813,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner library search:** added independent searchable folder and PDF library views. Folder search matches folder names and contained PDF titles; document search matches PDF title, recipient label and Owner note. Search filters the already-loaded metadata only and leaves grant/device controls unchanged.
 - [ ] Point 1 remains active; the Owner and Recipient search experiences are implemented, but the full dashboard/profile/upload/folder/chat/reader redesign and final acceptance still need completion. Source-only, no build or visual testing.
+
+
+- [x] **Search-state scope and opened-folder behavior correction:** Recipient empty-result detection no longer references a local list outside its Kotlin scope; it derives the match from the source binding/folder metadata. Owner folder search also filters the PDF rows inside an opened folder and shows a no-match state for unmatched folder queries.
+- [ ] Source-only correction; compile and interaction tests remain deferred to final A-to-Z.

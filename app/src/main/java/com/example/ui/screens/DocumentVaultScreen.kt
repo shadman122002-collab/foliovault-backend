@@ -433,7 +433,10 @@ fun DocumentVaultScreen(
                     }
                     if (
                         libraryQuery.isNotBlank() &&
-                        unfiledBindings.isEmpty() &&
+                        screen.grants.bindings.none { binding ->
+                            binding.activationRef !in folderedActivationRefs &&
+                                (libraryQuery.isBlank() || binding.documentTitle.lowercase().contains(libraryQuery))
+                        } &&
                         uiState.recipientFolders.none { folder ->
                             folder.name.lowercase().contains(libraryQuery) ||
                                 folder.documents.any { it.title.lowercase().contains(libraryQuery) }

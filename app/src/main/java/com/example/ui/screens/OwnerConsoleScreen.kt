@@ -612,6 +612,12 @@ fun OwnerConsoleScreen(
                             folder.documents.any { it.title.lowercase().contains(libraryQuery) }
                     }
                     val visibleFolders = if (selectedFolder == null) matchingFolders else listOf(selectedFolder)
+                    if (libraryQuery.isNotBlank() && matchingFolders.isEmpty()) {
+                        EditorialCard {
+                            Text("No matches", style = MaterialTheme.typography.titleMedium)
+                            Text("Try another folder or PDF name.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     if (selectedFolder != null && selectedFolder.documents.isEmpty()) {
                         Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -656,7 +662,9 @@ fun OwnerConsoleScreen(
                                 }
                             }
                             if (selectedFolder != null) {
-                            folder.documents.forEach { item ->
+                            folder.documents.filter { item ->
+                                libraryQuery.isBlank() || item.title.lowercase().contains(libraryQuery)
+                            }.forEach { item ->
                                 HorizontalDivider()
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
