@@ -444,9 +444,9 @@ private fun VaultUnlockedReveal(
                 radius = radius,
                 center = center,
             )
-            drawCircle(Color(0xFFE0E9F4), radius * 0.92f, center, style = Stroke(5.dp.toPx())))
+            drawCircle(Color(0xFFE0E9F4), radius * 0.92f, center, style = Stroke(5.dp.toPx()))
             drawCircle(Color(0xFF14263A), radius * 0.72f, center)
-            drawCircle(Color(0xFF9EB4CD), radius * 0.68f, center, style = Stroke(3.dp.toPx())))
+            drawCircle(Color(0xFF9EB4CD), radius * 0.68f, center, style = Stroke(3.dp.toPx()))
             for (i in 0 until 10) {
                 val angle = Math.toRadians(i * 36.0).toFloat()
                 drawCircle(
