@@ -1435,6 +1435,17 @@ def owner_delete_document(
         .where(ActivationCode.document_id == doc.id)
         .values(is_invalidated=True)
     )
+    db.execute(
+        update(PdfPreparation)
+        .where(PdfPreparation.document_id == doc.id)
+        .values(
+            status="failed",
+            pages_ready=0,
+            error_code="DOCUMENT_DELETED",
+            error_message="The document was deleted by the Owner.",
+            updated_at=now,
+        )
+    )
     db.commit()
     purge_document_page_cache(doc.id)
 
