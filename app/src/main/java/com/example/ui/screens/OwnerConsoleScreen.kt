@@ -201,6 +201,12 @@ fun OwnerConsoleScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    var ownerDisplayName by remember {
+        mutableStateOf(
+            context.getSharedPreferences("foliovault_profile", 0)
+                .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner",
+        )
+    }
 
     var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -325,6 +331,7 @@ fun OwnerConsoleScreen(
             } else {
                 OwnerDashboardHeader(
                     uiState = effectiveUiState,
+                    ownerDisplayName = ownerDisplayName,
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = {
@@ -368,6 +375,12 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
                     OwnerProfileCard(
                         uiState = effectiveUiState,
+                        displayName = ownerDisplayName,
+                        onDisplayNameChange = { updated ->
+                            ownerDisplayName = updated
+                            context.getSharedPreferences("foliovault_profile", 0)
+                                .edit().putString("owner_display_name", updated).apply()
+                        },
                         onOpenSecurityDialog = { showSecurityDialog = true },
                     )
                 }
@@ -1496,6 +1509,7 @@ private fun OwnerSignInCard(
 @Composable
 private fun OwnerDashboardHeader(
     uiState: OwnerUiState,
+    ownerDisplayName: String,
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
@@ -1506,7 +1520,7 @@ private fun OwnerDashboardHeader(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PremiumWorkspaceHero(
             kicker = "OWNER WORKSPACE",
-            title = "Your secure library",
+            title = if (ownerDisplayName.isBlank() || ownerDisplayName == "Owner") "Your secure library" else "$ownerDisplayName’s secure library",
             subtitle = "Manage protected PDFs, recipient access and device-bound sharing from one place.",
             statusLabel = "Owner session • Credential v${uiState.credentialVersion}",
             statusTone = PillTone.EMERALD,
@@ -2373,6 +2387,8 @@ private fun OwnerSecurityDialog(
 @Composable
 private fun OwnerProfileCard(
     uiState: OwnerUiState,
+    displayName: String,
+    onDisplayNameChange: (String) -> Unit,
     onOpenSecurityDialog: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -2380,12 +2396,6 @@ private fun OwnerProfileCard(
         mutableStateOf(
             context.getSharedPreferences("foliovault_profile", 0)
                 .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
-        )
-    }
-    var displayName by remember {
-        mutableStateOf(
-            context.getSharedPreferences("foliovault_profile", 0)
-                .getString("owner_display_name", "Owner")?.take(40)?.ifBlank { "Owner" } ?: "Owner",
         )
     }
     EditorialCard {
@@ -2429,12 +2439,7 @@ private fun OwnerProfileCard(
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = displayName,
-            onValueChange = { value ->
-                val updated = value.take(40)
-                displayName = updated
-                context.getSharedPreferences("foliovault_profile", 0)
-                    .edit().putString("owner_display_name", updated).apply()
-            },
+            onValueChange = { value -> onDisplayNameChange(value.take(40)) },
             label = { Text("Display name") },
             supportingText = { Text("${displayName.length}/40") },
             singleLine = true,
