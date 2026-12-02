@@ -267,3 +267,9 @@
 - Added renderer retry tests and prepared-page encryption/scope tests, and updated existing API tests to prepare the full PDF before expecting page access. **These tests remain unrun** until the final A-to-Z phase.
 - Latest continuation commits are on `work-continuation-pdf-prep-20261202`; PR #7 has not yet been advanced past checkpoint `2cb4ba02a26643a41c02548aad13be3a1ce91129` because its Android build-only run `46832707483` is still active. Do not push to the PR branch until that run completes.
 - Migration workflow head assertion remains blocked from editing by the GitHub tool safety check (`0015_capture_policy_state` must be changed to `0016_pdf_preparation` before final backend migration tests).
+
+
+## Build feedback — 2 December 2026
+
+- Android build-only run `46832707483` failed at Kotlin compilation because recipient folder navigation referenced `openedRecipientFolderId` without declaring its remembered state. Added the missing state on continuation commit `26a99809c9728af12460a54f035d2150dd0d3258`.
+- This was a build failure, not a test run. Unit tests remain deferred. The corrected continuation must be built again after the active run is finished.
