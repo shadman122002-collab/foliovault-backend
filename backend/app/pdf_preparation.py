@@ -163,7 +163,8 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
             page_count = document.page_count
             job.status = "processing"
             job.page_count = page_count
-            job.pages_ready = 0
+            job.pages_ready = min(max(0, job.pages_ready), page_count)
+            first_page_to_render = job.pages_ready + 1
             job.error_code = None
             job.error_message = None
             job.updated_at = datetime.now(timezone.utc)
@@ -181,7 +182,7 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
         )
         del encrypted_pdf
 
-        for page_number in range(1, page_count + 1):
+        for page_number in range(first_page_to_render, page_count + 1):
             # Revocation or Owner disablement during preparation immediately stops
             # additional work and prevents the job from becoming READY.
             with SessionLocal() as db:
