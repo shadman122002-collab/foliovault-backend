@@ -209,6 +209,27 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         if (program == 0) return
         GLES20.glUseProgram(program)
 
+        // A deep architectural wall and floor give the vault a physical room scale.
+        drawCube(identity(), 0f, 0f, -1.28f, 6.6f, 6.2f, 0.48f, floatArrayOf(0.035f, 0.055f, 0.082f))
+        val wallRib = floatArrayOf(0.075f, 0.105f, 0.15f)
+        drawCube(identity(), -2.48f, 0f, -0.78f, 0.16f, 5.7f, 0.24f, wallRib)
+        drawCube(identity(), 2.48f, 0f, -0.78f, 0.16f, 5.7f, 0.24f, wallRib)
+        drawCube(identity(), 0f, 2.62f, -0.78f, 5.1f, 0.16f, 0.24f, wallRib)
+        drawCube(identity(), 0f, -2.62f, -0.78f, 5.1f, 0.16f, 0.24f, wallRib)
+        drawCube(identity(), 0f, -2.55f, 0.18f, 6.4f, 0.22f, 2.6f, floatArrayOf(0.055f, 0.075f, 0.105f))
+        for (seam in -2..2) {
+            drawCube(
+                identity(),
+                seam * 1.12f,
+                -2.43f,
+                0.40f,
+                0.018f,
+                0.015f,
+                2.2f,
+                floatArrayOf(0.12f, 0.16f, 0.21f),
+            )
+        }
+
         // Dark recessed chamber behind the door.
         drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.025f, 0.045f, 0.075f))
 
