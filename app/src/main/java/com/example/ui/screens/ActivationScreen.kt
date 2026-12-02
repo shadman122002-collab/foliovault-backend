@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -259,7 +260,7 @@ fun ActivationScreen(
                         onClick = onBackToVault,
                         enabled = !uiState.isBusy,
                         modifier = Modifier.testTag("back_to_documents_button"),
-                    ) { Text("Back", color = Color(0xFFEAF1FA")) }
+                    ) { Text("Back", color = Color(0xFFEAF1FA)) }
                 } else {
                     Text("SEALED", color = Color(0xFFB9CDE3), fontSize = 10.sp, letterSpacing = 1.5.sp)
                 }
