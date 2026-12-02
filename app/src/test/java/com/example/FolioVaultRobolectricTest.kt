@@ -2990,6 +2990,44 @@ class FolioVaultRobolectricTest {
 
 
     @Test
+    fun vaultEntryOpensDirectlyIntoAssignedRecipientFolder() {
+        var folderEntryConsumed = 0
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        recipientFolders = listOf(
+                            RecipientFolderDto(
+                                folderId = "vault-entry-folder",
+                                name = "Assigned Vault Folder",
+                                pdfCount = 1,
+                                documents = emptyList(),
+                            ),
+                        ),
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = emptyList(),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = {},
+                    onAddDocument = {},
+                    initialFolderId = "vault-entry-folder",
+                    onInitialFolderOpened = { folderEntryConsumed++ },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Assigned Vault Folder").assertIsDisplayed()
+        composeRule.onNodeWithText("This folder is empty.").assertIsDisplayed()
+        assertEquals(1, folderEntryConsumed)
+    }
+
+    @Test
     fun protectedPdfPageSupportsDoubleTapZoomAndReset() {
         val bitmap = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
         composeRule.setContent {
