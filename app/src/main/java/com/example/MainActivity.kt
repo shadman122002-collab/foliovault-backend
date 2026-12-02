@@ -703,7 +703,7 @@ fun FolioVaultAppShell(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             FolioBottomNavItem(
-                                label = "Library",
+                                label = "Recipient",
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.RECIPIENT,
                                 icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
@@ -743,7 +743,7 @@ fun FolioVaultAppShell(
                             selected = activeTab == AppRoleTab.RECIPIENT,
                             onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
                             icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                            label = { Text("Library") },
+                            label = { Text("Recipient") },
                             modifier = Modifier.testTag("rail_recipient_tab"),
                         )
                         NavigationRailItem(
