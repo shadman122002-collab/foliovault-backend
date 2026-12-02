@@ -679,7 +679,7 @@ private fun BoundDocumentCard(
                     "DEVICE_POLICY_BANNED" -> "Registered key blocked"
                     "DEVICE_REVOKED" -> "Device revoked"
                     "DOCUMENT_DISABLED" -> "Access paused"
-                    else -> "Authorized • ${binding.activationRef}"
+                    else -> "Authorized"
                 },
                 tone = if (accessIssueCode == null) PillTone.COBALT else PillTone.AMBER,
                 icon = Icons.Outlined.Description,
