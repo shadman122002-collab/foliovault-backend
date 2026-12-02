@@ -51,6 +51,7 @@ from app.models import (
     PdfPreparation,
     FcmDeviceToken,
     OwnerFcmToken,
+    ReaderPresence,
     ScheduledAccessNotification,
 )
 from app.renderer import (
@@ -106,6 +107,7 @@ from app.schemas import (
     ChatMessageItem,
     ChatPresenceResponse,
     FcmTokenRegistrationRequest,
+    ReaderPresenceRequest,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -774,6 +776,48 @@ def owner_mark_notification_read(request: Request, notification_id: str, db: Ses
 
 
 
+@app.post("/api/v1/recipient/reader-presence", status_code=status.HTTP_200_OK)
+@limiter.limit("120/minute")
+def recipient_update_reader_presence(
+    request: Request,
+    body: ReaderPresenceRequest,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Update protected-reader presence for the exact authenticated device grant."""
+    device = auth.device
+    grant = auth.grant
+    if device.grant_id != grant.id or device.document_id != grant.document_id:
+        raise HTTPException(status_code=403, detail={"code": "DEVICE_GRANT_MISMATCH", "message": "Reader presence is not bound to this approved grant."})
+    now = datetime.now(timezone.utc)
+    presence = db.get(ReaderPresence, device.id)
+    if body.is_reading:
+        if presence is None:
+            presence = ReaderPresence(
+                device_id=device.id,
+                grant_id=grant.id,
+                document_id=device.document_id,
+                session_id=body.session_id,
+                is_reading=True,
+                last_heartbeat_at=now,
+                updated_at=now,
+            )
+            db.add(presence)
+        else:
+            presence.grant_id = grant.id
+            presence.document_id = device.document_id
+            presence.session_id = body.session_id
+            presence.is_reading = True
+            presence.last_heartbeat_at = now
+            presence.updated_at = now
+    elif presence is not None and presence.session_id == body.session_id:
+        presence.is_reading = False
+        presence.last_heartbeat_at = now
+        presence.updated_at = now
+    db.commit()
+    return {"status": "updated", "server_time": now}
+
+
 @app.post("/api/v1/owner/push-token", status_code=status.HTTP_200_OK, dependencies=[Depends(require_owner_session)])
 @limiter.limit("20/hour")
 def owner_register_push_token(
@@ -1363,6 +1407,15 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     devices_by_grant: dict[str, list[DeviceBinding]] = {}
     for device in devices:
         devices_by_grant.setdefault(device.grant_id, []).append(device)
+    device_ids = [device.id for device in devices]
+    presence_by_device = {
+        presence.device_id: presence
+        for presence in (
+            db.scalars(select(ReaderPresence).where(ReaderPresence.device_id.in_(device_ids))).all()
+            if device_ids else []
+        )
+    }
+    owner_now = datetime.now(timezone.utc)
 
     items: list[OwnerDocumentItem] = []
     for doc in docs:
@@ -1382,6 +1435,19 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                     last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
                     created_at=ensure_utc(device.created_at),
                     access_expires_at=ensure_utc(device.access_expires_at),
+                    reader_last_heartbeat_at=(
+                        ensure_utc(presence_by_device[device.id].last_heartbeat_at)
+                        if device.id in presence_by_device else None
+                    ),
+                    is_actively_reading=(
+                        device.id in presence_by_device
+                        and presence_by_device[device.id].is_reading
+                        and (owner_now - ensure_utc(presence_by_device[device.id].last_heartbeat_at)).total_seconds() <= 45
+                        and ensure_utc(device.access_expires_at) > owner_now
+                        and not device.is_revoked
+                        and not grant.is_revoked
+                        and doc.is_enabled
+                    ),
                 )
                 for device in devices_by_grant.get(grant.id, [])
             ]
