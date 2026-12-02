@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -105,13 +107,21 @@ fun ProtectedPageViewerScreen(
     onPageVisible: (Int) -> Unit = onNavigatePage,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val readerPreferences = remember {
+        context.getSharedPreferences("foliovault_reader_preferences", Context.MODE_PRIVATE)
+    }
     val listState = rememberLazyListState()
     var isBreakMode by remember { mutableStateOf(false) }
-    var isBedtimeMode by remember { mutableStateOf(false) }
+    var isBedtimeMode by remember {
+        mutableStateOf(readerPreferences.getBoolean("bedtime_mode_enabled", false))
+    }
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var pageJumpInput by remember { mutableStateOf("") }
     var pageJumpSlider by remember { mutableFloatStateOf(1f) }
-    var bedtimeWarmth by remember { mutableFloatStateOf(0.72f) }
+    var bedtimeWarmth by remember {
+        mutableFloatStateOf(readerPreferences.getFloat("bedtime_warmth", 0.72f).coerceIn(0.2f, 1f))
+    }
     val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
     val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
     val readerPageSurface = if (isBedtimeMode) warmReaderPageColor(bedtimeWarmth) else MaterialTheme.colorScheme.surface
@@ -121,6 +131,14 @@ fun ProtectedPageViewerScreen(
     val activePage = viewer.currentPage.coerceIn(1, safeTotalPages)
     val activePageZoom = pageZooms[activePage] ?: 1f
     val readerScope = rememberCoroutineScope()
+
+    // Keep reader comfort preferences across document changes and app restarts.
+    LaunchedEffect(isBedtimeMode) {
+        readerPreferences.edit().putBoolean("bedtime_mode_enabled", isBedtimeMode).apply()
+    }
+    LaunchedEffect(bedtimeWarmth) {
+        readerPreferences.edit().putFloat("bedtime_warmth", bedtimeWarmth.coerceIn(0.2f, 1f)).apply()
+    }
 
     BackHandler {
         if (isBreakMode) isBreakMode = false else onClose()
