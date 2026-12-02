@@ -1009,6 +1009,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — explicit global role switching
+
+- [x] Global bottom navigation and wide-screen rail now label the Recipient destination **Recipient** rather than only “Library”, making Owner ↔ Recipient role switching unmistakable while the Recipient workspace itself continues to use “Library” as its content section.
+- [x] Existing navigation IDs, role state and notification routing are unchanged.
+- [ ] Source-only label change; no build or visual/device acceptance. Point 1 remains active.
+
 ## Point 1 continuation — compact protected-reader controls
 
 - [x] The protected reader's zoom, page navigation, Bedtime and Reading Break control rail now supports horizontal scrolling on narrow widths instead of letting the controls compete for the same row and clip/overlap.
