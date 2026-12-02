@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = ""
     RATE_LIMIT_ENABLED: bool = True
 
+    # Firebase service-account JSON is supplied as a secret environment variable; never commit it.
+    FCM_PROJECT_ID: Optional[str] = None
+    FCM_SERVICE_ACCOUNT_JSON: Optional[str] = None
+
     @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
