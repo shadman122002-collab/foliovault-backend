@@ -88,6 +88,7 @@ import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
 import com.example.ui.screens.ProtectedPageViewerScreen
+import com.example.ui.screens.PdfPreparationScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.ChatViewModel
@@ -379,6 +380,17 @@ fun FolioVaultAppShell(
             isAuthenticated = ownerState.isAuthenticated,
             onDismiss = { isOwnerProfileExpanded = false },
         )
+    }
+
+    // Keep the preparation flow full-screen and do not expose the reader until
+    // the server reports every page READY.
+    recipientState.pdfPreparation?.let { preparation ->
+        PdfPreparationScreen(
+            state = preparation,
+            onCancel = recipientViewModel::cancelPdfPreparation,
+            onRetry = recipientViewModel::retryPdfPreparation,
+        )
+        return
     }
 
     // Protected viewer and all other app surfaces are covered by app-wide FLAG_SECURE.
