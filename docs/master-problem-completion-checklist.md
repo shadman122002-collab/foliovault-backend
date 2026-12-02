@@ -881,3 +881,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] **Owner Overview profile shortcut:** added a Profile quick action alongside PDFs, Activity and Storage, wired to the dedicated Profile workspace section; responsive compact/wide behavior is preserved.
 - [ ] Source-only, no navigation test yet; Point 1 remains active.
+
+
+- [x] **Owner navigation terminology:** the Owner workspace's top-level “Documents” tab now reads “Library”, consistent with the global Library destination and Recipient workspace vocabulary. Navigation enum/test IDs remain stable.
+- [ ] Source-only label change; final visual and UI test validation pending.
