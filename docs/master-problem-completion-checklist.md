@@ -177,3 +177,14 @@
 - Confirmed build-only run `46823527782` completed successfully and uploaded the pre-premium-UI debug APK; unit-test/report steps were skipped in that run.
 - Current PR #7 head is `35a1c42b5c9dabc726d42e629e2a0337bb41bff7` (Draft/Open/Unmerged). Latest premium UI code is committed but has not yet been built or visually/device verified.
 - All final A-to-Z tests remain deferred; no new testing was started while correcting this checklist.
+
+
+## Final non-test continuation — 2 December 2026
+
+- Premium UI code pass is complete for the assistant-executable scope: Owner, Recipient library and Chats use the shared premium workspace hero; Owner action row and overview metrics are refined; status chips/cards have subtle borders/elevation; hero titles are marked as accessible headings.
+- Latest UI commit: `debd0481f4197330e860e71a7c14472e7fc66572`. No tests were run. A build-only Android CI run should compile/package the latest UI; final visual/device verification remains in the A-to-Z phase.
+- Build-only run **46823527782** succeeded for the earlier pre-premium-UI commit; its unit-test/report steps were skipped. Do not treat that APK as the latest UI build or release APK.
+- Documentation has been corrected to remove stale "run 46813521378 pending" and "no APK" claims. Historical run `46813521378` succeeded before the current freeze.
+- Current PR #7 head after the latest documentation checkpoint: `aec167407971ad5dba41910217fe8513660fb5f0`; Draft/Open/Unmerged.
+- Non-test work is complete to the extent possible without Owner/external inputs. Remaining blockers: Firebase config for FCM; approved verifier/signing/device policy for complete Key Attestation; Owner physical Android acceptance; final A-to-Z testing. AI chat, extended moderation/violation handling and banning remain OFF/DEFERRED.
+- No merge, release APK, production deployment, production migration, secret rotation or destructive storage action was performed.
