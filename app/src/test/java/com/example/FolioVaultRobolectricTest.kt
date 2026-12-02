@@ -1501,6 +1501,10 @@ class FolioVaultRobolectricTest {
         }
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Profile display name", substring = true).assertCountEquals(0)
         composeRule.onNodeWithText("Owner session: Authenticated").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
