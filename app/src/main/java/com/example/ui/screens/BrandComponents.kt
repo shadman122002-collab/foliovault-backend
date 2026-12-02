@@ -351,11 +351,12 @@ fun FolioAvatarPaletteSelector(
     modifier: Modifier = Modifier,
 ) {
     val labels = listOf("Cobalt", "Emerald", "Violet", "Amber")
+    // Fixed dark swatches keep the white selected mark legible in both themes.
     val swatches = listOf(
-        MaterialTheme.colorScheme.primary,
-        Color(0xFF16856B),
-        Color(0xFF7051B2),
-        Color(0xFFB86A16),
+        Color(0xFF315BE8),
+        Color(0xFF087F5B),
+        Color(0xFF5B3B99),
+        Color(0xFF9A5200),
     )
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
