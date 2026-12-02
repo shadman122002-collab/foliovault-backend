@@ -322,6 +322,21 @@ fun DocumentVaultScreen(
                         } else {
                             listOf(selectedRecipientFolder)
                         }
+                        if (selectedRecipientFolder == null && libraryQuery.isNotBlank() &&
+                            matchingRecipientFolders.isEmpty()
+                        ) {
+                            EditorialCard(modifier = Modifier.testTag("recipient_folder_no_results")) {
+                                Text("No matching folders", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Try a different folder or PDF title, or clear your search.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(onClick = { recipientLibrarySearch = "" }) {
+                                    Text("Clear search")
+                                }
+                            }
+                        }
                         if (selectedRecipientFolder != null && selectedRecipientFolder.documents.isEmpty()) {
                             Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else if (
