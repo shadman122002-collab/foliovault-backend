@@ -1032,6 +1032,11 @@ fun OwnerProfileDialog(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                SecurityStatusPill(
+                    label = "Verified Owner identity",
+                    tone = com.example.ui.screens.PillTone.EMERALD,
+                    icon = Icons.Outlined.AdminPanelSettings,
+                )
                 Text(
                     "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
                     style = MaterialTheme.typography.bodySmall,
