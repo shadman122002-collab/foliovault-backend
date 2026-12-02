@@ -239,7 +239,7 @@ fun ActivationScreen(
                 ) {
                     Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            if (uiState.isBusy) "VERIFYING…" else if (code.isBlank()) "ENTER ACCESS CODE" else "CODE • ${code.length}",
+                            if (uiState.isBusy) "VERIFYING…" else if (code.isBlank()) "ENTER ACCESS CODE" else "CODE • ${code.count { it.isLetterOrDigit() }}",
                             color = VaultMint,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
@@ -248,9 +248,7 @@ fun ActivationScreen(
                         OutlinedTextField(
                             value = code,
                             onValueChange = { value ->
-                                onActivationCodeChange(
-                                    value.filter { it.uppercaseChar() in "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" || it == '-' }.uppercase().take(14),
-                                )
+                                onActivationCodeChange(formatVaultActivationCode(value))
                             },
                             label = { Text("Activation code", color = VaultMint) },
                             placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
@@ -276,7 +274,7 @@ fun ActivationScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
                         keys.forEach { key ->
                             OutlinedButton(
-                                onClick = { onActivationCodeChange((code + key).take(14)) },
+                                onClick = { onActivationCodeChange(formatVaultActivationCode(code + key)) },
                                 enabled = !uiState.isBusy,
                                 modifier = Modifier.weight(1f).height(32.dp).semantics {
                                     contentDescription = "Enter activation character $key"
@@ -317,7 +315,7 @@ fun ActivationScreen(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     ) { Text("CLR", fontSize = 9.sp) }
                     OutlinedButton(
-                        onClick = { onActivationCodeChange(code.dropLast(1)) },
+                        onClick = { onActivationCodeChange(formatVaultActivationCode(code.dropLast(1))) },
                         enabled = !uiState.isBusy && code.isNotEmpty(),
                         modifier = Modifier.weight(1f).height(32.dp).semantics {
                             contentDescription = "Delete last activation code character"
@@ -365,6 +363,16 @@ fun ActivationScreen(
     }
 }
  
+private const val VAULT_ACTIVATION_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+/** Formats the 12 safe code characters as XXXX-XXXX-XXXX for both typing and keypad input. */
+private fun formatVaultActivationCode(raw: String): String {
+    val normalized = raw.uppercase()
+        .filter { it in VAULT_ACTIVATION_ALPHABET }
+        .take(12)
+    return normalized.chunked(4).joinToString("-")
+}
+
 @Composable
 private fun VaultUnlockedReveal(
     binding: com.example.security.PersistedDeviceBinding,
