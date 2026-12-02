@@ -301,3 +301,11 @@ Point 5's assistant-executable reliability/security source work is closed for se
 Point 6 is now active: final A-to-Z backend/Android validation, build, security/audit/migration checks and debug APK artifact verification. Android Key Attestation remains externally blocked by trusted-verifier/signing/device-policy decisions; FCM/background push requires Owner configuration. No hardware-attestation or app-closed push claim.
 
 The testing freeze is lifted only for this final validation phase. Do not merge/deploy/production-migrate without explicit Owner authorization.
+
+## Point 6 final validation result — runner blocked
+
+- Current PR #7 head: `bcc9d4242b109ea0351f35f4f164ed8cc07ab46f`, Draft/Open/Unmerged.
+- Latest observed Final A-to-Z run `46914839307` failed before runner assignment: backend and Android jobs each had `runner_id=0`, no runner name, zero steps and no logs. This is a GitHub Actions runner allocation blocker, not a source test failure.
+- Current head has no workflow run and no verified APK artifact. The available GitHub connector has no workflow-dispatch action; its contents commit did not trigger the current-head run.
+- No rerun was initiated because the task failed before execution and the agreed workflow is to record the blocker and not give the same failed task repeated attempts. The final workflow is ready for a manual GitHub Actions dispatch with `run_final_tests=true` after runner allocation is restored.
+- No current-head APK can be provided. No merge, deployment or production/staging migration was performed.
