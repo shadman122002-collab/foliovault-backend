@@ -26,6 +26,10 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -102,6 +106,9 @@ fun ProtectedPageViewerScreen(
     val listState = rememberLazyListState()
     var isBreakMode by remember { mutableStateOf(false) }
     var isBedtimeMode by remember { mutableStateOf(false) }
+    var showPageJumpDialog by remember { mutableStateOf(false) }
+    var pageJumpInput by remember { mutableStateOf("") }
+    var pageJumpSlider by remember { mutableFloatStateOf(1f) }
     var bedtimeWarmth by remember { mutableFloatStateOf(0.72f) }
     val readerBackground = if (isBedtimeMode) Color(0xFF10131B) else MaterialTheme.colorScheme.background
     val readerSurface = if (isBedtimeMode) Color(0xFF1B202B) else MaterialTheme.colorScheme.surface
@@ -228,6 +235,16 @@ fun ProtectedPageViewerScreen(
 
                     }
                     TextButton(
+                        onClick = {
+                            pageJumpInput = activePage.toString()
+                            pageJumpSlider = activePage.toFloat()
+                            showPageJumpDialog = true
+                        },
+                        modifier = Modifier.testTag("viewer_page_jump"),
+                    ) {
+                        Text("Go to page")
+                    }
+                    TextButton(
                         onClick = { isBedtimeMode = !isBedtimeMode },
                         modifier = Modifier
                             .testTag("viewer_bedtime_mode")
@@ -269,6 +286,63 @@ fun ProtectedPageViewerScreen(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
+        }
+
+        if (showPageJumpDialog) {
+            val requestedPage = pageJumpInput.toIntOrNull()
+            val isValidPage = requestedPage != null && requestedPage in 1..safeTotalPages
+            AlertDialog(
+                onDismissRequest = { showPageJumpDialog = false },
+                title = { Text("Go to page") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Choose a page from 1 to ${safeTotalPages}.")
+                        OutlinedTextField(
+                            value = pageJumpInput,
+                            onValueChange = { value ->
+                                pageJumpInput = value.filter(Char::isDigit).take(7)
+                                pageJumpInput.toIntOrNull()?.let { number ->
+                                    if (number in 1..safeTotalPages) pageJumpSlider = number.toFloat()
+                                }
+                            },
+                            label = { Text("Page number") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            isError = pageJumpInput.isNotBlank() && !isValidPage,
+                            modifier = Modifier.fillMaxWidth().testTag("viewer_page_jump_input"),
+                        )
+                        if (safeTotalPages > 1) {
+                            Text("Page ${pageJumpSlider.toInt().coerceIn(1, safeTotalPages)}")
+                            Slider(
+                                value = pageJumpSlider.coerceIn(1f, safeTotalPages.toFloat()),
+                                onValueChange = {
+                                    pageJumpSlider = it
+                                    pageJumpInput = it.toInt().coerceIn(1, safeTotalPages).toString()
+                                },
+                                valueRange = 1f..safeTotalPages.toFloat(),
+                                steps = (safeTotalPages - 2).coerceAtLeast(0),
+                                modifier = Modifier.testTag("viewer_page_jump_slider"),
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val target = requestedPage ?: pageJumpSlider.toInt().coerceIn(1, safeTotalPages)
+                            readerScope.launch {
+                                listState.animateScrollToItem((target - 1).coerceIn(0, safeTotalPages - 1))
+                            }
+                            showPageJumpDialog = false
+                        },
+                        enabled = isValidPage,
+                        modifier = Modifier.testTag("viewer_page_jump_confirm"),
+                    ) { Text("Go") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showPageJumpDialog = false }) { Text("Cancel") }
+                },
+            )
         }
 
         if (isBreakMode) {
