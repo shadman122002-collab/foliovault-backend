@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,18 +85,25 @@ fun EditorialCard(
     fillHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        color = containerColor ?: MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.extraLarge,
-        border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
-        tonalElevation = 1.5.dp,
-        shadowElevation = 3.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(22.dp),
-            content = content,
-        )
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val cardPadding = when {
+            maxWidth < 360.dp -> 16.dp
+            maxWidth < 600.dp -> 20.dp
+            else -> 24.dp
+        }
+        Surface(
+            color = containerColor ?: MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.extraLarge,
+            border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+            tonalElevation = 1.5.dp,
+            shadowElevation = 3.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                content = content,
+            )
+        }
     }
 }
 
