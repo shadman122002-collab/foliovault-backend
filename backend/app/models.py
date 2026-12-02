@@ -302,3 +302,31 @@ class FcmDeviceToken(Base):
     token_nonce_b64: Mapped[str] = mapped_column(String(24), nullable=False)
     token_digest: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+
+class ScheduledAccessNotification(Base):
+    """Durable per-device expiry notification job with a unique dedupe key."""
+
+    __tablename__ = "scheduled_access_notifications"
+    __table_args__ = (
+        UniqueConstraint("dedupe_key", name="uq_scheduled_access_notifications_dedupe"),
+        Index("ix_scheduled_access_notifications_due", "status", "scheduled_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    grant_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_id: Mapped[str] = mapped_column(String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True)
+    document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    notification_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    dedupe_key: Mapped[str] = mapped_column(String(180), nullable=False)
+    expected_access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    processing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    app_notification_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
