@@ -1599,7 +1599,7 @@ private fun OwnerDashboardHeader(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PremiumWorkspaceHero(
             kicker = "OWNER WORKSPACE",
-            title = if (ownerDisplayName.isBlank() || ownerDisplayName == "Owner") "Your secure library" else "$ownerDisplayName’s secure library",
+            title = "Your secure library",
             subtitle = "Manage protected PDFs, recipient access and device-bound sharing from one place.",
             statusLabel = "Owner session • Credential v${uiState.credentialVersion}",
             statusTone = PillTone.EMERALD,
