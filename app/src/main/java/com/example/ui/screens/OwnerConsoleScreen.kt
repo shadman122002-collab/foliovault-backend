@@ -175,6 +175,7 @@ fun OwnerConsoleScreen(
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.FOLDERS) }
+    var openedFolderId by remember { mutableStateOf<String?>(null) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -484,14 +485,22 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.FOLDERS
                 ) {
+                    val selectedFolder = uiState.folders.firstOrNull { it.folderId == openedFolderId }
+                    if (selectedFolder != null) {
+                        TextButton(onClick = { openedFolderId = null }, modifier = Modifier.testTag("owner_folder_back")) {
+                            Text("← All folders")
+                        }
+                    }
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Folders", style = MaterialTheme.typography.titleLarge)
-                        OutlinedButton(onClick = { showCreateFolderDialog = true }, enabled = !effectiveUiState.isBusy) {
-                            Text("Create Folder")
+                        Text(selectedFolder?.name ?: "Folders", style = MaterialTheme.typography.titleLarge)
+                        if (selectedFolder == null) {
+                            OutlinedButton(onClick = { showCreateFolderDialog = true }, enabled = !effectiveUiState.isBusy) {
+                                Text("Create Folder")
+                            }
                         }
                     }
                     Text(
@@ -507,7 +516,11 @@ fun OwnerConsoleScreen(
                     if (uiState.folders.isEmpty()) {
                         Text("No folders created yet.", style = MaterialTheme.typography.bodySmall)
                     }
-                    uiState.folders.forEach { folder ->
+                    val visibleFolders = if (selectedFolder == null) uiState.folders else listOf(selectedFolder)
+                    if (selectedFolder != null && selectedFolder.documents.isEmpty()) {
+                        Text("This folder is empty.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    visibleFolders.forEach { folder ->
                         val folderDocumentIds = folder.documents.map { it.documentId }.toSet()
                         val folderStorageFiles = uiState.storageInventory?.files.orEmpty().filter {
                             it.isRegistered && it.documentId != null && it.documentId in folderDocumentIds
@@ -524,7 +537,13 @@ fun OwnerConsoleScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (selectedFolder == null) {
+                                    TextButton(
+                                        onClick = { openedFolderId = folder.folderId },
+                                        modifier = Modifier.testTag("owner_folder_open_${folder.folderId}"),
+                                    ) { Text("Open") }
+                                }
                                 TextButton(onClick = {
                                     pendingRenameFolder = folder
                                     renameFolderName = folder.name
@@ -536,6 +555,7 @@ fun OwnerConsoleScreen(
                                     Text("Delete", color = MaterialTheme.colorScheme.error)
                                 }
                             }
+                            if (selectedFolder != null) {
                             folder.documents.forEach { item ->
                                 HorizontalDivider()
                                 Row(
@@ -578,25 +598,9 @@ fun OwnerConsoleScreen(
                                     }
                                 }
                             }
-                        }
-                    }
-                    val folderedIds = uiState.folders.flatMap { it.documents }.map { it.documentId }.toSet()
-                    val unfiledDocuments = uiState.documents.filter { it.documentId !in folderedIds }
-                    if (unfiledDocuments.isNotEmpty() && uiState.folders.isNotEmpty()) {
-                        Text("Unfiled PDFs", style = MaterialTheme.typography.titleMedium)
-                        unfiledDocuments.forEach { doc ->
-                            EditorialCard {
-                                Text(doc.title, style = MaterialTheme.typography.bodyMedium)
-                                uiState.folders.forEach { folder ->
-                                    TextButton(
-                                        onClick = { onMoveDocumentToFolder(folder.folderId, doc.documentId) },
-                                        enabled = !effectiveUiState.isBusy,
-                                    ) { Text("Add to ${folder.name}") }
-                                }
                             }
                         }
                     }
-
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY &&
                     ownerLibrarySection == OwnerLibrarySection.DOCUMENTS
