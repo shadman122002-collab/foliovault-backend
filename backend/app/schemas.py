@@ -86,6 +86,7 @@ class OwnerDocumentItem(BaseModel):
     latest_activation: ActivationStatusSummary | None
     bound_devices: list[DeviceSummary]
     grants: list[OwnerGrantItem] = Field(default_factory=list)
+    server_epoch_seconds: int
 
 
 class OwnerDocumentUploadResponse(BaseModel):
