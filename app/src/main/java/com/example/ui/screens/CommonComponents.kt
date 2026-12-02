@@ -48,6 +48,7 @@ fun SecurityStatusPill(
     Surface(
         color = bg,
         shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, fg.copy(alpha = 0.14f)),
         modifier = modifier,
     ) {
         Row(
@@ -84,8 +85,8 @@ fun EditorialCard(
         color = containerColor ?: MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.extraLarge,
         border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
-        tonalElevation = 1.dp,
-        shadowElevation = 2.dp,
+        tonalElevation = 1.5.dp,
+        shadowElevation = 3.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
