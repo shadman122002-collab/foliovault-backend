@@ -319,3 +319,16 @@ The Owner will perform device-only checks separately: full Owner/Recipient flows
 ## Release safety
 
 No PR merge, production migration/deployment, production backup/restore, production secret change or destructive storage cleanup has been performed. These require explicit Owner approval.
+
+
+---
+
+## Current checkpoint — 2026-12-02 (supersedes older status entries above)
+
+- **Testing freeze:** no tests, audits, security scans or migration validation until final A-to-Z. Historical run results above remain historical and do not authorize a new test run.
+- CI test stages are gated; one manual final workflow is prepared at `.github/workflows/final-a-to-z-verification.yml`. The complete not-yet-run plan is `docs/final-a-to-z-testing-plan.md`.
+- Render staging Dockerfile/build-context issue is resolved. Service `foliovault-staging-api` is Live and connected to the separate Neon project `foliovault-staging`; migration head is `0015_capture_policy_state`; private `uploads` bucket is configured.
+- Debug APK artifact from run **46814806387** was assembled, verified and uploaded (21,486,764 bytes; SHA-256 `c7f30dc51d58c69cd66f26697a355f4dbba37fe02a758b988e3bc5accfd90ab8`). Tests in that run predate the current freeze.
+- Android workflow run **46823527782** is assembling/packaging the debug APK after workflow changes; its unit-test step remains gated/skipped for a push event. Allow the active run to finish before further workflow commits.
+- Current external/Owner blockers: Firebase config for FCM; Google AI Studio premium UI redesign/acceptance; physical Android device acceptance; complete Key Attestation requires approved trusted verifier hosting, production signing identity and supported-device policy.
+- Keep AI chat, extended moderation/violation handling and banning OFF/DEFERRED in the master checklist. PR #7 remains Draft/Open/Unmerged; no release APK, merge or production deployment is authorized.
