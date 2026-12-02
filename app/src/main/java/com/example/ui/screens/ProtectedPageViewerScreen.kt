@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -37,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,8 +108,6 @@ fun ProtectedPageViewerScreen(
     val readerPageSurface = if (isBedtimeMode) warmReaderPageColor(bedtimeWarmth) else MaterialTheme.colorScheme.surface
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
-    var showPageJump by remember { mutableStateOf(false) }
-    var pageJumpText by remember { mutableStateOf("") }
     val readerScope = rememberCoroutineScope()
 
     BackHandler {
@@ -229,18 +225,7 @@ fun ProtectedPageViewerScreen(
                             },
                             modifier = Modifier.testTag("viewer_zoom_in"),
                         ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in current page") }
-                        TextButton(
-                            onClick = {
-                                pageJumpText = viewer.currentPage.toString()
-                                showPageJump = true
-                            },
-                            modifier = Modifier.testTag("viewer_page_jump"),
-                        ) {
-                            Text(
-                                text = "Page ${viewer.currentPage}/${viewer.totalPages}",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
+
                     }
                     TextButton(
                         onClick = { isBedtimeMode = !isBedtimeMode },
@@ -457,72 +442,7 @@ fun ProtectedPageViewerScreen(
         }
         }
     }
-    if (showPageJump) {
-        val targetPage = pageJumpText.toIntOrNull()
-        AlertDialog(
-            onDismissRequest = { showPageJump = false },
-            title = { Text("Go to page") },
-            text = {
-                val selectedPage = (targetPage ?: viewer.currentPage).coerceIn(
-                    1,
-                    viewer.totalPages.coerceAtLeast(1),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Choose a page from 1 to ${viewer.totalPages.coerceAtLeast(1)}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = pageJumpText,
-                        onValueChange = { value -> pageJumpText = value.filter(Char::isDigit).take(4) },
-                        label = { Text("Page number") },
-                        singleLine = true,
-                        supportingText = {
-                            Text(
-                                if (targetPage != null && targetPage in 1..viewer.totalPages) {
-                                    "Selected page $selectedPage"
-                                } else {
-                                    "Enter a page within the document range"
-                                },
-                            )
-                        },
-                        modifier = Modifier.testTag("viewer_page_jump_input"),
-                    )
-                    if (viewer.totalPages > 1) {
-                        Text(
-                            text = "Page $selectedPage of ${viewer.totalPages}",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Slider(
-                            value = selectedPage.toFloat(),
-                            onValueChange = { pageJumpText = it.toInt().coerceIn(1, viewer.totalPages).toString() },
-                            valueRange = 1f..viewer.totalPages.toFloat(),
-                            steps = (viewer.totalPages - 2).coerceAtLeast(0),
-                            modifier = Modifier.testTag("viewer_page_jump_slider"),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val page = targetPage
-                        if (page != null && page in 1..viewer.totalPages) {
-                            onNavigatePage(page)
-                            readerScope.launch { listState.animateScrollToItem(page - 1) }
-                            showPageJump = false
-                        }
-                    },
-                    enabled = targetPage != null && targetPage in 1..viewer.totalPages,
-                    modifier = Modifier.testTag("viewer_page_jump_confirm"),
-                ) { Text("Go") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPageJump = false }) { Text("Cancel") }
-            },
-        )
-    }
+
 }
 
 @Composable

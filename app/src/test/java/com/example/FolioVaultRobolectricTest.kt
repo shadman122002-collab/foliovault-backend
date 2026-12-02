@@ -603,6 +603,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("protected_page_2").assertIsDisplayed()
         composeRule.onAllNodesWithTag("viewer_prev_page_button").assertCountEquals(0)
         composeRule.onAllNodesWithTag("viewer_next_page_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("viewer_page_jump").assertCountEquals(0)
         composeRule.onAllNodesWithTag("viewer_page_jump_input").assertCountEquals(0)
 
     }
