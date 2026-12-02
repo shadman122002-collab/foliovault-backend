@@ -669,9 +669,16 @@ fun OwnerConsoleScreen(
                     }
                     val visibleFolders = if (selectedFolder == null) matchingFolders else listOf(selectedFolder)
                     if (libraryQuery.isNotBlank() && matchingFolders.isEmpty()) {
-                        EditorialCard {
-                            Text("No matches", style = MaterialTheme.typography.titleMedium)
-                            Text("Try another folder or PDF name.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        EditorialCard(modifier = Modifier.testTag("owner_folder_no_results")) {
+                            Text("No matching folders", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Try another folder or PDF name, or clear your search.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { ownerLibrarySearch = "" }) {
+                                Text("Clear search")
+                            }
                         }
                     }
                     if (selectedFolder != null && selectedFolder.documents.isEmpty()) {
