@@ -415,6 +415,7 @@ class RecipientViewModel(
                     if (startFailure != null) {
                         _uiState.update {
                             it.copy(
+                                isBusy = false,
                                 pdfPreparation = it.pdfPreparation?.copy(
                                     status = "failed",
                                     errorMessage = startFailure.message,
@@ -456,6 +457,7 @@ class RecipientViewModel(
                             }
                             _uiState.update {
                                 it.copy(
+                                    isBusy = false,
                                     pdfPreparation = it.pdfPreparation?.copy(
                                         status = "failed",
                                         errorMessage = pollFailure.message,
