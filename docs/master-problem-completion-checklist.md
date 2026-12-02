@@ -1009,6 +1009,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — compact protected-reader controls
+
+- [x] The protected reader's zoom, page navigation, Bedtime and Reading Break control rail now supports horizontal scrolling on narrow widths instead of letting the controls compete for the same row and clip/overlap.
+- [x] Added a stable accessibility/test tag for the control rail and updated the reader UI regression assertion.
+- [ ] Source-only update; no build, UI tests or narrow-device screenshot review run. Point 1 remains active.
+
 ## Point 1 continuation — Activity/Storage information architecture
 
 - [x] Moved the full Access History surface from Storage into Activity alongside renewal requests and notifications. Storage now focuses on object inventory, registered/orphan distinction and storage operations.
