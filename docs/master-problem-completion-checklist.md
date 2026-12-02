@@ -1002,12 +1002,20 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Folder assignment action is disabled while any contained PDF is disabled, and the folder card explains the exact enablement requirement.
 - [ ] Implementation is source-reviewed only. No build/test/audit/CI/staging validation was run during the testing freeze. Point 1 remains open until assistant-executable implementation is complete; external configuration and physical acceptance remain Owner-blocked.
 
-## Point 1 — implementation complete; final acceptance deferred — 2 December 2026
+## Superseded Point 1 closure note — historical, not accepted — 2 December 2026
 
-- [x] Completed the source implementation pass for the premium Owner/Recipient UI/UX: shared visual system and navigation, responsive dashboards and profile information architecture, editable identity and photo/monogram avatars, searchable libraries/folders, upload feedback, inbox/thread hierarchy, notification routing, and protected-reader presentation/accessibility.
-- [x] Profile photos use system document selection, persistable local URI grants, bounded background decoding, monogram fallback and permission release on replace/remove.
-- [x] Completed source-level interaction and responsive polish across the six foundational Point 1 workstreams. Point 1 implementation is now closed for sequencing; Point 2 may begin.
-- [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance. No compile/test result is implied by this implementation checkpoint.
+- [x] Recorded the earlier implementation checkpoint for traceability; its claim that Point 1 was complete was incorrect and is superseded by the Owner-confirmed full-replacement requirement below.
+- [x] The profile-photo picker was removed because the approved design requires the static Vault Guardian avatar; no profile image upload/storage is part of the Owner identity.
+- [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
+- [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
+
+## Point 1 implementation batch — 2 December 2026
+
+- [x] Owner profile now uses the canonical fixed identity **FolioVault Owner** / **FOUNDER & SOLE OWNER**, original FolioVault Vault Guardian brand mark, and a verified-identity status; name/avatar photo replacement and avatar-color editing are removed from Owner identity.
+- [x] Owner and Recipient inner workspace tabs were restored to the top pill navigation to avoid stacking a second bottom bar on top of the app-level Owner/Recipient/Chats bottom navigation (which already switches to a NavigationRail on wider layouts).
+- [x] Removed the unused duplicate inner bottom-navigation component. Navigation hierarchy remains one clear app-level role bar/rail plus role-specific workspace tabs.
+- [ ] Source-only changes. No build, tests, CI, audit, screenshots or physical-device acceptance were run.
+
 
 ## Current sequencing correction — 2 December 2026
 
