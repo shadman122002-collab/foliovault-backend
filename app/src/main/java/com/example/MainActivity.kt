@@ -809,6 +809,8 @@ fun FolioVaultAppShell(
                                     DocumentVaultScreen(
                                         uiState = recipientState,
                                         onOpenDocument = recipientViewModel::openProtectedDocument,
+                                        initialFolderId = recipientState.pendingVaultFolderId,
+                                        onInitialFolderOpened = recipientViewModel::consumePendingVaultFolderEntry,
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
