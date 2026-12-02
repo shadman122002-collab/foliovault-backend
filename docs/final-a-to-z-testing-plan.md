@@ -94,6 +94,7 @@
 - [ ] Confirm premium hierarchy, spacing, typography, contrast, touch targets and no clipping/overlap at 360dp, 600dp/wide, landscape and enlarged font scale.
 - [ ] Check light/dark themes, screen reader semantics, keyboard/IME, loading/empty/error states and motion with system animations disabled.
 - [ ] Owner reviews the visual direction and requests any final refinements before release.
+- [ ] Owner/Recipient profile photo selection, persisted URI after process restart, replacement/removal permission release, unavailable-photo monogram fallback, and picker cancellation.
 
 ## Phase 10 — Protected PDF Viewer
 
@@ -102,6 +103,7 @@
 - [ ] FLAG_SECURE and privacy veil; no share/export/print/download controls.
 - [ ] Retry failed page, close-to-caller, multi-document navigation, zoom/reset.
 - [ ] Long document, low memory, network interruption, process restart and cold/warm rendering.
+- [ ] Very long document page-jump slider remains smooth and screen reader announces current page/total without creating per-page slider ticks.
 - [ ] Revoked/disabled grant cannot fetch any page; response caching is disabled.
 
 ## Phase 11 — Owner Session & Access Security
