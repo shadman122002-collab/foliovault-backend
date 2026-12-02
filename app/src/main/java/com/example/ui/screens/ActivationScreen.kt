@@ -180,18 +180,36 @@ fun ActivationScreen(
         Canvas(Modifier.fillMaxSize().testTag("full_screen_vault_door")) {
             val w = size.width
             val h = size.height
+            // Deep outer frame and inset steel leaf create a visible layered bevel.
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    listOf(Color(0xFF050B13), Color(0xFF879BB1), Color(0xFF18283B), Color(0xFF030811)),
+                    start = Offset(0f, 0f),
+                    end = Offset(w * 0.16f, h),
+                ),
+                size = size,
+                cornerRadius = CornerRadius(30.dp.toPx()),
+            )
+            drawRoundRect(
+                color = Color(0xFFB8C8DC).copy(alpha = 0.52f),
+                size = size,
+                cornerRadius = CornerRadius(30.dp.toPx()),
+                style = Stroke(2.dp.toPx()),
+            )
             drawRoundRect(
                 brush = Brush.linearGradient(
                     listOf(Color(0xFF17283D), Color(0xFF5A6E87), Color(0xFF18283B), Color(0xFF0B1523)),
-                    start = Offset(0f, 0f),
-                    end = Offset(w, h),
+                    start = Offset(w * 0.04f, h * 0.04f),
+                    end = Offset(w * 0.96f, h * 0.96f),
                 ),
-                size = size,
+                topLeft = Offset(w * 0.04f, h * 0.04f),
+                size = androidx.compose.ui.geometry.Size(w * 0.92f, h * 0.92f),
                 cornerRadius = CornerRadius(22.dp.toPx()),
             )
             drawRoundRect(
                 color = Color(0xFFB8C8DC).copy(alpha = 0.42f),
-                size = size,
+                topLeft = Offset(w * 0.04f, h * 0.04f),
+                size = androidx.compose.ui.geometry.Size(w * 0.92f, h * 0.92f),
                 cornerRadius = CornerRadius(22.dp.toPx()),
                 style = Stroke(2.dp.toPx()),
             )
@@ -243,6 +261,23 @@ fun ActivationScreen(
             drawLine(Color(0xFFB9C9DB), Offset(cx, cy - radius * 0.25f), Offset(cx, cy + radius * 0.25f), 4.dp.toPx())
             drawLine(Color(0xFFB9C9DB), Offset(cx - radius * 0.25f, cy), Offset(cx + radius * 0.25f, cy), 4.dp.toPx())
             drawCircle(Color(0xFFE8F0F8), radius * 0.075f, Offset(cx, cy))
+            // Heavy barrel hinges along the left edge reinforce the door's depth.
+            for (i in 0 until 3) {
+                val hingeY = h * (0.19f + i * 0.30f)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFD3DFEC), Color(0xFF344B64), Color(0xFF9FB2C7))),
+                    topLeft = Offset(w * 0.018f, hingeY),
+                    size = androidx.compose.ui.geometry.Size(w * 0.045f, h * 0.12f),
+                    cornerRadius = CornerRadius(7.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = Color(0xFFDFE8F2).copy(alpha = 0.65f),
+                    topLeft = Offset(w * 0.018f, hingeY),
+                    size = androidx.compose.ui.geometry.Size(w * 0.045f, h * 0.12f),
+                    cornerRadius = CornerRadius(7.dp.toPx()),
+                    style = Stroke(1.dp.toPx()),
+                )
+            }
             // Door bolts around the frame.
             for (i in 0 until 8) {
                 val y = h * (0.12f + i * 0.108f)
