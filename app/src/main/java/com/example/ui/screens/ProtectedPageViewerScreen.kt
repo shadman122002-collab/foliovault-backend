@@ -330,12 +330,14 @@ fun ProtectedPageViewerScreen(
                     Button(
                         onClick = {
                             val target = requestedPage ?: pageJumpSlider.toInt().coerceIn(1, safeTotalPages)
-                            readerScope.launch {
-                                listState.animateScrollToItem((target - 1).coerceIn(0, safeTotalPages - 1))
+                            if (viewer.totalPages > 0) {
+                                readerScope.launch {
+                                    listState.animateScrollToItem((target - 1).coerceIn(0, viewer.totalPages - 1))
+                                }
                             }
                             showPageJumpDialog = false
                         },
-                        enabled = isValidPage,
+                        enabled = isValidPage && viewer.totalPages > 0,
                         modifier = Modifier.testTag("viewer_page_jump_confirm"),
                     ) { Text("Go") }
                 },
