@@ -483,7 +483,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - FCM Android HTTP v1 payloads now target the FolioVault private/high-priority notification channel. Android notification-intent metadata scope was fixed in the messaging service.
 - FCM token pruning only occurs on Firebase's explicit `NOT_FOUND/UNREGISTERED` response; worker backfill skips late 10m/5m warning messages.
 - **Testing remains frozen:** no tests, build, CI, audits, security scans or migration validation were run. All these source changes remain compile/runtime-unverified.
-- **Remaining non-test implementation:** full passcode-gated vault entry/reveal flow and integrated premium 3D door (passcode setter/scope was not previously specified; avoid inventing a security contract); selectable 3-or-7-day capture restriction policy (backend still uses 24h); remaining UI/server review and code-level corrections.
+- **Historical remaining-work note (superseded):** the server-authorized one-time activation-code vault entry/reveal and procedural OpenGL ES door source have since been implemented in Point 2; no separate reusable passcode API was invented. Still open: GL runtime/visual acceptance, any remaining realism polish, selectable 3-or-7-day capture restriction policy (backend still uses 24h), remaining server review and final validation.
 - **Owner dependencies:** Firebase Android config + server service-account credentials; Render Background Worker provisioning; physical permission/app-closed notification and visual/device acceptance. Keep secrets out of Git. Key Attestation verifier still requires an approved trusted verifier/signing/device policy.
 
 
@@ -579,13 +579,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - After the server accepts the existing one-time activation code and returns the device-bound binding, Recipient now remains in a full-screen vault reveal stage. The vault door animates open and then reveals the Owner label/note, vault reference, assigned recipient, document title and abbreviated approved-device identifier. The consumed activation code is not retained or displayed again.
 - The reveal is gated by successful server activation; failed activation never sets the reveal binding. “Enter vault” clears the reveal state and proceeds to the Recipient library. This uses the existing one-time activation/device-binding contract; no separate passcode credential or new backend passcode API was invented.
-- This is a Compose-drawn animated vault composition, **not yet a photorealistic rendered 3D asset** and not compile/device/visual-acceptance verified. The remaining premium UI replacement and true high-fidelity vault visual requirement stay open.
+- Historical description at that checkpoint: this was Compose-drawn. The current source has been replaced with a procedural OpenGL ES 3D vault scene with geometry, camera orbit, mounted keypad/display, door and wheel animation. It is still not an imported photoreal asset and remains uncompiled/unverified pending final acceptance.
 - Implementation commits: `2d91d88fb015a8b39065ac2072df14df061c7188`, `ef39f3a04295af4b49040367749d30e72ec7dc0d`, `b296b6ca3ac4c7ddae51ffb570f5c46d15e85d53`. Testing/build freeze remains in effect until final A-to-Z verification.
 
 ## Continuation — unlock reveal interaction refinements
 
 - The one-time activation code is now visually masked while entered on the integrated vault keypad. The unlock animation rotates the vault door from a left-side hinge; the verified assignment reveal remains server-gated.
-- Commit: `0a7f6fa7b9099bb542d202a7302f7699a9320184`. This remains Compose-drawn, not photorealistic 3D, and has not been compiled or visually accepted. Full premium UI replacement and final verification remain open.
+- Commit `0a7f6fa7b9099bb542d202a7302f7699a9320184` is historical. Subsequent Point 2 commits replaced the Compose-only scene with the current OpenGL ES 3D implementation. No compile, GL runtime or physical visual acceptance has been performed.
 
 ## Latest non-test source correction — 2 December 2026
 
