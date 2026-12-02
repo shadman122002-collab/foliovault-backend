@@ -25,6 +25,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
@@ -148,7 +152,33 @@ fun LiquidGlassSurface(
                         colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
                         radius = 260f,
                     ),
-                ),
+                )
+                .drawBehind {
+                    // Small oval speculars suggest water droplets without obscuring labels.
+                    val dropletBrush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.18f),
+                            Color(0xFFB7DFFF).copy(alpha = 0.07f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.78f, size.height * 0.16f),
+                        radius = 44f,
+                    )
+                    drawOval(
+                        brush = dropletBrush,
+                        topLeft = Offset(size.width * 0.68f, size.height * 0.08f),
+                        size = Size(34f, 48f),
+                    )
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.13f), Color.Transparent),
+                            center = Offset(size.width * 0.22f, size.height * 0.78f),
+                            radius = 30f,
+                        ),
+                        topLeft = Offset(size.width * 0.14f, size.height * 0.72f),
+                        size = Size(22f, 30f),
+                    )
+                },
             content = content,
         )
     }
