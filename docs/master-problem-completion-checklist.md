@@ -963,6 +963,7 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [x] Protected Reader now has a bounded **Go to page** dialog with numeric input, validation against the document page count, and a page-range slider; navigation scrolls the continuous reader to the selected page.
 - [x] Activation server URL validation now parses the URL and checks the actual scheme/host. HTTPS is accepted; plain HTTP is limited to exact localhost development hosts. Prefix lookalikes such as `http://localhost.attacker.example` are no longer accepted.
 - [x] Server URL input also rejects embedded user-info, query/fragment data, whitespace and invalid ports before entering the activation flow.
+- [x] Added an Android UI regression case for the `localhost.attacker.example` prefix lookalike; the test is added but unexecuted.
 - [x] Activation code entry now normalizes accepted characters to uppercase, bounds the field to the generated 12-character code plus separators, and provides meaningful screen-reader labels for keypad clear/backspace/digit actions.
 - [x] The Vault touch keypad now supports the full generated activation-code alphabet (2–9 plus non-ambiguous letters) using a compact letter-key pager; it no longer forces users to rely on the software keyboard for alphabetic code characters.
 - [x] Added stable UI tags and updated the Android regression test to exercise letter-key mode and alphabetic character entry; the test has not been run.
