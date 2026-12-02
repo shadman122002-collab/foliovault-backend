@@ -384,6 +384,7 @@ fun OwnerConsoleScreen(
                         )
                     }
                 }
+                }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.ACTIVITY) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
