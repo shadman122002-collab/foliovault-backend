@@ -155,6 +155,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
 
     private lateinit var cube: Mesh
     private lateinit var wheelRing: Mesh
+    private lateinit var hingeCylinder: Mesh
     private val projection = FloatArray(16)
     private val view = FloatArray(16)
     private val vp = FloatArray(16)
@@ -182,6 +183,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         cameraHandle = GLES20.glGetUniformLocation(program, "uCameraPosition")
         cube = createCubeMesh()
         wheelRing = createTorusMesh(0.62f, 0.075f, 36, 12)
+        hingeCylinder = createCylinderMesh(0.14f, 0.23f, 24)
     }
 
     override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
@@ -347,6 +349,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         for (y in listOf(-1.42f, 0f, 1.42f)) {
             drawCube(identity(), -1.72f, y, 0.34f, 0.18f, 0.46f, 0.30f, floatArrayOf(0.66f, 0.75f, 0.85f))
             drawCube(identity(), -1.72f, y, 0.34f, 0.22f, 0.13f, 0.34f, floatArrayOf(0.25f, 0.35f, 0.48f))
+            drawCylinder(identity(), -1.72f, y, 0.42f, hingeCylinder, floatArrayOf(0.72f, 0.80f, 0.88f))
         }
 
         // Visible armored bolts around the frame perimeter.
@@ -362,6 +365,12 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         Matrix.translateM(modelScratch, 0, x, y, z)
         Matrix.scaleM(modelScratch, 0, sx, sy, sz)
         drawMesh(cube, modelScratch, color)
+    }
+
+    private fun drawCylinder(parent: FloatArray, x: Float, y: Float, z: Float, mesh: Mesh, color: FloatArray) {
+        System.arraycopy(parent, 0, modelScratch, 0, 16)
+        Matrix.translateM(modelScratch, 0, x, y, z)
+        drawMesh(mesh, modelScratch, color)
     }
 
     private fun drawTorus(parent: FloatArray, x: Float, y: Float, z: Float, mesh: Mesh, color: FloatArray) {
@@ -452,6 +461,48 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     }
 
     private data class Face(val normal: FloatArray, val points: Array<FloatArray>)
+
+    private fun createCylinderMesh(radius: Float, halfHeight: Float, segments: Int): Mesh {
+        val vertices = mutableListOf<Float>()
+        val indices = mutableListOf<Short>()
+        for (i in 0..segments) {
+            val angle = 2.0 * Math.PI * i / segments
+            val x = cos(angle).toFloat()
+            val z = sin(angle).toFloat()
+            vertices += listOf(radius * x, -halfHeight, radius * z, x, 0f, z)
+            vertices += listOf(radius * x, halfHeight, radius * z, x, 0f, z)
+        }
+        for (i in 0 until segments) {
+            val bottom = (i * 2).toShort()
+            val top = (i * 2 + 1).toShort()
+            val nextBottom = ((i + 1) * 2).toShort()
+            val nextTop = ((i + 1) * 2 + 1).toShort()
+            indices += listOf(bottom, nextBottom, top, top, nextBottom, nextTop)
+        }
+
+        val topCenter = (vertices.size / 6).toShort()
+        vertices += listOf(0f, halfHeight, 0f, 0f, 1f, 0f)
+        val topRingStart = vertices.size / 6
+        for (i in 0..segments) {
+            val angle = 2.0 * Math.PI * i / segments
+            vertices += listOf(radius * cos(angle).toFloat(), halfHeight, radius * sin(angle).toFloat(), 0f, 1f, 0f)
+        }
+        for (i in 0 until segments) {
+            indices += listOf(topCenter, (topRingStart + i + 1).toShort(), (topRingStart + i).toShort())
+        }
+
+        val bottomCenter = (vertices.size / 6).toShort()
+        vertices += listOf(0f, -halfHeight, 0f, 0f, -1f, 0f)
+        val bottomRingStart = vertices.size / 6
+        for (i in 0..segments) {
+            val angle = 2.0 * Math.PI * i / segments
+            vertices += listOf(radius * cos(angle).toFloat(), -halfHeight, radius * sin(angle).toFloat(), 0f, -1f, 0f)
+        }
+        for (i in 0 until segments) {
+            indices += listOf(bottomCenter, (bottomRingStart + i).toShort(), (bottomRingStart + i + 1).toShort())
+        }
+        return mesh(vertices, indices)
+    }
 
     private fun createTorusMesh(majorRadius: Float, tubeRadius: Float, majorSegments: Int, minorSegments: Int): Mesh {
         val vertices = ArrayList<Float>()
