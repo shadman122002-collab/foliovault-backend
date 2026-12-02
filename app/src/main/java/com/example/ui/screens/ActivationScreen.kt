@@ -213,7 +213,7 @@ fun ActivationScreen(
         }
 
         LiquidGlassSurface(
-            baseColor = VaultNight.copy(alpha = 0.97f),
+            baseColor = VaultNight.copy(alpha = 0.86f),
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
