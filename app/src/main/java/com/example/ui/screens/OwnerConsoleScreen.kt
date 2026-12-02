@@ -1247,67 +1247,46 @@ private fun OwnerDashboardHeader(
     isBatchUploadActive: Boolean,
     onSignOut: () -> Unit,
 ) {
-    EditorialCard {
-        // Keep title and actions on separate rows so the Owner header cannot collide
-        // on narrow phones or when the user enlarges system text.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PremiumWorkspaceHero(
+            kicker = "OWNER WORKSPACE",
+            title = "Your secure library",
+            subtitle = "Manage protected PDFs, recipient access and device-bound sharing from one place.",
+            statusLabel = "Owner session • Credential v${uiState.credentialVersion}",
+            statusTone = PillTone.EMERALD,
+        )
+        Row(
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            IconButton(
+                onClick = onRefresh,
+                enabled = !uiState.isBusy,
+                modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
-                FolioVaultBrandMark(size = 42.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("FOLIOVAULT", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "OWNER WORKSPACE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
             }
-            SecurityStatusPill(
-                label = "Owner Session • Cred v${uiState.credentialVersion}",
-                tone = PillTone.EMERALD,
-                icon = Icons.Outlined.AdminPanelSettings,
-            )
-            Text("Protected Documents", style = MaterialTheme.typography.headlineMedium)
-            Row(
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            IconButton(
+                onClick = onOpenSecurityDialog,
+                modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
-                IconButton(
-                    onClick = onRefresh,
-                    enabled = !uiState.isBusy,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
-                }
-                IconButton(
-                    onClick = onOpenSecurityDialog,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Icon(Icons.Outlined.LockReset, contentDescription = "Admin security settings")
-                }
-                IconButton(
-                    onClick = onSignOut,
-                    enabled = !uiState.isBusy || isBatchUploadActive,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
-                }
+                Icon(Icons.Outlined.LockReset, contentDescription = "Admin security settings")
+            }
+            IconButton(
+                onClick = onSignOut,
+                enabled = !uiState.isBusy || isBatchUploadActive,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
             }
         }
-        Spacer(Modifier.height(12.dp))
         Button(
             onClick = onPickPdf,
             enabled = !uiState.isBusy && !isResolvingPickerMetadata,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(52.dp)
                 .testTag("owner_upload_pdf_button"),
         ) {
             Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
