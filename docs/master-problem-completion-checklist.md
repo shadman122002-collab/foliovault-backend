@@ -427,3 +427,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Owner bound-device panel now displays actively-reading status, last reader heartbeat, exact UTC expiry and remaining countdown. This is code-level UI; physical visual acceptance is pending.
 - Migration validation workflow expects revision `0020_reader_presence` and checks the new table on PostgreSQL/SQLite. No CI/tests/audits/migration validation were run.
 - **Next:** continue remaining UI/backend/security tasks; keep all prior checklist entries and deferred items. Final A-to-Z validation remains at the end.
+
+
+## Live continuation checkpoint — 2 December 2026, Owner push + live monitoring
+
+- **Current PR #7 head:** `7c628ac7ed134abf4b5384710e6038ceb104a7b4` (Draft/Open/Unmerged).
+- Owner system push path added: encrypted Owner token table/migration `0019_owner_fcm_tokens`, Owner-session token registration, Android OwnerViewModel registration after sign-in/session restore, and post-commit push dispatch for recipient renewal requests.
+- Reader monitoring path added: `0020_reader_presence`, recipient PoP heartbeat endpoint, Android 15-second reader heartbeat/stop-on-pause-close, server-side 45-second freshness, Owner document response status, Owner UI heartbeat/expiry/countdown, and 15-second monitoring refresh.
+- Worker backfills expiry schedules for existing active device grants at startup, not only new activations.
+- Migration CI is advanced through `0020_reader_presence` with table checks. **No CI/test/audit/migration validation has been run during this continuation.**
+- **Still pending:** notification tap/deep-link routing to exact Owner renewal or Recipient document/chat; compile and final A-to-Z verification; Firebase project/service-account secrets; provisioning the Render Background Worker; physical system-tray, reader presence and countdown acceptance. Continue from this checkpoint; do not restart completed work.
