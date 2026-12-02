@@ -23,6 +23,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
@@ -1031,7 +1032,9 @@ fun OwnerProfileHeaderAction(
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.testTag("owner_profile_action"),
+        modifier = Modifier
+            .semantics { contentDescription = "Open Owner profile" }
+            .testTag("owner_profile_action"),
     ) {
         FolioInitialsAvatar(displayName = "Owner", size = 32.dp)
     }
