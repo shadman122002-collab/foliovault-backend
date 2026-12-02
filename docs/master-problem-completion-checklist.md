@@ -497,3 +497,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Activation screen's vault door received a layered metallic/perspective treatment and the numeric keypad/display is integrated into the door surface. This is a code-level visual approximation, not yet physical visual acceptance or a true rendered 3D asset.
 - **No tests/build/CI/audit/security scan/migration validation were run.** Continue non-test work only.
 - **Vault passcode flow remains incomplete:** previous context specified server URL → vault passcode → reveal vault number/label/assignee → folder or document, but did not specify who creates the passcode or its scope. Do not invent a new credential/security contract; this needs a product decision. Key Attestation trusted verifier remains Owner/architecture blocked.
+
+
+## Superseding implementation checkpoint — 2 December 2026, FCM token rotation
+
+- **PR #7 current head before this checklist update:** `a0477275f9ed4d2207f7281f0eda9ff3c2002e0d` — Draft/Open/Unmerged.
+- Added a challenge-signed Recipient FCM token refresh endpoint. It verifies a fresh server challenge with the exact approved device's Keystore key, encrypts/upserts the token, and does not issue an access token or extend the grant; therefore it can refresh push registration even after PDF access expires.
+- Android `FolioVaultMessagingService.onNewToken` now attempts Owner registration using the persisted Owner session and Recipient registration for each locally saved binding using the new challenge flow. This is best-effort source code; runtime delivery is unverified.
+- Added the challenge registration DTO/API/repository flow. No new migration is required.
+- **No tests/build/CI/audits/security scans/migration validation were run.** Continue non-test work. Firebase credentials, Worker/runtime service, and physical app-closed push remain Owner dependencies.
