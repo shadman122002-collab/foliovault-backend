@@ -1,9 +1,6 @@
 name: Final A-to-Z verification
 
-"on":
-  push:
-    branches:
-      - ui-first-messenger-profile-20261201
+on:
   workflow_dispatch:
     inputs:
       run_final_tests:
@@ -17,13 +14,13 @@ permissions:
 
 jobs:
   backend:
-    if: github.event_name == 'push' || inputs.run_final_tests
+    if: inputs.run_final_tests
     uses: ./.github/workflows/backend-validation.yml
     with:
       run_final_tests: true
 
   android:
-    if: github.event_name == 'push' || inputs.run_final_tests
+    if: inputs.run_final_tests
     needs: backend
     uses: ./.github/workflows/android-validation.yml
     with:

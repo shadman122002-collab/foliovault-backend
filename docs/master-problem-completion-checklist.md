@@ -693,3 +693,9 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 
 - [x] Connected the Owner and Recipient operation-result states to the app-wide SnackbarHost. Successful operations now show a checkmark-prefixed confirmation; failures show a warning-prefixed message. Chat thread status/error results are included. This is in-app feedback, not FCM/OS push.
 - [ ] No tests, audits, build validation or CI test stage were run for this implementation continuation, per Owner instruction. Compile and final visual/physical acceptance remain in the single final A-to-Z phase.
+
+
+## Completed implementation item — final verification workflow safety
+
+- [x] Corrected `.github/workflows/final-a-to-z-verification.yml`: final backend/Android verification is now manual-dispatch only, requires the explicit `run_final_tests=true` input, and no longer starts the full test workflow on every implementation push. This prevents ordinary code pushes from automatically launching the final test phase against the Owner's testing freeze.
+- [ ] Existing active CI run `46869368022` was already in progress before this workflow correction; it was not cancelled or modified. This workflow change is staged on `batch-core-implementation-20261202` and must be transferred to PR #7 after that run finishes.
