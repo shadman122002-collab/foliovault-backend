@@ -288,6 +288,7 @@ class FcmDeviceToken(Base):
     __table_args__ = (
         UniqueConstraint("device_id", name="uq_fcm_device_tokens_device"),
         Index("ix_fcm_device_tokens_grant", "grant_id"),
+        Index("ix_fcm_device_tokens_digest", "token_digest"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -299,5 +300,5 @@ class FcmDeviceToken(Base):
     )
     token_ciphertext_b64: Mapped[str] = mapped_column(Text, nullable=False)
     token_nonce_b64: Mapped[str] = mapped_column(String(24), nullable=False)
-    token_digest: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    token_digest: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
