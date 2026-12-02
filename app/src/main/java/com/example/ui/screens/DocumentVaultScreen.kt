@@ -190,12 +190,21 @@ fun DocumentVaultScreen(
     onRequestFolderRenewal: (List<PersistedDeviceBinding>) -> Unit = {},
     onBlockRecipientChat: (PersistedDeviceBinding) -> Unit = {},
     onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
+    initialFolderId: String? = null,
+    onInitialFolderOpened: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
     var recipientWorkspaceSection by remember { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
     var openedRecipientFolderId by remember { mutableStateOf<String?>(null) }
     var recipientLibrarySearch by remember { mutableStateOf("") }
+
+    LaunchedEffect(initialFolderId) {
+        if (!initialFolderId.isNullOrBlank()) {
+            openedRecipientFolderId = initialFolderId
+            onInitialFolderOpened()
+        }
+    }
 
     Box(
         contentAlignment = Alignment.TopCenter,
