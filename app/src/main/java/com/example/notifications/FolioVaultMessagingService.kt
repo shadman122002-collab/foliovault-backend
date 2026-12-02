@@ -42,6 +42,11 @@ class FolioVaultMessagingService : FirebaseMessagingService() {
                 if (repository.restoreOwnerSession()) {
                     repository.ownerRegisterPushToken(repository.loadSavedServerUrl(), token)
                 }
+                // FCM token rotation can occur while the app is closed. Use a fresh
+                // device-key challenge for each saved grant; this does not renew access.
+                repository.loadBindings().forEach { binding ->
+                    repository.recipientRegisterPushTokenWithChallenge(binding, token)
+                }
             }
         }
     }
