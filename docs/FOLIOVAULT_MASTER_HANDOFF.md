@@ -197,3 +197,8 @@ One grant remains bound to one recipient and one approved cryptographic device k
 - Follow-up source review found the two reveal-door ring calls still had one excess closing parenthesis each in the current branch. Corrected them in commit `d7478b3b49e9115f77a39ca51c46a5d7c4340819`; latest `ActivationScreen.kt` raw parentheses/braces counts are balanced. This is static source inspection only, not compilation.
 - The floating dock now applies `navigationBarsPadding()` to avoid overlapping Android's gesture/navigation area; obsolete Material bottom-navigation imports removed. Commits: `f07274c8ece163744d374b1eb0e198e9f27eb5f3`, `9e4e9c3648b72c5ecaa422447c0e1ce4fd577e28`.
 - No build/tests/audits/migration validation were run. Keep final A-to-Z testing at the final stage.
+
+## Recipient profile workspace
+
+- Added a dedicated Recipient **Profile** workspace tab alongside Library and Notifications. It shows the local encrypted-binding profile, FolioVault avatar, assigned PDF labels/Owner notes, abbreviated grant/device identifiers, and the reported Keystore backing label with explicit wording that StrongBox/TEE is not server-verified. It does not claim current access status or add a new credential/API.
+- Commits: `4ce3eaadbc2eacad0da9f505157ca94202732ce8`, `7d0e95b621ea1b60c932c93fdd1dac1cfad26e81`. Source-only; no build/test/visual acceptance.
