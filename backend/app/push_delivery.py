@@ -18,10 +18,12 @@ def send_notification_to_grant(
     notification_type: str,
     related_id: str | None,
     settings: Settings,
-) -> None:
+    notification_id: str | None = None,
+) -> int:
     """Best-effort system push to non-revoked device(s) registered for one grant."""
     if not settings.FCM_PROJECT_ID or not settings.FCM_SERVICE_ACCOUNT_JSON:
-        return
+        return 0
+    successful_sends = 0
     with SessionLocal() as db:
         rows = db.execute(
             select(FcmDeviceToken, DeviceBinding)
@@ -57,9 +59,12 @@ def send_notification_to_grant(
                         "notification_type": notification_type,
                         "related_id": related_id or "",
                         "grant_id": grant_id,
+                        "notification_id": notification_id or "",
                     },
                 )
+                successful_sends += 1
             except Exception:
                 # Push failure must never roll back an already committed authorization decision.
-                # Delivery retry/durable scheduling is handled by the notification worker.
+                # The durable notification worker retries expiry/reminder deliveries.
                 continue
+    return successful_sends
