@@ -1473,6 +1473,7 @@ async def upload_document(
 @limiter.limit("60/minute")
 def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     docs = db.scalars(select(Document).order_by(Document.created_at.desc())).all()
+    server_epoch_seconds = int(datetime.now(timezone.utc).timestamp())
     document_ids = [doc.id for doc in docs]
     grants = (
         db.scalars(
@@ -1617,6 +1618,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                 ) if latest_document_code else None,
                 bound_devices=all_devices,
                 grants=grant_items,
+                server_epoch_seconds=server_epoch_seconds,
             )
         )
     return items
