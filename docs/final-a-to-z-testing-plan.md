@@ -2,6 +2,8 @@
 
 **Status:** Prepared only; NOT RUN.  
 **Execution gate:** Run only after all implementation, configuration, integration and documentation work is complete and the Owner explicitly starts final testing.  
+
+**Migration note:** The source migration chain currently ends at `0020_reader_presence`; staging is separately recorded at its deployed revision and must be upgraded only during the authorized final validation/deployment process.
 **Repository:** `SH55052/foliovault-backend`  
 **Current staging:** Render `foliovault-staging-api` → separate Neon project `foliovault-staging`; migrations through `0015_capture_policy_state`; private Object Storage bucket `uploads`.
 
@@ -20,7 +22,7 @@
 - [ ] Run dependency vulnerability audit.
 - [ ] Run Bandit static security scan.
 - [ ] Run the full backend pytest suite against PostgreSQL 18.
-- [ ] Run Alembic upgrade on a fresh PostgreSQL 18 database; assert head is `0015_capture_policy_state`.
+- [ ] Run Alembic upgrade on a fresh PostgreSQL 18 database; assert head is `0020_reader_presence` (current source migration head).
 - [ ] Verify schema invariants: device fingerprint length, device/capture policy tables, indexes, foreign keys and unique constraints.
 - [ ] Run Alembic upgrade on SQLite and assert the same head revision.
 - [ ] Confirm no test writes to production database, production bucket or production secrets.
