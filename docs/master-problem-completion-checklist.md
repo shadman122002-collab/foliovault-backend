@@ -1009,6 +1009,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - [ ] Point 1 remains ACTIVE. The full redesign is not accepted or closed, and Point 2 must not begin until Point 1 is truly implementation-complete.
 - [ ] Build, tests, accessibility/contrast audit, screenshots and physical-device visual acceptance remain reserved for final A-to-Z and Owner-run acceptance.
 
+## Point 1 continuation — global Vault Guardian avatar consistency
+
+- [x] The shared Recipient-side Vault Guardian identity card now uses the original FolioVault brand mark beneath the verified badge, matching Owner profile and chat surfaces; the server-reported presence/last-active text remains unchanged.
+- [x] The Owner PDF grant section is now compact by default, with active/total count and explicit disclosure for detailed per-grant controls.
+- [x] Updated regression source for the Owner grant disclosure; no test run performed.
+- [ ] Source-only. No build, screenshot or physical-device review; Point 1 remains active.
+
 ## Point 1 continuation — Owner document grant decluttering
 
 - [x] Owner PDF cards now show a compact recipient-access summary with active/total grant counts; individual activation/device controls are tucked behind a per-document **Manage / Hide** disclosure instead of stacking all grant controls on every library card.
