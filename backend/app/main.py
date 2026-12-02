@@ -916,7 +916,9 @@ def recipient_register_push_token_with_challenge(
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Approved device binding not found."})
     if device.is_revoked:
         raise HTTPException(status_code=403, detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the Owner."})
-    ensure_device_not_banned(db, device.key_fingerprint)
+    # Push-token refresh is metadata-only and remains available for a
+    # restricted key so it can receive expiry/Owner-review notifications.
+    # Access-token exchange and protected resources still enforce bans.
     document = db.get(Document, device.document_id)
     grant = db.get(RecipientGrant, device.grant_id)
     if document is None or not document.is_enabled:
@@ -2098,7 +2100,9 @@ def create_auth_challenge(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
+    # A challenge alone grants no document access. Permit challenge creation
+    # for policy-restricted keys so notification registration can refresh;
+    # token exchange and protected-resource authorization still enforce bans.
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
