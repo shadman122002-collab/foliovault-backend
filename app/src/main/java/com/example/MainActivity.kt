@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import android.os.Build
 import android.net.ConnectivityManager
@@ -997,7 +998,7 @@ fun OwnerProfileDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val preferences = context.getSharedPreferences("foliovault_profile", MODE_PRIVATE)
+    val preferences = context.getSharedPreferences("foliovault_profile", Context.MODE_PRIVATE)
     val displayName = preferences.getString("owner_display_name", "Owner")
         ?.take(40)?.ifBlank { "Owner" } ?: "Owner"
     val avatarPalette = preferences.getInt("owner_avatar_palette", 0).coerceIn(0, 3)
