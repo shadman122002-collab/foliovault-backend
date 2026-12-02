@@ -1857,7 +1857,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithText("Search recipient, document or message").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertExists()
         val containerBounds = composeRule.onNodeWithTag("dark_theme_inbox_container").fetchSemanticsNode().boundsInRoot
@@ -1900,7 +1900,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Search recipient or document").assertIsDisplayed()
+        composeRule.onNodeWithText("Search recipient, document or message").assertIsDisplayed()
         composeRule.onNodeWithTag("chat_conversation_row").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertExists()
         composeRule.onNodeWithTag("chat_inbox_search").assertIsDisplayed()
