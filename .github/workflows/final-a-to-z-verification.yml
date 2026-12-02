@@ -1,6 +1,6 @@
 name: Final A-to-Z verification
 
-on:
+"on":
   push:
     branches:
       - ui-first-messenger-profile-20261201
