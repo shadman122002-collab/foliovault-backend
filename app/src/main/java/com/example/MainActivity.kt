@@ -1022,7 +1022,7 @@ fun OwnerProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioVaultBrandMark(size = 44.dp)
+            FolioVaultBrandMark(size = 44.dp, contentDescription = "FolioVault Owner profile avatar")
         },
         title = { Text("FolioVault Owner") },
         text = {
