@@ -77,6 +77,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.security.MessageDigest
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
@@ -115,6 +116,15 @@ private fun ReaderComfortSlider(
         )
         Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(38.dp))
     }
+}
+
+private fun readerPositionPreferenceKey(documentTitle: String, activationRef: String): String {
+    val identity = "$documentTitle\u0000$activationRef"
+    val digest = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))
+    val compactDigest = digest.take(12).joinToString("") { byte ->
+        "%02x".format(byte.toInt() and 0xff)
+    }
+    return "reader_page_$compactDigest"
 }
 
 private fun warmReaderPageColor(amount: Float): Color {
@@ -194,10 +204,32 @@ fun ProtectedPageViewerScreen(
         return
     }
 
-    LaunchedEffect(listState, viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
+    val readerPositionKey = remember(documentTitle, activationRef) {
+        readerPositionPreferenceKey(documentTitle, activationRef)
+    }
+    var hasRestoredReaderPosition by remember(readerPositionKey) { mutableStateOf(false) }
+
+    LaunchedEffect(viewer.totalPages, readerPositionKey) {
+        if (viewer.totalPages > 0 && !hasRestoredReaderPosition) {
+            val savedPage = readerPreferences.getInt(
+                readerPositionKey,
+                viewer.currentPage.coerceAtLeast(1),
+            )
+            val targetPage = savedPage.coerceIn(1, viewer.totalPages)
+            if (targetPage > 1) listState.scrollToItem(targetPage - 1)
+            hasRestoredReaderPosition = true
+        }
+    }
+
+    LaunchedEffect(listState, readerPositionKey, viewer.documentBinding?.deviceId, viewer.documentBinding?.activationRef) {
         snapshotFlow { listState.firstVisibleItemIndex + 1 }
             .distinctUntilChanged()
-            .collect { pageNumber -> onPageVisible(pageNumber) }
+            .collect { pageNumber ->
+                onPageVisible(pageNumber)
+                readerPreferences.edit()
+                    .putInt(readerPositionKey, pageNumber.coerceIn(1, viewer.totalPages.coerceAtLeast(1)))
+                    .apply()
+            }
     }
 
     Column(
