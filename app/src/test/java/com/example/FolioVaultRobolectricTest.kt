@@ -427,7 +427,10 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("DRAG TO INSPECT").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Interactive three-dimensional vault. Drag to rotate the view.").assertIsDisplayed()
+        val vaultSemantics = composeRule.onNodeWithContentDescription(
+            "Interactive three-dimensional vault. Drag to rotate the view.",
+        ).fetchSemanticsNode().config
+        assertEquals("Sealed", vaultSemantics[SemanticsProperties.StateDescription])
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
         composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
@@ -471,6 +474,10 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Assigned Recipient", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("VAULT REFERENCE  •  12345678").assertIsDisplayed()
         composeRule.onNodeWithText("The one-time access code was verified by the server.").assertIsDisplayed()
+        val unlockedVaultSemantics = composeRule.onNodeWithContentDescription(
+            "Interactive three-dimensional vault. Drag to rotate the view.",
+        ).fetchSemanticsNode().config
+        assertEquals("Unlocked", unlockedVaultSemantics[SemanticsProperties.StateDescription])
         composeRule.onNodeWithTag("vault_reveal_enter_button").performClick()
         assertTrue(entered)
     }
