@@ -84,6 +84,7 @@ fun DocumentVaultScreen(
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
     var recipientWorkspaceSection by remember { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
+    var openedRecipientFolderId by remember { mutableStateOf<String?>(null) }
 
     Box(
         contentAlignment = Alignment.TopCenter,
