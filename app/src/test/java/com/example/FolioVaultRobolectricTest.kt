@@ -354,6 +354,29 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `activation screen rejects localhost prefix lookalike server host`() {
+        composeRule.setContent {
+            FolioVaultTheme {
+                ActivationScreen(
+                    uiState = RecipientUiState(
+                        serverUrl = "http://localhost.attacker.example",
+                        screenState = RecipientScreenState.NeedsActivation,
+                    ),
+                    onServerUrlChange = {},
+                    onActivationCodeChange = {},
+                    onActivateClick = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("continue_to_vault").performClick()
+        composeRule.onNodeWithText(
+            "Use an HTTPS server URL. HTTP is allowed only for localhost development.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithTag("activation_code_input").assertCountEquals(0)
+    }
+
+    @Test
     fun `activation screen renders inputs and full alphabet keypad`() {
         val enteredCharacters = mutableListOf<String>()
         composeRule.setContent {
