@@ -1117,6 +1117,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The interactive vault orbit, visible inspection cue and responsive server-authorized reveal are limited preparatory UI source changes; they do not close Point 1 or advance the sequence.
 - Final build/tests and physical visual acceptance remain at the end; no validation was run in this correction.
 
+## Point 2 continuation — activation code keypad correctness
+
+- [x] The server-generated activation code is formatted as **XXXX-XXXX-XXXX**. Vault text entry and integrated keypad now canonicalize the 12 safe characters and insert separators automatically, so the keypad can enter the exact code format without a missing hyphen key.
+- [x] The display count reports 12 actual code characters rather than counting formatting separators; Backspace re-normalizes the code safely.
+- [x] Added source unit assertions for separator formatting, invalid-character filtering and the 12-character cap.
+- [ ] Source-only change; no build/test or server roundtrip validation. Point 2 remains active.
+
 ## Point 2 continuation — repeat-document activation flow
 
 - [x] When an already configured Recipient adds another PDF, ActivationScreen now opens directly to the integrated vault keypad and retains the saved server address instead of re-showing the initial server-setup step.
