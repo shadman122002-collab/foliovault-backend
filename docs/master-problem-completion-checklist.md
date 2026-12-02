@@ -604,3 +604,8 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - The latest source review corrected the vault drawing call delimiters; the full `ActivationScreen.kt` has equal raw delimiter counts (407 parentheses pairs, 67 brace pairs). This is only a basic static sanity check, not Kotlin compilation.
 - No build, tests, audit, security scan or migration validation has been run in this continuation. Final A-to-Z validation remains reserved until implementation work is complete.
 - The requested full premium UI replacement and true rendered 3D vault are **not complete**. The current vault remains a Compose-drawn perspective approximation. The existing activation code is the server-verified one-time access credential; no separate passcode setup/ownership API has been invented. Physical Owner review, Firebase/Render setup and trusted Key Attestation verifier remain external/blocked items.
+
+## Implementation continuation — redesigned mobile navigation dock
+
+- Replaced the standard Android Material bottom navigation bar with a FolioVault floating dock: rounded inset surface, selected-state capsule, consistent icon/label hierarchy, tab accessibility semantics, and preserved Recipient/Chats/Owner navigation/test tags. Commit: `9f442fbfb96d70fa0731726da5efab068b4a274f` (follow-up layout-scope correction: `861b495294874530889416a86ed157ad3e7db0f9`).
+- This is a real source change but remains uncompiled and not visually accepted. No tests/build were run; final A-to-Z validation remains reserved.
