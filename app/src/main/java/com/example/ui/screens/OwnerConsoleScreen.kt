@@ -2057,8 +2057,16 @@ private fun OwnerDocumentCard(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(grant.recipientLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         SecurityStatusPill(
-                            label = if (grant.isRevoked) "Revoked" else "Active",
-                            tone = if (grant.isRevoked) PillTone.CRIMSON else PillTone.EMERALD,
+                            label = when {
+                                grant.isRevoked -> "Revoked"
+                                !doc.isEnabled -> "Paused"
+                                else -> "Active"
+                            },
+                            tone = when {
+                                grant.isRevoked -> PillTone.CRIMSON
+                                !doc.isEnabled -> PillTone.AMBER
+                                else -> PillTone.EMERALD
+                            },
                         )
                     }
                     grant.latestActivation?.let { act ->
@@ -2083,11 +2091,45 @@ private fun OwnerDocumentCard(
                         ) { Text("Revoke Recipient", color = MaterialTheme.colorScheme.error) }
                     }
                     grant.boundDevices.forEach { device ->
-                        Text(
-                            text = "Device: ${device.deviceLabel} • ${if (device.isRevoked) "revoked" else "bound"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        val deviceAccessState = when {
+                            device.isRevoked -> "Revoked"
+                            device.accessExpiresAt.isNullOrBlank() -> "Expiry unknown"
+                            else -> formatAccessCountdown(device.accessExpiresAt, countdownNowEpochMillis)
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                "Device: ${device.deviceLabel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "Key ${device.keyFingerprint.take(16)} • ${KeySecurityLevel.fromApi(device.keySecurityLevel).displayLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "Access: $deviceAccessState",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = when {
+                                    device.isRevoked -> MaterialTheme.colorScheme.error
+                                    deviceAccessState == "Expired" -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                            if (!device.lastSeenAt.isNullOrBlank()) {
+                                Text(
+                                    "Last seen: ${formatTimestampLocal(device.lastSeenAt)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }
