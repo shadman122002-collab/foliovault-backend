@@ -279,3 +279,25 @@ class AppNotification(Base):
     related_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class FcmDeviceToken(Base):
+    """Encrypted FCM token bound to exactly one approved recipient device."""
+
+    __tablename__ = "fcm_device_tokens"
+    __table_args__ = (
+        UniqueConstraint("device_id", name="uq_fcm_device_tokens_device"),
+        Index("ix_fcm_device_tokens_grant", "grant_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False
+    )
+    grant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recipient_grants.id", ondelete="CASCADE"), nullable=False
+    )
+    token_ciphertext_b64: Mapped[str] = mapped_column(Text, nullable=False)
+    token_nonce_b64: Mapped[str] = mapped_column(String(24), nullable=False)
+    token_digest: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
