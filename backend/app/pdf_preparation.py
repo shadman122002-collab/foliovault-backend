@@ -212,6 +212,9 @@ async def _run_pdf_preparation(preparation_id: str, settings: Settings) -> None:
 
 
 async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> None:
+    document_id: str | None = None
+    grant_id: str | None = None
+    device_id: str | None = None
     try:
         with SessionLocal() as db:
             job = db.get(PdfPreparation, preparation_id)
@@ -372,6 +375,36 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                 db.commit()
         raise
     except Exception:
+        access_was_revoked = False
+        if document_id is not None and grant_id is not None and device_id is not None:
+            with SessionLocal() as db:
+                job = db.get(PdfPreparation, preparation_id)
+                document = db.get(Document, document_id)
+                grant = db.get(RecipientGrant, grant_id)
+                device = db.get(DeviceBinding, device_id)
+                access_was_revoked = (
+                    document is None
+                    or not document.is_enabled
+                    or grant is None
+                    or grant.is_revoked
+                    or device is None
+                    or device.is_revoked
+                )
+                if access_was_revoked and job is not None:
+                    job.status = "failed"
+                    job.pages_ready = 0
+                    job.error_code = "ACCESS_REVOKED_DURING_PREPARATION"
+                    job.error_message = "Access changed during preparation. Prepared pages were invalidated."
+                    job.updated_at = datetime.now(timezone.utc)
+                    db.commit()
+            if access_was_revoked:
+                # A revoke/disable cleanup can race the final encrypted object write.
+                # Sweep this exact grant/device again after the worker observes revocation.
+                try:
+                    purge_prepared_pages(document_id, settings, grant_id, device_id)
+                except Exception:
+                    pass
+                return
         _set_job_failed(
             preparation_id,
             "PDF_PREPARATION_FAILED",
