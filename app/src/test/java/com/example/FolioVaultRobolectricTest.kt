@@ -2291,7 +2291,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("Course Pack").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Course Pack", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("1 storage object(s) • 4.00 KB").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
