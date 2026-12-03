@@ -2659,6 +2659,13 @@ private fun OwnerProfileCard(
     uiState: OwnerUiState,
     onOpenSecurityDialog: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var avatarPalette by rememberSaveable {
+        mutableStateOf(
+            context.getSharedPreferences("foliovault_profile", 0)
+                .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
+        )
+    }
     EditorialCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2685,7 +2692,7 @@ private fun OwnerProfileCard(
             FolioInitialsAvatar(
                 displayName = "FolioVault Owner",
                 size = 64.dp,
-                paletteIndex = 0,
+                paletteIndex = avatarPalette,
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
             Column(
@@ -2706,8 +2713,19 @@ private fun OwnerProfileCard(
             }
         }
         Spacer(Modifier.height(14.dp))
+        Text("Avatar color", style = MaterialTheme.typography.labelLarge)
+        FolioAvatarPaletteSelector(
+            selectedIndex = avatarPalette,
+            onSelect = { index ->
+                avatarPalette = index
+                context.getSharedPreferences("foliovault_profile", 0)
+                    .edit().putInt("owner_avatar_palette", index).apply()
+            },
+            testTagPrefix = "owner_avatar_palette",
+        )
+        Spacer(Modifier.height(10.dp))
         Text(
-            "This is the fixed Vault Guardian identity. It cannot be renamed or replaced with a profile photo.",
+            "This is the fixed Vault Guardian identity. Its name and identity mark cannot be replaced, but you can personalize the avatar accent.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
