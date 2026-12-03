@@ -1028,7 +1028,7 @@ fun OwnerProfileDialog(
         },
         title = { Text("FolioVault Owner") },
         text = {
-            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 Text(
                     "FOUNDER & SOLE OWNER",
                     style = MaterialTheme.typography.labelLarge,
@@ -1041,7 +1041,7 @@ fun OwnerProfileDialog(
                 )
                 Text(
                     "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
@@ -1055,7 +1055,7 @@ fun OwnerProfileDialog(
                 )
                 Text(
                     "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
