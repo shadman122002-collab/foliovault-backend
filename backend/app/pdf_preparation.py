@@ -30,7 +30,6 @@ _PREPARATION_LOCK_ENGINE = (
 
 
 _PAGE_PREFIX = b"FVP1"
-_PAGE_RENDER_RETRY_DELAYS = (0.25, 0.75, 1.5)
 _PREPARATION_TASKS: dict[str, asyncio.Task] = {}
 _PREPARATION_TASK_LOCK = threading.Lock()
 
