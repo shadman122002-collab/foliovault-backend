@@ -53,9 +53,11 @@ class VaultRepository(
     // Strictly NO HTTP disk cache and NO sensitive header/body logging
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .cache(null)
-        .connectTimeout(25, TimeUnit.SECONDS)
-        .readTimeout(65, TimeUnit.SECONDS)
-        .writeTimeout(65, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        // Free-tier staging may need a cold-start window; avoid surfacing a false
+        // network failure while the service is waking or a protected PDF is rendering.
+        .readTimeout(90, TimeUnit.SECONDS)
+        .writeTimeout(90, TimeUnit.SECONDS)
         .build()
 
     @Volatile
@@ -1391,7 +1393,7 @@ class VaultRepository(
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
-                "Cannot reach server. Check your URL or wait briefly if the free-tier server is waking up.",
+                "The server did not respond in time. Check the connection and retry; a free-tier server may still be waking from idle.",
             )
         } catch (_: Exception) {
             VaultResult.Failure("UNEXPECTED_ERROR", "An unexpected error occurred while contacting the server.")
