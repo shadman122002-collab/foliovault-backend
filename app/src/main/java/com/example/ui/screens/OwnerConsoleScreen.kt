@@ -234,7 +234,7 @@ fun OwnerConsoleScreen(
     var pendingAssignFolder by remember { mutableStateOf<OwnerFolderDto?>(null) }
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
-    var ownerWorkspaceSection by remember { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
+    var ownerWorkspaceSection by rememberSaveable { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     val ownerWorkspaceScrollState = rememberScrollState()
     LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
@@ -244,7 +244,7 @@ fun OwnerConsoleScreen(
             countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
         }
     }
-    var ownerLibrarySection by remember { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
+    var ownerLibrarySection by rememberSaveable { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var ownerLibrarySearch by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(ownerWorkspaceSection, ownerLibrarySection) {
@@ -481,6 +481,7 @@ fun OwnerConsoleScreen(
                         Text(
                             text = "No Protected Documents Yet",
                             style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.testTag("owner_empty_library_title"),
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
