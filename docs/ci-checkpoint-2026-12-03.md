@@ -54,3 +54,24 @@ Commit: `bdd8587d6893a3a4306b878baacfb5954a6493b1`.
 - `backend/requirements.txt`: added `pytest-asyncio>=1.2,<2`; `backend/pytest.ini` sets `asyncio_mode = auto`.
 
 These are source/configuration changes only. No build, tests, dependency audit, or migration validation was run after this commit. The final A-to-Z workflow remains manual-only.
+
+
+## Latest observed final-verification run — 3 December 2026
+
+Run **47072759348**, source commit `033a986968fbcaaacf92dfeca361934b321f2603`:
+
+- Backend job completed successfully. All backend test, dependency/security and PostgreSQL/SQLite migration steps in that job passed.
+- Android debug APK assembled, passed artifact verification and uploaded. The Android unit-test stage then failed: **83 tests completed, 2 failed**.
+- Remaining failures were limited to:
+  1. `ownerDashboardRemainsReachableIn600dpLandscapeWithLargeText`: test navigated into Library and expected the empty-library message, but the target node was absent. This test was intended to verify the dashboard viewport, so it has been narrowed to assert the Owner hero/overview in the landscape layout.
+  2. `Owner dashboard header remains reachable on narrow large-text dark display`: the selected folder name appeared twice (folder heading and card heading). The UI now suppresses the repeated card title while a folder is open.
+- Debug APK artifact **15703128184**, archive size 23,331,292 bytes; contained `app-debug.apk` size 23,331,292 bytes; SHA-256 `cbbc5bc8559a6da9d885139f0fb9fd4ef3de076b2e8f7ff63a888d3fc34babba`. This is a pre-fix debug artifact, not a final APK and not suitable as proof of the latest source.
+- Test report artifact **15702704330** contains the XML report confirming 81 passed and 2 failed.
+
+## Source corrections after run 47072759348
+
+- Commit `9f37e9ae46b358b8932b36b50e8afe8d50e5a0a8`: Owner workspace/library selection now uses saveable state; section changes reset the shared workspace scroll position; duplicate folder title is hidden while viewing the selected folder; empty-state semantics were given a stable tag.
+- Commit `ec170456592939491b1f1bdce5bed3b5fef3f7b2`: recipient/owner workspace navigation scroll and action semantics corrections; test transitions now wait for composed nodes.
+- Commit `2288ef6442cb692aeaaa272f9d99873287dd450e`: landscape test now verifies the actual Owner dashboard hero and overview rather than navigating away from the dashboard before checking dashboard reachability.
+- These corrections have **not** been rebuilt or rerun. Preserve the single-final-rerun rule: no additional CI/test run until all remaining implementation and documentation work is complete.
+- Current branch head must be read from GitHub immediately before the final A-to-Z run. PR #7 remains Draft/Open/Unmerged. No merge, release, production deployment or production migration is authorized.
