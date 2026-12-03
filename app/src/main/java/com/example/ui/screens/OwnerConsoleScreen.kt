@@ -2680,9 +2680,10 @@ private fun OwnerProfileCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            FolioVaultBrandMark(
+            FolioInitialsAvatar(
+                displayName = "FolioVault Owner",
                 size = 64.dp,
-                contentDescription = "FolioVault Owner profile avatar",
+                paletteIndex = 0,
                 modifier = Modifier.testTag("owner_profile_avatar"),
             )
             Column(
