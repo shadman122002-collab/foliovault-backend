@@ -75,3 +75,13 @@ Run **47072759348**, source commit `033a986968fbcaaacf92dfeca361934b321f2603`:
 - Commit `2288ef6442cb692aeaaa272f9d99873287dd450e`: landscape test now verifies the actual Owner dashboard hero and overview rather than navigating away from the dashboard before checking dashboard reachability.
 - These corrections have **not** been rebuilt or rerun. Preserve the single-final-rerun rule: no additional CI/test run until all remaining implementation and documentation work is complete.
 - Current branch head must be read from GitHub immediately before the final A-to-Z run. PR #7 remains Draft/Open/Unmerged. No merge, release, production deployment or production migration is authorized.
+
+## Static code-review checkpoint — 3 December 2026 (not runtime-verified)
+
+- Reviewed the current PR source across Android, backend, migrations and workflow wiring. Android Retrofit endpoint parity check found no client routes missing from FastAPI route declarations (65 client routes checked).
+- Fixed a GLSurfaceView lifecycle edge case: when the 3D Vault screen is recreated while the Activity is already RESUMED, the surface now synchronizes to the current lifecycle state instead of waiting for an ON_RESUME event that will not be replayed.
+- Removed a duplicate PDF page-render retry layer. The renderer remains the single owner of bounded transient capacity/timeout retries; deterministic errors are no longer retried by an outer preparation loop. Updated tests accordingly.
+- Corrected renderer retry classification so INVALID_OR_CORRUPT_PDF is treated as deterministic rather than retryable. Updated the regression test to cover that case.
+- Corrected prepared-page retrieval error handling: missing objects invalidate the preparation state; transient object-storage/network errors return a retryable 503 and no longer mark a valid READY preparation as corrupt. Cryptographic envelope/decryption failures still invalidate the page/job.
+- These changes are source-only. No build, tests, audit, migration validation, CI run or physical-device acceptance has been performed after them.
+- Current PR head at checkpoint: `2a5ba25ca1d4a2daf0abb963597f54092c5fcb0b`. PR #7 remains Draft/Open/Unmerged. The final workflow is manual-only and has no `workflow_dispatch` run on this head.
