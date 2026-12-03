@@ -1294,3 +1294,11 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - These changes have **not** been rebuilt or rerun. The next full A-to-Z run remains deferred until all assistant-executable implementation and documentation work is complete; do not start an intermediate run.
 - Remaining external/Owner gates are unchanged: Firebase project/config and service credentials for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; physical-device visual, interaction, notification, performance and accessibility acceptance. These are not silently marked complete.
 - PR #7 remains Draft/Open/Unmerged. No release APK, merge, production deployment/migration, production secret change or destructive storage operation.
+
+
+## Staging integration ownership/configuration audit — 3 December 2026
+
+- Read-only Render inspection confirms `foliovault-staging-api` currently points to repository `SH55052/foliovault-backend`, branch `feature/chat-ai-foundation`, not the canonical repository `shadman122001/foliovault-backend` / PR #7 branch. Its latest Live deployment is commit `c6a5021d22cd5c186b2b72ea46f388803b9d22f3`. The service is not evidence that the current PR source is deployed.
+- Read-only Neon inspection confirms the separate `foliovault-staging` PostgreSQL 18 branch `staging` is ready but its Alembic revision remains `0015_capture_policy_state`; current source migration head is `0020_reader_presence`.
+- Do not claim staging integration is current-head verified. Updating Render's connected repository/branch and applying migrations 0016–0020 are staging changes and remain in the final A-to-Z phase; the available Render connector exposes no service repository/branch update operation. Do not change production.
+- The source implementation and current-head CI corrections remain unverified until the single final A-to-Z run. PR #7 remains Draft/Open/Unmerged.
