@@ -268,6 +268,63 @@ fun FolioWorkspaceTabs(
     }
 }
 
+/**
+ * Restrained liquid-glass panel for high-level workspace surfaces.
+ * Layered translucent material and soft specular edges add depth without
+ * sacrificing text contrast or creating continuous animation work.
+ */
+@Composable
+fun FolioGlassPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val shape = MaterialTheme.shapes.extraLarge
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        tonalElevation = 0.dp,
+        shadowElevation = 3.dp,
+    ) {
+        Box {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            ),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 1.dp, max = 1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
 /** A shared editorial hero for the Owner and Recipient workspaces. */
 @Composable
 fun PremiumWorkspaceHero(
@@ -281,11 +338,11 @@ fun PremiumWorkspaceHero(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val compact = maxWidth < 380.dp
         Surface(
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+            tonalElevation = 0.dp,
+            shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -296,7 +353,7 @@ fun PremiumWorkspaceHero(
                         Brush.linearGradient(
                             colors = listOf(
                                 MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
                                 MaterialTheme.colorScheme.surface,
                             ),
                         ),
