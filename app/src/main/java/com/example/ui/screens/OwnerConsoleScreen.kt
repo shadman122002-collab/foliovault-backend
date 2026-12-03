@@ -1624,7 +1624,7 @@ private fun OwnerDashboardHeader(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PremiumWorkspaceHero(
             kicker = "OWNER WORKSPACE",
-            title = "Your secure library",
+            title = "Protected Documents",
             subtitle = "Manage protected PDFs, recipient access and device-bound sharing from one place.",
             statusLabel = "Owner session • Credential v${uiState.credentialVersion}",
             statusTone = PillTone.EMERALD,
