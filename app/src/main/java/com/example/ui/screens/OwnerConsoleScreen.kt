@@ -237,6 +237,10 @@ fun OwnerConsoleScreen(
     var folderRecipientName by remember { mutableStateOf("") }
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by rememberSaveable { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
+    val ownerWorkspaceScrollState = rememberScrollState()
+    LaunchedEffect(ownerWorkspaceSection, ownerLibrarySection) {
+        ownerWorkspaceScrollState.scrollTo(0)
+    }
     LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
         countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
@@ -318,7 +322,7 @@ fun OwnerConsoleScreen(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(ownerWorkspaceScrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             if (!uiState.isAuthenticated) {
