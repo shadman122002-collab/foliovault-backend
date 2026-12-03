@@ -147,3 +147,11 @@
 - UI/test corrections after that run are committed on the current PR branch, but have not been built or tested. The prior APK does not represent those changes.
 - Do not rerun that historical run: it is pinned to the old commit. The final A-to-Z rerun must be a **new manual workflow_dispatch** on the then-current PR branch head, with `run_final_tests=true`, after all source/configuration/documentation work is frozen.
 - The GitHub connector currently supports reading workflow runs/artifacts and rerunning existing jobs, but does not expose workflow_dispatch. Therefore the new current-head run must be started from the repository's GitHub Actions UI unless a dispatch-capable authorized tool becomes available. Do not substitute a rerun of the old commit.
+
+
+## Staging drift discovered before final execution
+
+- Render service `foliovault-staging-api` is Live but is connected to `SH55052/foliovault-backend` branch `feature/chat-ai-foundation`, not the canonical PR #7 source repository/branch. Its latest live commit is `c6a5021d22cd5c186b2b72ea46f388803b9d22f3`.
+- Neon staging project `foliovault-staging` is ready on PostgreSQL 18, but its `staging` branch is at Alembic revision `0015_capture_policy_state`; current source head is `0020_reader_presence`.
+- Before claiming current-head staging integration, the Owner must reconnect/repoint the Render staging service to the canonical repository and PR branch, confirm the correct staging environment variables, and only then run migrations 0016–0020 against the staging database as part of the final A-to-Z phase. No production environment is involved or authorized.
+- The current Render connector has no repository/branch update operation. Do not create a replacement service, change credentials, or deploy a different branch without explicit approval.
