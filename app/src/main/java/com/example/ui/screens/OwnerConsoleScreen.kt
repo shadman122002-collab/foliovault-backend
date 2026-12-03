@@ -1722,7 +1722,7 @@ private fun OwnerOverviewCard(
     val pendingRenewals = uiState.renewalRequests.count { it.status.equals("pending", ignoreCase = true) }
     val inventory = uiState.storageInventory
 
-    EditorialCard {
+    FolioGlassPanel {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2666,7 +2666,7 @@ private fun OwnerProfileCard(
                 .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
         )
     }
-    EditorialCard {
+    FolioGlassPanel {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
