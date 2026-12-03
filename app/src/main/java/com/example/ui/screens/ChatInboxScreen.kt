@@ -315,7 +315,7 @@ fun ChatInboxScreen(
                 ) { Text("← Chats") }
                 Spacer(Modifier.width(4.dp))
                 if (selectedRecipientBinding != null) {
-                    FolioVaultBrandMark(size = 40.dp, contentDescription = "FolioVault Owner profile avatar")
+                    FolioInitialsAvatar(displayName = "FolioVault Owner", size = 40.dp)
                 } else {
                     FolioInitialsAvatar(displayName = title, size = 40.dp)
                 }
@@ -435,7 +435,7 @@ private fun ConversationListRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isOwnerIdentity) {
-                FolioVaultBrandMark(size = 48.dp, contentDescription = "FolioVault Owner profile avatar")
+                FolioInitialsAvatar(displayName = "FolioVault Owner", size = 48.dp)
             } else {
                 FolioInitialsAvatar(displayName = title, size = 48.dp)
             }
