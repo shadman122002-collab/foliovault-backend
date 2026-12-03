@@ -1284,3 +1284,13 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Corrected the Final A-to-Z workflow to manual `workflow_dispatch` only, with `run_final_tests=false` by default. Ordinary pushes no longer trigger this full suite.
 - Source-only fixes for all reported Kotlin compile diagnostics and async pytest plugin configuration were committed. These corrections have not yet been compiled or tested; final A-to-Z verification remains pending.
 - No APK artifact is available from these runs. PR #7 remains Draft/Open/Unmerged. Do not merge, release, deploy or run migrations without explicit authorization.
+
+
+## Latest CI and Owner workspace correction checkpoint — 3 December 2026
+
+- Final-verification run **47072759348** on `033a986968fbcaaacf92dfeca361934b321f2603`: backend job passed; Android debug APK assembled, verified and uploaded; Android unit tests completed **83 tests with 2 failures**. The failures were the 600dp landscape dashboard assertion (the test navigated away from the dashboard before asserting its title) and duplicate selected-folder title semantics.
+- The pre-fix debug APK artifact is recorded in `docs/ci-checkpoint-2026-12-03.md`; it is not the latest source build and is not a final/release APK.
+- Source corrections are now committed: `9f37e9ae46b358b8932b36b50e8afe8d50e5a0a8` (Owner workspace saveable navigation state, scroll reset and duplicate selected-folder heading); `ec170456592939491b1f1bdce5bed3b5fef3f7b2` (workspace transition/test semantics); `2288ef6442cb692aeaaa272f9d99873287dd450e` (landscape test now asserts the Owner dashboard hero/overview without navigating away).
+- These changes have **not** been rebuilt or rerun. The next full A-to-Z run remains deferred until all assistant-executable implementation and documentation work is complete; do not start an intermediate run.
+- Remaining external/Owner gates are unchanged: Firebase project/config and service credentials for FCM; approved trusted verifier/signing identity/device policy for full Key Attestation; physical-device visual, interaction, notification, performance and accessibility acceptance. These are not silently marked complete.
+- PR #7 remains Draft/Open/Unmerged. No release APK, merge, production deployment/migration, production secret change or destructive storage operation.
