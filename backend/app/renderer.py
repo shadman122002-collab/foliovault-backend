@@ -299,13 +299,9 @@ async def render_watermarked_page_png(
                 ) from exc
             await asyncio.sleep(retry_delays_seconds[attempt])
         except HTTPException as exc:
-            worker_render_failure = (
-                exc.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-                and isinstance(exc.detail, dict)
-                and exc.detail.get("code") == "INVALID_OR_CORRUPT_PDF"
-            )
-            retryable = exc.status_code in transient_statuses or worker_render_failure
-            if not retryable or attempt >= len(retry_delays_seconds):
+            # Only capacity and timeout failures are transient. Invalid/corrupt PDFs,
+            # authorization errors, and missing pages are deterministic.
+            if exc.status_code not in transient_statuses or attempt >= len(retry_delays_seconds):
                 raise
             await asyncio.sleep(retry_delays_seconds[attempt])
 
