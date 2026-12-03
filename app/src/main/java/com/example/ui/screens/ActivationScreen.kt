@@ -82,8 +82,10 @@ fun ActivationScreen(
     // Existing recipients adding another document already have a configured server.
     var vaultStage by rememberSaveable { mutableStateOf(onBackToVault != null) }
     var serverUrlError by rememberSaveable { mutableStateOf<String?>(null) }
-    var showLetterKeys by rememberSaveable { mutableStateOf(false) }
-    var letterKeyPage by rememberSaveable { mutableStateOf(0) }
+    // Keypad presentation is transient; restoring a previous letter/number toggle can
+    // make the first interaction switch away from the alphabet instead of revealing it.
+    var showLetterKeys by remember { mutableStateOf(false) }
+    var letterKeyPage by remember { mutableStateOf(0) }
     val code = uiState.activationCodeInput
     val revealBinding = uiState.vaultRevealBinding
 
