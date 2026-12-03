@@ -474,8 +474,9 @@ fun PremiumWorkspaceHero(
             shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+            Box {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
@@ -525,6 +526,8 @@ fun PremiumWorkspaceHero(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SecurityStatusPill(label = statusLabel, tone = statusTone)
+                }
+                FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
             }
         }
     }
