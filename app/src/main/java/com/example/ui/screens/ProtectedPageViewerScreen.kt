@@ -179,7 +179,7 @@ fun ProtectedPageViewerScreen(
     var pageZooms by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var pageOffsets by remember { mutableStateOf<Map<Int, Offset>>(emptyMap()) }
     val safeTotalPages = viewer.totalPages.coerceAtLeast(1)
-    val activePage = viewer.currentPage.coerceIn(1, safeTotalPages)
+    val activePage = (listState.firstVisibleItemIndex + 1).coerceIn(1, safeTotalPages)
     val activePageZoom = pageZooms[activePage] ?: 1f
     val readerScope = rememberCoroutineScope()
 
