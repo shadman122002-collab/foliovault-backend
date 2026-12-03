@@ -11,6 +11,7 @@ on:
       - foliovault-vault-experience-20261203
       - foliovault-point1-ui-polish-20261204
       - foliovault-reference-redesign-20261204
+      - foliovault-reference-redesign-work-20261204
     paths:
       - "app/**"
       - "gradle/**"
