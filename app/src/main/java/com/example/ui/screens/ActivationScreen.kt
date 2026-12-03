@@ -36,6 +36,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +91,26 @@ fun ActivationScreen(
     var letterKeyPage by remember { mutableStateOf(0) }
     val code = uiState.activationCodeInput
     val revealBinding = uiState.vaultRevealBinding
+    val vaultIntroProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(vaultStage) {
+        if (vaultStage) {
+            val animationsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+            vaultIntroProgress.snapTo(0f)
+            if (animationsEnabled) {
+                // A short empty beat precedes the distant vault's slow cinematic approach.
+                delay(360)
+                vaultIntroProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 1_850, easing = FastOutSlowInEasing),
+                )
+            } else {
+                vaultIntroProgress.snapTo(1f)
+            }
+        } else {
+            vaultIntroProgress.snapTo(0f)
+        }
+    }
 
     if (revealBinding != null) {
         VaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
@@ -191,6 +214,7 @@ fun ActivationScreen(
     ) {
         // Use a generous keypad on normal phones; constrain and scroll it only on short/narrow windows.
         val compactVault = maxWidth < 360.dp || maxHeight < 520.dp
+        val introProgress = vaultIntroProgress.value.coerceIn(0f, 1f)
         Vault3DScene(
             open = false,
             displayStatus = when {
@@ -200,9 +224,18 @@ fun ActivationScreen(
                 else -> VaultDisplayStatus.SEALED
             },
             interactive = false,
-            modifier = Modifier.fillMaxSize().testTag("full_screen_vault_door"),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val cinematicScale = 0.22f + introProgress * 0.78f
+                    scaleX = cinematicScale
+                    scaleY = cinematicScale
+                    alpha = introProgress
+                }
+                .testTag("full_screen_vault_door"),
         )
 
+        if (introProgress >= 0.999f) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -359,20 +392,6 @@ fun ActivationScreen(
             }
         }
 
-        if (!compactVault) {
-            Column(
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 30.dp, end = 190.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text("SERVER", color = Color(0xFF7F9BB9), fontSize = 8.sp, letterSpacing = 1.5.sp)
-                Text(
-                    uiState.serverUrl,
-                    color = Color(0xFFD3DFED),
-                    fontSize = 10.sp,
-                    maxLines = 2,
-                )
-                Text("Server verified • Key-bound access", color = Color(0xFF8EA7C2), fontSize = 9.sp)
-            }
         }
     }
 }
