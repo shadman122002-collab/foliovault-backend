@@ -161,7 +161,7 @@ fun ChatInboxScreen(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxSize()
-                .then(if (threadIsOpen) Modifier else Modifier.verticalScroll(inboxScrollState))
+                .verticalScroll(inboxScrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -342,7 +342,7 @@ fun ChatInboxScreen(
                     title = title,
                     subtitle = subtitle,
                     thread = thread,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     showHeader = false,
                     isOwner = true,
                     stateKey = selectedOwnerTarget.grantId,
@@ -480,7 +480,7 @@ private fun ConversationListRow(
                         modifier = Modifier.testTag("chat_unread_badge"),
                     ) {
                         Text(
-                            text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                            text = if (unreadCount > 99) "99+ unread" else "$unreadCount unread",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
