@@ -10,7 +10,6 @@ from app.pdf_preparation import (
     encrypt_prepared_page,
     prepared_page_blob_key,
     _render_page_with_retry,
-    _PAGE_RENDER_RETRY_DELAYS,
     _device_access_expired,
 )
 
@@ -80,36 +79,18 @@ def test_preparation_worker_treats_expired_and_naive_access_expiry_as_inactive()
 
 
 @pytest.mark.asyncio
-async def test_page_renderer_retries_failed_page_without_restarting_document(monkeypatch):
+async def test_page_renderer_does_not_multiply_renderer_retry_budget(monkeypatch):
     attempts = 0
-    async def flaky_renderer(**kwargs):
-        nonlocal attempts
-        attempts += 1
-        if attempts < 3:
-            raise RuntimeError("temporary renderer failure")
-        assert kwargs["page_number"] == 7
-        return b"rendered-page"
 
-    monkeypatch.setattr("app.pdf_preparation.render_watermarked_page_png", flaky_renderer)
-    monkeypatch.setattr("app.pdf_preparation._PAGE_RENDER_RETRY_DELAYS", (0, 0))
-    result = await _render_page_with_retry(page_number=7)
-    assert result == b"rendered-page"
-    assert attempts == 3
-
-
-@pytest.mark.asyncio
-async def test_page_renderer_stops_after_bounded_retry_budget(monkeypatch):
-    attempts = 0
     async def failing_renderer(**kwargs):
         nonlocal attempts
         attempts += 1
-        raise RuntimeError("permanent page error")
+        raise RuntimeError("renderer exhausted its retry policy")
 
     monkeypatch.setattr("app.pdf_preparation.render_watermarked_page_png", failing_renderer)
-    monkeypatch.setattr("app.pdf_preparation._PAGE_RENDER_RETRY_DELAYS", (0, 0))
-    with pytest.raises(RuntimeError, match="permanent page error"):
-        await _render_page_with_retry(page_number=9)
-    assert attempts == 3
+    with pytest.raises(RuntimeError, match="renderer exhausted its retry policy"):
+        await _render_page_with_retry(page_number=7)
+    assert attempts == 1
 
 
 @pytest.mark.asyncio
@@ -121,7 +102,6 @@ async def test_page_renderer_propagates_cancellation_without_retry(monkeypatch):
         raise asyncio.CancelledError()
 
     monkeypatch.setattr("app.pdf_preparation.render_watermarked_page_png", cancelled_renderer)
-    monkeypatch.setattr("app.pdf_preparation._PAGE_RENDER_RETRY_DELAYS", (0, 0))
     with pytest.raises(asyncio.CancelledError):
         await _render_page_with_retry(page_number=2)
     assert attempts == 1
