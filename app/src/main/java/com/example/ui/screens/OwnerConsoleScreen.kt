@@ -1657,12 +1657,14 @@ private fun OwnerDashboardHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            IconButton(
-                onClick = onRefresh,
-                enabled = !uiState.isBusy,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
+            if (section == OwnerWorkspaceSection.OVERVIEW || section == OwnerWorkspaceSection.LIBRARY) {
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
+                }
             }
             IconButton(
                 onClick = onOpenSecurityDialog,
