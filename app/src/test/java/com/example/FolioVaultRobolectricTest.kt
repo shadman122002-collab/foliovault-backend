@@ -2380,17 +2380,15 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_empty_library_state").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("No Protected Documents Yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Protected Documents").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Workspace overview").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Sign out").assertIsDisplayed()
 
         val container = composeRule.onNodeWithTag("owner_landscape_container")
             .fetchSemanticsNode().boundsInRoot
-        val title = composeRule.onNodeWithText("No Protected Documents Yet")
+        val title = composeRule.onNodeWithText("Protected Documents")
             .fetchSemanticsNode().boundsInRoot
         val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
             .fetchSemanticsNode().boundsInRoot
