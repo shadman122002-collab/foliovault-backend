@@ -9,6 +9,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -109,6 +113,44 @@ fun FolioVaultBrandMark(
             painter = painterResource(R.drawable.ic_foliovault_mark),
             contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.84f),
+        )
+    }
+}
+
+/**
+ * Premium default Owner avatar: a restrained graphite medallion with a warm
+ * metallic crest. It remains legible in both theme modes and is replaced by
+ * the Owner's chosen local photo when one is available.
+ */
+@Composable
+fun FolioRoyalOwnerAvatar(
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(7.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF39465C), Color(0xFF172033), Color(0xFF090E18)),
+                ),
+            )
+            .border(1.dp, Color(0xFFD9B56D).copy(alpha = 0.72f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(size * 0.075f)
+                .border(1.dp, Color(0xFFF4D58A).copy(alpha = 0.28f), CircleShape),
+        )
+        Icon(
+            imageVector = Icons.Outlined.WorkspacePremium,
+            contentDescription = "FolioVault Owner profile",
+            tint = Color(0xFFF4D58A),
+            modifier = Modifier.size(size * 0.56f),
         )
     }
 }
