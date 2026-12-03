@@ -1967,24 +1967,51 @@ private fun OwnerDashboardHeader(
             }
         }
         if (section == OwnerWorkspaceSection.OVERVIEW || section == OwnerWorkspaceSection.LIBRARY) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = onPickPdf,
-                    enabled = !uiState.isBusy && !isResolvingPickerMetadata,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_pdf_button"),
-                ) {
-                    Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.owner_upload_cta), maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = onPickFolder,
-                    enabled = !uiState.isBusy && !isResolvingPickerMetadata,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_folder_button"),
-                ) {
-                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Upload folder", maxLines = 1)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compactActions = maxWidth < 430.dp
+                val actionArrangement = if (compactActions) Arrangement.spacedBy(8.dp) else Arrangement.spacedBy(10.dp)
+                if (compactActions) {
+                    Column(verticalArrangement = actionArrangement, modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = onPickPdf,
+                            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("owner_upload_pdf_button"),
+                        ) {
+                            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.owner_upload_cta), maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onPickFolder,
+                            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("owner_upload_folder_button"),
+                        ) {
+                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Upload folder", maxLines = 1)
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = actionArrangement, modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = onPickPdf,
+                            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_pdf_button"),
+                        ) {
+                            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.owner_upload_cta), maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onPickFolder,
+                            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_folder_button"),
+                        ) {
+                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Upload folder", maxLines = 1)
+                        }
+                    }
                 }
             }
         }
