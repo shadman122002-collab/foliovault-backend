@@ -2340,13 +2340,14 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
-        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
-        composeRule.onNodeWithText("Verified Owner identity").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
+        composeRule.onNodeWithText("FolioVault Owner").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Verified Owner identity").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar")
+            .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "This is the fixed Vault Guardian identity. It cannot be renamed or replaced with a profile photo.",
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
     }
 
     @Test
