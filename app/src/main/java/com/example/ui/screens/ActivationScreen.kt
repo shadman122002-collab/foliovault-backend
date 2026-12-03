@@ -437,19 +437,19 @@ private fun VaultUnlockedReveal(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .padding(horizontal = 22.dp, vertical = 26.dp)
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
                     Text("VAULT UNLOCKED", color = VaultMint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(vaultLabel, color = Color(0xFFF4F7FC), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("DOCUMENT", color = Color(0xFF8EA7C2), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
+                    Text(binding.documentTitle, color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("The one-time access code was verified by the server.", color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     HorizontalDivider(color = Color(0xFF52677E))
                     Text("VAULT REFERENCE  •  $vaultReference", color = Color(0xFF9FC7F3), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("Assigned to  •  ${binding.recipientLabel}", color = Color(0xFFE2EAF4), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("DOCUMENT", color = Color(0xFF8EA7C2), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
-                    Text(binding.documentTitle, color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("Approved device  •  …${binding.deviceId.takeLast(6).uppercase()}", color = VaultMint, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("vault_reveal_enter_button")) {
                         Text("Enter vault")
