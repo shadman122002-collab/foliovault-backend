@@ -68,8 +68,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -742,28 +741,50 @@ fun FolioVaultAppShell(
                     .padding(innerPadding),
             ) {
                 if (useNavigationRail) {
-                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                            icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                            label = { Text("Library") },
-                            modifier = Modifier.testTag("rail_recipient_tab"),
-                        )
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.CHAT,
-                            onClick = { activeTab = AppRoleTab.CHAT },
-                            icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
-                            label = { Text("Chats") },
-                            modifier = Modifier.testTag("rail_chat_tab"),
-                        )
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
-                            icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                            label = { Text("Owner") },
-                            modifier = Modifier.testTag("rail_owner_tab"),
-                        )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                        modifier = Modifier.width(224.dp).fillMaxSize(),
+                        shadowElevation = 2.dp,
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                "WORKSPACE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+                            )
+                            NavigationDrawerItem(
+                                selected = activeTab == AppRoleTab.RECIPIENT,
+                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
+                                label = { Text("Library") },
+                                modifier = Modifier.testTag("rail_recipient_tab"),
+                            )
+                            NavigationDrawerItem(
+                                selected = activeTab == AppRoleTab.CHAT,
+                                onClick = { activeTab = AppRoleTab.CHAT },
+                                icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                                label = { Text("Chats") },
+                                modifier = Modifier.testTag("rail_chat_tab"),
+                            )
+                            NavigationDrawerItem(
+                                selected = activeTab == AppRoleTab.OWNER,
+                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
+                                label = { Text("Owner") },
+                                modifier = Modifier.testTag("rail_owner_tab"),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "PRIVATE DOCUMENT VAULT",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
 
