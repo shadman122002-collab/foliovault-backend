@@ -403,6 +403,7 @@ class FolioVaultRobolectricTest {
                 )
             }
         }
+        composeRule.mainClock.advanceTimeBy(2_500)
         composeRule.waitForIdle()
         composeRule.onAllNodesWithTag("activation_server_url_input").assertCountEquals(0)
         composeRule.onNodeWithTag("vault_integrated_keypad").assertIsDisplayed()
@@ -426,6 +427,8 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("continue_to_vault").assertIsDisplayed().performClick()
+        composeRule.mainClock.advanceTimeBy(2_500)
+        composeRule.waitForIdle()
         val vaultSemantics = composeRule.onNodeWithContentDescription(
             "Three-dimensional vault door with integrated digital keypad.",
         ).fetchSemanticsNode().config
@@ -1578,15 +1581,12 @@ class FolioVaultRobolectricTest {
                 )
             }
         }
-        composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithText("Shadman Sakib Sujat").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
         composeRule.onNodeWithText("Verified Owner identity").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
+            "The Owner identity and server permissions remain fixed; the profile photo is a local visual preference.",
         ).assertIsDisplayed()
         composeRule.onAllNodesWithText("Profile display name", substring = true).assertCountEquals(0)
         composeRule.onNodeWithText("Owner session: Authenticated").assertIsDisplayed()
@@ -1607,7 +1607,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.onNodeWithTag("owner_profile_action").assertIsDisplayed().performClick()
-        composeRule.onNodeWithContentDescription("Open Owner profile for FolioVault Owner").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Open Owner profile for Shadman Sakib Sujat").assertIsDisplayed()
         assertTrue(opened)
     }
 
@@ -2340,13 +2340,13 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("FolioVault Owner").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Shadman Sakib Sujat").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Verified Owner identity").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("FolioVault Owner profile avatar")
+        composeRule.onNodeWithContentDescription("FolioVault Owner profile")
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
-            "This is the fixed Vault Guardian identity. It cannot be renamed or replaced with a profile photo.",
+            "The Owner identity and server permissions remain fixed; the profile photo is a local visual preference.",
         ).performScrollTo().assertIsDisplayed()
     }
 
