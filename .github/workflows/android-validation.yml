@@ -15,6 +15,7 @@ on:
       - foliovault-reference-redesign-work2-20261204
       - foliovault-reference-redesign-work3-20261204
       - foliovault-reference-redesign-work4-20261204
+      - foliovault-reference-redesign-work5-20261204
     paths:
       - "app/**"
       - "gradle/**"
