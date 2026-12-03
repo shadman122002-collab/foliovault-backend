@@ -238,9 +238,6 @@ fun OwnerConsoleScreen(
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by rememberSaveable { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     val ownerWorkspaceScrollState = rememberScrollState()
-    LaunchedEffect(ownerWorkspaceSection, ownerLibrarySection) {
-        ownerWorkspaceScrollState.scrollTo(0)
-    }
     LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
         countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
@@ -252,6 +249,9 @@ fun OwnerConsoleScreen(
     var ownerLibrarySection by rememberSaveable { mutableStateOf(OwnerLibrarySection.DOCUMENTS) }
     var openedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var ownerLibrarySearch by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(ownerWorkspaceSection, ownerLibrarySection) {
+        ownerWorkspaceScrollState.scrollTo(0)
+    }
 
     LaunchedEffect(externalRenewalRequestId, uiState.renewalRequests) {
         val requestId = externalRenewalRequestId ?: return@LaunchedEffect
