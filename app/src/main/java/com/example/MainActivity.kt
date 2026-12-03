@@ -634,7 +634,7 @@ fun FolioVaultAppShell(
                         ) {
                             FolioVaultWordmark(
                                 contextLabel = when (activeTab) {
-                                    AppRoleTab.RECIPIENT -> "RECIPIENT  •  PRIVATE LIBRARY"
+                                    AppRoleTab.RECIPIENT -> "LIBRARY  •  PRIVATE DOCUMENTS"
                                     AppRoleTab.CHAT -> "PRIVATE  •  MESSAGES"
                                     AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
                                 },
@@ -703,7 +703,7 @@ fun FolioVaultAppShell(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             FolioBottomNavItem(
-                                label = "Recipient",
+                                label = "Library",
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.RECIPIENT,
                                 icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
