@@ -413,13 +413,17 @@ private fun VaultUnlockedReveal(
     modifier: Modifier = Modifier,
 ) {
     // Reveal state belongs to the exact grant/document, not only the device.
+    var verificationVisible by remember(binding.deviceId, binding.documentId, binding.activationRef) { mutableStateOf(false) }
     var doorOpening by remember(binding.deviceId, binding.documentId, binding.activationRef) { mutableStateOf(false) }
     var identityVisible by remember(binding.deviceId, binding.documentId, binding.activationRef) { mutableStateOf(false) }
     LaunchedEffect(binding.deviceId, binding.documentId, binding.activationRef) {
         val animationsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
-        delay(if (animationsEnabled) 180 else 0)
+        delay(if (animationsEnabled) 160 else 0)
+        verificationVisible = true
+        // Show the server-verified identity label first; the vault door then rotates open.
+        delay(if (animationsEnabled) 620 else 0)
         doorOpening = true
-        delay(if (animationsEnabled) 1050 else 0)
+        delay(if (animationsEnabled) 1_050 else 0)
         identityVisible = true
     }
     val vaultLabel = binding.ownerNote.trim().ifBlank { binding.documentTitle }
@@ -432,10 +436,31 @@ private fun VaultUnlockedReveal(
     ) {
         Vault3DScene(
             open = doorOpening,
-            displayStatus = if (identityVisible) VaultDisplayStatus.UNLOCKED else VaultDisplayStatus.OPENING,
+            displayStatus = when {
+                identityVisible -> VaultDisplayStatus.UNLOCKED
+                doorOpening -> VaultDisplayStatus.OPENING
+                else -> VaultDisplayStatus.VERIFYING
+            },
             interactive = true,
             modifier = Modifier.fillMaxSize(),
         )
+        if (verificationVisible) {
+            Surface(
+                color = VaultNight.copy(alpha = 0.88f),
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, Color(0xFFD8A86A).copy(alpha = 0.8f)),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
+            ) {
+                Text(
+                    "ACCESS VERIFIED • DEVICE BOUND",
+                    color = Color(0xFFFFD8A2),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+        }
         Text(
             "DRAG TO INSPECT",
             color = Color(0xFF6F89A8),
