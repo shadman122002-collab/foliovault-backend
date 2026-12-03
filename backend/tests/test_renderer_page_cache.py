@@ -146,7 +146,7 @@ def test_renderer_does_not_retry_deterministic_page_errors(monkeypatch):
         attempts += 1
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "PAGE_OUT_OF_RANGE", "message": "bad page"},
+            detail={"code": "INVALID_OR_CORRUPT_PDF", "message": "corrupt PDF"},
         )
 
     monkeypatch.setattr(renderer, "_run_worker", fake_worker)
