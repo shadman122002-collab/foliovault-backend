@@ -1,7 +1,7 @@
 name: Final A-to-Z verification
 
 "on":
-  # Consolidated follow-up verification after the complete Robolectric failure review.
+  # Final consolidated verification after Owner navigation and activation-keypad corrections.
   # Pushes are ignored unless the commit message explicitly carries the one-shot
   # [run-final-verification] marker. Manual dispatch remains available as well.
   push:
