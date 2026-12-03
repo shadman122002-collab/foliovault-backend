@@ -213,3 +213,38 @@ The current UI is not accepted as final. A complete UI/UX replacement is require
 - Owner batch upload displays truthful progress and a Stop batch action; completed files remain uploaded if a batch is stopped.
 - Reader controls are horizontally scrollable on narrow widths to prevent toolbar clipping; preserve continuous page rendering, page-specific zoom, page navigation, Bedtime and Reading Break.
 - These are source-level updates only. Do not claim compile/test/screenshot/physical acceptance until the final A-to-Z phase. Point 1 remains active until all assistant-executable UI implementation is complete; Point 2 is not authorized to begin early.
+
+## Owner-approved visual reference and additional product requirements — 3 December 2026
+
+### Visual acceptance baseline
+The Owner supplied a complete FolioVault visual moodboard collage covering the cinematic vault onboarding, paired light/dark workspaces, PDF reader, profile, and messenger. Treat the supplied collage as the minimum visual-quality baseline for all corresponding screens. The collage is a multi-screen reference; inspect each panel as a separate screen and preserve the relationships between them. Do not downgrade to generic dashboard cards or merely polish the previous UI.
+
+- Visual identity: exceptionally clean macOS-inspired refinement, original FolioVault branding, restrained color accents, carefully controlled spacing and hierarchy.
+- Light theme: pearl/soft-white surfaces, subtle translucent liquid-glass panels, realistic edge reflections and optical depth.
+- Dark theme: deep charcoal/black surfaces, equally refined contrast and hierarchy, warm highlights used sparingly.
+- Liquid glass and water-drop material effects must look optical and realistic (layered translucency, refraction, specular highlights, curved edge depth); apply selectively to floating/focused surfaces, not every card or content surface.
+- Keep document content, text fields and navigation highly legible. Avoid clutter, excessive gradients, neon, decorative glow and unnecessary motion.
+- Motion must respect Android animator scale, avoid blocking the main thread, and remain smooth on supported mid-range devices. Reduce or disable expensive effects when performance capability is constrained.
+- The supplied visual reference is a minimum bar, not a ceiling. Improvements are allowed; visual downgrade is not.
+
+### Owner profile
+- Keep a premium royal default Owner avatar/portrait treatment.
+- Allow the Owner to select a personal image while preserving the fixed Owner authorization identity and verified status.
+- Enforce a small configurable image upload/read limit (current intended client-side maximum: 2 MiB), decode safely, provide an explicit adjustable crop/position UI before saving, resize/compress to a bounded local image, and avoid sending profile images to server storage unless a future approved sync requirement needs it.
+- The profile image is presentation only and must never alter Owner identity, session, or authorization.
+
+### Owner information architecture
+- Simplify Owner Overview and Chats by removing redundant panels and repeated operational data.
+- Keep the functions required for document/PDF lifecycle, folder organization, recipient/user management, device-bound grants/revocation, essential access/security history, notifications, and useful server/storage visibility (for example, actual object-storage usage/capacity).
+- Do not remove required security controls, audit evidence, or deferred features from the master checklist. Deferred AI chat, expanded moderation/violation handling and banning remain OFF/DEFERRED.
+
+### Folder and PDF upload
+- Support selecting an entire directory through Android's document-tree picker, enumerate its contents safely, and upload supported PDFs in a controlled batch. Preserve the selected folder name and relative subfolder structure in the FolioVault library where the data model permits; report unsupported files clearly rather than silently skipping them. Keep existing per-document recipient/device grants and authorization semantics.
+- Retain individual PDF selection as a separate convenient path.
+- Remove the arbitrary fixed 20 MiB per-PDF cap only after replacing whole-file in-memory handling with bounded streaming/chunked upload, server-side size validation, storage quotas, resumable transfer, cleanup of incomplete uploads, and bounded PDF inspection/rendering. Never implement an unbounded read or claim unlimited uploads. Make the maximum configurable from actual deployment/storage/renderer capacity.
+- Upload progress must report real transferred bytes and server-confirmed completion; preparation progress is a separate server-side phase and the reader must not open until all pages are prepared.
+
+### Reliability and performance
+- Improve connection establishment, retry only transient idempotent operations, use bounded backoff and clear user-visible error states, and avoid retrying non-idempotent upload/create operations without an idempotency key.
+- Keep PDF preparation off the request/UI critical path, report persisted page/task progress, recover after worker restart, and ensure the first page is ready before opening the reader.
+- Diagnose the active staging deployment/repository mismatch before claiming server integration works. Do not change production configuration, secrets, database migrations, or storage contents without explicit authorization.
