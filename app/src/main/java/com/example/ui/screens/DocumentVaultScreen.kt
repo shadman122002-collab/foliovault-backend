@@ -223,7 +223,7 @@ fun DocumentVaultScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = 1040.dp)
                 .fillMaxWidth()
                 .verticalScroll(recipientWorkspaceScrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
