@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -332,8 +333,7 @@ fun FolioWorkspaceTabs(
                 modifier = Modifier
                     .clip(tabShape)
                     .heightIn(min = 48.dp)
-                    .clickable(role = Role.Tab) { onSelect(index) }
-                    .semantics { this.selected = selected }
+                    .selectable(selected = selected, role = Role.Tab) { onSelect(index) }
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
                 shape = tabShape,
                 color = selectedContainerColor,
