@@ -2752,12 +2752,6 @@ private fun OwnerProfileCard(
             }
         }
     }
-    var avatarPalette by rememberSaveable {
-        mutableStateOf(
-            context.getSharedPreferences("foliovault_profile", 0)
-                .getInt("owner_avatar_palette", 0).coerceIn(0, 3),
-        )
-    }
     FolioGlassPanel {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2835,17 +2829,6 @@ private fun OwnerProfileCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         avatarError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        Spacer(Modifier.height(8.dp))
-        Text("Avatar color", style = MaterialTheme.typography.labelLarge)
-        FolioAvatarPaletteSelector(
-            selectedIndex = avatarPalette,
-            onSelect = { index ->
-                avatarPalette = index
-                context.getSharedPreferences("foliovault_profile", 0)
-                    .edit().putInt("owner_avatar_palette", index).apply()
-            },
-            testTagPrefix = "owner_avatar_palette",
-        )
         Spacer(Modifier.height(10.dp))
         Text(
             "Your profile photo is a visual identity only. Owner authorization, encrypted sessions and server permissions remain independently protected.",
