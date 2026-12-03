@@ -1022,7 +1022,7 @@ private fun FolioBottomNavItem(
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = contentColor,
             maxLines = 1,
         )
