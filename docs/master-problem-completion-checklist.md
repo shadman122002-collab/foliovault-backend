@@ -1302,3 +1302,12 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Read-only Neon inspection confirms the separate `foliovault-staging` PostgreSQL 18 branch `staging` is ready but its Alembic revision remains `0015_capture_policy_state`; current source migration head is `0020_reader_presence`.
 - Do not claim staging integration is current-head verified. Updating Render's connected repository/branch and applying migrations 0016–0020 are staging changes and remain in the final A-to-Z phase; the available Render connector exposes no service repository/branch update operation. Do not change production.
 - The source implementation and current-head CI corrections remain unverified until the single final A-to-Z run. PR #7 remains Draft/Open/Unmerged.
+
+
+## Current handoff gate — 3 December 2026
+
+- Current PR #7 branch head: `ab1147bedcee4860b11f441e8aa32f241ed12857`. The latest push-triggered runs were correctly **skipped** because the final workflow is now manual-only; there is no A-to-Z run attached to this current head.
+- The previous run `47072759348` is pinned to old commit `033a986...`; it cannot verify the current corrections. Its backend passed, APK assembly/artifact verification passed, and 2 of 83 Android UI tests failed. Both identified issues have source/test corrections committed after that run; those corrections remain unverified.
+- The next verification must be a new `workflow_dispatch` on the current head with `run_final_tests=true`. The available GitHub connector does not provide a workflow-dispatch operation, so it cannot launch that new run from this session. Do not rerun the old SHA.
+- Staging also remains a handoff blocker: Render `foliovault-staging-api` is connected to the old `SH55052/foliovault-backend` repository/branch, and the separate Neon staging DB is at `0015_capture_policy_state` while source head is `0020_reader_presence`. Repointing the Render service requires a supported Render configuration action or Owner-side change; apply migrations only during the authorized final staging validation.
+- All assistant-executable source corrections and documentation updates in this pass are committed. Remaining Owner/external gates are Firebase credentials/config for app-closed FCM, approved Key Attestation trust/signing policy and verifier hosting, Render staging source reconnection/migration, and physical-device acceptance. These remain explicitly open; no release/merge/production change is authorized.
