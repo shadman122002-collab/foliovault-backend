@@ -1,0 +1,31 @@
+name: Final A-to-Z verification
+
+"on":
+  # Keep the full verification manual; ordinary pushes must not start it.
+  workflow_dispatch:
+    inputs:
+      run_final_tests:
+        description: "Explicitly start the complete final backend and Android verification"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: final-a-to-z-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
+    uses: ./.github/workflows/backend-validation.yml
+    with:
+      run_final_tests: true
+
+  android:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
+    uses: ./.github/workflows/android-validation.yml
+    with:
+      run_final_tests: true
