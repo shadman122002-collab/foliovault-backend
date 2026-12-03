@@ -531,7 +531,6 @@ fun PremiumWorkspaceHero(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        SecurityStatusPill(label = statusLabel, tone = statusTone)
                     }
                     Spacer(Modifier.height(if (compact) 1.dp else 4.dp))
                     Text(
@@ -549,6 +548,7 @@ fun PremiumWorkspaceHero(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = if (compact) 19.sp else 22.sp,
                     )
+                    SecurityStatusPill(label = statusLabel, tone = statusTone)
                 }
                 FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
             }
