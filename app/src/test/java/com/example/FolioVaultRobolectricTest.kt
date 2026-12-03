@@ -2286,18 +2286,13 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("Course Pack", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("1 storage object(s) • 4.00 KB").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
+
+        // Validate the dashboard header while it is at its natural initial scroll position.
+        // The subsequent Library/Folder assertions intentionally scroll this same workspace;
+        // expecting the top-of-page header controls to remain visible after scrolling into
+        // folder details would test scroll behavior rather than header reachability.
+        composeRule.onNodeWithText("Protected Documents").assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_upload_pdf_button").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Sign out").assertIsDisplayed()
@@ -2332,6 +2327,18 @@ class FolioVaultRobolectricTest {
             "Owner upload CTA must remain inside the 360dp viewport",
             upload.left >= container.left && upload.right <= container.right,
         )
+
+        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
+        composeRule.onNodeWithText("Course Pack", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 storage object(s) • 4.00 KB").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("PDF enabled").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
         composeRule.onNodeWithText("FolioVault Owner").assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").assertIsDisplayed()
