@@ -285,14 +285,20 @@ fun FolioWorkspaceTabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .testTag(navigationTag),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
+        val compact = maxWidth < 390.dp
+        val tabSpacing = if (compact) 6.dp else 10.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(tabSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
             val tabShape = RoundedCornerShape(18.dp)
@@ -348,6 +354,7 @@ fun FolioWorkspaceTabs(
                     maxLines = 1,
                 )
             }
+        }
         }
     }
 }
