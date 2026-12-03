@@ -1,6 +1,16 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.Image
+import java.io.FileOutputStream
+import java.io.File
+import java.io.ByteArrayOutputStream
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -138,6 +148,61 @@ internal fun formatAccessCountdown(
         days > 0 -> "${days}d ${hours}h remaining"
         hours > 0 -> "${hours}h ${minutes}m remaining"
         else -> "${minutes}m ${remainderSeconds}s remaining"
+    }
+}
+
+private const val MAX_OWNER_AVATAR_BYTES = 2 * 1024 * 1024
+
+private fun readOwnerAvatarBytes(context: android.content.Context, uri: Uri): ByteArray? {
+    val output = ByteArrayOutputStream()
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > MAX_OWNER_AVATAR_BYTES) return null
+            output.write(buffer, 0, count)
+        }
+    } ?: return null
+    return output.toByteArray().takeIf { it.isNotEmpty() }
+}
+
+private fun saveCroppedOwnerAvatar(context: android.content.Context, bytes: ByteArray): String? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 12000 || bounds.outHeight > 12000) return null
+    var sample = 1
+    while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+    return try {
+        val side = minOf(decoded.width, decoded.height)
+        val crop = Bitmap.createBitmap(
+            decoded,
+            (decoded.width - side) / 2,
+            (decoded.height - side) / 2,
+            side,
+            side,
+        )
+        val outputBitmap = Bitmap.createScaledBitmap(crop, 512, 512, true)
+        val target = File(context.filesDir, "owner-profile-avatar.jpg")
+        val temporary = File(context.filesDir, "owner-profile-avatar.tmp")
+        FileOutputStream(temporary).use { stream ->
+            if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, 88, stream)) return null
+            stream.flush()
+        }
+        if (target.exists()) target.delete()
+        if (!temporary.renameTo(target)) {
+            temporary.copyTo(target, overwrite = true)
+            temporary.delete()
+        }
+        if (crop !== decoded && !crop.isRecycled) crop.recycle()
+        if (!outputBitmap.isRecycled) outputBitmap.recycle()
+        target.absolutePath
+    } finally {
+        if (!decoded.isRecycled) decoded.recycle()
     }
 }
 
@@ -2660,6 +2725,33 @@ private fun OwnerProfileCard(
     onOpenSecurityDialog: () -> Unit,
 ) {
     val context = LocalContext.current
+    val profilePreferences = remember { context.getSharedPreferences("foliovault_profile", 0) }
+    var avatarPath by rememberSaveable { mutableStateOf(profilePreferences.getString("owner_avatar_path", null)) }
+    var avatarBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var avatarError by remember { mutableStateOf<String?>(null) }
+    val profileScope = rememberCoroutineScope()
+    LaunchedEffect(avatarPath) {
+        avatarBitmap = withContext(Dispatchers.IO) {
+            avatarPath?.let { path -> BitmapFactory.decodeFile(path)?.asImageBitmap() }
+        }
+    }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            avatarError = null
+            profileScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    val bytes = runCatching { readOwnerAvatarBytes(context, uri) }.getOrNull()
+                    if (bytes == null) null else saveCroppedOwnerAvatar(context, bytes).also { bytes.fill(0) }
+                }
+                if (result == null) {
+                    avatarError = "Choose a readable image up to 2 MB. Very large or unsupported images are not accepted."
+                } else {
+                    avatarPath = result
+                    profilePreferences.edit().putString("owner_avatar_path", result).apply()
+                }
+            }
+        }
+    }
     var avatarPalette by rememberSaveable {
         mutableStateOf(
             context.getSharedPreferences("foliovault_profile", 0)
@@ -2689,12 +2781,21 @@ private fun OwnerProfileCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            FolioInitialsAvatar(
-                displayName = "FolioVault Owner",
-                size = 64.dp,
-                paletteIndex = avatarPalette,
-                modifier = Modifier.testTag("owner_profile_avatar"),
-            )
+            if (avatarBitmap != null) {
+                Image(
+                    bitmap = avatarBitmap!!,
+                    contentDescription = "Owner profile photo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(68.dp).clip(CircleShape).testTag("owner_profile_avatar"),
+                )
+            } else {
+                FolioInitialsAvatar(
+                    displayName = "FolioVault Owner",
+                    size = 68.dp,
+                    paletteIndex = avatarPalette,
+                    modifier = Modifier.testTag("owner_profile_avatar"),
+                )
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f),
@@ -2712,7 +2813,31 @@ private fun OwnerProfileCard(
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { avatarPicker.launch("image/*") },
+                modifier = Modifier.weight(1f).heightIn(min = 46.dp).testTag("owner_profile_photo_picker"),
+            ) { Text(if (avatarBitmap == null) "Choose profile photo" else "Change photo") }
+            if (avatarBitmap != null) {
+                TextButton(
+                    onClick = {
+                        avatarPath?.let { File(it).delete() }
+                        avatarPath = null
+                        avatarBitmap = null
+                        profilePreferences.edit().remove("owner_avatar_path").apply()
+                    },
+                    modifier = Modifier.heightIn(min = 46.dp).testTag("owner_profile_photo_remove"),
+                ) { Text("Remove") }
+            }
+        }
+        Text(
+            "JPG or PNG • maximum 2 MB • automatically cropped to a square and optimized for this device.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        avatarError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Spacer(Modifier.height(8.dp))
         Text("Avatar color", style = MaterialTheme.typography.labelLarge)
         FolioAvatarPaletteSelector(
             selectedIndex = avatarPalette,
