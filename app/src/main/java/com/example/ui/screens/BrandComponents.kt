@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -44,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -320,6 +323,51 @@ fun FolioGlassPanel(
                             ),
                         ),
                     ),
+            )
+            FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
+        }
+    }
+}
+
+/**
+ * Static, low-cost liquid highlights for selected glass surfaces.
+ * The highlights are drawn once per frame by Compose Canvas; no blur loops,
+ * timers, or continuously running animations are introduced.
+ */
+@Composable
+private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val shortest = size.minDimension
+        if (shortest < 1f) return@Canvas
+        val drops = listOf(
+            Triple(Offset(size.width * 0.91f, size.height * 0.17f), shortest * 0.018f, 0.72f),
+            Triple(Offset(size.width * 0.84f, size.height * 0.31f), shortest * 0.010f, 0.48f),
+            Triple(Offset(size.width * 0.95f, size.height * 0.43f), shortest * 0.008f, 0.38f),
+        )
+        drops.forEach { (center, radius, strength) ->
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = strength),
+                        Color.White.copy(alpha = strength * 0.20f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
+                    radius = radius * 2.2f,
+                ),
+                center = center,
+                radius = radius,
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = strength * 0.34f),
+                center = center,
+                radius = radius,
+                style = Stroke(width = (radius * 0.12f).coerceAtLeast(0.6f)),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = strength * 0.72f),
+                center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
+                radius = radius * 0.18f,
             )
         }
     }
