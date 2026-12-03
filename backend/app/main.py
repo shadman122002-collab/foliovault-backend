@@ -2542,6 +2542,27 @@ async def get_watermarked_page_image(
     store = get_blob_store(settings)
     try:
         encrypted_page = await asyncio.to_thread(store.get_encrypted_blob, blob_key)
+    except Exception as exc:
+        provider_code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+        if isinstance(exc, FileNotFoundError) or provider_code in {"NoSuchKey", "404", "NotFound"}:
+            job.status = "failed"
+            job.pages_ready = min(job.pages_ready, page_number - 1)
+            job.error_code = "PREPARED_PAGE_MISSING"
+            job.error_message = "A prepared page is missing. Reopen the document to prepare it again."
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared page is missing. Reopen the document to prepare it again."},
+            ) from exc
+        # A storage/network outage is not evidence of corruption. Preserve READY
+        # state so the client can retry instead of needlessly rerendering the PDF.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "PREPARED_PAGE_STORAGE_UNAVAILABLE", "message": "Prepared page storage is temporarily unavailable. Retry shortly."},
+        ) from exc
+
+    try:
         png_bytes = decrypt_prepared_page(
             payload=encrypted_page,
             settings=settings,
@@ -2551,17 +2572,6 @@ async def get_watermarked_page_image(
             activation_ref=device.activation_ref,
             page_number=page_number,
         )
-    except FileNotFoundError as exc:
-        job.status = "failed"
-        job.pages_ready = min(job.pages_ready, page_number - 1)
-        job.error_code = "PREPARED_PAGE_MISSING"
-        job.error_message = "A prepared page is missing. Reopen the document to prepare it again."
-        job.updated_at = datetime.now(timezone.utc)
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared page is temporarily unavailable. Reopen the document to prepare it again."},
-        ) from exc
     except Exception as exc:
         job.status = "failed"
         job.pages_ready = min(job.pages_ready, page_number - 1)
