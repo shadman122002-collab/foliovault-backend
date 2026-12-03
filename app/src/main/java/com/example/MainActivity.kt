@@ -625,7 +625,8 @@ fun FolioVaultAppShell(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.statusBarsPadding(),
                 ) {
                     Column {
@@ -633,7 +634,7 @@ fun FolioVaultAppShell(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 22.dp, vertical = 16.dp),
                         ) {
                             FolioVaultWordmark(
                                 contextLabel = when (activeTab) {
