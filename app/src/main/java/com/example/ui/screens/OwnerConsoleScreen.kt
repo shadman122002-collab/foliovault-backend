@@ -526,7 +526,7 @@ fun OwnerConsoleScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
-                .widthIn(max = 1040.dp)
+                .widthIn(max = 1240.dp)
                 .fillMaxWidth()
                 .verticalScroll(ownerWorkspaceScrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -2083,7 +2083,7 @@ private fun OwnerOverviewCard(
             ),
         )
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val columns = if (maxWidth >= 500.dp) 3 else 2
+            val columns = when { maxWidth >= 960.dp -> 4; maxWidth >= 560.dp -> 3; else -> 2 }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 metrics.chunked(columns).forEach { rowMetrics ->
                     Row(
