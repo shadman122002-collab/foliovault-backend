@@ -1174,11 +1174,25 @@ fun OwnerConsoleScreen(
     }
 
     pendingPdfUris?.let { uris ->
+        val folderImportName = pendingFolderImportName
+        val folderTitles = pendingPdfTitles.toList()
+        val folderSkippedCount = pendingFolderSkippedCount
         UploadPdfMetadataDialog(
-            fileNames = pendingPdfNames,
-            onDismiss = { pendingPdfUris = null },
+            fileNames = if (folderImportName != null) folderTitles else pendingPdfNames,
+            folderImportName = folderImportName,
+            onDismiss = {
+                pendingPdfUris = null
+                pendingPdfNames = emptyList()
+                pendingPdfTitles = emptyList()
+                pendingFolderImportName = null
+                pendingFolderSkippedCount = 0
+            },
             onConfirm = { title, recipientLabel, ownerNote ->
                 pendingPdfUris = null
+                pendingPdfNames = emptyList()
+                pendingPdfTitles = emptyList()
+                pendingFolderImportName = null
+                pendingFolderSkippedCount = 0
                 val uploadJob = uploadScope.launch {
                     try {
                         localPickerError = null
@@ -1277,7 +1291,8 @@ fun OwnerConsoleScreen(
                             localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
                             break
                         }
-                        val documentTitle = if (uris.size == 1) title.trim() else fileName.removeSuffix(".pdf").removeSuffix(".PDF")
+                        val documentTitle = folderTitles.getOrNull(index)
+                            ?: if (uris.size == 1) title.trim() else fileName.removeSuffix(".pdf").removeSuffix(".PDF")
                         batchUploadLabel = "File ${index + 1}/${uris.size}: $fileName"
                         val success = try {
                             onUploadPdf(bytes, fileName, documentTitle, recipientLabel, ownerNote) { sent, _ ->
@@ -2719,24 +2734,31 @@ private fun OwnerDocumentCard(
 @Composable
 private fun UploadPdfMetadataDialog(
     fileNames: List<String>,
+    folderImportName: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (title: String, recipientLabel: String, ownerNote: String) -> Unit,
 ) {
-    var title by remember { mutableStateOf(fileNames.firstOrNull()?.removeSuffix(".pdf") ?: "document") }
+    var title by remember { mutableStateOf(folderImportName ?: fileNames.firstOrNull()?.removeSuffix(".pdf") ?: "document") }
     var recipient by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (fileNames.size == 1) "Encrypt & Upload PDF" else "Encrypt & Upload PDFs") },
+        title = { Text(if (folderImportName != null) "Import folder to FolioVault" else if (fileNames.size == 1) "Encrypt & Upload PDF" else "Encrypt & Upload PDFs") },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Selected ${fileNames.size} PDF(s):", style = MaterialTheme.typography.labelSmall)
+                Text(if (folderImportName != null) "Folder: $folderImportName • ${fileNames.size} PDF(s)" else "Selected ${fileNames.size} PDF(s):", style = MaterialTheme.typography.labelSmall)
                 fileNames.forEach { name -> Text(name, style = MaterialTheme.typography.bodySmall) }
-                if (fileNames.size == 1) {
+                if (folderImportName != null) {
+                    Text(
+                        "PDFs will be imported into a new library folder. Subfolder paths are retained in document titles.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (fileNames.size == 1) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it.take(120) },
@@ -2765,7 +2787,7 @@ private fun UploadPdfMetadataDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(title, recipient, note) },
-                enabled = (fileNames.size > 1 || title.isNotBlank()) && recipient.isNotBlank(),
+                enabled = (folderImportName != null || fileNames.size > 1 || title.isNotBlank()) && recipient.isNotBlank(),
             ) {
                 Text("Encrypt & Upload")
             }
