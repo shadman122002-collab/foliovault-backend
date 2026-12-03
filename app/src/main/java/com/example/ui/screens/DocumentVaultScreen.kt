@@ -204,7 +204,7 @@ fun DocumentVaultScreen(
     var recipientLibrarySearch by rememberSaveable { mutableStateOf("") }
     val recipientWorkspaceScrollState = rememberScrollState()
 
-    LaunchedEffect(recipientWorkspaceSection) {
+    LaunchedEffect(recipientWorkspaceSection, initialFolderId) {
         recipientWorkspaceScrollState.scrollTo(0)
     }
 
