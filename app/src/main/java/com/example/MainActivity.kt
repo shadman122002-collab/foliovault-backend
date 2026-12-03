@@ -108,6 +108,7 @@ import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.FolioVaultBrandMark
+import com.example.ui.screens.FolioInitialsAvatar
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
@@ -1024,7 +1025,7 @@ fun OwnerProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioVaultBrandMark(size = 44.dp, contentDescription = "FolioVault Owner profile avatar")
+            FolioInitialsAvatar(displayName = "FolioVault Owner", size = 44.dp, paletteIndex = 0)
         },
         title = { Text("FolioVault Owner") },
         text = {
@@ -1078,7 +1079,7 @@ fun OwnerProfileHeaderAction(
             .testTag("owner_profile_action"),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
-            FolioVaultBrandMark(size = 32.dp, contentDescription = "FolioVault Owner profile avatar")
+            FolioInitialsAvatar(displayName = "FolioVault Owner", size = 32.dp, paletteIndex = 0)
             Surface(
                 modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
                 shape = CircleShape,
