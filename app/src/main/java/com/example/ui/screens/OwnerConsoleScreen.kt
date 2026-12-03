@@ -57,6 +57,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -169,7 +170,22 @@ private fun readOwnerAvatarBytes(context: android.content.Context, uri: Uri): By
     return output.toByteArray().takeIf { it.isNotEmpty() }
 }
 
-private fun saveCroppedOwnerAvatar(context: android.content.Context, bytes: ByteArray): String? {
+private fun decodeOwnerAvatarPreview(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 12000 || bounds.outHeight > 12000) return null
+    var sample = 1
+    while (bounds.outWidth / sample > 768 || bounds.outHeight / sample > 768) sample *= 2
+    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    return decoded.asImageBitmap()
+}
+
+private fun saveCroppedOwnerAvatar(
+    context: android.content.Context,
+    bytes: ByteArray,
+    horizontalPosition: Float = 0.5f,
+    verticalPosition: Float = 0.5f,
+): String? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 12000 || bounds.outHeight > 12000) return null
@@ -179,10 +195,12 @@ private fun saveCroppedOwnerAvatar(context: android.content.Context, bytes: Byte
     val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
     return try {
         val side = minOf(decoded.width, decoded.height)
+        val maxLeft = (decoded.width - side).coerceAtLeast(0)
+        val maxTop = (decoded.height - side).coerceAtLeast(0)
         val crop = Bitmap.createBitmap(
             decoded,
-            (decoded.width - side) / 2,
-            (decoded.height - side) / 2,
+            (maxLeft * horizontalPosition.coerceIn(0f, 1f)).toInt(),
+            (maxTop * verticalPosition.coerceIn(0f, 1f)).toInt(),
             side,
             side,
         )
@@ -2729,6 +2747,10 @@ private fun OwnerProfileCard(
     var avatarPath by rememberSaveable { mutableStateOf(profilePreferences.getString("owner_avatar_path", null)) }
     var avatarBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var avatarError by remember { mutableStateOf<String?>(null) }
+    var pendingAvatarBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingAvatarPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var cropHorizontal by remember { mutableStateOf(0.5f) }
+    var cropVertical by remember { mutableStateOf(0.5f) }
     val profileScope = rememberCoroutineScope()
     LaunchedEffect(avatarPath) {
         avatarBitmap = withContext(Dispatchers.IO) {
@@ -2739,18 +2761,93 @@ private fun OwnerProfileCard(
         if (uri != null) {
             avatarError = null
             profileScope.launch {
-                val result = withContext(Dispatchers.IO) {
+                val prepared = withContext(Dispatchers.IO) {
                     val bytes = runCatching { readOwnerAvatarBytes(context, uri) }.getOrNull()
-                    if (bytes == null) null else saveCroppedOwnerAvatar(context, bytes).also { bytes.fill(0) }
+                    val preview = bytes?.let(::decodeOwnerAvatarPreview)
+                    if (preview == null) {
+                        bytes?.fill(0)
+                        null
+                    } else {
+                        bytes to preview
+                    }
                 }
-                if (result == null) {
+                if (prepared == null) {
                     avatarError = "Choose a readable image up to 2 MB. Very large or unsupported images are not accepted."
                 } else {
-                    avatarPath = result
-                    profilePreferences.edit().putString("owner_avatar_path", result).apply()
+                    pendingAvatarBytes?.fill(0)
+                    pendingAvatarBytes = prepared.first
+                    pendingAvatarPreview = prepared.second
+                    cropHorizontal = 0.5f
+                    cropVertical = 0.5f
                 }
             }
         }
+    }
+    fun discardPendingAvatar() {
+        pendingAvatarBytes?.fill(0)
+        pendingAvatarBytes = null
+        pendingAvatarPreview = null
+    }
+    if (pendingAvatarBytes != null && pendingAvatarPreview != null) {
+        AlertDialog(
+            onDismissRequest = { discardPendingAvatar() },
+            title = { Text("Adjust profile photo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Image(
+                        bitmap = pendingAvatarPreview!!,
+                        contentDescription = "Profile photo crop preview",
+                        contentScale = ContentScale.Crop,
+                        alignment = androidx.compose.ui.BiasAlignment(cropHorizontal * 2f - 1f, cropVertical * 2f - 1f),
+                        modifier = Modifier.fillMaxWidth().height(220.dp).clip(CircleShape).testTag("owner_profile_crop_preview"),
+                    )
+                    Text("Horizontal position", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = cropHorizontal,
+                        onValueChange = { cropHorizontal = it },
+                        modifier = Modifier.testTag("owner_profile_crop_horizontal"),
+                    )
+                    Text("Vertical position", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = cropVertical,
+                        onValueChange = { cropVertical = it },
+                        modifier = Modifier.testTag("owner_profile_crop_vertical"),
+                    )
+                    Text(
+                        "Move the image to choose the visible square before saving.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val bytes = pendingAvatarBytes ?: return@TextButton
+                        val horizontal = cropHorizontal
+                        val vertical = cropVertical
+                        pendingAvatarBytes = null
+                        pendingAvatarPreview = null
+                        profileScope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                saveCroppedOwnerAvatar(context, bytes, horizontal, vertical)
+                            }
+                            bytes.fill(0)
+                            if (result == null) {
+                                avatarError = "The image could not be optimized. Choose another image."
+                            } else {
+                                avatarPath = result
+                                profilePreferences.edit().putString("owner_avatar_path", result).apply()
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("owner_profile_crop_save"),
+                ) { Text("Save photo") }
+            },
+            dismissButton = {
+                TextButton(onClick = { discardPendingAvatar() }) { Text("Cancel") }
+            },
+        )
     }
     FolioGlassPanel {
         Row(
@@ -2824,7 +2921,7 @@ private fun OwnerProfileCard(
             }
         }
         Text(
-            "JPG or PNG • maximum 2 MB • automatically cropped to a square and optimized for this device.",
+            "JPG or PNG • maximum 2 MB • adjust the crop before saving • optimized locally on this device.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
