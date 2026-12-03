@@ -274,6 +274,19 @@ fun ActivationScreen(
                         )
                     }
                 }
+                Button(
+                    onClick = onActivateClick,
+                    enabled = !uiState.isBusy && code.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("activate_button"),
+                ) {
+                    if (uiState.isBusy) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                    } else {
+                        Icon(Icons.Filled.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Unlock", fontSize = 12.sp)
+                    }
+                }
                 val letterAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"
                 val letterPages = letterAlphabet.chunked(12)
                 val currentLetterKeys = letterPages.getOrElse(letterKeyPage.coerceIn(0, 1)) { letterPages.first() }
@@ -340,19 +353,6 @@ fun ActivationScreen(
                 }
                 if (uiState.statusBanner != null) {
                     Text(uiState.statusBanner, color = VaultMint, fontSize = 9.sp)
-                }
-                Button(
-                    onClick = onActivateClick,
-                    enabled = !uiState.isBusy && code.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("activate_button"),
-                ) {
-                    if (uiState.isBusy) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-                    } else {
-                        Icon(Icons.Filled.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Unlock", fontSize = 12.sp)
-                    }
                 }
             }
         }
