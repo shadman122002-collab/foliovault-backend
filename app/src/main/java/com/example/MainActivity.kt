@@ -110,7 +110,7 @@ import com.example.ui.screens.ChatInboxScreen
 import com.example.ui.screens.ChatThreadLaunch
 import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.FolioVaultBrandMark
-import com.example.ui.screens.FolioInitialsAvatar
+import com.example.ui.screens.FolioOwnerAvatar
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.OfflineConnectionBanner
@@ -1037,9 +1037,9 @@ fun OwnerProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            FolioInitialsAvatar(displayName = "FolioVault Owner", size = 44.dp, paletteIndex = 0)
+            FolioOwnerAvatar(size = 44.dp)
         },
-        title = { Text("FolioVault Owner") },
+        title = { Text("Shadman Sakib Sujat") },
         text = {
             Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -1053,7 +1053,7 @@ fun OwnerProfileDialog(
                     icon = Icons.Outlined.Verified,
                 )
                 Text(
-                    "The Vault Guardian identity is fixed and cannot be renamed or replaced with a profile photo.",
+                    "The Owner identity and server permissions remain fixed; the profile photo is a local visual preference.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1087,11 +1087,11 @@ fun OwnerProfileHeaderAction(
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .semantics { contentDescription = "Open Owner profile for FolioVault Owner" }
+            .semantics { contentDescription = "Open Owner profile for Shadman Sakib Sujat" }
             .testTag("owner_profile_action"),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
-            FolioInitialsAvatar(displayName = "FolioVault Owner", size = 32.dp, paletteIndex = 0)
+            FolioOwnerAvatar(size = 32.dp)
             Surface(
                 modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
                 shape = CircleShape,
