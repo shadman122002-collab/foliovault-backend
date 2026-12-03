@@ -9,10 +9,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -85,6 +87,7 @@ fun ChatInboxScreen(
 ) {
     var selectedThreadKey by rememberSaveable(isOwner) { mutableStateOf<String?>(null) }
     val inboxScrollState = rememberScrollState()
+    val sidebarScrollState = rememberScrollState()
     var inboxSearch by rememberSaveable(isOwner) { mutableStateOf("") }
     val searchQuery = inboxSearch.trim().lowercase()
     val filteredOwnerTargets = ownerTargets.filter { target ->
@@ -153,18 +156,93 @@ fun ChatInboxScreen(
     }
     LaunchedEffect(threadIsOpen) { if (threadIsOpen) inboxScrollState.scrollTo(0) }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 1040.dp)
-                .fillMaxSize()
-                .verticalScroll(inboxScrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        val wideThreadLayout = maxWidth >= 840.dp && threadIsOpen
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (wideThreadLayout) 18.dp else 0.dp),
         ) {
+            if (wideThreadLayout) {
+                Column(
+                    modifier = Modifier
+                        .width(300.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(sidebarScrollState)
+                        .testTag("chat_wide_inbox_sidebar"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("CONVERSATIONS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("Chats", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "${if (isOwner) ownerTargets.size else recipientBindings.size} private conversation(s)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = inboxSearch,
+                        onValueChange = { inboxSearch = it.take(100) },
+                        modifier = Modifier.fillMaxWidth().testTag("chat_wide_sidebar_search"),
+                        singleLine = true,
+                        label = { Text("Search conversations") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    )
+                    when {
+                        isOwner && !isOwnerAuthenticated -> BannerNotice(
+                            message = "Sign in from the Owner tab to access private conversations.",
+                            isError = false,
+                        )
+                        isOwner -> filteredOwnerTargets.forEach { target ->
+                            val sidebarThread = chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()
+                            ConversationListRow(
+                                title = target.recipientLabel.ifBlank { "Recipient" },
+                                subtitle = target.documentTitle,
+                                preview = conversationPreview(sidebarThread),
+                                status = conversationStatus(sidebarThread),
+                                unreadCount = unreadMessageCount(sidebarThread, isOwner = true),
+                                initials = initials(target.recipientLabel),
+                                onClick = {
+                                    selectedThreadKey = target.grantId
+                                    onRefreshOwnerChat(target.grantId, true)
+                                },
+                            )
+                        }
+                        else -> filteredRecipientBindings.forEach { binding ->
+                            val sidebarThread = chatUiState.recipientThreads[binding.deviceId] ?: ChatThreadUiState()
+                            val requestActionLabel = when {
+                                sidebarThread.hasAcceptedRequest -> null
+                                sidebarThread.latestRequest?.status == "pending" -> null
+                                sidebarThread.latestRequest?.status == "rejected" -> "Request again"
+                                else -> "Request message"
+                            }
+                            ConversationListRow(
+                                title = "FolioVault Owner",
+                                subtitle = binding.documentTitle,
+                                preview = conversationPreview(sidebarThread, isRecipient = true),
+                                status = conversationStatus(sidebarThread),
+                                unreadCount = unreadMessageCount(sidebarThread, isOwner = false),
+                                initials = "FV",
+                                isOwnerIdentity = true,
+                                actionLabel = requestActionLabel,
+                                onClick = {
+                                    selectedThreadKey = binding.deviceId
+                                    onRefreshRecipientChat(binding, true)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .widthIn(max = 1040.dp)
+                    .verticalScroll(inboxScrollState)
+                    .padding(horizontal = if (wideThreadLayout) 0.dp else 0.dp, vertical = 0.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
         if (selectedOwnerTarget == null && selectedRecipientBinding == null) {
             // Establish the inbox identity and page hierarchy before secondary controls.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
