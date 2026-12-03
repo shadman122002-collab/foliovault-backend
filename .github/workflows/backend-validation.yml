@@ -7,6 +7,10 @@ name: Backend validation
       - feature/chat-ai-foundation
       - main
       - fix/core-ux-owner-session-20261130
+      - ui-first-messenger-profile-20261201
+      - foliovault-ui-continuation-20261203
+      - foliovault-server-resilience-20261203
+      - foliovault-vault-experience-20261203
     paths:
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
@@ -33,7 +37,7 @@ concurrency:
 
 jobs:
   pytest:
-    if: inputs.run_final_tests
+    if: inputs.run_final_tests || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
