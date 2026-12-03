@@ -248,7 +248,8 @@ fun ProtectedPageViewerScreen(
             .navigationBarsPadding(),
     ) {
         Surface(
-            color = readerSurface,
+            color = readerSurface.copy(alpha = 0.98f),
+            shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -256,7 +257,7 @@ fun ProtectedPageViewerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     IconButton(
                         onClick = onClose,
