@@ -1678,17 +1678,19 @@ private fun OwnerDashboardHeader(
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
             }
         }
-        Button(
-            onClick = onPickPdf,
-            enabled = !uiState.isBusy && !isResolvingPickerMetadata,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag("owner_upload_pdf_button"),
-        ) {
-            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.owner_upload_cta))
+        if (section == OwnerWorkspaceSection.OVERVIEW || section == OwnerWorkspaceSection.LIBRARY) {
+            Button(
+                onClick = onPickPdf,
+                enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("owner_upload_pdf_button"),
+            ) {
+                Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.owner_upload_cta))
+            }
         }
     }
 }
