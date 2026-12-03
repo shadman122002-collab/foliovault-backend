@@ -360,7 +360,15 @@ fun OwnerConsoleScreen(
                     selectedIndex = ownerWorkspaceSection.ordinal,
                     navigationTag = "owner_workspace_navigation",
                     tabTagPrefix = "owner_section",
-                    onSelect = { index -> ownerWorkspaceSection = OwnerWorkspaceSection.values()[index] },
+                    onSelect = { index ->
+                        val section = OwnerWorkspaceSection.values()[index]
+                        ownerWorkspaceSection = section
+                        if (section == OwnerWorkspaceSection.LIBRARY) {
+                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                            openedFolderId = null
+                        }
+                    },
+
                 )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerOverviewCard(
@@ -514,7 +522,10 @@ fun OwnerConsoleScreen(
                         OwnerLibrarySection.values().forEach { section ->
                             Tab(
                                 selected = ownerLibrarySection == section,
-                                onClick = { ownerLibrarySection = section },
+                                onClick = {
+                                    ownerLibrarySection = section
+                                    if (section == OwnerLibrarySection.FOLDERS) openedFolderId = null
+                                },
                                 text = { Text(section.title) },
                                 modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
                             )
