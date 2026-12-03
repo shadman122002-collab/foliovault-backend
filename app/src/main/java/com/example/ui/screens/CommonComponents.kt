@@ -93,35 +93,47 @@ fun EditorialCard(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val cardPadding = when {
-            maxWidth < 360.dp -> 16.dp
+            maxWidth < 380.dp -> 16.dp
             maxWidth < 600.dp -> 20.dp
             else -> 24.dp
         }
         Surface(
-            color = containerColor ?: MaterialTheme.colorScheme.surface,
+            color = containerColor ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
             shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(
-                1.dp,
-                borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f),
-            ),
-            tonalElevation = 1.dp,
-            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+            tonalElevation = 0.dp,
+            shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier)
-                    .background(
+            Box {
+                Box(
+                    modifier = Modifier.matchParentSize().background(
                         Brush.linearGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
-                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.99f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                             ),
                         ),
-                    )
-                    .padding(cardPadding),
-                content = content,
-            )
+                    ),
+                )
+                Column(
+                    modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                    content = content,
+                )
+                Box(
+                    modifier = Modifier.fillMaxWidth().background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ).size(height = 1.dp, width = 1.dp),
+                )
+            }
         }
     }
 }
