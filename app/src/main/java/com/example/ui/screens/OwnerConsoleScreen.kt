@@ -3109,7 +3109,7 @@ private fun OwnerProfileCard(
             ) {
                 Text("Shadman Sakib Sujat", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "VAULT GUARDIAN",
+                    "FOUNDER & SOLE OWNER",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
