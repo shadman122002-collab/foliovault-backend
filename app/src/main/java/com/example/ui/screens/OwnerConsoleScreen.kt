@@ -2067,7 +2067,7 @@ private fun OwnerOverviewCard(
                     formatStorageBytes((quota - inventory.totalSizeBytes).coerceAtLeast(0L))
                 } ?: "Not reported",
                 detail = if (inventory?.quotaBytes != null) "Server-reported available quota" else "No quota limit reported",
-                icon = Icons.Outlined.Storage,
+                icon = Icons.Outlined.Dns,
             ),
             OwnerMetricData(
                 label = "READING NOW",
