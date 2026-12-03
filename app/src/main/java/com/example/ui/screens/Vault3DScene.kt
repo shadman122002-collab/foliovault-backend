@@ -338,8 +338,24 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             )
         }
 
-        // Dark recessed chamber behind the door.
+        // Dark recessed chamber behind the door. A restrained amber core becomes visible
+        // only as the armored leaf rotates away, giving the opening a warm interior glow.
         drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.025f, 0.045f, 0.075f))
+        val interiorIntensity = openFraction.coerceIn(0f, 1f)
+        drawCube(
+            identity(),
+            0f,
+            0f,
+            -0.24f,
+            2.88f,
+            4.02f,
+            0.045f,
+            floatArrayOf(
+                0.025f + interiorIntensity * 0.34f,
+                0.028f + interiorIntensity * 0.19f,
+                0.035f + interiorIntensity * 0.075f,
+            ),
+        )
 
         val frameColor = floatArrayOf(0.34f, 0.43f, 0.55f)
         val frameDark = floatArrayOf(0.10f, 0.16f, 0.24f)
@@ -678,17 +694,21 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             varying vec3 vPosition;
             void main() {
                 vec3 n = normalize(vNormal);
+                // Warm architectural key light with a cool low-level fill keeps the
+                // black steel readable while the open chamber emits amber light.
                 vec3 keyLight = normalize(vec3(-0.45, 0.75, 0.85));
                 vec3 fillLight = normalize(vec3(0.72, 0.18, 0.38));
+                vec3 keyTint = vec3(1.0, 0.76, 0.52);
+                vec3 fillTint = vec3(0.48, 0.60, 0.76);
                 float diffuse = max(dot(n, keyLight), 0.0);
                 float fill = max(dot(n, fillLight), 0.0);
                 vec3 viewDir = normalize(uCameraPosition - vPosition);
                 vec3 halfDir = normalize(keyLight + viewDir);
                 float specular = pow(max(dot(n, halfDir), 0.0), 36.0) * 0.46;
                 float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.16;
-                float illumination = 0.18 + diffuse * 0.62 + fill * 0.18;
-                vec3 rim = vec3(0.10, 0.19, 0.30) * fresnel;
-                gl_FragColor = vec4(uColor * illumination + vec3(specular) + rim, 1.0);
+                vec3 illumination = vec3(0.16) + keyTint * (diffuse * 0.62) + fillTint * (fill * 0.18);
+                vec3 rim = vec3(0.24, 0.14, 0.065) * fresnel;
+                gl_FragColor = vec4(uColor * illumination + keyTint * specular + rim, 1.0);
             }
         """
     }
