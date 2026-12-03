@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
 import android.animation.ValueAnimator
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.BitmapFactory
 import android.os.Build
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -114,6 +120,39 @@ fun FolioVaultBrandMark(
             contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.84f),
         )
+    }
+}
+
+/**
+ * Shared Owner avatar used by the profile, workspace header and navigation.
+ * The locally stored, size-bounded photo is shown when available; otherwise
+ * the premium royal medallion remains the consistent default.
+ */
+@Composable
+fun FolioOwnerAvatar(
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    avatarPath: String? = null,
+) {
+    val context = LocalContext.current
+    val resolvedPath = avatarPath ?: remember {
+        context.getSharedPreferences("foliovault_profile", 0).getString("owner_avatar_path", null)
+    }
+    var photo by remember(resolvedPath) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(resolvedPath) {
+        photo = withContext(Dispatchers.IO) {
+            resolvedPath?.let { path -> runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+        }
+    }
+    if (photo != null) {
+        Image(
+            bitmap = photo!!,
+            contentDescription = "Shadman Sakib Sujat profile photo",
+            contentScale = ContentScale.Crop,
+            modifier = modifier.size(size).clip(CircleShape),
+        )
+    } else {
+        FolioRoyalOwnerAvatar(modifier = modifier, size = size)
     }
 }
 
