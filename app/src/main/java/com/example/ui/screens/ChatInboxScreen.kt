@@ -477,6 +477,7 @@ fun ChatInboxScreen(
             }
         }
             if (!threadIsOpen) Spacer(Modifier.height(6.dp))
+            }
         }
     }
 }
