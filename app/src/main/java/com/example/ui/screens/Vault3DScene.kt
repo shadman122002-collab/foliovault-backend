@@ -226,11 +226,11 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     @Volatile var openFraction: Float = 0f
     @Volatile var displayStatus: VaultDisplayStatus = VaultDisplayStatus.SEALED
 
-    private val sealedDisplayColor = floatArrayOf(0.20f, 0.62f, 0.88f)
-    private val enteringDisplayColor = floatArrayOf(0.92f, 0.62f, 0.22f)
-    private val verifyingDisplayColor = floatArrayOf(0.98f, 0.82f, 0.32f)
-    private val openingDisplayColor = floatArrayOf(0.62f, 0.82f, 0.98f)
-    private val unlockedDisplayColor = floatArrayOf(0.20f, 0.86f, 0.62f)
+    private val sealedDisplayColor = floatArrayOf(0.54f, 0.49f, 0.39f)
+    private val enteringDisplayColor = floatArrayOf(0.88f, 0.65f, 0.32f)
+    private val verifyingDisplayColor = floatArrayOf(1.00f, 0.78f, 0.38f)
+    private val openingDisplayColor = floatArrayOf(1.00f, 0.68f, 0.30f)
+    private val unlockedDisplayColor = floatArrayOf(1.00f, 0.84f, 0.52f)
     private val errorDisplayColor = floatArrayOf(0.92f, 0.26f, 0.28f)
 
     private var program = 0
@@ -262,7 +262,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
     private val normalScratch = FloatArray(16)
 
     override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
-        GLES20.glClearColor(0.015f, 0.025f, 0.045f, 1f)
+        GLES20.glClearColor(0.008f, 0.009f, 0.014f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
         GLES20.glCullFace(GLES20.GL_BACK)
