@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import android.content.Intent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.clip
@@ -373,6 +374,10 @@ fun OwnerConsoleScreen(
     val clipboard = LocalClipboardManager.current
     var pendingPdfUris by remember { mutableStateOf<List<Uri>?>(null) }
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingPdfTitles by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingFolderImportName by remember { mutableStateOf<String?>(null) }
+    var pendingFolderSkippedCount by remember { mutableStateOf(0) }
+    val latestUiState by rememberUpdatedState(uiState)
     var isResolvingPickerMetadata by remember { mutableStateOf(false) }
     var batchUploadProgress by remember { mutableStateOf<Float?>(null) }
     var batchUploadLabel by remember { mutableStateOf<String?>(null) }
@@ -424,6 +429,41 @@ fun OwnerConsoleScreen(
         }
     }
 
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { treeUri ->
+        if (treeUri != null) {
+            pickerMetadataJob?.cancel()
+            isResolvingPickerMetadata = true
+            localPickerError = null
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val metadataJob = uploadScope.launch {
+                try {
+                    val selection = withContext(Dispatchers.IO) {
+                        collectPdfFilesFromFolder(context, treeUri)
+                    }
+                    pendingPdfUris = selection.files.map { it.uri }
+                    pendingPdfNames = selection.files.map { it.fileName }
+                    pendingPdfTitles = selection.files.map { it.relativeTitle }
+                    pendingFolderImportName = selection.rootName
+                    pendingFolderSkippedCount = selection.skippedCount
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    localPickerError = error.message ?: "Unable to read PDFs from the selected folder."
+                } finally {
+                    if (pickerMetadataJob === currentCoroutineContext()[Job]) {
+                        pickerMetadataJob = null
+                        isResolvingPickerMetadata = false
+                    }
+                }
+            }
+            pickerMetadataJob = metadataJob
+        }
+    }
+
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
@@ -459,6 +499,9 @@ fun OwnerConsoleScreen(
                             }
                         }
                         pendingPdfNames = names
+                        pendingPdfTitles = emptyList()
+                        pendingFolderImportName = null
+                        pendingFolderSkippedCount = 0
                         pendingPdfUris = uris
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -508,6 +551,13 @@ fun OwnerConsoleScreen(
                             pdfPickerLauncher.launch(arrayOf("application/pdf"))
                         }
                     },
+                    onPickFolder = {
+                        if (!effectiveUiState.isBusy && !isResolvingPickerMetadata && batchUploadJob?.isActive != true) {
+                            ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY
+                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                            folderPickerLauncher.launch(null)
+                        }
+                    },
                     isResolvingPickerMetadata = isResolvingPickerMetadata,
                     isBatchUploadActive = batchUploadJob?.isActive == true,
                     onSignOut = {
@@ -518,6 +568,9 @@ fun OwnerConsoleScreen(
                         isResolvingPickerMetadata = false
                         pendingPdfUris = null
                         pendingPdfNames = emptyList()
+                        pendingPdfTitles = emptyList()
+                        pendingFolderImportName = null
+                        pendingFolderSkippedCount = 0
                         localPickerError = null
                         onSignOut()
                     },
@@ -1793,6 +1846,7 @@ private fun OwnerDashboardHeader(
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
+    onPickFolder: () -> Unit,
     isResolvingPickerMetadata: Boolean,
     isBatchUploadActive: Boolean,
     onSignOut: () -> Unit,
@@ -1846,17 +1900,25 @@ private fun OwnerDashboardHeader(
             }
         }
         if (section == OwnerWorkspaceSection.OVERVIEW || section == OwnerWorkspaceSection.LIBRARY) {
-            Button(
-                onClick = onPickPdf,
-                enabled = !uiState.isBusy && !isResolvingPickerMetadata,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("owner_upload_pdf_button"),
-            ) {
-                Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.owner_upload_cta))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onPickPdf,
+                    enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_pdf_button"),
+                ) {
+                    Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.owner_upload_cta), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onPickFolder,
+                    enabled = !uiState.isBusy && !isResolvingPickerMetadata,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("owner_upload_folder_button"),
+                ) {
+                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Upload folder", maxLines = 1)
+                }
             }
         }
     }
