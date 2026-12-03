@@ -866,7 +866,26 @@ class FolioVaultRobolectricTest {
         composeRule.setContent {
             FolioVaultTheme {
                 OwnerConsoleScreen(
-                    uiState = OwnerUiState(isAuthenticated = true, documents = listOf(document)),
+                    uiState = OwnerUiState(
+                        isAuthenticated = true,
+                        documents = listOf(document),
+                        accessHistory = com.example.data.OwnerAccessHistoryDto(
+                            totalCount = 1,
+                            events = listOf(
+                                com.example.data.OwnerAccessEventDto(
+                                    eventId = "event-pdf-opened",
+                                    eventType = "pdf_opened",
+                                    documentId = "doc-recent-event",
+                                    documentTitle = "Recent event PDF",
+                                    recipientLabel = "Recipient A",
+                                    deviceId = "device-confirm",
+                                    deviceLabel = "Test handset",
+                                    activationRef = "REF-CONFIRM",
+                                    createdAt = "2026-12-01T10:00:00Z",
+                                ),
+                            ),
+                        ),
+                    ),
                     onServerUrlChange = {},
                     onPassphraseChange = {},
                     onSignIn = {},
