@@ -3112,7 +3112,9 @@ private fun OwnerProfileCard(
             } else {
                 FolioRoyalOwnerAvatar(
                     size = 68.dp,
-                    modifier = Modifier.testTag("owner_profile_avatar"),
+                    modifier = Modifier
+                        .semantics { contentDescription = "FolioVault Owner profile" }
+                        .testTag("owner_profile_avatar"),
                 )
             }
             Column(
