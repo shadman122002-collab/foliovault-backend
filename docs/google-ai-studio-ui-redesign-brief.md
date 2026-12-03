@@ -123,7 +123,7 @@ The Owner has explicitly reprioritized product work: finish and polish the user-
 ### Owner profile
 
 - Build a discoverable profile panel/page using the canonical identity **FolioVault Owner** and role **FOUNDER & SOLE OWNER**.
-- Keep the static Vault Guardian avatar and verified indicator; do not add profile-image upload or image storage.
+- Keep the royal Vault Guardian default avatar and verified indicator. Owner may optionally select a personal profile image under the later Owner-approved profile-photo requirements; the image is cosmetic and must not alter identity or authorization.
 - Display only real account/session/security state. Explain that device binding is tied to the registered cryptographic key, not an immutable hardware ID.
 
 ### AI chat assistant and auto-reply
@@ -204,7 +204,7 @@ The current UI is not accepted as final. A complete UI/UX replacement is require
 
 ## Source continuation — Owner-confirmed profile and information architecture (2 December 2026)
 
-- Owner identity is fixed and must not be editable or use a profile-photo picker: **FolioVault Owner**, **FOUNDER & SOLE OWNER**, static Vault Guardian avatar using the original FolioVault mark, and a verified-identity indicator. The authenticated/signed-out session status is separate from the fixed product identity.
+- Owner identity is fixed and must not be editable: **FolioVault Owner**, **FOUNDER & SOLE OWNER**, a royal Vault Guardian default avatar and verified-identity indicator. The Owner may optionally choose a personal profile photo with bounded size, explicit crop/position controls and private local storage; this never changes the fixed identity, session or authorization. Authenticated/signed-out session status is separate from product identity.
 - Keep the global app role switch explicit: **Recipient / Chats / Owner** on compact bottom navigation and the wide-screen rail. The Recipient workspace content section remains **Library**.
 - Keep one global bottom navigation/rail. Owner and Recipient inner workspace sections use compact top pill tabs; do not add a second stacked bottom bar inside either dashboard.
 - Owner Overview includes six live operational metrics, a recent server-returned access/security event preview and quick actions. “View all” opens Activity.
