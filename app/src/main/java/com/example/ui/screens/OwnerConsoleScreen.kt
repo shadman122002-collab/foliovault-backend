@@ -2149,7 +2149,7 @@ private fun OwnerOverviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(13.dp),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                     ) {
                         Icon(
@@ -2163,7 +2163,6 @@ private fun OwnerOverviewCard(
                         Text(
                             document.title,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
