@@ -2062,6 +2062,14 @@ private fun OwnerOverviewCard(
                 icon = Icons.Outlined.Dns,
             ),
             OwnerMetricData(
+                label = "STORAGE REMAINING",
+                value = inventory?.quotaBytes?.let { quota ->
+                    formatStorageBytes((quota - inventory.totalSizeBytes).coerceAtLeast(0L))
+                } ?: "Not reported",
+                detail = if (inventory?.quotaBytes != null) "Server-reported available quota" else "No quota limit reported",
+                icon = Icons.Outlined.Storage,
+            ),
+            OwnerMetricData(
                 label = "READING NOW",
                 value = activeReaders.toString(),
                 detail = "Fresh reader heartbeat",
