@@ -159,7 +159,7 @@ fun ChatInboxScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = 1040.dp)
                 .fillMaxSize()
                 .verticalScroll(inboxScrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
