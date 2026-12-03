@@ -8,6 +8,7 @@ on:
       - ui-first-messenger-profile-20261201
       - foliovault-ui-continuation-20261203
       - foliovault-server-resilience-20261203
+      - foliovault-vault-experience-20261203
     paths:
       - "app/**"
       - "gradle/**"
