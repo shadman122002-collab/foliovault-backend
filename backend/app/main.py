@@ -2543,7 +2543,12 @@ async def get_watermarked_page_image(
     try:
         encrypted_page = await asyncio.to_thread(store.get_encrypted_blob, blob_key)
     except Exception as exc:
-        provider_code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+        provider_response = getattr(exc, "response", None)
+        provider_code = (
+            provider_response.get("Error", {}).get("Code")
+            if isinstance(provider_response, dict)
+            else None
+        )
         if isinstance(exc, FileNotFoundError) or provider_code in {"NoSuchKey", "404", "NotFound"}:
             job.status = "failed"
             job.pages_ready = min(job.pages_ready, page_number - 1)
