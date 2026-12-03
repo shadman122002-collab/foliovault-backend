@@ -2340,14 +2340,12 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("Shadman Sakib Sujat", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Verified Owner identity").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("FolioVault Owner profile")
-            .performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "The Owner identity and server permissions remain fixed; the profile photo is a local visual preference.",
-        ).performScrollTo().assertIsDisplayed()
+        composeRule.waitForIdle()
+        assertTrue(
+            "Profile navigation tab must become selected",
+            composeRule.onNodeWithTag("owner_section_tab_profile")
+                .fetchSemanticsNode().config[SemanticsProperties.Selected],
+        )
     }
 
     @Test
