@@ -433,7 +433,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
         composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
-        val keyBounds = composeRule.onNodeWithTag("vault_activation_key_A").fetchSemanticsNode().boundsInRoot
+        composeRule.waitForIdle()
+        val keyBounds = composeRule.onNodeWithTag("vault_activation_key_A").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(keyBounds.height >= with(composeRule.density) { 48.dp.toPx() })
         composeRule.onNodeWithTag("vault_activation_key_A").performClick()
         assertEquals("A", enteredCharacters.last())
@@ -477,7 +478,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("VAULT REFERENCE  •  12345678").assertIsDisplayed()
         composeRule.onNodeWithText("The one-time access code was verified by the server.").assertIsDisplayed()
         val unlockedVaultSemantics = composeRule.onNodeWithContentDescription(
-            "Interactive three-dimensional vault. Drag to rotate the view.",
+            "Interactive three-dimensional vault. Drag to rotate and pinch to zoom the view.",
         ).fetchSemanticsNode().config
         assertEquals("Unlocked", unlockedVaultSemantics[SemanticsProperties.StateDescription])
         composeRule.onNodeWithTag("vault_reveal_enter_button").performClick()
@@ -545,9 +546,10 @@ class FolioVaultRobolectricTest {
         assertEquals("notification-1", markedId)
         composeRule.onNodeWithTag("recipient_notification_open_notification-1").performScrollTo().performClick()
         assertEquals("RENEWAL_APPROVED", openedNotification?.notificationType)
-        composeRule.onNodeWithTag("recipient_section_tab_profile").performClick()
-        composeRule.onNodeWithText("Document bindings (1)").assertIsDisplayed()
-        composeRule.onNodeWithText("Public-key fingerprint • FINGERPRINT").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_section_tab_profile").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Document bindings (1)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Public-key fingerprint • FINGERPRINT").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -915,7 +917,8 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Recent event PDF").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_overview_view_access_history").performScrollTo().performClick()
         composeRule.onNodeWithText("Access History").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Confidential PDF").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Revoke Recipient").assertCountEquals(0)
         composeRule.onNodeWithTag("owner_document_grants_toggle").performClick()
@@ -2167,12 +2170,14 @@ class FolioVaultRobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-temp").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Temporary hold test").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_issue_action_REF-TEMP").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-TEMP").assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_issue_label_REF-TEMP").assertIsDisplayed()
         composeRule.onNodeWithTag("open_document_button").assertIsNotEnabled()
-        composeRule.onNodeWithTag("renew_token_button").assertIsNotEnabled()
+        composeRule.onAllNodesWithTag("renew_token_button").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("recipient_folder_request_renewal").assertCountEquals(0)
         composeRule.onNodeWithText("Open").performScrollTo().assertIsNotEnabled()
         composeRule.onAllNodesWithText("Authorized • REF-TEMP").assertCountEquals(0)
     }
@@ -2281,8 +2286,10 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
-        composeRule.onNodeWithTag("owner_library_tab_folders").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
         composeRule.onNodeWithText("Course Pack").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Course.pdf").performScrollTo().assertIsDisplayed()
@@ -2373,7 +2380,8 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_tab_library").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("No Protected Documents Yet").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
@@ -3041,8 +3049,8 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Assigned Vault Folder").assertIsDisplayed()
-        composeRule.onNodeWithText("This folder is empty.").assertIsDisplayed()
+        composeRule.onNodeWithText("Assigned Vault Folder").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("This folder is empty.").performScrollTo().assertIsDisplayed()
         assertEquals(1, folderEntryConsumed)
     }
 
