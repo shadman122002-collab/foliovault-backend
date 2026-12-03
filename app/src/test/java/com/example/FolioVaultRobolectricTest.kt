@@ -2475,7 +2475,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithTag("recipient_folder_document_REF-FOLDER-1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("recipient_folder_open_REF-FOLDER-1").performClick()
         assertEquals("REF-FOLDER-1", openedBinding?.activationRef)
-        composeRule.onNodeWithText("Unfiled Documents").assertExists()
+        composeRule.onNodeWithText("Documents in this folder").assertExists()
     }
 
     @Test
