@@ -336,9 +336,7 @@ fun DocumentVaultScreen(
                             ) { Text("← All folders") }
                         }
                         Text(selectedRecipientFolder?.name ?: "Your Folders", style = MaterialTheme.typography.titleLarge)
-                        if (selectedRecipientFolder == null) {
-                            Text("Unfiled Documents", style = MaterialTheme.typography.titleMedium)
-                        }
+                        Text("Unfiled Documents", style = MaterialTheme.typography.titleMedium)
                         val visibleRecipientFolders = if (selectedRecipientFolder == null) {
                             matchingRecipientFolders
                         } else {
