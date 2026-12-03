@@ -2340,7 +2340,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Recipient: Recipient A • Grant active").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
-        composeRule.onNodeWithText("Shadman Sakib Sujat").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Shadman Sakib Sujat", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("FOUNDER & SOLE OWNER").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Verified Owner identity").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("FolioVault Owner profile")
