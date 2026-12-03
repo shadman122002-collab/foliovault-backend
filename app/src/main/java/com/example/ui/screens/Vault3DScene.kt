@@ -373,13 +373,13 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         Matrix.translateM(doorModel, 0, -doorWidth / 2f, 0f, 0f)
         Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 95f, 0f, 1f, 0f)
         Matrix.translateM(doorModel, 0, doorWidth / 2f, 0f, 0f)
-        drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.19f, 0.27f, 0.38f))
+        drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.105f, 0.115f, 0.145f))
 
         // Recessed door panels, raised bevels and central steel wheel.
-        drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.27f, 0.36f, 0.49f))
-        drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.13f, 0.21f, 0.31f))
+        drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.22f, 0.225f, 0.24f))
+        drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.075f, 0.085f, 0.11f))
         // Raised edge rails catch the key light and define the armored door's thickness.
-        val bevelColor = floatArrayOf(0.36f, 0.46f, 0.58f)
+        val bevelColor = floatArrayOf(0.62f, 0.47f, 0.27f)
         drawCube(doorModel, 0f, 1.98f, 0.29f, 3.02f, 0.075f, 0.085f, bevelColor)
         drawCube(doorModel, 0f, -1.98f, 0.29f, 3.02f, 0.075f, 0.085f, bevelColor)
         drawCube(doorModel, -1.47f, 0f, 0.29f, 0.075f, 3.92f, 0.085f, bevelColor)
@@ -395,8 +395,8 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         Matrix.translateM(wheelModelScratch, 0, 0f, 0f, 0.355f)
         Matrix.rotateM(wheelModelScratch, 0, openFraction.coerceIn(0f, 1f) * 150f, 0f, 0f, 1f)
         val wheelModel = wheelModelScratch
-        drawTorus(wheelModel, 0f, 0f, 0f, wheelRing, floatArrayOf(0.72f, 0.80f, 0.88f))
-        drawCube(wheelModel, 0f, 0f, 0f, 0.18f, 1.12f, 0.075f, floatArrayOf(0.74f, 0.82f, 0.90f))
+        drawTorus(wheelModel, 0f, 0f, 0f, wheelRing, floatArrayOf(0.82f, 0.68f, 0.46f))
+        drawCube(wheelModel, 0f, 0f, 0f, 0.18f, 1.12f, 0.075f, floatArrayOf(0.88f, 0.73f, 0.48f))
         for (angle in 0 until 6) {
             val radians = Math.toRadians(angle * 60.0).toFloat()
             val x = cos(radians) * 0.43f
@@ -406,9 +406,9 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             Matrix.translateM(spoke, 0, x, y, 0f)
             Matrix.rotateM(spoke, 0, angle * 60f, 0f, 0f, 1f)
             Matrix.scaleM(spoke, 0, 0.10f, 0.72f, 0.075f)
-            drawMesh(cube, spoke, floatArrayOf(0.68f, 0.77f, 0.86f))
+            drawMesh(cube, spoke, floatArrayOf(0.72f, 0.56f, 0.34f))
         }
-        drawCube(wheelModel, 0f, 0f, 0.08f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.82f, 0.88f, 0.94f))
+        drawCube(wheelModel, 0f, 0f, 0.08f, 0.42f, 0.42f, 0.13f, floatArrayOf(0.96f, 0.82f, 0.56f))
         // Lock-wheel perimeter fasteners add a machined, layered metal profile.
         for (angle in 0 until 8) {
             val radians = Math.toRadians(angle * 45.0).toFloat()
