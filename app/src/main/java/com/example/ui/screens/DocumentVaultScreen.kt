@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -482,16 +484,25 @@ fun DocumentVaultScreen(
                                             }
                                         }
                                         if (binding != null) {
-                                            Button(
-                                                onClick = { onOpenDocument(binding) },
-                                                enabled = !uiState.isBusy &&
-                                                    screen.grants.accessIssueCodes[binding.deviceId] == null &&
-                                                    screen.grants.accessIssues[binding.deviceId].isNullOrBlank(),
+                                            val canOpenDocument = !uiState.isBusy &&
+                                                screen.grants.accessIssueCodes[binding.deviceId] == null &&
+                                                screen.grants.accessIssues[binding.deviceId].isNullOrBlank()
+                                            Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .testTag("recipient_folder_open_${pdf.activationRef}")
-                                                    .testTag("open_document_button"),
-                                            ) { Text("Open") }
+                                                    .testTag("open_document_button")
+                                                    .semantics {
+                                                        if (!canOpenDocument) disabled()
+                                                    },
+                                            ) {
+                                                Button(
+                                                    onClick = { onOpenDocument(binding) },
+                                                    enabled = canOpenDocument,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("recipient_folder_open_${pdf.activationRef}"),
+                                                ) { Text("Open") }
+                                            }
                                         }
                                     }
                                 }
