@@ -1,6 +1,19 @@
 name: Android validation
 
 on:
+  # Compile and package a debug build for source changes on the active UI branch.
+  # Unit tests remain gated to the explicit final A-to-Z dispatch.
+  push:
+    branches:
+      - ui-first-messenger-profile-20261201
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/android-validation.yml"
   workflow_dispatch:
     inputs:
       run_final_tests:
