@@ -70,6 +70,12 @@ fun Vault3DScene(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        // AndroidView can be created after the Activity has already resumed
+        // (for example, when the user adds another document). Lifecycle observers
+        // do not replay the current state, so explicitly resume the GL surface now.
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            viewHolder.view?.onResume()
+        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             viewHolder.view?.onPause()
