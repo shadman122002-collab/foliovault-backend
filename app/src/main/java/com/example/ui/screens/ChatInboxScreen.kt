@@ -1,12 +1,5 @@
 package com.example.ui.screens
 
-data class ChatThreadLaunch(
-    val isOwner: Boolean,
-    val grantId: String? = null,
-    val deviceId: String? = null,
-    val conversationId: String? = null,
-)
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -50,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +51,13 @@ import com.example.security.PersistedDeviceBinding
 import com.example.ui.viewmodel.ChatThreadUiState
 import com.example.ui.viewmodel.ChatUiState
 import com.example.ui.viewmodel.OwnerChatTarget
+
+data class ChatThreadLaunch(
+    val isOwner: Boolean,
+    val grantId: String? = null,
+    val deviceId: String? = null,
+    val conversationId: String? = null,
+)
 
 @Composable
 fun ChatInboxScreen(
@@ -139,7 +140,7 @@ fun ChatInboxScreen(
         } else {
             val binding = recipientBindings.firstOrNull {
                 it.deviceId == launch.deviceId ||
-                    (launch.grantId != null && it.grantId == launch.grantId) ||
+                    (launch.grantId != null && it.activationRef == launch.grantId) ||
                     (launch.conversationId != null &&
                         chatUiState.recipientThreads[it.deviceId]?.conversationId == launch.conversationId)
             }
