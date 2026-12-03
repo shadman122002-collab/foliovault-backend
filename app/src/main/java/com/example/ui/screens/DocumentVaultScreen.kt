@@ -76,24 +76,24 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
         )
     }
     val primaryBinding = bindings.firstOrNull()
-    EditorialCard {
+    FolioGlassPanel {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             val recipientName = primaryBinding?.recipientLabel?.ifBlank { "Recipient" } ?: "Recipient"
-            FolioInitialsAvatar(displayName = recipientName, size = 58.dp, paletteIndex = avatarPalette)
+            FolioInitialsAvatar(displayName = recipientName, size = 76.dp, paletteIndex = avatarPalette)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     recipientName,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "Local device profile • encrypted binding metadata",
-                    style = MaterialTheme.typography.bodySmall,
+                    "RECIPIENT PROFILE  •  DEVICE-BOUND IDENTITY",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
