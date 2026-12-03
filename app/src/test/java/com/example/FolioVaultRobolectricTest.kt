@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -2341,11 +2342,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("Device: Pixel test • Approved").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_section_tab_profile").performScrollTo().performClick()
         composeRule.waitForIdle()
-        assertTrue(
-            "Profile navigation tab must become selected",
-            composeRule.onNodeWithTag("owner_section_tab_profile")
-                .fetchSemanticsNode().config[SemanticsProperties.Selected],
-        )
+        composeRule.onNodeWithTag("owner_section_tab_profile").assertIsSelected()
     }
 
     @Test
