@@ -510,7 +510,7 @@ fun DocumentVaultScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .testTag("open_document_button")
+                                                        .testTag("open_document_button_${pdf.activationRef}")
                                                         .semantics {
                                                             if (!canOpenDocument) disabled()
                                                         },
@@ -528,7 +528,7 @@ fun DocumentVaultScreen(
                                                     enabled = canRenewFolderAccess,
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .testTag("renew_token_button"),
+                                                        .testTag("renew_token_button_${pdf.activationRef}"),
                                                 ) {
                                                     Text("Renew access")
                                                 }
