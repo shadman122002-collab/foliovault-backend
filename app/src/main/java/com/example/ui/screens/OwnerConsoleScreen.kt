@@ -333,6 +333,7 @@ fun OwnerConsoleScreen(
             } else {
                 OwnerDashboardHeader(
                     uiState = effectiveUiState,
+                    section = ownerWorkspaceSection,
                     onRefresh = onRefresh,
                     onOpenSecurityDialog = { showSecurityDialog = true },
                     onPickPdf = {
@@ -1623,6 +1624,7 @@ private fun OwnerSignInCard(
 @Composable
 private fun OwnerDashboardHeader(
     uiState: OwnerUiState,
+    section: OwnerWorkspaceSection,
     onRefresh: () -> Unit,
     onOpenSecurityDialog: () -> Unit,
     onPickPdf: () -> Unit,
@@ -1633,8 +1635,20 @@ private fun OwnerDashboardHeader(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PremiumWorkspaceHero(
             kicker = "OWNER WORKSPACE",
-            title = "Protected Documents",
-            subtitle = "Manage protected PDFs, recipient access and device-bound sharing from one place.",
+            title = when (section) {
+                OwnerWorkspaceSection.OVERVIEW -> "Your vault at a glance"
+                OwnerWorkspaceSection.LIBRARY -> "Protected library"
+                OwnerWorkspaceSection.ACTIVITY -> "Access & activity"
+                OwnerWorkspaceSection.STORAGE -> "Storage & privacy"
+                OwnerWorkspaceSection.PROFILE -> "Owner profile"
+            },
+            subtitle = when (section) {
+                OwnerWorkspaceSection.OVERVIEW -> "A clear view of protected documents, recipient access and recent activity."
+                OwnerWorkspaceSection.LIBRARY -> "Organize PDFs into folders and manage each recipient's device-bound access."
+                OwnerWorkspaceSection.ACTIVITY -> "Review renewal requests, notifications and recorded document access."
+                OwnerWorkspaceSection.STORAGE -> "Review private storage usage and registered encrypted objects."
+                OwnerWorkspaceSection.PROFILE -> "Manage Owner identity, credential security and active sessions."
+            },
             statusLabel = "Owner session • Credential v${uiState.credentialVersion}",
             statusTone = PillTone.EMERALD,
         )
