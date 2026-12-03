@@ -202,9 +202,15 @@ fun DocumentVaultScreen(
     var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
     var openedRecipientFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientLibrarySearch by rememberSaveable { mutableStateOf("") }
+    val recipientWorkspaceScrollState = rememberScrollState()
+
+    LaunchedEffect(recipientWorkspaceSection) {
+        recipientWorkspaceScrollState.scrollTo(0)
+    }
 
     LaunchedEffect(initialFolderId) {
         if (!initialFolderId.isNullOrBlank()) {
+            recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY
             openedRecipientFolderId = initialFolderId
             onInitialFolderOpened()
         }
@@ -219,7 +225,7 @@ fun DocumentVaultScreen(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(recipientWorkspaceScrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             when (val screen = uiState.screenState) {
@@ -484,24 +490,48 @@ fun DocumentVaultScreen(
                                             }
                                         }
                                         if (binding != null) {
+                                            val folderAccessIssueCode = screen.grants.accessIssueCodes[binding.deviceId]
+                                            val folderAccessIssue = screen.grants.accessIssues[binding.deviceId]
                                             val canOpenDocument = !uiState.isBusy &&
-                                                screen.grants.accessIssueCodes[binding.deviceId] == null &&
-                                                screen.grants.accessIssues[binding.deviceId].isNullOrBlank()
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("open_document_button")
-                                                    .semantics {
-                                                        if (!canOpenDocument) disabled()
-                                                    },
+                                                folderAccessIssueCode == null &&
+                                                folderAccessIssue.isNullOrBlank()
+                                            val canRenewFolderAccess = !uiState.isBusy &&
+                                                folderAccessIssueCode !in setOf(
+                                                    "CAPTURE_TEMPORARY_BAN",
+                                                    "DEVICE_POLICY_BANNED",
+                                                    "DEVICE_REVOKED",
+                                                    "DOCUMENT_DISABLED",
+                                                ) &&
+                                                folderAccessIssue.isNullOrBlank()
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Button(
-                                                    onClick = { onOpenDocument(binding) },
-                                                    enabled = canOpenDocument,
+                                                Box(
                                                     modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .testTag("recipient_folder_open_${pdf.activationRef}"),
-                                                ) { Text("Open") }
+                                                        .weight(1f)
+                                                        .testTag("open_document_button")
+                                                        .semantics {
+                                                            if (!canOpenDocument) disabled()
+                                                        },
+                                                ) {
+                                                    Button(
+                                                        onClick = { onOpenDocument(binding) },
+                                                        enabled = canOpenDocument,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .testTag("recipient_folder_open_${pdf.activationRef}"),
+                                                    ) { Text("Open") }
+                                                }
+                                                OutlinedButton(
+                                                    onClick = { onRenewToken(binding) },
+                                                    enabled = canRenewFolderAccess,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .testTag("renew_token_button"),
+                                                ) {
+                                                    Text("Renew access")
+                                                }
                                             }
                                         }
                                     }
