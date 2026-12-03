@@ -278,7 +278,7 @@ fun ActivationScreen(
                 val letterPages = letterAlphabet.chunked(12)
                 val currentLetterKeys = letterPages.getOrElse(letterKeyPage.coerceIn(0, 1)) { letterPages.first() }
                 val keypadRows: List<List<String>> = if (showLetterKeys) {
-                    currentLetterKeys.chunked(3)
+                    currentLetterKeys.chunked(3).map { row -> row.map { character -> character.toString() } }
                 } else {
                     listOf(listOf("2", "3", "4"), listOf("5", "6", "7"), listOf("8", "9"))
                 }
