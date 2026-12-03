@@ -336,6 +336,9 @@ fun DocumentVaultScreen(
                             ) { Text("← All folders") }
                         }
                         Text(selectedRecipientFolder?.name ?: "Your Folders", style = MaterialTheme.typography.titleLarge)
+                        if (selectedRecipientFolder == null) {
+                            Text("Unfiled Documents", style = MaterialTheme.typography.titleMedium)
+                        }
                         val visibleRecipientFolders = if (selectedRecipientFolder == null) {
                             matchingRecipientFolders
                         } else {
@@ -372,13 +375,17 @@ fun DocumentVaultScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(
-                                        folder.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    if (selectedRecipientFolder == null) {
+                                        Text(
+                                            folder.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    } else {
+                                        Spacer(Modifier.weight(1f))
+                                    }
                                     SecurityStatusPill(
                                         label = "${folder.pdfCount} PDF(s)",
                                         tone = PillTone.COBALT,
@@ -484,7 +491,8 @@ fun DocumentVaultScreen(
                                                     screen.grants.accessIssues[binding.deviceId].isNullOrBlank(),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .testTag("recipient_folder_open_${pdf.activationRef}"),
+                                                    .testTag("recipient_folder_open_${pdf.activationRef}")
+                                                    .testTag("open_document_button"),
                                             ) { Text("Open") }
                                         }
                                     }
@@ -603,7 +611,8 @@ fun DocumentVaultScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.deviceId }
+                                val notificationBinding = screen.grants.bindings.firstOrNull { it.deviceId == notification.sourceBindingDeviceId }
+                                    ?: screen.grants.bindings.firstOrNull { it.deviceId == notification.deviceId }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (!notification.isRead && notificationBinding != null) {
                                         TextButton(
