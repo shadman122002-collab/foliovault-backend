@@ -42,3 +42,15 @@ The Final A-to-Z workflow now uses only manual `workflow_dispatch`. The boolean 
 - The CI findings identify additional compile/test-runner blockers that must be resolved before final A-to-Z verification.
 - No manual test/build/audit/migration run was started as part of this checkpoint.
 - No APK, merge, release, production deployment, or production migration is authorized or claimed.
+
+## Source corrections after log review
+
+Commit: `bdd8587d6893a3a4306b878baacfb5954a6493b1`.
+
+- `ActivationScreen.kt`: explicitly typed the keypad rows as `List<List<String>>` to prevent the compiler's `Any` inference at nested `forEach`.
+- `ChatInboxScreen.kt`: moved the top-level data class after imports, added the Compose semantics `role` import, and matched Recipient launch identifiers against the existing `PersistedDeviceBinding.activationRef` field (the binding model has no `grantId` property).
+- `CommonComponents.kt`: imported Compose layout `Box`.
+- `ProtectedPageViewerScreen.kt`: imported Compose layout `width`.
+- `backend/requirements.txt`: added `pytest-asyncio>=1.2,<2`; `backend/pytest.ini` sets `asyncio_mode = auto`.
+
+These are source/configuration changes only. No build, tests, dependency audit, or migration validation was run after this commit. The final A-to-Z workflow remains manual-only.

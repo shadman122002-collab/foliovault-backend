@@ -1277,3 +1277,10 @@ These are additional requirements. They do **not** replace, reduce, or reorder t
 - Section 2 — Folder-Based PDF Management: fixed stale Owner inventory after folder mutations. Rename, delete, move-to-folder and remove-from-folder now use the unified `refreshDocuments()` cascade so the PDF/unfiled list, folder list, storage inventory, access history and related Owner panels refresh coherently.
 - No tests, builds, audits, CI, staging checks or migration validation were run. Preserve the final A-to-Z testing freeze.
 - Canonical repository: `shadman122001/foliovault-backend`. PR #7 remains Draft/Open/Unmerged. No merge, release, production deployment/migration, production secret change or destructive storage operation.
+
+## CI and source-correction checkpoint — 3 December 2026
+
+- The unintended automatic Final A-to-Z push runs 46959086718 and 46959236046 both completed with failure. Backend: 85 passed, 3 async tests failed because pytest-asyncio was not installed/configured; dependency audit and Bandit passed; migration checks were skipped. Android debug APK compilation failed in ActivationScreen, ChatInboxScreen, CommonComponents and ProtectedPageViewerScreen; see `docs/ci-checkpoint-2026-12-03.md` for exact compiler diagnostics.
+- Corrected the Final A-to-Z workflow to manual `workflow_dispatch` only, with `run_final_tests=false` by default. Ordinary pushes no longer trigger this full suite.
+- Source-only fixes for all reported Kotlin compile diagnostics and async pytest plugin configuration were committed. These corrections have not yet been compiled or tested; final A-to-Z verification remains pending.
+- No APK artifact is available from these runs. PR #7 remains Draft/Open/Unmerged. Do not merge, release, deploy or run migrations without explicit authorization.
