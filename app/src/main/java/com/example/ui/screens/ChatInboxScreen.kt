@@ -375,7 +375,7 @@ fun ChatInboxScreen(
                     title = "FolioVault Owner",
                     subtitle = subtitle,
                     thread = thread,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     showHeader = false,
                     isOwner = false,
                     stateKey = selectedRecipientBinding.deviceId,
