@@ -483,7 +483,7 @@ fun PremiumWorkspaceHero(
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f),
             ),
             tonalElevation = 0.dp,
-            shadowElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.35f) 8.dp else 3.dp,
+            shadowElevation = 5.dp,
         ) {
             Box {
                 Box(
