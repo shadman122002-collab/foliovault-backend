@@ -12,6 +12,8 @@ import java.io.ByteArrayOutputStream
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dns
@@ -71,6 +74,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +98,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
+import androidx.compose.runtime.snapshotFlow
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -222,6 +230,80 @@ private fun saveCroppedOwnerAvatar(
     } finally {
         if (!decoded.isRecycled) decoded.recycle()
     }
+}
+
+private data class FolderPdfSelection(
+    val rootName: String,
+    val files: List<FolderPdfItem>,
+    val skippedCount: Int,
+)
+
+private data class FolderPdfItem(
+    val uri: Uri,
+    val fileName: String,
+    val relativeTitle: String,
+)
+
+private fun collectPdfFilesFromFolder(context: android.content.Context, treeUri: Uri): FolderPdfSelection {
+    val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+    val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+    val rootName = context.contentResolver.query(
+        rootUri,
+        arrayOf(Document.COLUMN_DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }?.takeIf { it.isNotBlank() } ?: "Imported folder"
+
+    val files = ArrayList<FolderPdfItem>()
+    var skipped = 0
+    val visited = HashSet<String>()
+
+    fun visit(parentId: String, path: List<String>, depth: Int) {
+        require(depth <= 16) { "Folder nesting exceeds the supported depth of 16." }
+        require(visited.add(parentId)) { "The document provider returned a cyclic folder reference." }
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+        context.contentResolver.query(
+            childrenUri,
+            arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val idColumn = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME)
+            val mimeColumn = cursor.getColumnIndex(Document.COLUMN_MIME_TYPE)
+            require(idColumn >= 0 && nameColumn >= 0 && mimeColumn >= 0) {
+                "The selected document provider did not expose folder metadata."
+            }
+            while (cursor.moveToNext()) {
+                require(files.size + skipped < 2000) { "This folder contains more than 2,000 entries; split it into smaller uploads." }
+                val documentId = cursor.getString(idColumn) ?: continue
+                val displayName = cursor.getString(nameColumn)?.takeIf { it.isNotBlank() } ?: "Untitled"
+                val mimeType = cursor.getString(mimeColumn).orEmpty()
+                if (mimeType == Document.MIME_TYPE_DIR) {
+                    visit(documentId, path + displayName, depth + 1)
+                } else if (mimeType.equals("application/pdf", ignoreCase = true) ||
+                    displayName.endsWith(".pdf", ignoreCase = true)
+                ) {
+                    val relativeTitle = (path + displayName).joinToString("/")
+                    files += FolderPdfItem(
+                        uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId),
+                        fileName = displayName,
+                        relativeTitle = relativeTitle.take(120),
+                    )
+                } else {
+                    skipped += 1
+                }
+            }
+        } ?: throw IllegalStateException("Unable to read the selected folder.")
+    }
+
+    visit(rootId, emptyList(), 0)
+    require(files.isNotEmpty()) { "No PDF files were found in the selected folder." }
+    return FolderPdfSelection(rootName, files, skipped)
 }
 
 private const val MAX_UPLOAD_BYTES = 20 * 1024 * 1024
