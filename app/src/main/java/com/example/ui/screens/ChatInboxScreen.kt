@@ -234,13 +234,15 @@ fun ChatInboxScreen(
                     }
                 }
             }
+            if (!wideThreadLayout) Spacer(Modifier.weight(1f))
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .then(
+                        if (wideThreadLayout) Modifier.weight(1f)
+                        else Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
+                    )
                     .fillMaxHeight()
-                    .widthIn(max = 1040.dp)
-                    .verticalScroll(inboxScrollState)
-                    .padding(horizontal = if (wideThreadLayout) 0.dp else 0.dp, vertical = 0.dp),
+                    .verticalScroll(inboxScrollState),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
         if (selectedOwnerTarget == null && selectedRecipientBinding == null) {
@@ -478,6 +480,7 @@ fun ChatInboxScreen(
         }
             if (!threadIsOpen) Spacer(Modifier.height(6.dp))
             }
+            if (!wideThreadLayout) Spacer(Modifier.weight(1f))
         }
     }
 }
