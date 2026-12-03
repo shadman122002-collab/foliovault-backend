@@ -2789,10 +2789,8 @@ private fun OwnerProfileCard(
                     modifier = Modifier.size(68.dp).clip(CircleShape).testTag("owner_profile_avatar"),
                 )
             } else {
-                FolioInitialsAvatar(
-                    displayName = "FolioVault Owner",
+                FolioRoyalOwnerAvatar(
                     size = 68.dp,
-                    paletteIndex = avatarPalette,
                     modifier = Modifier.testTag("owner_profile_avatar"),
                 )
             }
@@ -2800,9 +2798,9 @@ private fun OwnerProfileCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                Text("FolioVault Owner", style = MaterialTheme.typography.titleLarge)
+                Text("Shadman Sakib Sujat", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "FOUNDER & SOLE OWNER",
+                    "VAULT GUARDIAN",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -2850,7 +2848,7 @@ private fun OwnerProfileCard(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "This is the fixed Vault Guardian identity. Its name and identity mark cannot be replaced, but you can personalize the avatar accent.",
+            "Your profile photo is a visual identity only. Owner authorization, encrypted sessions and server permissions remain independently protected.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
