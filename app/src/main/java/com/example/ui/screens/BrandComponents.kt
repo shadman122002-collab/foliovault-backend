@@ -28,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.Dp
 import com.example.R
 
@@ -294,6 +298,7 @@ fun FolioWorkspaceTabs(
     ) {
         val compact = maxWidth < 390.dp
         val tabSpacing = if (compact) 6.dp else 10.dp
+        val tabScope = rememberCoroutineScope()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -302,6 +307,7 @@ fun FolioWorkspaceTabs(
             verticalAlignment = Alignment.CenterVertically,
         ) {
         labels.forEachIndexed { index, label ->
+            val bringIntoView = remember(index) { BringIntoViewRequester() }
             val selected = index == selectedIndex
             val tabShape = RoundedCornerShape(18.dp)
             val selectedContainerColor by animateColorAsState(
@@ -341,7 +347,11 @@ fun FolioWorkspaceTabs(
                 modifier = Modifier
                     .clip(tabShape)
                     .heightIn(min = 48.dp)
-                    .selectable(selected = selected, role = Role.Tab) { onSelect(index) }
+                    .bringIntoViewRequester(bringIntoView)
+                    .selectable(selected = selected, role = Role.Tab) {
+                        onSelect(index)
+                        tabScope.launch { bringIntoView.bringIntoView() }
+                    }
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
                 shape = tabShape,
                 color = selectedContainerColor,
