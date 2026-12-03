@@ -432,7 +432,7 @@ class FolioVaultRobolectricTest {
         assertEquals("Sealed", vaultSemantics[SemanticsProperties.StateDescription])
         composeRule.onNodeWithTag("activation_code_input").assertIsDisplayed()
         composeRule.onNodeWithTag("activate_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("vault_letter_keypad_toggle").performClick()
+        composeRule.onNodeWithTag("vault_letter_keypad_toggle").performScrollTo().performClick()
         composeRule.waitForIdle()
         val keyBounds = composeRule.onNodeWithTag("vault_activation_key_A").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(keyBounds.height >= with(composeRule.density) { 48.dp.toPx() })
@@ -921,7 +921,7 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Confidential PDF").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Revoke Recipient").assertCountEquals(0)
-        composeRule.onNodeWithTag("owner_document_grants_toggle").performClick()
+        composeRule.onNodeWithTag("owner_document_grants_toggle").performScrollTo().performClick()
         composeRule.onNodeWithText("Revoke Recipient").assertExists()
         composeRule.onNodeWithText("Key AABBCC • Unverified Keystore Backing").assertExists()
         composeRule.onNodeWithText("Access: Expiry unknown").assertExists()
