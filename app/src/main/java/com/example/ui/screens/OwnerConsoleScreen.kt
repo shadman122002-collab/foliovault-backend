@@ -358,24 +358,33 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                ScrollableTabRow(
-                    selectedTabIndex = ownerWorkspaceSection.ordinal,
-                    edgePadding = 0.dp,
-                    modifier = Modifier.fillMaxWidth().testTag("owner_workspace_navigation"),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .testTag("owner_workspace_navigation"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OwnerWorkspaceSection.values().forEach { section ->
-                        Tab(
-                            selected = ownerWorkspaceSection == section,
-                            onClick = {
-                                ownerWorkspaceSection = section
-                                if (section == OwnerWorkspaceSection.LIBRARY) {
-                                    ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
-                                    openedFolderId = null
-                                }
-                            },
-                            text = { Text(section.title) },
-                            modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
-                        )
+                        val selectSection = {
+                            ownerWorkspaceSection = section
+                            if (section == OwnerWorkspaceSection.LIBRARY) {
+                                ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                                openedFolderId = null
+                            }
+                        }
+                        if (ownerWorkspaceSection == section) {
+                            Button(
+                                onClick = selectSection,
+                                modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
+                            ) { Text(section.title) }
+                        } else {
+                            OutlinedButton(
+                                onClick = selectSection,
+                                modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
+                            ) { Text(section.title) }
+                        }
                     }
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
@@ -522,21 +531,30 @@ fun OwnerConsoleScreen(
                         )
                     }
                 }
-                    ScrollableTabRow(
-                        selectedTabIndex = ownerLibrarySection.ordinal,
-                        edgePadding = 0.dp,
-                        modifier = Modifier.fillMaxWidth().testTag("owner_library_navigation"),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .testTag("owner_library_navigation"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OwnerLibrarySection.values().forEach { section ->
-                            Tab(
-                                selected = ownerLibrarySection == section,
-                                onClick = {
-                                    ownerLibrarySection = section
-                                    if (section == OwnerLibrarySection.FOLDERS) openedFolderId = null
-                                },
-                                text = { Text(section.title) },
-                                modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
-                            )
+                            val selectLibrarySection = {
+                                ownerLibrarySection = section
+                                if (section == OwnerLibrarySection.FOLDERS) openedFolderId = null
+                            }
+                            if (ownerLibrarySection == section) {
+                                Button(
+                                    onClick = selectLibrarySection,
+                                    modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
+                                ) { Text(section.title) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = selectLibrarySection,
+                                    modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
+                                ) { Text(section.title) }
+                            }
                         }
                     }
                 }
