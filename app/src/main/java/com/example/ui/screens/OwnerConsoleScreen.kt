@@ -2708,9 +2708,9 @@ private fun formatOwnerAccessEventLabel(raw: String): String {
         .lowercase()
         .replaceFirstChar { it.uppercase() }
         .replace("Pdf", "PDF")
-}
         .replace("Fcm", "FCM")
         .replace("Api", "API")
+}
 
 private fun folderDeviceStatus(device: FolderDeviceDto): String {
     if (device.isRevoked) return "Revoked"
