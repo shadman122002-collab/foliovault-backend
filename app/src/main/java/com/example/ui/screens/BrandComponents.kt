@@ -472,74 +472,89 @@ fun PremiumWorkspaceHero(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val compact = maxWidth < 380.dp
+        val compact = maxWidth < 390.dp
+        val horizontalInset = if (compact) 18.dp else 26.dp
         Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
-            shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
-            tonalElevation = 0.dp,
-            shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f),
+            ),
+            tonalElevation = 0.dp,
+            shadowElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.35f) 8.dp else 3.dp,
         ) {
             Box {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
-                                MaterialTheme.colorScheme.surface,
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.surface,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.075f),
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+                                ),
                             ),
                         ),
-                    )
-                    .padding(if (compact) 16.dp else 22.dp),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalInset, vertical = if (compact) 18.dp else 25.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 13.dp),
                 ) {
-                    FolioVaultBrandMark(size = if (compact) 28.dp else 32.dp)
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = "FOLIOVAULT",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = kicker,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    ) {
+                        FolioVaultBrandMark(size = if (compact) 34.dp else 40.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "FOLIOVAULT",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.7.sp,
+                            )
+                            Text(
+                                text = kicker,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        SecurityStatusPill(label = statusLabel, tone = statusTone)
                     }
-                }
-                Text(
-                    text = title,
-                    style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = subtitle,
-                    style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SecurityStatusPill(label = statusLabel, tone = statusTone)
+                    Spacer(Modifier.height(if (compact) 1.dp else 4.dp))
+                    Text(
+                        text = title,
+                        style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = subtitle,
+                        style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = if (compact) 19.sp else 22.sp,
+                    )
                 }
                 FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
             }
         }
     }
 }
-
 
 /** Accessible avatar palette selector shared by Owner and Recipient profiles. */
 @Composable
