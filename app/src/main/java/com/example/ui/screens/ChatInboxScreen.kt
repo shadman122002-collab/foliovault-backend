@@ -416,6 +416,12 @@ private fun ConversationListRow(
     onClick: () -> Unit,
 ) {
     val unreadDescription = if (unreadCount > 0) "$unreadCount unread message(s)" else "No unread messages"
+    val statusColors = when (status.lowercase()) {
+        "open" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        "pending", "loading…" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        "declined", "error" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.extraLarge,
@@ -464,11 +470,18 @@ private fun ConversationListRow(
             }
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
+                Surface(
+                    color = statusColors.first,
+                    shape = MaterialTheme.shapes.small,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        statusColors.second.copy(alpha = 0.16f),
+                    ),
+                ) {
                     Text(
                         status,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = statusColors.second,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     )
