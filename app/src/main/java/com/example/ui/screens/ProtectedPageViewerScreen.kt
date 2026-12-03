@@ -341,7 +341,16 @@ fun ProtectedPageViewerScreen(
                             enabled = activePageZoom < 4f,
                             modifier = Modifier.testTag("viewer_zoom_in"),
                         ) { Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in page $activePage, current zoom ${(activePageZoom * 100).toInt()} percent") }
-
+                    }
+                    TextButton(
+                        onClick = {
+                            pageZooms = pageZooms + (activePage to 1f)
+                            pageOffsets = pageOffsets - activePage
+                        },
+                        enabled = activePageZoom > 1f,
+                        modifier = Modifier.testTag("viewer_zoom_reset"),
+                    ) {
+                        Text("Reset zoom")
                     }
                     TextButton(
                         onClick = {
