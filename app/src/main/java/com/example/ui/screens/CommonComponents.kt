@@ -109,7 +109,17 @@ fun EditorialCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
+                                MaterialTheme.colorScheme.surface,
+                            ),
+                        ),
+                    )
+                    .padding(cardPadding),
                 content = content,
             )
         }
