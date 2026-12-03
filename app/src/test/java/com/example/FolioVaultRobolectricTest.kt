@@ -2291,7 +2291,7 @@ class FolioVaultRobolectricTest {
         // The subsequent Library/Folder assertions intentionally scroll this same workspace;
         // expecting the top-of-page header controls to remain visible after scrolling into
         // folder details would test scroll behavior rather than header reachability.
-        composeRule.onNodeWithText("Protected Documents").assertIsDisplayed()
+        composeRule.onNodeWithText("Your vault at a glance").assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Refresh documents").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
@@ -2299,7 +2299,7 @@ class FolioVaultRobolectricTest {
 
         val container = composeRule.onNodeWithTag("owner_narrow_large_text_container")
             .fetchSemanticsNode().boundsInRoot
-        val title = composeRule.onNodeWithText("Protected Documents")
+        val title = composeRule.onNodeWithText("Your vault at a glance")
             .fetchSemanticsNode().boundsInRoot
         val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
             .fetchSemanticsNode().boundsInRoot
@@ -2388,7 +2388,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Protected Documents").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Your vault at a glance").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Workspace overview").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("owner_upload_pdf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Admin security settings").assertIsDisplayed()
@@ -2396,7 +2396,7 @@ class FolioVaultRobolectricTest {
 
         val container = composeRule.onNodeWithTag("owner_landscape_container")
             .fetchSemanticsNode().boundsInRoot
-        val title = composeRule.onNodeWithText("Protected Documents")
+        val title = composeRule.onNodeWithText("Your vault at a glance")
             .fetchSemanticsNode().boundsInRoot
         val upload = composeRule.onNodeWithTag("owner_upload_pdf_button")
             .fetchSemanticsNode().boundsInRoot
