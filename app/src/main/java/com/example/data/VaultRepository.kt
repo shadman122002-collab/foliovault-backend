@@ -319,7 +319,7 @@ class VaultRepository(
             }
 
             val api = buildApi(binding.serverUrl)
-            val metaRes = safeApiCall {
+            val metaRes = safeApiGet {
                 api.getDocumentMeta(
                     documentId = binding.documentId,
                     authorization = "Bearer $token",
@@ -606,7 +606,7 @@ class VaultRepository(
             val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
+            safeApiGet { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
     suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderDto>> =
@@ -616,7 +616,7 @@ class VaultRepository(
             val url = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(url).ownerListFolders("Bearer $token") }
+            safeApiGet { buildApi(url).ownerListFolders("Bearer $token") }
         }
 
     suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderDto> =
@@ -690,7 +690,7 @@ class VaultRepository(
             val url = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(url).ownerListRenewalRequests("Bearer $token") }
+            safeApiGet { buildApi(url).ownerListRenewalRequests("Bearer $token") }
         }
 
     suspend fun ownerDecideRenewalRequest(
@@ -717,7 +717,7 @@ class VaultRepository(
             val url = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(url).ownerListNotifications("Bearer $token", limit = 30) }
+            safeApiGet { buildApi(url).ownerListNotifications("Bearer $token", limit = 30) }
         }
 
     suspend fun ownerMarkNotificationRead(serverUrl: String, notificationId: String): VaultResult<OwnerActionResponseDto> =
@@ -737,7 +737,7 @@ class VaultRepository(
             val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(normalizedUrl).ownerAccessHistory("Bearer $token", limit = 50) }
+            safeApiGet { buildApi(normalizedUrl).ownerAccessHistory("Bearer $token", limit = 50) }
         }
 
     suspend fun ownerClearAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryClearDto> =
@@ -757,7 +757,7 @@ class VaultRepository(
             val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
                 return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
             }
-            safeApiCall { buildApi(normalizedUrl).ownerStorageInventory("Bearer $token") }
+            safeApiGet { buildApi(normalizedUrl).ownerStorageInventory("Bearer $token") }
         }
 
     suspend fun ownerDeleteOrphanStorageObject(
@@ -966,7 +966,12 @@ class VaultRepository(
                 signature = signature,
             )
             val api = buildApi(activeBinding.serverUrl)
-            when (val result = safeApiCall { request(api, headers) }) {
+            val apiResult = if (method.equals("GET", ignoreCase = true)) {
+                safeApiGet { request(api, headers) }
+            } else {
+                safeApiCall { request(api, headers) }
+            }
+            when (val result = apiResult) {
                 is VaultResult.Success -> return@withContext result
                 is VaultResult.Failure -> {
                     val expired = result.code in setOf(
@@ -1237,7 +1242,7 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        safeApiCall { buildApi(normalizedUrl).ownerListChatRequests("Bearer $token", grantId) }
+        safeApiGet { buildApi(normalizedUrl).ownerListChatRequests("Bearer $token", grantId) }
     }
 
     suspend fun ownerListChatMessages(
@@ -1250,7 +1255,7 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        safeApiCall { buildApi(normalizedUrl).ownerListChatMessages("Bearer $token", grantId, markRead) }
+        safeApiGet { buildApi(normalizedUrl).ownerListChatMessages("Bearer $token", grantId, markRead) }
     }
 
     suspend fun ownerListChatReviewQueue(
@@ -1263,7 +1268,7 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        safeApiCall { buildApi(normalizedUrl).ownerListChatReviewQueue("Bearer $token", grantId, markRead) }
+        safeApiGet { buildApi(normalizedUrl).ownerListChatReviewQueue("Bearer $token", grantId, markRead) }
     }
 
     suspend fun ownerSendChatMessage(
@@ -1369,6 +1374,24 @@ class VaultRepository(
             Instant.parse(iso).epochSecond
         } catch (_: Exception) {
             adjustedEpochSeconds() + 86_400L
+        }
+    }
+
+    /**
+     * Bounded retry policy for idempotent GET requests only. Mutating POST/PATCH/DELETE
+     * calls continue through safeApiCall and are never replayed without an idempotency key.
+     */
+    private suspend fun <T> safeApiGet(block: suspend () -> Response<T>): VaultResult<T> {
+        val retryDelaysMs = longArrayOf(450L, 1_250L)
+        var attempt = 0
+        while (true) {
+            val result = safeApiCall(block)
+            val failure = result as? VaultResult.Failure ?: return result
+            val retryable = failure.code == "NETWORK_ERROR" ||
+                failure.httpStatus in setOf(408, 502, 503, 504)
+            if (!retryable || attempt >= retryDelaysMs.size) return result
+            delay(retryDelaysMs[attempt])
+            attempt += 1
         }
     }
 
