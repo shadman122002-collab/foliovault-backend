@@ -346,7 +346,6 @@ fun DocumentVaultScreen(
                         Text(
                             selectedRecipientFolder?.name ?: "Your Folders",
                             style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.semantics { heading() },
                         )
                         Text(
                             if (selectedRecipientFolder == null) "Folders" else "Documents in this folder",
