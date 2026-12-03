@@ -2674,7 +2674,7 @@ private fun OwnerProfileCard(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Owner controls are protected by an encrypted, time-limited session. Recipient access is bound to a registered cryptographic device key; this is not an Android-wide handset lock.",
+            "Owner access uses an encrypted, time-limited session. Recipient document access is separately bound to a registered cryptographic device key.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -2691,11 +2691,13 @@ private fun OwnerProfileCard(
 }
 
 
-private fun formatOwnerAccessEventLabel(raw: String): String =
-    raw.replace('_', ' ')
+private fun formatOwnerAccessEventLabel(raw: String): String {
+    if (raw.equals("pdf_opened", ignoreCase = true)) return "PDF opened"
+    return raw.replace('_', ' ')
         .lowercase()
         .replaceFirstChar { it.uppercase() }
         .replace("Pdf", "PDF")
+}
         .replace("Fcm", "FCM")
         .replace("Api", "API")
 
