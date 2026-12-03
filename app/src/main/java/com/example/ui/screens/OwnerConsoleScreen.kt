@@ -1249,6 +1249,30 @@ fun OwnerConsoleScreen(
                         }
                         totalBytes += size
                     }
+
+                    var importedFolderId: String? = null
+                    if (folderImportName != null) {
+                        val existingNames = latestUiState.folders.map { it.name }.toSet()
+                        val baseName = folderImportName.trim().take(72).ifBlank { "Imported folder" }
+                        var targetName = baseName
+                        var suffix = 2
+                        while (targetName in existingNames) {
+                            targetName = "${baseName.take(64)} (${suffix++})"
+                        }
+                        batchUploadLabel = "Creating library folder • $targetName"
+                        onCreateFolder(targetName)
+                        val createdFolder = withTimeoutOrNull(30_000L) {
+                            snapshotFlow { latestUiState.folders.firstOrNull { it.name == targetName } }
+                                .filterNotNull()
+                                .first()
+                        }
+                        if (createdFolder == null) {
+                            localPickerError = "The PDFs were not uploaded because the destination folder could not be created. Check the Owner server connection and retry."
+                            return@launch
+                        }
+                        importedFolderId = createdFolder.folderId
+                    }
+
                     var completedBytes = 0L
                     batchUploadProgress = 0f
                     batchUploadLabel = "Preparing ${uris.size} PDF(s)"
@@ -1313,9 +1337,37 @@ fun OwnerConsoleScreen(
                         }
                         completedBytes = if (expectedSize > totalBytes - completedBytes) totalBytes else completedBytes + expectedSize
                         batchUploadProgress = batchUploadProgressFraction(completedBytes, 0L, totalBytes)
+
+                        val destinationFolderId = importedFolderId
+                        if (destinationFolderId != null) {
+                            val uploadedDocument = withTimeoutOrNull(30_000L) {
+                                snapshotFlow { latestUiState.documents.firstOrNull { it.title == documentTitle } }
+                                    .filterNotNull()
+                                    .first()
+                            }
+                            if (uploadedDocument == null) {
+                                localPickerError = "'$fileName' uploaded, but the library record did not refresh in time. The remaining folder import was stopped."
+                                break
+                            }
+                            onMoveDocumentToFolder(destinationFolderId, uploadedDocument.documentId)
+                            val filed = withTimeoutOrNull(30_000L) {
+                                snapshotFlow {
+                                    latestUiState.folders.firstOrNull { it.folderId == destinationFolderId }
+                                        ?.documents?.any { it.documentId == uploadedDocument.documentId } == true
+                                }.first { it }
+                            } == true
+                            if (!filed) {
+                                localPickerError = "'$fileName' uploaded, but could not be filed into '$folderImportName'. The remaining folder import was stopped."
+                                break
+                            }
+                        }
                     }
                     if (completedBytes == totalBytes) {
-                        localPickerError = null
+                        localPickerError = if (folderSkippedCount > 0) {
+                            "Folder upload completed. $folderSkippedCount non-PDF item(s) were skipped; all selected PDFs were uploaded."
+                        } else {
+                            null
+                        }
                     }
                     } finally {
                         // Cancellation (including Owner sign-out) must not leave stale local progress visible.
