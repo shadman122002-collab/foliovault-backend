@@ -9,6 +9,7 @@ on:
       - foliovault-ui-continuation-20261203
       - foliovault-server-resilience-20261203
       - foliovault-vault-experience-20261203
+      - foliovault-point1-ui-polish-20261204
     paths:
       - "app/**"
       - "gradle/**"
