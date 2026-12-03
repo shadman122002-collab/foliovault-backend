@@ -356,35 +356,21 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .testTag("owner_workspace_navigation"),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OwnerWorkspaceSection.values().forEach { section ->
-                        val selectSection = {
-                            ownerWorkspaceSection = section
-                            if (section == OwnerWorkspaceSection.LIBRARY) {
-                                ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
-                                openedFolderId = null
-                            }
+                FolioWorkspaceTabs(
+                    labels = OwnerWorkspaceSection.values().map { it.title },
+                    tabIds = OwnerWorkspaceSection.values().map { it.name.lowercase() },
+                    selectedIndex = OwnerWorkspaceSection.values().indexOf(ownerWorkspaceSection),
+                    navigationTag = "owner_workspace_navigation",
+                    tabTagPrefix = "owner_section",
+                    onSelect = { index ->
+                        val section = OwnerWorkspaceSection.values().getOrElse(index) { OwnerWorkspaceSection.OVERVIEW }
+                        ownerWorkspaceSection = section
+                        if (section == OwnerWorkspaceSection.LIBRARY) {
+                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                            openedFolderId = null
                         }
-                        if (ownerWorkspaceSection == section) {
-                            Button(
-                                onClick = selectSection,
-                                modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
-                            ) { Text(section.title) }
-                        } else {
-                            OutlinedButton(
-                                onClick = selectSection,
-                                modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
-                            ) { Text(section.title) }
-                        }
-                    }
-                }
+                    },
+                )
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerOverviewCard(
                         uiState = effectiveUiState,
