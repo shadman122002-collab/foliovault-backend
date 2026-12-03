@@ -139,3 +139,11 @@
 - [ ] Physical-device acceptance:
 - [ ] Open blockers / first-failure notes:
 - [ ] Owner approval for release actions:
+
+
+## Prior attempt and current rerun gate — 3 December 2026
+
+- Prior run **47072759348** (commit `033a986968fbcaaacf92dfeca361934b321f2603`) completed: backend passed; Android APK assembled/verified/uploaded; Android UI suite had 83 tests with 2 failures. Exact details and artifact digest are in `docs/ci-checkpoint-2026-12-03.md`.
+- UI/test corrections after that run are committed on the current PR branch, but have not been built or tested. The prior APK does not represent those changes.
+- Do not rerun that historical run: it is pinned to the old commit. The final A-to-Z rerun must be a **new manual workflow_dispatch** on the then-current PR branch head, with `run_final_tests=true`, after all source/configuration/documentation work is frozen.
+- The GitHub connector currently supports reading workflow runs/artifacts and rerunning existing jobs, but does not expose workflow_dispatch. Therefore the new current-head run must be started from the repository's GitHub Actions UI unless a dispatch-capable authorized tool becomes available. Do not substitute a rerun of the old commit.
