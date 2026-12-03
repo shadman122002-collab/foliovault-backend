@@ -358,22 +358,26 @@ fun OwnerConsoleScreen(
                         onSignOut()
                     },
                 )
-                FolioWorkspaceTabs(
-                    labels = OwnerWorkspaceSection.values().map { it.title },
-                    tabIds = OwnerWorkspaceSection.values().map { it.name.lowercase() },
-                    selectedIndex = ownerWorkspaceSection.ordinal,
-                    navigationTag = "owner_workspace_navigation",
-                    tabTagPrefix = "owner_section",
-                    onSelect = { index ->
-                        val section = OwnerWorkspaceSection.values()[index]
-                        ownerWorkspaceSection = section
-                        if (section == OwnerWorkspaceSection.LIBRARY) {
-                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
-                            openedFolderId = null
-                        }
-                    },
-
-                )
+                ScrollableTabRow(
+                    selectedTabIndex = ownerWorkspaceSection.ordinal,
+                    edgePadding = 0.dp,
+                    modifier = Modifier.fillMaxWidth().testTag("owner_workspace_navigation"),
+                ) {
+                    OwnerWorkspaceSection.values().forEach { section ->
+                        Tab(
+                            selected = ownerWorkspaceSection == section,
+                            onClick = {
+                                ownerWorkspaceSection = section
+                                if (section == OwnerWorkspaceSection.LIBRARY) {
+                                    ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                                    openedFolderId = null
+                                }
+                            },
+                            text = { Text(section.title) },
+                            modifier = Modifier.testTag("owner_section_tab_${section.name.lowercase()}"),
+                        )
+                    }
+                }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerOverviewCard(
                         uiState = effectiveUiState,
