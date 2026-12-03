@@ -526,32 +526,18 @@ fun OwnerConsoleScreen(
                         )
                     }
                 }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .testTag("owner_library_navigation"),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OwnerLibrarySection.values().forEach { section ->
-                            val selectLibrarySection = {
-                                ownerLibrarySection = section
-                                if (section == OwnerLibrarySection.FOLDERS) openedFolderId = null
-                            }
-                            if (ownerLibrarySection == section) {
-                                Button(
-                                    onClick = selectLibrarySection,
-                                    modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
-                                ) { Text(section.title) }
-                            } else {
-                                OutlinedButton(
-                                    onClick = selectLibrarySection,
-                                    modifier = Modifier.testTag("owner_library_tab_${section.name.lowercase()}"),
-                                ) { Text(section.title) }
-                            }
-                        }
-                    }
+                    FolioWorkspaceTabs(
+                        labels = OwnerLibrarySection.values().map { it.title },
+                        tabIds = OwnerLibrarySection.values().map { it.name.lowercase() },
+                        selectedIndex = OwnerLibrarySection.values().indexOf(ownerLibrarySection),
+                        navigationTag = "owner_library_navigation",
+                        tabTagPrefix = "owner_library",
+                        onSelect = { index ->
+                            val section = OwnerLibrarySection.values().getOrElse(index) { OwnerLibrarySection.DOCUMENTS }
+                            ownerLibrarySection = section
+                            if (section == OwnerLibrarySection.FOLDERS) openedFolderId = null
+                        },
+                    )
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.ACTIVITY) {
                     Row(
