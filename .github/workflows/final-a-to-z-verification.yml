@@ -1,28 +1,15 @@
 name: Final A-to-Z verification
 
 "on":
-  # Trigger one complete final validation pass on the implementation branch.
-  # Do not push new commits while this workflow is running.
-  push:
-    branches:
-      - ui-first-messenger-profile-20261201
-    paths:
-      - ".github/workflows/**"
-      - "app/**"
-      - "backend/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
-      - "requirements*.txt"
-      - "docs/**"
+  # Final validation is intentionally manual. Ordinary implementation pushes
+  # must never start the full test/build suite.
   workflow_dispatch:
     inputs:
       run_final_tests:
         description: "Explicitly start the complete final backend and Android verification"
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -33,7 +20,7 @@ concurrency:
 
 jobs:
   backend:
-    if: github.event_name == 'push' || inputs.run_final_tests == true
+    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
     uses: ./.github/workflows/backend-validation.yml
     with:
       run_final_tests: true
@@ -41,7 +28,7 @@ jobs:
   # Run Android validation independently so a backend runner/service failure
   # cannot silently skip the Android build and final UI regression suite.
   android:
-    if: github.event_name == 'push' || inputs.run_final_tests == true
+    if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
     uses: ./.github/workflows/android-validation.yml
     with:
       run_final_tests: true
