@@ -47,16 +47,11 @@ async def _storage_operation_with_retry(operation, *args):
 
 
 async def _render_page_with_retry(**kwargs):
-    """Retry only the current page; completed pages remain durable and are not rerendered."""
-    for attempt in range(len(_PAGE_RENDER_RETRY_DELAYS) + 1):
-        try:
-            return await render_watermarked_page_png(**kwargs)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            if attempt >= len(_PAGE_RENDER_RETRY_DELAYS):
-                raise
-            await asyncio.sleep(_PAGE_RENDER_RETRY_DELAYS[attempt])
+    """Delegate bounded transient retries to the renderer; never retry deterministic failures twice."""
+    # render_watermarked_page_png already retries worker startup/capacity/timeouts.
+    # A second retry loop here multiplied the retry budget and could rerun a page
+    # many times after the renderer had exhausted its own bounded attempts.
+    return await render_watermarked_page_png(**kwargs)
 
 
 def prepared_page_blob_key(document_id: str, grant_id: str, device_id: str, page_number: int) -> str:
