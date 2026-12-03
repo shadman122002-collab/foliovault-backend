@@ -393,6 +393,16 @@ fun OwnerConsoleScreen(
                         onOpenStorage = { ownerWorkspaceSection = OwnerWorkspaceSection.STORAGE },
                         onOpenProfile = { ownerWorkspaceSection = OwnerWorkspaceSection.PROFILE },
                     )
+                    if (uiState.documents.isEmpty() && uiState.folders.isEmpty() && !effectiveUiState.isBusy) {
+                        EditorialCard(modifier = Modifier.testTag("owner_empty_library_state")) {
+                            Text("No Protected Documents Yet", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                "Your private library is ready. Upload a PDF to protect it and create a single-use, device-bound activation code.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
                     OwnerProfileCard(
@@ -467,7 +477,7 @@ fun OwnerConsoleScreen(
 
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.LIBRARY) {
                 if (uiState.documents.isEmpty() && uiState.folders.isEmpty() && !effectiveUiState.isBusy) {
-                    EditorialCard {
+                    EditorialCard(modifier = Modifier.testTag("owner_empty_library_state")) {
                         Text(
                             text = "No Protected Documents Yet",
                             style = MaterialTheme.typography.titleLarge,
@@ -756,7 +766,9 @@ fun OwnerConsoleScreen(
                         }
                         EditorialCard {
                             val disabledPdfCount = folder.documents.count { !it.isEnabled }
-                            Text(folder.name, style = MaterialTheme.typography.titleMedium)
+                            if (selectedFolder == null) {
+                                Text(folder.name, style = MaterialTheme.typography.titleMedium)
+                            }
                             Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             if (disabledPdfCount > 0) {
                                 Text(
