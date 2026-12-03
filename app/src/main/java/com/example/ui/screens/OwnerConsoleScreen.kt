@@ -690,7 +690,7 @@ fun OwnerConsoleScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Select & Upload PDF above to protect a document (max 20 MB, 100 pages) in private object storage and create a single-use activation code.",
+                            text = "Select PDFs or import a folder above. FolioVault prepares each document on the server before it becomes available to recipients.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -3103,7 +3103,11 @@ private fun OwnerProfileCard(
                     bitmap = avatarBitmap!!,
                     contentDescription = "Owner profile photo",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(68.dp).clip(CircleShape).testTag("owner_profile_avatar"),
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = "FolioVault Owner profile" }
+                        .testTag("owner_profile_avatar"),
                 )
             } else {
                 FolioRoyalOwnerAvatar(
