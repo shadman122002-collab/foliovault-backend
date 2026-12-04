@@ -26,6 +26,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.designsystem.FolioVaultGlassSurface
+import com.example.ui.designsystem.FolioVaultWindowWidthClass
+import com.example.ui.designsystem.classifyFolioVaultWindowWidth
 import com.example.ui.designsystem.FolioVaultPalette
 import com.example.ui.designsystem.FolioVaultShape
 import com.example.ui.viewmodel.ViewerState
@@ -143,7 +145,7 @@ fun ProtectedContinuousReaderScreen(
         BoxWithConstraints(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            val expandedReader = maxWidth >= 960.dp
+            val expandedReader = classifyFolioVaultWindowWidth(maxWidth) == FolioVaultWindowWidthClass.EXPANDED
             if (expandedReader) {
                 Row(Modifier.fillMaxSize()) {
                     ProtectedPageList(
