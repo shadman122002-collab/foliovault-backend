@@ -406,6 +406,7 @@ fun FolioVaultAppShell(
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var isOwnerWorkspace by rememberSaveable { mutableStateOf(ownerState.isAuthenticated) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -474,6 +475,7 @@ fun FolioVaultAppShell(
         val launch = notificationLaunch ?: return@LaunchedEffect
         when {
             launch.notificationType == "RENEWAL_REQUEST" -> {
+                isOwnerWorkspace = true
                 lastRoleTab = AppRoleTab.OWNER
                 activeTab = AppRoleTab.OWNER
                 if (!ownerState.isAuthenticated) return@LaunchedEffect
@@ -489,11 +491,13 @@ fun FolioVaultAppShell(
                     deviceId = launch.deviceId,
                     conversationId = launch.relatedId,
                 )
+                isOwnerWorkspace = ownerChat
                 lastRoleTab = if (ownerChat) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
                 activeTab = AppRoleTab.CHAT
                 onConsumeNotificationLaunch()
             }
             else -> {
+                isOwnerWorkspace = false
                 lastRoleTab = AppRoleTab.RECIPIENT
                 activeTab = AppRoleTab.RECIPIENT
                 val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
@@ -526,10 +530,19 @@ fun FolioVaultAppShell(
     }
 
     LaunchedEffect(ownerState.isAuthenticated) {
-        if (!ownerState.isAuthenticated) {
+        if (ownerState.isAuthenticated) {
+            isOwnerWorkspace = true
+            lastRoleTab = AppRoleTab.OWNER
+            activeTab = AppRoleTab.OWNER
+        } else {
             // Owner session expiry/logout must drop cached chat text and cancel in-flight
             // Owner-only requests; Recipient threads remain independent.
             chatViewModel.clearOwnerChats()
+            if (isOwnerWorkspace) {
+                isOwnerWorkspace = false
+                lastRoleTab = AppRoleTab.RECIPIENT
+                activeTab = AppRoleTab.RECIPIENT
+            }
         }
     }
 
@@ -705,30 +718,33 @@ fun FolioVaultAppShell(
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            FolioBottomNavItem(
-                                label = "Library",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.RECIPIENT,
-                                icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
-                                testTag = "nav_recipient_tab",
-                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                            )
-                            FolioBottomNavItem(
-                                label = "Chats",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.CHAT,
-                                icon = Icons.Outlined.ChatBubbleOutline,
-                                testTag = "nav_chat_tab",
-                                onClick = { activeTab = AppRoleTab.CHAT },
-                            )
-                            FolioBottomNavItem(
-                                label = "Owner",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.OWNER,
-                                icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
-                                testTag = "nav_owner_tab",
-                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
-                            )
+                            if (isOwnerWorkspace) {
+                                FolioBottomNavItem(
+                                    label = "Overview", modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.OWNER,
+                                    icon = Icons.Outlined.AdminPanelSettings, testTag = "nav_owner_tab",
+                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                )
+                                FolioBottomNavItem(
+                                    label = "Messages", modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.CHAT,
+                                    icon = Icons.Outlined.ChatBubbleOutline, testTag = "nav_chat_tab",
+                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.CHAT },
+                                )
+                            } else {
+                                FolioBottomNavItem(
+                                    label = "Library", modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.RECIPIENT,
+                                    icon = Icons.AutoMirrored.Outlined.MenuBook, testTag = "nav_recipient_tab",
+                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                )
+                                FolioBottomNavItem(
+                                    label = "Messages", modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.CHAT,
+                                    icon = Icons.Outlined.ChatBubbleOutline, testTag = "nav_chat_tab",
+                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.CHAT },
+                                )
+                            }
                         }
                     }
                 }
