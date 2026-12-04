@@ -146,12 +146,13 @@ fun FolioVaultRedesignedShell(
         }
     }
 
-    val isOwnerSubsection = activeRole == AppRoleTab.OWNER &&
+    val isOwnerSubsection = hasEnteredVault &&
+        activeRole == AppRoleTab.OWNER &&
         ownerState.isAuthenticated &&
         selectedOwnerDocumentId == null &&
         OwnerDestination.valueOf(ownerDestination) != OwnerDestination.OVERVIEW
-    val isOwnerSignIn = activeRole == AppRoleTab.OWNER && !ownerState.isAuthenticated
-    val isRecipientInitialActivation = activeRole == AppRoleTab.RECIPIENT &&
+    val isOwnerSignIn = hasEnteredVault && activeRole == AppRoleTab.OWNER && !ownerState.isAuthenticated
+    val isRecipientInitialActivation = hasEnteredVault && activeRole == AppRoleTab.RECIPIENT &&
         recipientState.screenState is RecipientScreenState.NeedsActivation &&
         !recipientState.isAddingDocument
     BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation) {
