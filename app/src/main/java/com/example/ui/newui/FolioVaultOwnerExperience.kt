@@ -913,9 +913,9 @@ private fun OwnerSecurityScreen(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var currentPassphrase by rememberSaveable { mutableStateOf("") }
-    var newPassphrase by rememberSaveable { mutableStateOf("") }
-    var confirmPassphrase by rememberSaveable { mutableStateOf("") }
+    var currentPassphrase by remember { mutableStateOf("") }
+    var newPassphrase by remember { mutableStateOf("") }
+    var confirmPassphrase by remember { mutableStateOf("") }
     var confirmRevokeSessions by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
