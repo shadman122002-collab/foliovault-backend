@@ -146,14 +146,14 @@ fun EditorialCard(
 @Composable
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
-    baseColor: Color = Color(0xE9162638),
+    baseColor: Color = Color(0xE916140F),
     shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.large,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
         color = baseColor,
         shape = shape,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        border = BorderStroke(1.dp, Color(0xFFD9B56D).copy(alpha = 0.28f)),
         tonalElevation = 4.dp,
         shadowElevation = 18.dp,
         modifier = modifier,
@@ -166,7 +166,7 @@ fun LiquidGlassSurface(
                         colors = listOf(
                             Color.White.copy(alpha = 0.13f),
                             baseColor.copy(alpha = 0.96f),
-                            Color(0xFF6EA6D8).copy(alpha = 0.10f),
+                            Color(0xFFD2A15F).copy(alpha = 0.10f),
                         ),
                     ),
                 )
@@ -181,7 +181,7 @@ fun LiquidGlassSurface(
                     val dropletBrush = Brush.radialGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.18f),
-                            Color(0xFFB7DFFF).copy(alpha = 0.07f),
+                            Color(0xFFF1D6A7).copy(alpha = 0.07f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.78f, size.height * 0.16f),
