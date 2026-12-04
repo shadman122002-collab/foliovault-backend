@@ -514,6 +514,7 @@ fun FolioVaultAppShell(
             else -> {
                 lastRoleTab = AppRoleTab.RECIPIENT
                 activeTab = AppRoleTab.RECIPIENT
+                recipientSection = "library"
                 val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
                 val binding = bindings.firstOrNull { it.deviceId == launch.deviceId }
                     ?: bindings.firstOrNull { it.documentId == launch.relatedId }
