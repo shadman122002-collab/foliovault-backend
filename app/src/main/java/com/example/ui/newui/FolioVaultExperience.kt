@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -772,6 +774,20 @@ private fun RecipientVaultOverview(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var documentQuery by rememberSaveable { mutableStateOf("") }
+    val filteredBindings = remember(grants.bindings, documentQuery) {
+        val query = documentQuery.trim()
+        if (query.isEmpty()) {
+            grants.bindings
+        } else {
+            grants.bindings.filter { binding ->
+                binding.documentTitle.contains(query, ignoreCase = true) ||
+                    binding.recipientLabel.contains(query, ignoreCase = true) ||
+                    binding.activationRef.contains(query, ignoreCase = true)
+            }
+        }
+    }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
@@ -845,6 +861,18 @@ private fun RecipientVaultOverview(
             }
         }
 
+        item {
+            OutlinedTextField(
+                value = documentQuery,
+                onValueChange = { documentQuery = it },
+                modifier = Modifier.fillMaxWidth().testTag("recipient_document_search"),
+                placeholder = { Text("Search documents") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                singleLine = true,
+                enabled = !state.isBusy,
+            )
+        }
+
         if (state.errorBanner != null) {
             item { InlineStatusMessage(state.errorBanner, isError = true) }
         }
@@ -852,7 +880,16 @@ private fun RecipientVaultOverview(
             item { InlineStatusMessage(state.statusBanner, isError = false) }
         }
 
-        items(grants.bindings, key = { it.deviceId }) { binding ->
+        if (filteredBindings.isEmpty()) {
+            item {
+                SecurityFootnote(
+                    title = if (grants.bindings.isEmpty()) "No documents yet" else "No matching documents",
+                    body = if (grants.bindings.isEmpty()) "Activate a document using the one-time code shared by its Owner." else "Try another title, recipient label, or activation reference.",
+                )
+            }
+        }
+
+        items(filteredBindings, key = { it.deviceId }) { binding ->
             val active = binding.deviceId in grants.activeTokenDeviceIds
             RecipientDocumentCard(
                 binding = binding,
