@@ -338,15 +338,27 @@ fun FolioWorkspaceTabs(
                 label = "workspace-tab-border",
             )
             val selectedElevation by animateDpAsState(
-                targetValue = if (selected) 1.dp else 0.dp,
+                targetValue = if (selected) 3.dp else 0.dp,
                 animationSpec = tween(
-                    durationMillis = folioMotionDurationMillis(180),
+                    durationMillis = folioMotionDurationMillis(220),
                     easing = FastOutSlowInEasing,
                 ),
                 label = "workspace-tab-elevation",
             )
+            val selectedScale by animateFloatAsState(
+                targetValue = if (selected) 1f else 0.985f,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(220),
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "workspace-tab-scale",
+            )
             Surface(
                 modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = selectedScale
+                        scaleY = selectedScale
+                    }
                     .clip(tabShape)
                     .heightIn(min = 48.dp)
                     .bringIntoViewRequester(bringIntoView)
@@ -357,7 +369,16 @@ fun FolioWorkspaceTabs(
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
                 shape = tabShape,
                 color = selectedContainerColor,
-                border = BorderStroke(1.dp, selectedBorderColor),
+                border = BorderStroke(
+                    1.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            selectedBorderColor.copy(alpha = if (selected) 0.92f else 0.72f),
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.18f else 0.06f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.38f else 0.10f),
+                        ),
+                    ),
+                ),
                 tonalElevation = selectedElevation,
             ) {
                 Text(
