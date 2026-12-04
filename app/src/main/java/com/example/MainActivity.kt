@@ -24,11 +24,15 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1205,6 +1209,17 @@ private fun FolioBottomNavItem(
     val itemShape = RoundedCornerShape(20.dp)
     val lensWidth = if (emphasized) 48.dp else 42.dp
     val lensHeight = if (emphasized) 40.dp else 32.dp
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val shineAlpha by animateFloatAsState(
+        targetValue = when {
+            pressed -> 0.38f
+            selected -> 0.12f
+            else -> 0f
+        },
+        animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(if (pressed) 90 else 260)),
+        label = "bottom-navigation-liquid-shine",
+    )
     val containerColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f) else Color.Transparent,
         animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(180)),
@@ -1240,6 +1255,21 @@ private fun FolioBottomNavItem(
                     Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                 },
             )
+            .drawBehind {
+                if (shineAlpha > 0f) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = shineAlpha),
+                                Color.Transparent,
+                            ),
+                            start = Offset(size.width * 0.14f, 0f),
+                            end = Offset(size.width * 0.86f, size.height),
+                        ),
+                    )
+                }
+            }
             .then(
                 if (selected) Modifier.border(
                     width = 1.dp,
@@ -1254,6 +1284,8 @@ private fun FolioBottomNavItem(
                 ) else Modifier,
             )
             .clickable(
+                interactionSource = interactionSource,
+                indication = null,
                 onClick = onClick,
                 role = Role.Tab,
             )
