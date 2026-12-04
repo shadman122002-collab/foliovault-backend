@@ -492,9 +492,31 @@ private fun RecipientExperience(
             )
         }
 
+        state.screenState is RecipientScreenState.Revoked -> {
+            RestrictedRecipientState(
+                title = "Device access was revoked",
+                detail = state.screenState.reason,
+                actionLabel = "Remove local record",
+                onAction = { onUnlinkDevice(state.screenState.binding) },
+                modifier = modifier,
+            )
+        }
+
+        state.screenState is RecipientScreenState.Disabled -> {
+            RestrictedRecipientState(
+                title = "Document access is paused",
+                detail = state.screenState.reason,
+                actionLabel = "Check access again",
+                onAction = { onOpenDocument(state.screenState.binding) },
+                secondaryActionLabel = "Remove locally",
+                onSecondaryAction = { onUnlinkDevice(state.screenState.binding) },
+                modifier = modifier,
+            )
+        }
+
         else -> {
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
-                Text("This access state needs attention.", color = FolioVaultPalette.InkSecondary)
+                Text("Your vault state is not available yet.", color = FolioVaultPalette.InkSecondary)
             }
         }
     }
@@ -969,5 +991,56 @@ fun VaultCoreIllustration(modifier: Modifier = Modifier) {
             radius = u * 0.6f,
             center = Offset(cx - u * 0.1f, cy - u * 0.25f),
         )
+    }
+}
+
+@Composable
+private fun RestrictedRecipientState(
+    title: String,
+    detail: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier.padding(22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            fill = Color(0xF7FFFFFF),
+            elevation = 4.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Security,
+                    contentDescription = null,
+                    tint = FolioVaultPalette.Warning,
+                    modifier = Modifier.size(28.dp),
+                )
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+                Button(
+                    onClick = onAction,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = FolioVaultShape.control,
+                ) {
+                    Text(actionLabel)
+                }
+                if (secondaryActionLabel != null && onSecondaryAction != null) {
+                    TextButton(
+                        onClick = onSecondaryAction,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
+                        Text(secondaryActionLabel, color = FolioVaultPalette.Danger)
+                    }
+                }
+            }
+        }
     }
 }
