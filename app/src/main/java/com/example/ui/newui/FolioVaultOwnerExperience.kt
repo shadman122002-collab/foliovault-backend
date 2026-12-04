@@ -581,6 +581,35 @@ private fun OwnerDocumentCard(
                 color = FolioVaultPalette.InkSecondary,
             )
 
+            document.latestActivation?.let { activation ->
+                val activationLabel = when {
+                    activation.isInvalidated -> "Previous code replaced"
+                    activation.isConsumed -> "Code activated"
+                    else -> "Code not yet used"
+                }
+                Surface(
+                    color = Color(0xFFEAF3FF),
+                    shape = RoundedCornerShape(13.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            activationLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = FolioVaultPalette.CoreBlueDeep,
+                        )
+                        Text(
+                            "Reference " + activation.activationRef + " · expires " + activation.expiresAt,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
+            }
+
             if (document.ownerNote.isNotBlank()) {
                 Text(document.ownerNote, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
