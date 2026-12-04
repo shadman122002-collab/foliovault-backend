@@ -14,6 +14,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -282,6 +283,7 @@ fun FolioVaultWordmark(
 
 /** Shared, horizontally scrollable pill navigation for Owner and Recipient workspaces. */
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun FolioWorkspaceTabs(
     labels: List<String>,
     tabIds: List<String>,
