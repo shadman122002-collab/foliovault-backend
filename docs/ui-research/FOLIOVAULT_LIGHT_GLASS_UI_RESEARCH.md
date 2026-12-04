@@ -437,3 +437,42 @@ Only after these decisions are reviewed against the two approved reference board
 **End of research brief.**  
 **Implementation status:** Not started by this research task.  
 **Backend/source changes:** None.
+
+---
+
+## 15. User-approved visual reference — Blue Cube / Lightweight 3D Glass Vault
+
+**Decision status:** Approved visual direction, 2026-12-04.
+
+The user explicitly approved the futuristic blue-cube and glass-vault imagery shown during the design discussion and asked to keep that direction. Treat this as a high-priority visual reference for the new vault experience.
+
+### Preserve these characteristics
+
+- A distinctive **blue luminous cube / geometric core** as a recognizable digital-vault motif.
+- A lightweight, futuristic glass-vault structure surrounding or framing the core.
+- Clearly visible 3D depth, perspective, layered geometry, and spatial composition.
+- Translucent glass, frosted edges, subtle refraction, controlled reflections, and soft internal illumination.
+- Pearl-white / silver / cool-neutral architectural materials with restrained blue or cyan light.
+- Elegant proportions and clean negative space; the vault must not feel bulky or visually oppressive.
+- Calm natural atmosphere may appear behind or around the structure, without competing with the cube or interface.
+
+### Do not reinterpret it as
+
+- A traditional bank safe, black iron strongbox, bunker door, or heavy industrial vault.
+- A dark, intimidating, military, or horror-like environment.
+- A generic blue glowing cube with no surrounding architectural design.
+- A decorative 3D scene that compromises navigation, readability, or device performance.
+
+### Application to FolioVault
+
+Use the blue cube / glass vault as the signature visual anchor for the onboarding and authorization experience. Build the experience around a coherent spatial sequence: distant appearance, gradual camera approach, full-screen presence, authenticated activation, and a refined opening/reveal. The actual folders and documents revealed must come from authorized application data; never fabricate vault contents.
+
+The motif may be echoed subtly in loading, authorization feedback, and brand details, but should not be repeated as a distracting decoration throughout every screen.
+
+### Asset and implementation rule
+
+The internet imagery shown in the design discussion is an **approved visual reference**, not automatically a reusable production asset. Before bundling an exact image, verify its source, license, resolution, and permitted use. Prefer a newly implemented 3D scene or properly licensed assets that faithfully preserve the approved visual characteristics. Do not claim an image has been saved into the repository unless the actual asset file has been obtained and committed.
+
+### Acceptance check
+
+The resulting vault should immediately read as a **lightweight futuristic digital glass vault with a blue geometric core and real 3D depth**. If it reads as a traditional heavy black safe, the design is incorrect.
