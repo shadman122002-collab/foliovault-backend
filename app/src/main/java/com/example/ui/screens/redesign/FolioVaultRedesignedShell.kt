@@ -2232,16 +2232,48 @@ private fun OwnerUploadDialog(
 @Composable
 private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember(code) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("One-time activation code") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Share this code privately with the intended recipient. It is single-use.")
-                Text(code, style = MaterialTheme.typography.titleLarge, color = FolioVaultPalette.CoreBlueDeep)
+                Text(
+                    code,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = FolioVaultPalette.CoreBlueDeep,
+                )
                 Text("Expires: $expiresAt", style = MaterialTheme.typography.labelSmall)
-                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(code)) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Copy code")
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(code))
+                        copied = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (copied) "Copied to clipboard" else "Copy code")
+                }
+                if (copied) {
+                    Text(
+                        "The code is now on your clipboard. Share it only with the intended recipient, then clear the clipboard when finished.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.Warning,
+                    )
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(""))
+                            copied = false
+                        },
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text("Clear clipboard")
+                    }
                 }
             }
         },
