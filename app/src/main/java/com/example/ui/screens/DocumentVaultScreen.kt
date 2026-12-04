@@ -290,6 +290,7 @@ fun DocumentVaultScreen(
                         modifier = Modifier.fillMaxWidth().testTag("recipient_library_search"),
                         singleLine = true,
                         label = { Text("Search PDFs or folders") },
+                        shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (recipientLibrarySearch.isNotBlank()) {
