@@ -146,6 +146,21 @@ fun FolioVaultRedesignedShell(
         }
     }
 
+    val isOwnerSubsection = activeRole == AppRoleTab.OWNER &&
+        ownerState.isAuthenticated &&
+        selectedOwnerDocumentId == null &&
+        OwnerDestination.valueOf(ownerDestination) != OwnerDestination.OVERVIEW
+    val isOwnerSignIn = activeRole == AppRoleTab.OWNER && !ownerState.isAuthenticated
+    val isRecipientInitialActivation = activeRole == AppRoleTab.RECIPIENT &&
+        recipientState.screenState is RecipientScreenState.NeedsActivation &&
+        !recipientState.isAddingDocument
+    BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation) {
+        when {
+            isOwnerSubsection -> ownerDestination = OwnerDestination.OVERVIEW.name
+            isOwnerSignIn || isRecipientInitialActivation -> hasEnteredVault = false
+        }
+    }
+
     LaunchedEffect(hasEnteredVault, activeRole, ownerState.isAuthenticated, recipientWorkspaceAuthorized, motionDisabled) {
         if (!hasEnteredVault) return@LaunchedEffect
         val shouldReveal = when (activeRole) {
@@ -864,6 +879,9 @@ private fun RecipientActivationScreen(
     onActivate: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
+    if (onBack != null) {
+        BackHandler(onBack = onBack)
+    }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier
