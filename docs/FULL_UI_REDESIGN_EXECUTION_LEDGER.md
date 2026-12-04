@@ -210,3 +210,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added a restrained outline to the protected PDF reader toolbar to improve separation from the document canvas in both themes. Commit: `942b337`.
 
 - The Recipient server-connection step now uses the same responsive glass-card system as the rest of the app. Commit: `ec76f42`.
+
+### Master checklist reconciliation
+- Updated `docs/MASTER_TASK_CHECKLIST.md` with current implementation evidence and explicit remaining acceptance/verification debt; no incomplete visual acceptance item was marked complete.
+- Commit: `2c40b87`.
