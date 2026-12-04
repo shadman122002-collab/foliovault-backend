@@ -190,6 +190,12 @@ fun ActivationScreen(
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = welcomeProgress.value
+                        val revealScale = 0.96f + welcomeProgress.value * 0.04f
+                        scaleX = revealScale
+                        scaleY = revealScale
+                    }
                     .padding(horizontal = 22.dp),
             ) {
                 Column(
