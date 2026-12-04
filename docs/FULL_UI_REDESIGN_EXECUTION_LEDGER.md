@@ -143,3 +143,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Owner chat notification deep links now remain pending behind the Owner sign-in screen when the Owner session is absent; after successful authentication, the pending thread is opened. The Owner inbox is not rendered before authentication.
 - Commits: `769f3b1`, `5fc6e49`.
 - No CI/build/test/APK was run.
+
+### Vault scene and messaging polish checkpoint
+- Rebalanced the 3D vault environment, door panels, keypad, hinges and fasteners from blue-steel to graphite / brushed bronze-gold while retaining the amber-lit interior and existing geometry/interaction.
+- Updated Owner chat access guidance to match the new explicit Owner sign-in entry point.
+- Commits: `e631956`, `03e36d7`.
+- No CI/build/test/APK was run.
