@@ -150,7 +150,7 @@ Any new server capability requires separate product/API approval. No backend/sch
 ## 8. Implementation started — new Light Glass foundation and screen system
 
 **Foundation commit:** `d2e922beb65b2a74a8ffce2988eb61132b63eee1`  
-**Latest recorded source milestone:** `14dca49b3e3cf287734bc4a3e5c39f9c47704d9d` (projected 3D cube and glass vault)  
+**Latest recorded source milestones:** `14dca49b3e3cf287734bc4a3e5c39f9c47704d9d` (projected 3D cube and glass vault), `5cf9e3035131bf16e1c25cf9443dbff3c7f70266` (shared window-width classes), and `8ff3141083c058dbdec2c7235f43edc1eca3bfcb` (reader adopts shared breakpoints)  
 **Representative implementation commits:** `c883852e053046db3ab4c62d2a92a003f4afe4df` (new workspace shell), `65d2d1ab9b9b550a8abde8eb43603f9cbad9c986` (application wiring), `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8` (continuous reader), `eb13a2d70e1256d24e8b825323690bbc3a1d3a89` (local profile), and `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482` (live health card).
 
 Added a new isolated source file:
@@ -174,7 +174,7 @@ This design system is isolated from the rejected legacy theme. The new code is n
 - **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. `FLAG_SECURE` is now applied through a synchronous Compose side effect before the next protected frame is drawn.
 - **Profile:** a premium custom default portrait and optional device-private compressed portrait with image selection, drag/zoom crop, and a persisted user-adjustable 128 KB–1 MB cap (512 KB default). Local avatar files are atomically replaced and interrupted saves can recover from the backup file. It does not synchronize or participate in Owner authorization.
 - **Service health:** Owner overview calls the existing `/api/v1/health` endpoint and displays actual service status and storage-backend name. No capacity or usage values are fabricated.
-- **Adaptive navigation:** bottom navigation on compact widths and navigation rail at wide widths.
+- **Adaptive navigation:** shared compact / medium / expanded window-width classification, bottom navigation on compact and medium windows, navigation rail on expanded windows, plus constrained wide workspace content and a split reader pane on expanded windows.
 
 ### Deliberate limits / not yet complete
 
