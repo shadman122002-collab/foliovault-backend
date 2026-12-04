@@ -190,7 +190,7 @@ fun ChatInboxScreen(
                     )
                     when {
                         isOwner && !isOwnerAuthenticated -> BannerNotice(
-                            message = "Sign in from the Owner tab to access private conversations.",
+                            message = "Use the Owner sign-in action to access private conversations.",
                             isError = false,
                         )
                         isOwner -> filteredOwnerTargets.forEach { target ->
@@ -295,7 +295,7 @@ fun ChatInboxScreen(
             when {
                 isOwner && !isOwnerAuthenticated -> {
                     BannerNotice(
-                        message = "Sign in from the Owner tab to access and manage private conversations.",
+                        message = "Use the Owner sign-in action to access and manage private conversations.",
                         isError = false,
                     )
                 }
@@ -416,7 +416,7 @@ fun ChatInboxScreen(
             }
 
             if (selectedOwnerTarget != null && isOwner && !isOwnerAuthenticated) {
-                BannerNotice(message = "Sign in from the Owner tab to open this conversation.", isError = false)
+                BannerNotice(message = "Authenticate with the Owner sign-in action to open this conversation.", isError = false)
             } else if (selectedOwnerTarget != null) {
                 ChatThreadCard(
                     title = title,
