@@ -317,7 +317,7 @@ fun OwnerProfileScreen(
                         },
                         valueRange = 1f..3f,
                     )
-                    Text("Saved locally as a compressed square portrait (up to 512 KB).", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                    Text("Saved locally as a compressed square portrait (up to ${store.maxAvatarBytes / 1024} KB).", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                 }
             },
             confirmButton = {
