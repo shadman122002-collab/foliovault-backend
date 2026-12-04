@@ -654,7 +654,7 @@ fun PremiumWorkspaceHero(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val compact = maxWidth < 390.dp
+        val compact = maxWidth < 600.dp
         val horizontalInset = if (compact) 18.dp else 26.dp
         Surface(
             modifier = Modifier.fillMaxWidth(),
