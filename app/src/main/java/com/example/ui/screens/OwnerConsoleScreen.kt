@@ -413,6 +413,15 @@ fun OwnerConsoleScreen(
     var pendingRenewalNotificationId by remember { mutableStateOf<String?>(null) }
     var ownerWorkspaceSection by rememberSaveable { mutableStateOf(OwnerWorkspaceSection.OVERVIEW) }
     val ownerWorkspaceScrollState = rememberScrollState()
+    LaunchedEffect(externalSection) {
+        val requested = OwnerWorkspaceSection.values().firstOrNull {
+            it.name.equals(externalSection, ignoreCase = true)
+        }
+        if (requested != null) ownerWorkspaceSection = requested
+    }
+    LaunchedEffect(ownerWorkspaceSection) {
+        onWorkspaceSectionChange(ownerWorkspaceSection.name.lowercase())
+    }
     LaunchedEffect(uiState.isAuthenticated, ownerWorkspaceSection, serverClockOffsetMillis) {
         if (!uiState.isAuthenticated || ownerWorkspaceSection != OwnerWorkspaceSection.LIBRARY) return@LaunchedEffect
         countdownNowEpochMillis = System.currentTimeMillis() + serverClockOffsetMillis
