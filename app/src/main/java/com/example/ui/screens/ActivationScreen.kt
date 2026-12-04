@@ -5,7 +5,6 @@ import android.os.Build
 import java.net.URI
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
@@ -521,6 +520,149 @@ private fun VaultUnlockedReveal(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Pearl-mode welcome environment: a translucent architectural portal, suspended
+ * document panes and a calm liquid reflection. It is intentionally art-directed
+ * separately from the cinematic 3D steel vault used by Midnight Mode.
+ */
+@Composable
+private fun PearlVaultBackdrop(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFE7F0FC), Color(0xFFD7E4F4)),
+                    radius = 1500f,
+                ),
+            ),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val portal = Path().apply {
+                moveTo(size.width * 0.12f, size.height * 1.02f)
+                lineTo(size.width * 0.12f, size.height * 0.48f)
+                cubicTo(
+                    size.width * 0.12f, size.height * 0.15f,
+                    size.width * 0.31f, size.height * 0.035f,
+                    size.width * 0.50f, size.height * 0.035f,
+                )
+                cubicTo(
+                    size.width * 0.70f, size.height * 0.035f,
+                    size.width * 0.88f, size.height * 0.15f,
+                    size.width * 0.88f, size.height * 0.48f,
+                )
+                lineTo(size.width * 0.88f, size.height * 1.02f)
+                close()
+            }
+            drawPath(
+                portal,
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.72f),
+                        Color(0xFFBFD8F5).copy(alpha = 0.30f),
+                        Color.White.copy(alpha = 0.58f),
+                    ),
+                    start = Offset(size.width * 0.10f, 0f),
+                    end = Offset(size.width * 0.90f, size.height),
+                ),
+            )
+            drawPath(
+                portal,
+                Color.White.copy(alpha = 0.82f),
+                style = Stroke(width = 2.dp.toPx()),
+            )
+
+            val innerPortal = Path().apply {
+                moveTo(size.width * 0.22f, size.height * 1.02f)
+                lineTo(size.width * 0.22f, size.height * 0.50f)
+                cubicTo(
+                    size.width * 0.22f, size.height * 0.25f,
+                    size.width * 0.36f, size.height * 0.14f,
+                    size.width * 0.50f, size.height * 0.14f,
+                )
+                cubicTo(
+                    size.width * 0.66f, size.height * 0.14f,
+                    size.width * 0.78f, size.height * 0.25f,
+                    size.width * 0.78f, size.height * 0.50f,
+                )
+                lineTo(size.width * 0.78f, size.height * 1.02f)
+            }
+            drawPath(
+                innerPortal,
+                Brush.horizontalGradient(
+                    listOf(Color.Transparent, Color(0xFF8DB8EA).copy(alpha = 0.38f), Color.Transparent),
+                ),
+                style = Stroke(width = 1.2.dp.toPx()),
+            )
+
+            // Floating glass document panes sit behind the main access panel.
+            listOf(
+                Triple(0.18f, 0.38f, 0.18f),
+                Triple(0.69f, 0.31f, 0.16f),
+                Triple(0.75f, 0.58f, 0.12f),
+            ).forEach { (x, y, widthFraction) ->
+                val pane = Path().apply {
+                    moveTo(size.width * x, size.height * y)
+                    lineTo(size.width * (x + widthFraction), size.height * (y - 0.025f))
+                    lineTo(size.width * (x + widthFraction), size.height * (y + 0.19f))
+                    lineTo(size.width * x, size.height * (y + 0.215f))
+                    close()
+                }
+                drawPath(
+                    pane,
+                    Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0.54f), Color(0xFFB6D1F1).copy(alpha = 0.20f)),
+                    ),
+                )
+                drawPath(pane, Color.White.copy(alpha = 0.70f), style = Stroke(width = 1.dp.toPx()))
+            }
+
+            val liquidWave = Path().apply {
+                moveTo(0f, size.height * 0.80f)
+                cubicTo(
+                    size.width * 0.22f, size.height * 0.68f,
+                    size.width * 0.34f, size.height * 0.97f,
+                    size.width * 0.56f, size.height * 0.83f,
+                )
+                cubicTo(
+                    size.width * 0.75f, size.height * 0.70f,
+                    size.width * 0.86f, size.height * 0.91f,
+                    size.width, size.height * 0.76f,
+                )
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(
+                liquidWave,
+                Brush.verticalGradient(
+                    listOf(Color(0xFF9FC3EC).copy(alpha = 0.05f), Color.White.copy(alpha = 0.72f)),
+                    startY = size.height * 0.70f,
+                    endY = size.height,
+                ),
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.90f), Color(0xFF8EB8E8).copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(size.width * 0.15f, size.height * 0.20f),
+                    radius = 30.dp.toPx(),
+                ),
+                radius = 30.dp.toPx(),
+                center = Offset(size.width * 0.15f, size.height * 0.20f),
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.82f), Color(0xFF9EC0E8).copy(alpha = 0.08f), Color.Transparent),
+                    center = Offset(size.width * 0.84f, size.height * 0.18f),
+                    radius = 22.dp.toPx(),
+                ),
+                radius = 22.dp.toPx(),
+                center = Offset(size.width * 0.84f, size.height * 0.18f),
+            )
         }
     }
 }
