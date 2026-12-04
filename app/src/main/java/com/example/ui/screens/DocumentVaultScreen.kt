@@ -760,7 +760,7 @@ private fun BoundDocumentCard(
     // Legacy TEE/StrongBox labels originated on the client and were never server-attested.
     val secTone = PillTone.AMBER
 
-    EditorialCard {
+    FolioGlassPanel {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
