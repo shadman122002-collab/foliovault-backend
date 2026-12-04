@@ -219,3 +219,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Prepended a 4 December UI-only checkpoint to `docs/FOLIOVAULT_MASTER_HANDOFF.md`, superseding its stale 2 December branch/status summary while preserving the historical execution record.
 - Explicitly recorded the no-CI/no-build/no-test gate and current UI acceptance debt.
 - Commit: `95bc4f3`.
+
+### Google AI Studio handoff reconciliation
+- Added a superseding 4 December addendum to `docs/google-ai-studio-ui-redesign-brief.md` with the authoritative two-board usage rules, separate Owner/Recipient navigation contract, current theme direction and no-test gate.
+- Commit: `90e18b8`.
