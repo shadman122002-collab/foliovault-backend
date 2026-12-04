@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -83,6 +84,8 @@ fun FolioVaultRedesignedShell(
     var activeRole by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var hasEnteredVault by rememberSaveable { mutableStateOf(false) }
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
+    var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
     var uploadBufferTransferred by remember { mutableStateOf(false) }
@@ -178,8 +181,14 @@ fun FolioVaultRedesignedShell(
                         FolioVaultNavigation(
                             role = activeRole,
                             ownerDestination = ownerDestination,
-                            onOwnerDestination = { ownerDestination = it.name },
-                            onAddDocument = addAction,
+                            onOwnerDestination = {
+                                selectedOwnerDocumentId = null
+                                ownerDestination = it.name
+                            },
+                            onAddDocument = {
+                                selectedRecipientDeviceId = null
+                                addAction()
+                            },
                         )
                     }
                 },
@@ -193,8 +202,14 @@ fun FolioVaultRedesignedShell(
                         FolioVaultSideNavigation(
                             role = activeRole,
                             ownerDestination = ownerDestination,
-                            onOwnerDestination = { ownerDestination = it.name },
-                            onAddDocument = addAction,
+                            onOwnerDestination = {
+                                selectedOwnerDocumentId = null
+                                ownerDestination = it.name
+                            },
+                            onAddDocument = {
+                                selectedRecipientDeviceId = null
+                                addAction()
+                            },
                         )
                     }
                     Box(
@@ -222,10 +237,35 @@ fun FolioVaultRedesignedShell(
                                             onActivate, onCancelActivation,
                                         )
                                     } else {
-                                        RecipientLibraryScreen(
-                                            recipientState, onAddDocument, onOpenDocument,
-                                            onRenewToken, onUnlinkDevice,
-                                        )
+                                        val grants = state.grants
+                                        val selectedGrant = selectedRecipientDeviceId?.let { id ->
+                                            grants.bindings.firstOrNull { it.deviceId == id }
+                                        }
+                                        if (selectedGrant != null) {
+                                            RecipientDocumentDetailsScreen(
+                                                binding = selectedGrant,
+                                                tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
+                                                tokenActive = selectedGrant.deviceId in grants.activeTokenDeviceIds,
+                                                accessIssue = grants.accessIssues[selectedGrant.deviceId],
+                                                busy = recipientState.isBusy,
+                                                onBack = { selectedRecipientDeviceId = null },
+                                                onRead = { onOpenDocument(selectedGrant) },
+                                                onRenew = { onRenewToken(selectedGrant) },
+                                                onUnlink = {
+                                                    onUnlinkDevice(selectedGrant)
+                                                    selectedRecipientDeviceId = null
+                                                },
+                                            )
+                                        } else {
+                                            RecipientLibraryScreen(
+                                                recipientState,
+                                                onAddDocument,
+                                                onOpenDocument,
+                                                onRenewToken,
+                                                onUnlinkDevice,
+                                                onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
+                                            )
+                                        }
                                     }
                                 }
                                 is RecipientScreenState.Revoked -> AccessStateScreen("Device access revoked", state.reason)
@@ -237,38 +277,56 @@ fun FolioVaultRedesignedShell(
                                         ownerState, onOwnerServerUrlChange,
                                         onOwnerPassphraseChange, onOwnerSignIn,
                                     )
-                                } else when (OwnerDestination.valueOf(ownerDestination)) {
-                                    OwnerDestination.OVERVIEW -> OwnerOverviewScreen(
-                                        ownerState,
-                                        { ownerDestination = OwnerDestination.DOCUMENTS.name },
-                                        {
-                                            pickedPdf = null
-                                            pickError = null
-                                            showUploadDialog = true
-                                        },
-                                        onOwnerRefresh,
-                                    )
-                                    OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
-                                        ownerState,
-                                        onOwnerRefresh,
-                                        {
-                                            pickedPdf = null
-                                            pickError = null
-                                            showUploadDialog = true
-                                        },
-                                        onGenerateCode,
-                                        onToggleDocumentAccess,
-                                    )
-                                    OwnerDestination.DEVICES -> OwnerDevicesScreen(
-                                        ownerState.documents, onRevokeDevice,
-                                    )
-                                    OwnerDestination.SECURITY -> OwnerSecurityScreen(
-                                        ownerState, onRotateCredential,
-                                        onRevokeAllSessions, onOwnerSignOut,
-                                    )
-                                    OwnerDestination.PROFILE -> OwnerProfileScreen(
-                                        ownerState, onOwnerSignOut,
-                                    )
+                                } else {
+                                    val selectedDocument = selectedOwnerDocumentId?.let { id ->
+                                        ownerState.documents.firstOrNull { it.documentId == id }
+                                    }
+                                    if (selectedDocument != null) {
+                                        OwnerDocumentDetailsScreen(
+                                            document = selectedDocument,
+                                            busy = ownerState.isBusy,
+                                            onBack = { selectedOwnerDocumentId = null },
+                                            onIssueCode = { onGenerateCode(selectedDocument.documentId) },
+                                            onToggleAccess = { onToggleDocumentAccess(selectedDocument.documentId, it) },
+                                            onRevokeDevice = onRevokeDevice,
+                                        )
+                                    } else {
+                                        when (OwnerDestination.valueOf(ownerDestination)) {
+                                            OwnerDestination.OVERVIEW -> OwnerOverviewScreen(
+                                                ownerState,
+                                                { ownerDestination = OwnerDestination.DOCUMENTS.name },
+                                                {
+                                                    pickedPdf = null
+                                                    pickError = null
+                                                    showUploadDialog = true
+                                                },
+                                                onOwnerRefresh,
+                                                onOpenDocument = { selectedOwnerDocumentId = it.documentId },
+                                            )
+                                            OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
+                                                ownerState,
+                                                onOwnerRefresh,
+                                                {
+                                                    pickedPdf = null
+                                                    pickError = null
+                                                    showUploadDialog = true
+                                                },
+                                                onGenerateCode,
+                                                onToggleDocumentAccess,
+                                                onOpenDocument = { selectedOwnerDocumentId = it.documentId },
+                                            )
+                                            OwnerDestination.DEVICES -> OwnerDevicesScreen(
+                                                ownerState.documents, onRevokeDevice,
+                                            )
+                                            OwnerDestination.SECURITY -> OwnerSecurityScreen(
+                                                ownerState, onRotateCredential,
+                                                onRevokeAllSessions, onOwnerSignOut,
+                                            )
+                                            OwnerDestination.PROFILE -> OwnerProfileScreen(
+                                                ownerState, onOwnerSignOut,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -663,6 +721,7 @@ private fun RecipientLibraryScreen(
     onOpenDocument: (PersistedDeviceBinding) -> Unit,
     onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
+    onOpenDetails: (PersistedDeviceBinding) -> Unit,
 ) {
     val grants = (state.screenState as RecipientScreenState.BoundVault).grants
     var pendingUnlink by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
@@ -703,6 +762,7 @@ private fun RecipientLibraryScreen(
                         tokenActive = binding.deviceId in grants.activeTokenDeviceIds,
                         busy = state.isBusy,
                         onOpen = { onOpenDocument(binding) },
+                        onOpenDetails = { onOpenDetails(binding) },
                         onRenew = { onRenewToken(binding) },
                         onUnlink = { pendingUnlink = binding },
                     )
@@ -735,6 +795,7 @@ private fun RecipientGrantCard(
     tokenActive: Boolean,
     busy: Boolean,
     onOpen: () -> Unit,
+    onOpenDetails: () -> Unit,
     onRenew: () -> Unit,
     onUnlink: () -> Unit,
 ) {
@@ -773,6 +834,15 @@ private fun RecipientGrantCard(
             }
             Spacer(Modifier.height(13.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onOpenDetails,
+                    enabled = !busy,
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Details")
+                }
                 Button(
                     onClick = onOpen,
                     enabled = !busy && accessIssue == null,
@@ -793,6 +863,370 @@ private fun RecipientGrantCard(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun RecipientDocumentDetailsScreen(
+    binding: PersistedDeviceBinding,
+    tokenExpiresAtEpochSec: Long,
+    tokenActive: Boolean,
+    accessIssue: String?,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onRead: () -> Unit,
+    onRenew: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    var confirmUnlink by remember(binding.deviceId) { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("Back to library")
+        }
+        Text("Document details", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Access information for this device-bound grant.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = FolioVaultPalette.InkSecondary,
+            modifier = Modifier.padding(top = 5.dp, bottom = 16.dp),
+        )
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.panel,
+            fill = Color(0xF8FFFFFF),
+            elevation = 5.dp,
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE5F0FF)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(binding.documentTitle.ifBlank { "Protected document" }, style = MaterialTheme.typography.titleLarge)
+                        Text("Shared with ${binding.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+                    }
+                    StatusLabel(
+                        when {
+                            accessIssue != null -> "Attention"
+                            tokenActive -> "Active"
+                            else -> "Bound"
+                        },
+                        accessIssue != null,
+                    )
+                }
+                if (binding.ownerNote.isNotBlank()) {
+                    Spacer(Modifier.height(16.dp))
+                    Text("Owner note", style = MaterialTheme.typography.labelLarge)
+                    Text(binding.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Document", style = MaterialTheme.typography.titleMedium)
+                DetailValueRow("Pages", "${binding.pageCount.coerceAtLeast(1)}")
+                DetailValueRow("Recipient", binding.recipientLabel)
+                DetailValueRow("Access reference", binding.activationRef)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Device security", style = MaterialTheme.typography.titleMedium)
+                DetailValueRow("Key security level", binding.keySecurityLevel)
+                DetailValueRow("Public-key fingerprint", binding.keyFingerprint)
+                DetailValueRow("Token status", if (tokenActive) "Active in memory" else "Renewal required")
+                DetailValueRow("Token expiry", formatSessionExpiry(tokenExpiresAtEpochSec))
+            }
+        }
+        if (accessIssue != null) {
+            Spacer(Modifier.height(12.dp))
+            InlineNotice(accessIssue, true)
+        }
+        Spacer(Modifier.height(18.dp))
+        Button(
+            onClick = onRead,
+            enabled = !busy && accessIssue == null,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = FolioVaultShape.capsule,
+        ) {
+            Icon(Icons.Default.MenuBook, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Read protected document")
+        }
+        OutlinedButton(
+            onClick = onRenew,
+            enabled = !busy && accessIssue == null,
+            modifier = Modifier.fillMaxWidth().padding(top = 9.dp).height(48.dp),
+            shape = FolioVaultShape.capsule,
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("Renew access token")
+        }
+        TextButton(
+            onClick = { confirmUnlink = true },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            Icon(Icons.Default.LinkOff, contentDescription = null, tint = FolioVaultPalette.Danger)
+            Spacer(Modifier.width(7.dp))
+            Text("Remove from this device", color = FolioVaultPalette.Danger)
+        }
+    }
+    if (confirmUnlink) {
+        AlertDialog(
+            onDismissRequest = { confirmUnlink = false },
+            title = { Text("Remove this local binding?") },
+            text = {
+                Text("This removes the grant from this app on this device only. The owner's server-side device authorization remains active until the owner revokes it.")
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmUnlink = false; onUnlink() }) {
+                    Text("Remove locally", color = FolioVaultPalette.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmUnlink = false }) { Text("Cancel") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OwnerDocumentDetailsScreen(
+    document: OwnerDocumentItemDto,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onIssueCode: () -> Unit,
+    onToggleAccess: (Boolean) -> Unit,
+    onRevokeDevice: (String) -> Unit,
+) {
+    var pendingAccessChange by remember(document.documentId) { mutableStateOf<Boolean?>(null) }
+    var pendingDevice by remember(document.documentId) { mutableStateOf<Pair<String, String>?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("Back to documents")
+        }
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text("Document details", style = MaterialTheme.typography.headlineMedium)
+                Text("Owner-managed protected document", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+            }
+            StatusLabel(if (document.isEnabled) "Enabled" else "Disabled", !document.isEnabled)
+        }
+        Spacer(Modifier.height(16.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.panel,
+            fill = Color(0xF8FFFFFF),
+            elevation = 5.dp,
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Text(document.title, style = MaterialTheme.typography.titleLarge)
+                Text("Recipient: ${document.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+                if (document.ownerNote.isNotBlank()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text("Private Owner note", style = MaterialTheme.typography.labelLarge)
+                    Text(document.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column {
+                        Text("PAGES", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text(document.pageCount.toString(), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column {
+                        Text("FILE SIZE", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text(formatBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column {
+                        Text("DEVICES", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text(document.boundDevices.size.toString(), style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Access control", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (document.isEnabled) "The recipient's document access is currently enabled." else "The recipient cannot open this document while access is disabled.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(if (document.isEnabled) "Enabled" else "Disabled", style = MaterialTheme.typography.labelLarge)
+                    Switch(
+                        checked = document.isEnabled,
+                        onCheckedChange = { pendingAccessChange = it },
+                        enabled = !busy,
+                    )
+                }
+                Button(
+                    onClick = onIssueCode,
+                    enabled = !busy && document.isEnabled,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Key, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Generate one-time activation code")
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Latest activation", style = MaterialTheme.typography.titleMedium)
+                val activation = document.latestActivation
+                if (activation == null) {
+                    Text("No activation has been issued for this document.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 6.dp))
+                } else {
+                    val status = when {
+                        activation.isInvalidated -> "Invalidated"
+                        activation.isConsumed -> "Consumed"
+                        else -> "Unused or pending"
+                    }
+                    StatusLabel(status, activation.isInvalidated)
+                    DetailValueRow("Reference", activation.activationRef)
+                    DetailValueRow("Expires", activation.expiresAt)
+                    activation.consumedAt?.let { DetailValueRow("Consumed at", it) }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Bound devices", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    Text(document.boundDevices.size.toString(), style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary)
+                }
+                if (document.boundDevices.isEmpty()) {
+                    Text("No recipient device has activated this document yet.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 7.dp))
+                } else {
+                    document.boundDevices.forEach { device ->
+                        Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.CoreBlue)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(device.deviceLabel, style = MaterialTheme.typography.titleSmall)
+                                Text(device.keySecurityLevel, style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+                            }
+                            StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
+                        }
+                        Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        if (!device.isRevoked) {
+                            TextButton(
+                                onClick = { pendingDevice = device.deviceId to device.deviceLabel },
+                                enabled = !busy,
+                                modifier = Modifier.align(Alignment.End),
+                            ) {
+                                Text("Revoke device", color = FolioVaultPalette.Danger)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingAccessChange?.let { nextEnabled ->
+        AlertDialog(
+            onDismissRequest = { pendingAccessChange = null },
+            title = { Text(if (nextEnabled) "Enable document access?" else "Disable document access?") },
+            text = {
+                Text(
+                    if (nextEnabled) "The recipient will be able to access this document again, subject to the existing device authorization."
+                    else "The recipient will no longer be able to open this document. Existing authorization remains recorded but access is disabled."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { pendingAccessChange = null; onToggleAccess(nextEnabled) }) {
+                    Text(if (nextEnabled) "Enable access" else "Disable access")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAccessChange = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    pendingDevice?.let { (deviceId, label) ->
+        AlertDialog(
+            onDismissRequest = { pendingDevice = null },
+            title = { Text("Revoke device access?") },
+            text = { Text("The server will revoke the device binding for $label. This cannot be undone here.") },
+            confirmButton = {
+                TextButton(onClick = { pendingDevice = null; onRevokeDevice(deviceId) }) {
+                    Text("Revoke", color = FolioVaultPalette.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDevice = null }) { Text("Cancel") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DetailValueRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.width(124.dp))
+        Text(value.ifBlank { "Not reported" }, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.Ink)
     }
 }
 
@@ -871,6 +1305,7 @@ private fun OwnerOverviewScreen(
     onOpenDocuments: () -> Unit,
     onUpload: () -> Unit,
     onRefresh: () -> Unit,
+    onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
@@ -937,7 +1372,9 @@ private fun OwnerOverviewScreen(
             )
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(state.documents.take(4), key = { it.documentId }) { doc -> OwnerDocumentRow(doc) }
+                items(state.documents.take(4), key = { it.documentId }) { doc ->
+                    OwnerDocumentRow(doc, onClick = { onOpenDocument(doc) })
+                }
             }
         }
     }
@@ -1006,6 +1443,7 @@ private fun OwnerDocumentsScreen(
     onUpload: () -> Unit,
     onGenerateCode: (String) -> Unit,
     onToggleDocumentAccess: (String, Boolean) -> Unit,
+    onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
@@ -1038,6 +1476,7 @@ private fun OwnerDocumentsScreen(
                         doc, state.isBusy,
                         { onGenerateCode(doc.documentId) },
                         { onToggleDocumentAccess(doc.documentId, it) },
+                        { onOpenDocument(doc) },
                     )
                 }
             }
@@ -1051,6 +1490,7 @@ private fun OwnerDocumentManagementCard(
     busy: Boolean,
     onGenerateCode: () -> Unit,
     onToggle: (Boolean) -> Unit,
+    onOpenDetails: () -> Unit,
 ) {
     FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF), elevation = 4.dp) {
         Column(Modifier.padding(17.dp)) {
@@ -1087,19 +1527,38 @@ private fun OwnerDocumentManagementCard(
                 }
                 Switch(document.isEnabled, onToggle, enabled = !busy)
             }
-            OutlinedButton(
-                onClick = onGenerateCode,
-                enabled = !busy && document.isEnabled,
-                modifier = Modifier.align(Alignment.End),
-                shape = FolioVaultShape.capsule,
-            ) { Text("Issue one-time code") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onOpenDetails,
+                    modifier = Modifier.weight(1f),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Details")
+                }
+                Button(
+                    onClick = onGenerateCode,
+                    enabled = !busy && document.isEnabled,
+                    modifier = Modifier.weight(1f),
+                    shape = FolioVaultShape.capsule,
+                ) { Text("Issue code") }
+            }
         }
     }
 }
 
 @Composable
-private fun OwnerDocumentRow(document: OwnerDocumentItemDto) {
-    FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.control, fill = Color(0xEDFFFFFF), elevation = 1.dp) {
+private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = FolioVaultShape.control,
+        fill = Color(0xEDFFFFFF),
+        elevation = 1.dp,
+    ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlue, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(11.dp))
@@ -1126,7 +1585,7 @@ private fun OwnerDevicesScreen(
             EmptyStateCard("No bound devices", "Devices appear here after a recipient activates a document.", null, {})
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(devices, key = { it.second.deviceId }) { (doc, device) ->
+                items(devices, key = { "${it.first.documentId}:${it.second.deviceId}" }) { (doc, device) ->
                     FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF)) {
                         Column(Modifier.padding(17.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
