@@ -63,6 +63,8 @@ import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.BorderStroke
@@ -838,25 +840,55 @@ fun FolioVaultAppShell(
                                 modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                             )
                             NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.RECIPIENT,
-                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                                icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                                label = { Text("Library") },
-                                modifier = Modifier.testTag("rail_recipient_tab"),
+                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
+                                onClick = {
+                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                    activeTab = AppRoleTab.RECIPIENT
+                                    recipientSection = "overview"
+                                },
+                                icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                                label = { Text("Home") },
+                                modifier = Modifier.testTag("rail_home_tab"),
                             )
                             NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.CHAT,
-                                onClick = { activeTab = AppRoleTab.CHAT },
-                                icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
-                                label = { Text("Chats") },
-                                modifier = Modifier.testTag("rail_chat_tab"),
+                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
+                                onClick = {
+                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                    activeTab = AppRoleTab.RECIPIENT
+                                    recipientSection = "library"
+                                },
+                                icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
+                                label = { Text("Library") },
+                                modifier = Modifier.testTag("rail_recipient_tab"),
                             )
                             NavigationDrawerItem(
                                 selected = activeTab == AppRoleTab.OWNER,
                                 onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
                                 icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                                label = { Text("Owner") },
+                                label = { Text("Vault") },
                                 modifier = Modifier.testTag("rail_owner_tab"),
+                            )
+                            NavigationDrawerItem(
+                                selected = activeTab == AppRoleTab.CHAT,
+                                onClick = { activeTab = AppRoleTab.CHAT },
+                                icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                                label = { Text("Chat") },
+                                modifier = Modifier.testTag("rail_chat_tab"),
+                            )
+                            NavigationDrawerItem(
+                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") || isOwnerProfileExpanded,
+                                onClick = {
+                                    if (lastRoleTab == AppRoleTab.OWNER) {
+                                        activeTab = AppRoleTab.OWNER
+                                        isOwnerProfileExpanded = true
+                                    } else {
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "profile"
+                                    }
+                                },
+                                icon = { Icon(Icons.Outlined.AccountCircle, contentDescription = null) },
+                                label = { Text("Profile") },
+                                modifier = Modifier.testTag("rail_profile_tab"),
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
