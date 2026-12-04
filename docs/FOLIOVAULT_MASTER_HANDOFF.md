@@ -1,3 +1,27 @@
+# Current UI-only continuation — 4 December 2026
+
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Active implementation branch:** `foliovault-full-ui-redesign-20261204`  
+**Execution gate:** Complete the entire Owner + Recipient UI/UX redesign before any CI, build, test, APK, merge or release action. No CI/build/test/APK action has been run in this continuation.
+
+## UI implementation delivered in this continuation
+- Replaced the mixed Owner/Recipient global navigation with mutually exclusive role-specific workspace navigation on phones and tablets.
+- Added a clear Owner sign-in entry action. An authenticated Owner remains in the Owner workspace until sign-out; session expiry returns to Recipient.
+- Owner chat notification deep links remain pending behind Owner authentication and resume after successful sign-in.
+- Added a Recipient Home dashboard with assigned-document, unread-update and active-session summaries, recent protected PDFs, and quick access to Library / activation.
+- Refined Owner Dashboard navigation, storage quota visualization, Owner PDF/folder card hierarchy, centered sign-in, passphrase visibility, and profile-avatar propagation.
+- Reused the same private Owner photo / premium default medallion in the Owner shell, Recipient identity card, inbox and chat thread.
+- Established a dedicated pearl/cool-blue Light palette and obsidian/warm-gold Dark palette; aligned the vault 3D geometry, keypad liquid glass, shared cards, PDF preparation and reader toolbar with the approved visual direction.
+- Updated the UI source audit, master checklist and execution ledger. These documents explicitly retain the unfinished visual-acceptance and verification debt.
+
+## Current state — not complete
+- Point 1 UI/UX implementation remains in progress. The full app still requires a complete source-level screen-by-screen pass against both approved boards, including Owner/Recipient dashboard, folders, upload, profile, inbox/thread, protected reader, dialogs, empty/error/loading states, accessibility and compact/large-text/orientation layouts.
+- Do not claim pixel-equivalence, visual acceptance, physical-device acceptance, build success, test success or APK readiness.
+- No CI, unit test, UI test, Android test, build, APK generation, merge, release or production operation has been run in this continuation.
+- Final verification remains strictly deferred until the complete UI/UX implementation is finished and explicitly authorized by the Owner.
+
+---
+
 # Current execution checkpoint — 2 December 2026
 
 **Execution order:** Section 1 → Section 12, sequentially, with exact Section/Subsection titles. Do not restart from Section 1 after an isolated error; record the reason once, skip that blocked task, and continue. Nonessential items remain on this master checklist but stay OFF/DEFERRED until the priority core work is complete.
