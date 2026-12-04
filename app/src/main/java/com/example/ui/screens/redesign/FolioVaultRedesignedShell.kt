@@ -1349,8 +1349,13 @@ private fun OwnerDocumentDetailsScreen(
                             }
                             StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
                         }
+                        Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
                         Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text("Bound: ${device.createdAt}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                         Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        device.revokedAt?.let { revokedAt ->
+                            Text("Revoked: $revokedAt", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
+                        }
                         if (!device.isRevoked) {
                             TextButton(
                                 onClick = { pendingDevice = device.deviceId to device.deviceLabel },
