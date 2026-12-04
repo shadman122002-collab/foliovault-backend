@@ -139,13 +139,8 @@ fun ActivationScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                EditorialCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("SERVER ADDRESS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         OutlinedTextField(
                             value = uiState.serverUrl,
