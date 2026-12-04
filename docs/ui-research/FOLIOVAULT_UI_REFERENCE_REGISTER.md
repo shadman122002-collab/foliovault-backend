@@ -59,3 +59,13 @@ No Gradle build, tests, lint, CI, APK build, or deployment may be run until ever
 - **Access removal:** destructive local unlink actions always explain that server-side authorization remains until the Owner revokes it and require confirmation.
 - **Protected rendering:** `FLAG_SECURE` is applied synchronously from viewer state; lifecycle background/focus callbacks still veil and release the in-memory page bitmap.
 - **Atmosphere:** a restrained, procedural mist/mountain/lake vector backdrop provides nature-integrated depth without bundling unlicensed photographs.
+
+
+## UI data-handling refinements
+
+- Owner passphrase rotation values use transient in-memory Compose state and are not saved into activity instance state.
+- Owner PDF upload metadata (title, recipient label, Owner note, selected file name) uses transient UI state. PDF bytes are read only into memory for the existing upload flow; no temporary local PDF is created.
+- Owner and Recipient library search strings are transient and are not restored from saved-instance state.
+- Profile image selection and crop source remain in memory until a user confirms save; the resulting JPEG is stored in private app storage with a 512 KB cap.
+- Owner session tokens and Recipient access tokens remain managed by the existing in-memory token vault; no new persistence path was added by the UI.
+- The protected reader's `FLAG_SECURE` window flag is updated synchronously with Compose viewer state. Existing lifecycle/window-focus privacy-veil callbacks remain wired.
