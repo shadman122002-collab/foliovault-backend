@@ -704,18 +704,16 @@ private fun ActivationExperience(
                     OutlinedTextField(
                         value = state.serverUrl,
                         onValueChange = onServerUrlChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("HTTPS server URL") },
                         modifier = Modifier.fillMaxWidth().testTag("activation_server_url_input"),
+                        label = { Text("HTTPS server URL") },
                         singleLine = true,
                         enabled = !state.isBusy,
                     )
                     OutlinedTextField(
                         value = state.activationCodeInput,
                         onValueChange = onActivationCodeChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("One-time activation code") },
                         modifier = Modifier.fillMaxWidth().testTag("activation_code_input"),
+                        label = { Text("One-time activation code") },
                         singleLine = true,
                         enabled = !state.isBusy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
