@@ -675,6 +675,16 @@ fun FolioVaultAppShell(
                                 onDismissRequest = { isThemeMenuExpanded = false },
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text(if (isOwnerWorkspace) "Switch to Recipient" else "Owner sign in") },
+                                    onClick = {
+                                        isOwnerWorkspace = !isOwnerWorkspace
+                                        lastRoleTab = if (isOwnerWorkspace) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
+                                        activeTab = lastRoleTab
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
                                     text = { Text("System") },
                                     onClick = {
                                         onThemeModeChange("system")
@@ -772,27 +782,37 @@ fun FolioVaultAppShell(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                             )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.RECIPIENT,
-                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                                icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                                label = { Text("Library") },
-                                modifier = Modifier.testTag("rail_recipient_tab"),
-                            )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.CHAT,
-                                onClick = { activeTab = AppRoleTab.CHAT },
-                                icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
-                                label = { Text("Chats") },
-                                modifier = Modifier.testTag("rail_chat_tab"),
-                            )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.OWNER,
-                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
-                                icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                                label = { Text("Owner") },
-                                modifier = Modifier.testTag("rail_owner_tab"),
-                            )
+                            if (isOwnerWorkspace) {
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.OWNER,
+                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                    icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
+                                    label = { Text("Overview") },
+                                    modifier = Modifier.testTag("rail_owner_tab"),
+                                )
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.CHAT,
+                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.CHAT },
+                                    icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                                    label = { Text("Messages") },
+                                    modifier = Modifier.testTag("rail_chat_tab"),
+                                )
+                            } else {
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.RECIPIENT,
+                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                    icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
+                                    label = { Text("Library") },
+                                    modifier = Modifier.testTag("rail_recipient_tab"),
+                                )
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.CHAT,
+                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.CHAT },
+                                    icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                                    label = { Text("Messages") },
+                                    modifier = Modifier.testTag("rail_chat_tab"),
+                                )
+                            }
                             Spacer(Modifier.weight(1f))
                             Text(
                                 "PRIVATE DOCUMENT VAULT",
