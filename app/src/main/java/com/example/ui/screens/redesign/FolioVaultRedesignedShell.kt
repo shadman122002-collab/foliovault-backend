@@ -1772,6 +1772,7 @@ private fun OwnerDocumentManagementCard(
             ) {
                 OutlinedButton(
                     onClick = onOpenDetails,
+                    enabled = !busy,
                     modifier = Modifier.weight(1f),
                     shape = FolioVaultShape.capsule,
                 ) {
@@ -1820,7 +1821,10 @@ private fun OwnerDocumentManagementCard(
 @Composable
 private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit) {
     FolioVaultGlassSurface(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        Modifier.fillMaxWidth().clickable(
+            role = androidx.compose.ui.semantics.Role.Button,
+            onClick = onClick,
+        ),
         shape = FolioVaultShape.control,
         fill = Color(0xEDFFFFFF),
         elevation = 1.dp,
