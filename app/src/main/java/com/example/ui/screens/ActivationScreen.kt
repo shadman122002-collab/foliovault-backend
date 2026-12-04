@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -714,9 +715,20 @@ private fun PearlVaultUnlockedReveal(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            MetadataLine("Vault reference", binding.activationRef.takeLast(8).uppercase(), isMono = true)
-            MetadataLine("Assigned to", binding.recipientLabel)
-            MetadataLine("Approved device", "…\u0024{binding.deviceId.takeLast(6).uppercase()}", isMono = true)
+            listOf(
+                "Vault reference" to binding.activationRef.takeLast(8).uppercase(),
+                "Assigned to" to binding.recipientLabel,
+                "Approved device" to "…${binding.deviceId.takeLast(6).uppercase()}",
+            ).forEach { (label, value) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(52.dp).testTag("vault_reveal_enter_button"),
