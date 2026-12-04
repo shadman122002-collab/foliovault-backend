@@ -3,6 +3,7 @@ package com.example.ui.screens.redesign
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -87,6 +88,7 @@ fun FolioVaultRedesignedShell(
                 if (bytes.isNullOrEmpty()) {
                     pickError = "The selected PDF could not be read."
                 } else {
+                    pickedPdf?.bytes?.fill(0)
                     pickedPdf = PickedPdf(name, bytes)
                     pickError = null
                 }
