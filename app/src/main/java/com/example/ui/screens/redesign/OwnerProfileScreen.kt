@@ -114,6 +114,7 @@ fun OwnerProfileScreen(
 
     Column(
         modifier = Modifier
+            .widthIn(max = 680.dp)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 20.dp),
