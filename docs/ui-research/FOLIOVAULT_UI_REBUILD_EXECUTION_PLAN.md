@@ -169,11 +169,12 @@ This design system is isolated from the rejected legacy theme. The new code is n
 ### Implemented presentation milestones
 
 - **Vault entry:** full-screen welcome/role-selection state with a gently animated blue-cube/glass-vault illustration. The entry motion respects Android's disabled animator scale. Choosing Owner or Recipient only selects the access path; actual workspace entry remains behind existing server authorization.
-- **Recipient:** separate one-time activation, multi-grant library, actual grant metadata/status, renew/read/local-unlink actions, and explicit local-unlink warning.
-- **Owner:** passphrase-only sign-in, live document overview, PDF upload, single-use activation-code display, enable/disable controls, bound-device revocation, credential/session controls, and profile. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
+- **Recipient:** separate one-time activation, searchable multi-grant library, dedicated grant detail page with real key/token metadata, renew/read/local-unlink actions, and explicit local-unlink warning.
+- **Owner:** passphrase-only sign-in, live document overview, searchable document library, dedicated document detail page with creation metadata, activation state and bound devices, PDF upload, single-use activation-code display, confirmed enable/disable controls, bound-device revocation, credential/session controls, and profile. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
 - **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. `FLAG_SECURE` is now applied through a synchronous Compose side effect before the next protected frame is drawn.
 - **Profile:** a premium custom default portrait and optional device-private compressed portrait with image selection, drag/zoom crop, and a persisted user-adjustable 128 KB–1 MB cap (512 KB default). Local avatar files are atomically replaced and interrupted saves can recover from the backup file. It does not synchronize or participate in Owner authorization.
 - **Service health:** Owner overview calls the existing `/api/v1/health` endpoint and displays actual service status and storage-backend name. No capacity or usage values are fabricated.
+- **Library interactions:** local search across title, recipient label and notes in both libraries; details routes retain the underlying server record as the only source of displayed fields. No remote search or unsupported folder behavior is implied.
 - **Adaptive navigation:** shared compact / medium / expanded window-width classification, bottom navigation on compact and medium windows, navigation rail on expanded windows, plus constrained wide workspace content and a split reader pane on expanded windows.
 
 ### Deliberate limits / not yet complete
@@ -182,7 +183,7 @@ This design system is isolated from the rejected legacy theme. The new code is n
 - Full screen-by-screen visual refinement, small-screen/large-text accessibility review, error/empty/loading states review, and responsive detail compositions remain in progress.
 - Messaging/folders/sync remain absent from operational navigation because the current Android API has no supporting contracts.
 
-**Source review:** changed files have been fetched back from GitHub. A text-level scan found balanced braces/parentheses, no conflict markers, no old single-page loader references, and no TODO/FIXME markers in the reviewed implementation files. This is not a Kotlin compile check. No build, tests, lint or CI have been run, as required.
+**Source review:** changed files have been fetched back from GitHub. The UI source continues to receive text-level delimiter, conflict-marker and legacy-loader scans; details/search changes have not received a Kotlin compile check. No build, tests, lint or CI have been run, as required.
 
 **Next gate:** finish the complete Owner/Recipient presentation and review every state before any verification begins.
 
@@ -222,7 +223,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - The Light Glass design system and first full Owner/Recipient screen set are committed and wired into `MainActivity`.
 - The vault-entry welcome, continuous protected reader, local Owner avatar/crop, service-health card, and adaptive navigation have been added.
 - The continuous reader's memory/lifecycle flow, PDF upload-buffer ownership, local avatar storage recovery, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
-- Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
+- Recipient and Owner document detail screens, searchable libraries, and sign-out navigation cleanup have now been committed. Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
 - The previous UI remains fully rejected and is not a design source.
 
 
