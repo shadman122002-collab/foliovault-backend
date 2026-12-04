@@ -7,48 +7,48 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
 
 /**
- * New FolioVault Light Glass design foundation.
- *
- * These tokens are intentionally isolated from the rejected legacy screen system.
- * Glass is represented by layered translucent/tinted surfaces and edge lighting;
- * this does not claim to perform true backdrop blur.
+ * FolioVault's new Light Glass system. Tokens are isolated from the rejected UI.
+ * Translucent surfaces use tint, edge light and elevation; no false backdrop-blur claim.
  */
 object FolioVaultPalette {
-    // Atmospheric base: cool pearl, mist and soft sky.
     val Atmosphere = Color(0xFFF3F7FB)
     val AtmosphereHigh = Color(0xFFEAF2F9)
     val Mist = Color(0xFFDDEAF4)
     val Cloud = Color(0xFFFFFFFF)
 
-    // Primary content ink.
     val Ink = Color(0xFF17283B)
     val InkSecondary = Color(0xFF52677C)
     val InkMuted = Color(0xFF74879A)
 
-    // Signature luminous vault core.
     val CoreBlue = Color(0xFF2879F4)
     val CoreBlueDeep = Color(0xFF174DB8)
     val CoreCyan = Color(0xFF63D8F2)
     val CoreIce = Color(0xFFBDEEFF)
 
-    // Functional glass layers. Alpha is intentional; place over a calm backdrop.
     val GlassWhite = Color(0xE8FFFFFF)
     val GlassPearl = Color(0xD9F5FAFF)
     val GlassBlue = Color(0xCFE8F4FF)
     val GlassEdge = Color(0xBFFFFFFF)
     val GlassEdgeCool = Color(0x8CB9D4EA)
 
-    // Semantic states.
     val Success = Color(0xFF167A63)
     val SuccessSurface = Color(0xFFE7F5F0)
     val Warning = Color(0xFF98600D)
@@ -83,11 +83,110 @@ object FolioVaultElevation {
     val signature: Dp = 18.dp
 }
 
+private val FolioVaultColorScheme = lightColorScheme(
+    primary = FolioVaultPalette.CoreBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCEBFF),
+    onPrimaryContainer = FolioVaultPalette.CoreBlueDeep,
+    secondary = Color(0xFF4D687F),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE5EEF6),
+    onSecondaryContainer = FolioVaultPalette.Ink,
+    tertiary = FolioVaultPalette.CoreCyan,
+    onTertiary = FolioVaultPalette.Ink,
+    background = FolioVaultPalette.Atmosphere,
+    onBackground = FolioVaultPalette.Ink,
+    surface = Color.White,
+    onSurface = FolioVaultPalette.Ink,
+    surfaceVariant = FolioVaultPalette.Mist,
+    onSurfaceVariant = FolioVaultPalette.InkSecondary,
+    outline = Color(0xFFBDCCD9),
+    outlineVariant = Color(0xFFD9E3EC),
+    error = FolioVaultPalette.Danger,
+    onError = Color.White,
+    errorContainer = FolioVaultPalette.DangerSurface,
+    onErrorContainer = FolioVaultPalette.Danger,
+)
+
+private val FolioVaultTypography = Typography(
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.25).sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        lineHeight = 27.sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 23.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 21.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.15.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.2.sp,
+    ),
+)
+
+@Composable
+fun FolioVaultLightGlassTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = FolioVaultColorScheme,
+        typography = FolioVaultTypography,
+        shapes = Shapes(
+            small = RoundedCornerShape(10.dp),
+            medium = FolioVaultShape.control,
+            large = FolioVaultShape.card,
+            extraLarge = FolioVaultShape.panel,
+        ),
+        content = content,
+    )
+}
+
 /**
- * A bounded translucent content surface.
- *
- * Keep dense text, forms and document metadata on sufficiently opaque variants.
- * Do not stack multiple translucent layers without a clear hierarchy.
+ * A bounded translucent content surface. Dense text and forms should use
+ * a highly tinted fill rather than stacking multiple glass layers.
  */
 @Composable
 fun FolioVaultGlassSurface(
@@ -115,10 +214,6 @@ fun FolioVaultGlassSurface(
     )
 }
 
-/**
- * Atmospheric base for new Light Glass screens.
- * Place readable content on G2/G3 surfaces rather than directly on busy imagery.
- */
 @Composable
 fun FolioVaultAtmosphere(
     modifier: Modifier = Modifier,
