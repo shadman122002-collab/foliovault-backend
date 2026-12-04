@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -624,8 +626,8 @@ fun FolioVaultAppShell(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-                    shadowElevation = 2.dp,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.76f else 0.72f),
+                    shadowElevation = 6.dp,
                     modifier = Modifier.statusBarsPadding(),
                 ) {
                     Column {
@@ -701,7 +703,15 @@ fun FolioVaultAppShell(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .clip(RoundedCornerShape(26.dp))
-                                .background(MaterialTheme.colorScheme.surface)
+                                .background(
+                                    brush = Brush.linearGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f),
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                                        ),
+                                    ),
+                                )
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -742,8 +752,8 @@ fun FolioVaultAppShell(
             ) {
                 if (useNavigationRail) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                        modifier = Modifier.width(224.dp).fillMaxSize(),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+                        modifier = Modifier.width(232.dp).fillMaxSize(),
                         shadowElevation = 2.dp,
                     ) {
                         Column(
@@ -1011,7 +1021,7 @@ private fun FolioBottomNavItem(
 ) {
     val itemShape = RoundedCornerShape(20.dp)
     val containerColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f) else Color.Transparent,
         animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(180)),
         label = "bottom-navigation-container",
     )
@@ -1022,8 +1032,25 @@ private fun FolioBottomNavItem(
     )
     Column(
         modifier = modifier
+            .graphicsLayer {
+                val emphasis = if (selected) 1.0f else 0.96f
+                scaleX = emphasis
+                scaleY = emphasis
+            }
             .clip(itemShape)
-            .background(containerColor)
+            .background(
+                brush = if (selected) {
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                            containerColor,
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+                        ),
+                    )
+                } else {
+                    Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                },
+            )
             .clickable(
                 onClick = onClick,
                 role = Role.Tab,
