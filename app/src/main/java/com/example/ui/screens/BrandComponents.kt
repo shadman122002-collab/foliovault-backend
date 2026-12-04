@@ -449,6 +449,29 @@ fun FolioGlassPanel(
                         ),
                     ),
             )
+            Box(
+                modifier = Modifier.matchParentSize().drawBehind {
+                    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    val highlight = Color.White.copy(alpha = if (dark) 0.13f else 0.26f)
+                    val radius = size.minDimension.coerceAtLeast(1f) * 0.12f
+                    listOf(
+                        Offset(size.width * 0.90f, size.height * 0.12f) to radius,
+                        Offset(size.width * 0.82f, size.height * 0.28f) to radius * 0.52f,
+                    ).forEach { (center, dropRadius) ->
+                        drawCircle(
+                            brush = Brush.radialGradient(listOf(highlight, Color.Transparent), center, dropRadius),
+                            radius = dropRadius,
+                            center = center,
+                        )
+                    }
+                    drawLine(
+                        Brush.horizontalGradient(listOf(Color.Transparent, highlight, Color.Transparent)),
+                        Offset(size.width * 0.56f, 1.dp.toPx()),
+                        Offset(size.width * 0.96f, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
+            )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
