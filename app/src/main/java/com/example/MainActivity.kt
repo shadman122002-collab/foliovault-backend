@@ -486,15 +486,25 @@ fun FolioVaultAppShell(
             }
             launch.notificationType.startsWith("CHAT") -> {
                 val ownerChat = launch.deviceId == null && launch.grantId == null
-                pendingChatLaunch = ChatThreadLaunch(
+                val threadLaunch = ChatThreadLaunch(
                     isOwner = ownerChat,
                     grantId = launch.grantId,
                     deviceId = launch.deviceId,
                     conversationId = launch.relatedId,
                 )
-                isOwnerWorkspace = ownerChat
-                lastRoleTab = if (ownerChat) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
-                activeTab = AppRoleTab.CHAT
+                if (ownerChat && !ownerState.isAuthenticated) {
+                    // Keep the deep link pending, but never expose the Owner inbox before
+                    // the Owner session has been authenticated.
+                    pendingChatLaunch = threadLaunch
+                    isOwnerWorkspace = true
+                    lastRoleTab = AppRoleTab.OWNER
+                    activeTab = AppRoleTab.OWNER
+                } else {
+                    pendingChatLaunch = threadLaunch
+                    isOwnerWorkspace = ownerChat
+                    lastRoleTab = if (ownerChat) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
+                    activeTab = AppRoleTab.CHAT
+                }
                 onConsumeNotificationLaunch()
             }
             else -> {
@@ -534,7 +544,7 @@ fun FolioVaultAppShell(
         if (ownerState.isAuthenticated) {
             isOwnerWorkspace = true
             lastRoleTab = AppRoleTab.OWNER
-            activeTab = AppRoleTab.OWNER
+            activeTab = if (pendingChatLaunch?.isOwner == true) AppRoleTab.CHAT else AppRoleTab.OWNER
         } else {
             // Owner session expiry/logout must drop cached chat text and cancel in-flight
             // Owner-only requests; Recipient threads remain independent.
