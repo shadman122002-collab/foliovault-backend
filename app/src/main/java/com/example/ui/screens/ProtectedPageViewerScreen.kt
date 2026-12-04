@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
@@ -248,8 +249,18 @@ fun ProtectedPageViewerScreen(
             .navigationBarsPadding(),
     ) {
         Surface(
-            color = readerSurface.copy(alpha = 0.98f),
-            shadowElevation = 4.dp,
+            color = readerSurface.copy(alpha = 0.82f),
+            border = BorderStroke(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f),
+                    ),
+                ),
+            ),
+            shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
