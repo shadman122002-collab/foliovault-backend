@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
+import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
@@ -20,6 +21,9 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val serviceHealth: HealthDto? = null,
+    val isHealthBusy: Boolean = false,
+    val healthError: String? = null,
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
@@ -86,6 +90,7 @@ class OwnerViewModel(
     }
 
     fun refreshDocuments() {
+        checkServiceHealth()
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
@@ -96,6 +101,29 @@ class OwnerViewModel(
                         it.copy(
                             isBusy = false,
                             documents = res.data,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun checkServiceHealth() {
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isHealthBusy = true, healthError = null) }
+            when (val result = repository.checkServiceHealth(serverUrl)) {
+                is VaultResult.Failure -> {
+                    _uiState.update {
+                        it.copy(isHealthBusy = false, healthError = result.message)
+                    }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isHealthBusy = false,
+                            serviceHealth = result.data,
+                            healthError = null,
                         )
                     }
                 }
