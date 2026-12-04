@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -133,6 +134,11 @@ fun OwnerProfileExperience(
             if (previewCrop != null && !previewCrop.isRecycled) previewCrop.recycle()
         }
     }
+    DisposableEffect(savedAvatar) {
+        onDispose {
+            if (savedAvatar != null && !savedAvatar.isRecycled) savedAvatar.recycle()
+        }
+    }
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -161,7 +167,11 @@ fun OwnerProfileExperience(
                     color = FolioVaultPalette.InkSecondary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Button(onClick = { imagePicker.launch("image/*") }, enabled = !isSaving) {
+                    Button(
+                        onClick = { imagePicker.launch("image/*") },
+                        enabled = !isSaving,
+                        modifier = Modifier.testTag("owner_profile_choose_photo_button"),
+                    ) {
                         Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.size(7.dp))
                         Text(if (savedAvatar == null) "Choose photo" else "Change photo")
@@ -294,6 +304,7 @@ fun OwnerProfileExperience(
                                 }
                             },
                             enabled = !isSaving,
+                            modifier = Modifier.testTag("owner_profile_save_photo_button"),
                         ) { Text("Save photo") }
                     }
                 }
