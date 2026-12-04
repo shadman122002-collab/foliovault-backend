@@ -134,3 +134,25 @@ Until that input is available, repository reconnaissance and research can contin
 - SceneView Android rendering and compatibility guidance reviewed.
 - **No source UI files changed.**
 - **No Gradle build, tests, lint, CI, APK, or deployment run.**
+
+
+## 8. Implementation started — design foundation commit
+
+**Commit:** `dd2001036994f4f23c510045cd1740fd4aded142`
+
+Added a new isolated source file:
+
+`app/src/main/java/com/example/ui/designsystem/FolioVaultDesignSystem.kt`
+
+It introduces:
+- New pearl / mist / cool-sky Light Glass palette with the luminous blue/cyan vault-core accent.
+- Semantic success, warning, danger and focus colors.
+- A shared spacing scale, shape scale and elevation scale.
+- `FolioVaultGlassSurface`: a bounded translucent/tinted surface with a restrained edge highlight and elevation. It intentionally does not misrepresent Compose surface blur as backdrop blur.
+- `FolioVaultAtmosphere`: a calm gradient base for the new screen system.
+
+This file is isolated from the rejected legacy theme and screens. No existing screen, navigation, ViewModel, API, security, Gradle or backend file was changed.
+
+**Verification:** source file fetched back from GitHub after commit. No build or tests were run, as required.
+
+**Next gate:** the two approved visual reference boards are still needed to map screen composition and begin the screen-by-screen rebuild without inventing a replacement for the user's approved layouts.
