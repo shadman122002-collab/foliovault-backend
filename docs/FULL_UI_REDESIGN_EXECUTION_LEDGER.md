@@ -182,3 +182,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Shared Owner identity consistency
 - Recipient-facing verified Owner identity surfaces now reuse the actual private Owner profile photo when present, falling back to the same premium gold medallion avatar used in the Owner workspace.
 - Commit: `8d3ec20`.
+
+### Owner avatar consistency across messaging
+- The same local Owner profile photo / premium default avatar is now used in the Recipient inbox row, selected conversation header and chat-thread header; Recipient identities continue to use their own initials avatar.
+- Commits: `511b80f`, `940afbd`.
