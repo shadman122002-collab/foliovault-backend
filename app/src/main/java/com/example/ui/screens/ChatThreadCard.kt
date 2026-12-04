@@ -413,31 +413,36 @@ fun ChatThreadCard(
 
             if (accepted && !isPermanentChatBan && !isChatClosed && onSendMessage != null) {
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = messageDraft,
-                    onValueChange = { messageDraft = it.take(2000) },
-                    label = { Text("Write a message") },
-                    modifier = Modifier.fillMaxWidth().testTag("chat_message_input"),
-                    supportingText = { Text("${messageDraft.length}/2000") },
-                    trailingIcon = {
-                        if (messageDraft.isNotEmpty()) {
-                            TextButton(onClick = { messageDraft = "" }) { Text("Clear") }
-                        }
-                    },
-                    minLines = 1,
-                    maxLines = 4,
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        val submitted = messageDraft.trim()
-                        pendingSentDraft = submitted
-                        pendingSentMessageIds = (thread.messages + thread.reviewQueue).map { it.messageId }.toSet()
-                        onSendMessage.invoke(submitted)
-                    },
-                    enabled = !thread.isBusy && messageDraft.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().testTag("chat_send_message_button"),
-                ) { Text("Send Message") }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    OutlinedTextField(
+                        value = messageDraft,
+                        onValueChange = { messageDraft = it.take(2000) },
+                        label = { Text("Write a message") },
+                        modifier = Modifier.weight(1f).testTag("chat_message_input"),
+                        supportingText = { Text("${messageDraft.length}/2000") },
+                        trailingIcon = {
+                            if (messageDraft.isNotEmpty()) {
+                                TextButton(onClick = { messageDraft = "" }) { Text("Clear") }
+                            }
+                        },
+                        minLines = 1,
+                        maxLines = 4,
+                    )
+                    Button(
+                        onClick = {
+                            val submitted = messageDraft.trim()
+                            pendingSentDraft = submitted
+                            pendingSentMessageIds = (thread.messages + thread.reviewQueue).map { it.messageId }.toSet()
+                            onSendMessage.invoke(submitted)
+                        },
+                        enabled = !thread.isBusy && messageDraft.isNotBlank(),
+                        modifier = Modifier.height(56.dp).testTag("chat_send_message_button"),
+                    ) { Text("Send") }
+                }
             }
 
 
