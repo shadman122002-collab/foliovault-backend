@@ -318,7 +318,7 @@ fun ActivationScreen(
                             label = { Text("Activation code", color = vaultDisplayText) },
                             placeholder = { Text("••••••", color = vaultDisplayText.copy(alpha = 0.55f)) },
                             supportingText = { Text("12 characters • letters and 2–9", color = vaultDisplayText.copy(alpha = 0.72f)) },
-                            textStyle = MaterialTheme.typography.titleSmall.copy(color = VaultMint, letterSpacing = 1.4.sp),
+                            textStyle = MaterialTheme.typography.titleSmall.copy(color = vaultDisplayText, letterSpacing = 1.4.sp),
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
@@ -405,7 +405,7 @@ fun ActivationScreen(
                     Text(uiState.errorBanner, color = MaterialTheme.colorScheme.error, fontSize = 9.sp)
                 }
                 if (uiState.statusBanner != null) {
-                    Text(uiState.statusBanner, color = VaultMint, fontSize = 9.sp)
+                    Text(uiState.statusBanner, color = vaultDisplayText, fontSize = 9.sp)
                 }
             }
         }
