@@ -243,7 +243,7 @@ class RecipientViewModel(
     fun requestViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
 
         val cacheKey = "${binding.serverUrl}:${binding.documentId}" to pageNumber
         val cached = memoryPageCache[cacheKey]
