@@ -55,7 +55,7 @@ fun PdfPreparationScreen(
         label = "pdf-preparation-progress",
     )
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.90f),
         modifier = modifier.fillMaxSize().background(
             Brush.radialGradient(
                 colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
