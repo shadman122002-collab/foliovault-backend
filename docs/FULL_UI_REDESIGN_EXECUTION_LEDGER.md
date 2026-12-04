@@ -247,3 +247,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Owner profile overlay now remains available from both authenticated Owner Dashboard and Messages; it is dismissed only when the Owner workspace/session ends. Commit: `6d8e321`.
 
 - Added a Dashboard search entry that reuses the same bounded Owner library query and opens the filtered PDFs section, avoiding a duplicate search implementation. Commit: `af030d9`.
+
+- Recipient Home now includes a bounded search entry that reuses the existing Library query and opens the filtered Library section. Commit: `feadc9c`.
