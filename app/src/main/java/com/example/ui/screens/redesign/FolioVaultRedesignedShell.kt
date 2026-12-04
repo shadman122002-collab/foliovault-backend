@@ -1706,6 +1706,7 @@ private fun OwnerDocumentManagementCard(
     onToggle: (Boolean) -> Unit,
     onOpenDetails: () -> Unit,
 ) {
+    var pendingAccessChange by remember(document.documentId) { mutableStateOf<Boolean?>(null) }
     FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF), elevation = 4.dp) {
         Column(Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -1739,7 +1740,11 @@ private fun OwnerDocumentManagementCard(
                     Text("Document access", style = MaterialTheme.typography.labelLarge)
                     Text(if (document.isEnabled) "Recipients can open this grant" else "Recipient access is disabled", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
                 }
-                Switch(document.isEnabled, onToggle, enabled = !busy)
+                Switch(
+                    checked = document.isEnabled,
+                    onCheckedChange = { pendingAccessChange = it },
+                    enabled = !busy,
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1762,6 +1767,33 @@ private fun OwnerDocumentManagementCard(
                 ) { Text("Issue code") }
             }
         }
+    }
+    pendingAccessChange?.let { nextEnabled ->
+        AlertDialog(
+            onDismissRequest = { pendingAccessChange = null },
+            title = { Text(if (nextEnabled) "Enable document access?" else "Disable document access?") },
+            text = {
+                Text(
+                    if (nextEnabled) {
+                        "The recipient will be able to access this document again, subject to the existing device authorization."
+                    } else {
+                        "The recipient will no longer be able to open this document. Existing device authorization remains recorded, but access is disabled."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingAccessChange = null
+                        onToggle(nextEnabled)
+                    },
+                    enabled = !busy,
+                ) { Text(if (nextEnabled) "Enable access" else "Disable access") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAccessChange = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -1852,6 +1884,7 @@ private fun OwnerSecurityScreen(
     var newPassphrase by remember { mutableStateOf("") }
     var confirmNewPassphrase by remember { mutableStateOf("") }
     var previousCredentialVersion by remember { mutableIntStateOf(state.credentialVersion) }
+    var confirmRotate by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.credentialVersion) {
@@ -1892,7 +1925,7 @@ private fun OwnerSecurityScreen(
                     )
                 }
                 Button(
-                    onClick = { onRotateCredential(currentPassphrase, newPassphrase) },
+                    onClick = { confirmRotate = true },
                     enabled = !state.isBusy &&
                         currentPassphrase.isNotBlank() &&
                         newPassphrase.length >= 14 &&
@@ -1921,6 +1954,30 @@ private fun OwnerSecurityScreen(
             }
         }
     }
+    if (confirmRotate) {
+        AlertDialog(
+            onDismissRequest = { confirmRotate = false },
+            title = { Text("Rotate Owner credential?") },
+            text = {
+                Text(
+                    "The new passphrase will replace the current one. Existing Owner sessions will be revoked by the server. The form will clear only after the server confirms the credential rotation."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRotate = false
+                        onRotateCredential(currentPassphrase, newPassphrase)
+                    },
+                    enabled = !state.isBusy,
+                ) { Text("Rotate credential") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRotate = false }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (confirmRevoke) {
         AlertDialog(
             onDismissRequest = { confirmRevoke = false },
