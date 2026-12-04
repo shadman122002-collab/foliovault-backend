@@ -818,13 +818,31 @@ private fun BoundDocumentCard(
         }
 
         Spacer(Modifier.height(14.dp))
-        Text(
-            text = binding.documentTitle,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Icon(
+                    Icons.Outlined.Description,
+                    contentDescription = "PDF document",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp).size(24.dp),
+                )
+            }
+            Text(
+                text = binding.documentTitle,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             text = "Licensed to ${binding.recipientLabel} • ${binding.pageCount} page(s)",
