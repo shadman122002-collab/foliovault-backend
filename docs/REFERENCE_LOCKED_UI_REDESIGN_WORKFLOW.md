@@ -149,6 +149,7 @@ The UI phase is complete only when:
 - Added a first-entry welcome stage with a restrained distant-to-close reveal, plus separately art-directed Pearl Light Mode onboarding portal and verified-access reveal; Midnight Dark Mode retains the cinematic 3D steel vault and warm interior illumination now appears only at full door opening.
 - Added smooth PDF preparation progress transitions and a pearl/midnight glass treatment to the protected-reader control surface.
 - Reworked the chat message composer into an inline, compact messenger layout while preserving the existing send action and accessibility/test tags.
+- Unified Owner, Recipient and chat search controls around the rounded glass search-field language.
 - Preserved the existing device-bound identity, server-authorized unlock and protected-reader flow while applying visual changes.
 
 ### Explicitly not complete
