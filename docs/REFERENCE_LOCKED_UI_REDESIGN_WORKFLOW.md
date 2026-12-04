@@ -147,6 +147,8 @@ The UI phase is complete only when:
 - Continued Owner and Recipient dashboard/library/profile surface alignment, including document identity tiles and centered profile compositions on wider layouts.
 - Added a dedicated Recipient Home dashboard with document count, quick actions, and recent protected PDFs, separating Home from the full Library view.
 - Rebuilt phone bottom navigation and tablet navigation rail around Home, Library, Vault, Chat and Profile; the mobile Recipient workspace now uses the bottom destinations instead of duplicating its section tabs. Profile routes to the active Owner or Recipient profile workspace.
+- Connected the mobile and tablet navigation destinations to persistent Owner/Recipient workspace section state, including deep-link entry into Recipient Library and Owner renewal review.
+- Added press-responsive specular sheen to the floating mobile navigation and glass workspace tabs; refined panel water-drop rendering with subtle rim highlights and reflected pinpoints while keeping effects static/low-cost when idle.
 - Improved the phone-first vault keypad composition so common phone widths use a centered, wider access panel while tablets retain a side-oriented composition.
 - Added a first-entry welcome stage with a restrained distant-to-close vault and glass-panel reveal, plus separately art-directed Pearl Light Mode onboarding portal and verified-access reveal; Midnight Dark Mode retains the cinematic 3D steel vault and warm interior illumination now appears only at full door opening. Activation and verified-unlock stages suppress app navigation for an immersive full-screen flow.
 - Added smooth PDF preparation progress transitions and a pearl/midnight glass treatment to the protected-reader control surface.
