@@ -157,15 +157,21 @@ fun FolioVaultRedesignedShell(
         if (uploadResultPending) {
             if (ownerState.isBusy) {
                 uploadHasStarted = true
-            } else if (uploadHasStarted) {
+            }
+            val uploadSucceeded = uploadHasStarted &&
+                ownerState.statusBanner?.startsWith("Prepared '") == true
+            if (uploadSucceeded) {
+                uploadResultPending = false
+                uploadHasStarted = false
+                uploadingPdfName = null
+                uploadFeedback = null
+                showUploadDialog = false
+            } else if (uploadHasStarted && !ownerState.isBusy) {
                 uploadResultPending = false
                 uploadHasStarted = false
                 uploadingPdfName = null
                 if (ownerState.errorBanner != null) {
                     uploadFeedback = ownerState.errorBanner
-                } else if (ownerState.statusBanner != null) {
-                    uploadFeedback = null
-                    showUploadDialog = false
                 } else {
                     uploadFeedback = "The upload ended without a server confirmation. Review the document list before retrying."
                 }
