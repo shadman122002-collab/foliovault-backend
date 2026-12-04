@@ -2185,6 +2185,25 @@ private fun OwnerOverviewCard(
                 }
             }
         }
+        inventory?.quotaBytes?.takeIf { it > 0L }?.let { quota ->
+            val usageFraction = (inventory.totalSizeBytes.toDouble() / quota.toDouble())
+                .coerceIn(0.0, 1.0).toFloat()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Storage usage", style = MaterialTheme.typography.labelMedium)
+                Text("${(usageFraction * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LinearProgressIndicator(
+                progress = usageFraction,
+                modifier = Modifier.fillMaxWidth().height(7.dp).semantics {
+                    contentDescription = "Dashboard storage usage ${(usageFraction * 100).toInt()} percent"
+                    progressBarRangeInfo = ProgressBarRangeInfo(usageFraction, 0f..1f)
+                }.testTag("owner_dashboard_storage_progress"),
+            )
+        }
         inventory?.quotaLabel?.let { quotaLabel ->
             Spacer(Modifier.height(10.dp))
             Text(
