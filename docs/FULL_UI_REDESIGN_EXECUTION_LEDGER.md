@@ -164,3 +164,8 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Owner and Recipient folder cards now use a consistent folder identity treatment instead of plain text-only folder names.
 - Commits: `4736e2b`, `30c03eb`, `1169f47`.
 - No CI/build/test/APK was run.
+
+### Shared glass and vault-control visual pass
+- Recolored the reusable LiquidGlassSurface from cool blue glass to graphite with restrained warm-gold speculars, matching the onboarding vault while retaining readable opaque backing.
+- Commit: `068ba34`.
+- No CI/build/test/APK was run.
