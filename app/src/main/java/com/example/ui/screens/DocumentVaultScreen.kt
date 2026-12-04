@@ -24,7 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -403,7 +405,7 @@ fun DocumentVaultScreen(
                                             enabled = !uiState.isBusy,
                                             modifier = Modifier.testTag("recipient_dashboard_open_\${binding.activationRef}"),
                                         ) {
-                                            Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "Open \${binding.documentTitle}")
+                                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Open \${binding.documentTitle}")
                                         }
                                     }
                                 }
