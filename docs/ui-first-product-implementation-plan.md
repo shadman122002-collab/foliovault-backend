@@ -1,3 +1,29 @@
+# Superseding execution plan checkpoint — 4 December 2026
+
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Active UI branch:** `foliovault-full-ui-redesign-20261204`  
+**Current execution phase:** Point 1 — full Owner + Recipient UI/UX implementation.  
+**Verification gate:** no CI, build, unit test, UI test, Android test or APK until every UI section is implemented and the Owner explicitly authorizes final verification.
+
+## Current implementation state
+- Separate Owner/Recipient workspace navigation is implemented for mobile and tablet. Owner sign-in is an explicit entry action; authenticated Owner remains in Owner workspace until sign-out or session expiry. Owner chat notification deep links wait for authentication.
+- Recipient Home dashboard, Owner Dashboard/storage summaries, Owner PDF/folder card refinements, shared Owner profile photo/medallion propagation, distinct Light/Dark palettes, warm-gold 3D vault geometry, shared liquid-glass surfaces and preparation/reader refinements are committed.
+- The two approved Library reference boards were retrieved and inspected. The full-app board governs all roles/screens; only the white/light sections of the second board govern Light mode.
+- The implementation ledger, source audit, master checklist, master handoff, current status and Google AI Studio brief have been updated.
+
+## Remaining implementation work before verification
+1. Complete the source-level comparison/refinement of every Owner Dashboard, Library, folder, upload, Activity, Storage and Profile section.
+2. Complete the same pass for Recipient Home, Library/folder states, Notifications and Profile.
+3. Finish Inbox/thread visual and interaction review, including empty/loading/error/request/review states and consistent Owner identity avatar.
+4. Finish protected reader toolbar, page canvas, preparation, retry, privacy veil, reading break, zoom and long-document state review without changing the server-rendered/no-client-PDF-bytes contract.
+5. Finish onboarding/vault sequence and unlock reveal visual pass while retaining server-authorized activation.
+6. Review every dialog, menu, toast/banner, loading/empty/error/revoked/disabled state and both theme variants.
+7. Review compact phone, regular phone, tablet, landscape, large font, keyboard/IME, semantics, contrast, touch targets and reduced motion in source. Physical visual acceptance remains Owner-run.
+
+Do not mark the UI complete merely because code has been committed. Do not run CI/build/tests/APK before the above implementation is complete. Preserve all backend/API/security contracts and keep AI chat/auto-reply and expanded moderation/banning OFF/DEFERRED.
+
+---
+
 # FolioVault — UI-First Product Implementation Plan
 
 **Status:** Active pre-release work  
