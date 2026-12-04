@@ -595,7 +595,13 @@ fun OwnerConsoleScreen(
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.OVERVIEW) {
                     OwnerOverviewCard(
                         uiState = effectiveUiState,
-                        onOpenLibrary = { ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY },
+                        searchQuery = ownerLibrarySearch,
+                        onSearchQueryChange = { ownerLibrarySearch = it.take(100) },
+                        onOpenLibrary = {
+                            ownerWorkspaceSection = OwnerWorkspaceSection.LIBRARY
+                            ownerLibrarySection = OwnerLibrarySection.DOCUMENTS
+                            openedFolderId = null
+                        },
                         onOpenActivity = { ownerWorkspaceSection = OwnerWorkspaceSection.ACTIVITY },
                         onOpenStorage = { ownerWorkspaceSection = OwnerWorkspaceSection.STORAGE },
                         onOpenProfile = { ownerWorkspaceSection = OwnerWorkspaceSection.PROFILE },
@@ -2073,6 +2079,8 @@ private fun OwnerDashboardHeader(
 @Composable
 private fun OwnerOverviewCard(
     uiState: OwnerUiState,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenStorage: () -> Unit,
@@ -2115,6 +2123,19 @@ private fun OwnerOverviewCard(
             )
         }
         Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier = Modifier.fillMaxWidth().testTag("owner_dashboard_search"),
+            singleLine = true,
+            label = { Text("Search documents or folders") },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            trailingIcon = {
+                TextButton(onClick = onOpenLibrary, enabled = searchQuery.isNotBlank()) {
+                    Text("Search")
+                }
+            },
+        )
         val metrics = listOf(
             OwnerMetricData(
                 label = "REGISTERED PDFS",
