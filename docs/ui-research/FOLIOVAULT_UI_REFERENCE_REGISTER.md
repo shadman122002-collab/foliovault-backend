@@ -69,3 +69,23 @@ No Gradle build, tests, lint, CI, APK build, or deployment may be run until ever
 - Profile image selection and crop source remain in memory until a user confirms save; the resulting JPEG is stored in private app storage with a 512 KB cap.
 - Owner session tokens and Recipient access tokens remain managed by the existing in-memory token vault; no new persistence path was added by the UI.
 - The protected reader's `FLAG_SECURE` window flag is updated synchronously with Compose viewer state. Existing lifecycle/window-focus privacy-veil callbacks remain wired.
+
+
+## Continuous protected-reader mapping
+
+The approved detailed reader panel (Light Mode reference PDF page 22 / panel 15) is implemented as a vertical sequence of actual protected page images.
+
+- No previous/next page button substitute or manual page-number navigation is used.
+- The screen lists the server-reported page count and requests visible missing pages sequentially through the existing protected-page endpoint.
+- `ViewerState.cachedPages` exposes the current document's existing bounded three-page in-memory LRU to Compose. It does not create a new persistent cache.
+- Each page slot has its own watermarked image, loading placeholder, error message, retry action, and optional pinch zoom / Fit page control.
+- Only one page fetch is active at a time. A retry action is disabled while another page fetch is in progress.
+- The visible page updates the reader's current-page state. On focus loss / backgrounding, the existing privacy veil path cancels page loading and clears/recycles all cached bitmaps.
+- The original `currentBitmap` and `pageError` fields remain in `ViewerState` for compatibility with existing app logic; the new reader renders from `cachedPages` and `pageErrors`.
+
+## Authentication and feature boundaries from the latest main plan
+
+- Recipient access is activation-code-only; it is not an account signup or social-login product.
+- Owner access is server-authenticated by the Owner passphrase only.
+- Do not add email/password signup, OAuth/social login, forgot password, reset email, or remember-me flows.
+- Folders, favourites, Trash, cloud sync, shared-user discovery, and messaging are not server-backed in the inspected API. Do not present them as active features or populate them with sample/mock records.
