@@ -149,3 +149,12 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Updated Owner chat access guidance to match the new explicit Owner sign-in entry point.
 - Commits: `e631956`, `03e36d7`.
 - No CI/build/test/APK was run.
+
+### Latest source-integrity and design pass
+- Recipient Home dashboard is committed and its Compose background import is present.
+- Updated the Recipient primary destination label to Home and aligned the tablet rail with the same information architecture.
+- Owner sign-in now has a dedicated, visible header entry point; the authenticated Owner avatar/profile action remains available in both Owner Overview and Messages.
+- Owner chat notification routing now defers the thread until the Owner session is authenticated, then opens the pending thread.
+- Warmed the procedural 3D vault's surrounding architecture, door, keypad, hinges and fasteners to match the approved cinematic reference more closely.
+- Commits: `385ec0d`, `769f3b1`, `5fc6e49`, `e631956`.
+- No tests, builds, CI, or APK work has been run.
