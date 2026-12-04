@@ -16,6 +16,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -340,6 +342,17 @@ fun FolioWorkspaceTabs(
         ) {
         labels.forEachIndexed { index, label ->
             val bringIntoView = remember(index) { BringIntoViewRequester() }
+            val interactionSource = remember(index) { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val shineAlpha by animateFloatAsState(
+                targetValue = when {
+                    pressed -> 0.34f
+                    index == selectedIndex -> 0.12f
+                    else -> 0f
+                },
+                animationSpec = tween(durationMillis = folioMotionDurationMillis(if (pressed) 90 else 260)),
+                label = "workspace-tab-liquid-shine",
+            )
             val selected = index == selectedIndex
             val tabShape = RoundedCornerShape(18.dp)
             val selectedContainerColor by animateColorAsState(
@@ -384,7 +397,27 @@ fun FolioWorkspaceTabs(
                     .clip(tabShape)
                     .heightIn(min = 48.dp)
                     .bringIntoViewRequester(bringIntoView)
-                    .selectable(selected = selected, role = Role.Tab) {
+                    .drawBehind {
+                        if (shineAlpha > 0f) {
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = shineAlpha),
+                                        Color.Transparent,
+                                    ),
+                                    start = Offset(size.width * 0.18f, 0f),
+                                    end = Offset(size.width * 0.82f, size.height),
+                                ),
+                            )
+                        }
+                    }
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        interactionSource = interactionSource,
+                        indication = null,
+                    ) {
                         onSelect(index)
                         tabScope.launch { bringIntoView.bringIntoView() }
                     }
