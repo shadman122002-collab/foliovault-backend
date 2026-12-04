@@ -39,6 +39,9 @@ data class ViewerState(
     val isLoadingPage: Boolean = false,
     val currentBitmap: Bitmap? = null,
     val pageError: String? = null,
+    val pageBitmaps: Map<Int, Bitmap> = emptyMap(),
+    val loadingPages: Set<Int> = emptySet(),
+    val pageErrors: Map<Int, String> = emptyMap(),
     val documentBinding: PersistedDeviceBinding? = null,
 )
 
@@ -65,7 +68,7 @@ class RecipientViewModel(
 
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
-    private var activeFetchJob: Job? = null
+    private val activeFetchJobs = mutableMapOf<Int, Job>()
 
     init {
         initialize()
@@ -187,7 +190,7 @@ class RecipientViewModel(
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
-        activeFetchJob?.cancel()
+        cancelPageFetches()
         purgeMemoryPageCache()
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -218,79 +221,109 @@ class RecipientViewModel(
     }
 
     fun navigateToPage(pageNumber: Int) {
-        val binding = _uiState.value.viewer.documentBinding ?: return
-        val total = _uiState.value.viewer.totalPages
-        if (pageNumber < 1 || pageNumber > total) return
-        loadViewerPage(binding, pageNumber)
+        markViewerPageVisible(pageNumber)
+        requestViewerPage(pageNumber)
     }
 
-    fun retryCurrentPage() {
+    fun markViewerPageVisible(pageNumber: Int) {
+        val viewer = _uiState.value.viewer
+        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        _uiState.update {
+            it.copy(
+                viewer = it.viewer.copy(
+                    currentPage = pageNumber,
+                    currentBitmap = it.viewer.pageBitmaps[pageNumber],
+                    isLoadingPage = pageNumber in it.viewer.loadingPages,
+                    pageError = it.viewer.pageErrors[pageNumber],
+                ),
+            )
+        }
+    }
+
+    fun requestViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
-        loadViewerPage(binding, viewer.currentPage)
-    }
+        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
 
-    private fun loadViewerPage(binding: PersistedDeviceBinding, pageNumber: Int) {
         val cacheKey = "${binding.serverUrl}:${binding.documentId}" to pageNumber
         val cached = memoryPageCache[cacheKey]
         if (cached != null && !cached.isRecycled) {
-            _uiState.update {
-                it.copy(
-                    viewer = it.viewer.copy(
-                        currentPage = pageNumber,
-                        currentBitmap = cached,
-                        isLoadingPage = false,
-                        pageError = null,
+            _uiState.update { state ->
+                state.copy(
+                    viewer = state.viewer.copy(
+                        pageBitmaps = state.viewer.pageBitmaps + (pageNumber to cached),
+                        currentBitmap = if (state.viewer.currentPage == pageNumber) cached else state.viewer.currentBitmap,
+                        isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                        pageError = if (state.viewer.currentPage == pageNumber) null else state.viewer.pageError,
+                        loadingPages = state.viewer.loadingPages - pageNumber,
+                        pageErrors = state.viewer.pageErrors - pageNumber,
                     ),
                 )
             }
             return
         }
+        if (activeFetchJobs.containsKey(pageNumber)) return
 
-        activeFetchJob?.cancel()
-        activeFetchJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    viewer = it.viewer.copy(
-                        currentPage = pageNumber,
-                        isLoadingPage = true,
-                        pageError = null,
+        val job = viewModelScope.launch {
+            _uiState.update { state ->
+                state.copy(
+                    viewer = state.viewer.copy(
+                        loadingPages = state.viewer.loadingPages + pageNumber,
+                        isLoadingPage = if (state.viewer.currentPage == pageNumber) true else state.viewer.isLoadingPage,
+                        pageErrors = state.viewer.pageErrors - pageNumber,
+                        pageError = if (state.viewer.currentPage == pageNumber) null else state.viewer.pageError,
                     ),
                 )
             }
-            when (val res = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
+            when (val result = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
                 is VaultResult.Failure -> {
-                    if (res.code == "DEVICE_REVOKED" || res.code == "DOCUMENT_DISABLED") {
-                        activeFetchJob = null
+                    if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
+                        cancelPageFetches()
                         purgeMemoryPageCache()
-                        handleVaultFailure(binding, res)
+                        handleVaultFailure(binding, result)
                     } else {
-                        _uiState.update {
-                            it.copy(
-                                viewer = it.viewer.copy(
-                                    isLoadingPage = false,
-                                    pageError = res.message,
+                        _uiState.update { state ->
+                            state.copy(
+                                viewer = state.viewer.copy(
+                                    loadingPages = state.viewer.loadingPages - pageNumber,
+                                    pageErrors = state.viewer.pageErrors + (pageNumber to result.message),
+                                    isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                                    pageError = if (state.viewer.currentPage == pageNumber) result.message else state.viewer.pageError,
                                 ),
                             )
                         }
                     }
                 }
                 is VaultResult.Success -> {
-                    cacheBitmapInMemory(cacheKey, res.data)
-                    _uiState.update {
-                        it.copy(
-                            viewer = it.viewer.copy(
-                                currentPage = pageNumber,
-                                currentBitmap = res.data,
-                                isLoadingPage = false,
-                                pageError = null,
+                    cacheBitmapInMemory(cacheKey, result.data)
+                    _uiState.update { state ->
+                        val isCurrent = state.viewer.currentPage == pageNumber
+                        state.copy(
+                            viewer = state.viewer.copy(
+                                pageBitmaps = state.viewer.pageBitmaps + (pageNumber to result.data),
+                                loadingPages = state.viewer.loadingPages - pageNumber,
+                                pageErrors = state.viewer.pageErrors - pageNumber,
+                                currentBitmap = if (isCurrent) result.data else state.viewer.currentBitmap,
+                                isLoadingPage = if (isCurrent) false else state.viewer.isLoadingPage,
+                                pageError = if (isCurrent) null else state.viewer.pageError,
                             ),
                         )
                     }
                 }
             }
         }
+        activeFetchJobs[pageNumber] = job
+        job.invokeOnCompletion { activeFetchJobs.remove(pageNumber, job) }
+    }
+
+    fun retryViewerPage(pageNumber: Int) {
+        val viewer = _uiState.value.viewer
+        if (viewer.isOpen && pageNumber in 1..viewer.totalPages) requestViewerPage(pageNumber)
+    }
+
+    fun retryCurrentPage() {
+        retryViewerPage(_uiState.value.viewer.currentPage)
     }
 
     private fun cacheBitmapInMemory(cacheKey: Pair<String, Int>, bitmap: Bitmap) {
@@ -299,20 +332,37 @@ class RecipientViewModel(
             val eldestKey = memoryPageCache.entries.firstOrNull()?.key ?: break
             if (eldestKey == cacheKey) break
             val removed = memoryPageCache.remove(eldestKey)
-            if (removed != null && removed != _uiState.value.viewer.currentBitmap && !removed.isRecycled) {
-                removed.recycle()
+            val evictedPage = eldestKey.second
+            if (removed != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        viewer = state.viewer.copy(
+                            pageBitmaps = state.viewer.pageBitmaps - evictedPage,
+                            currentBitmap = if (state.viewer.currentPage == evictedPage) null else state.viewer.currentBitmap,
+                        ),
+                    )
+                }
+                if (removed != _uiState.value.viewer.currentBitmap && !removed.isRecycled) removed.recycle()
             }
         }
     }
 
+    private fun cancelPageFetches() {
+        activeFetchJobs.values.toList().forEach { it.cancel() }
+        activeFetchJobs.clear()
+    }
+
     fun onViewerPausedOrBackgrounded() {
         if (!_uiState.value.viewer.isOpen) return
-        activeFetchJob?.cancel()
+        cancelPageFetches()
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
                     isPrivacyVeilActive = true,
                     currentBitmap = null,
+                    pageBitmaps = emptyMap(),
+                    loadingPages = emptySet(),
+                    pageErrors = emptyMap(),
                     isLoadingPage = false,
                 ),
             )
@@ -327,13 +377,13 @@ class RecipientViewModel(
             it.copy(viewer = it.viewer.copy(isPrivacyVeilActive = false))
         }
         val binding = state.viewer.documentBinding ?: return
-        if (state.viewer.currentBitmap == null) {
-            loadViewerPage(binding, state.viewer.currentPage)
+        if (state.viewer.pageBitmaps[state.viewer.currentPage] == null) {
+            requestViewerPage(state.viewer.currentPage)
         }
     }
 
     fun closeProtectedViewer() {
-        activeFetchJob?.cancel()
+        cancelPageFetches()
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
         }
@@ -392,7 +442,7 @@ class RecipientViewModel(
     }
 
     override fun onCleared() {
-        activeFetchJob?.cancel()
+        cancelPageFetches()
         purgeMemoryPageCache()
         super.onCleared()
     }
