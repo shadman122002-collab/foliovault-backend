@@ -474,9 +474,20 @@ private fun MessageLine(
                 ),
             ),
             tonalElevation = 0.dp,
+            shadowElevation = if (isMine) 2.dp else 1.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                modifier = Modifier
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.08f),
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.035f),
+                            ),
+                        ),
+                    )
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (!isMine) {
