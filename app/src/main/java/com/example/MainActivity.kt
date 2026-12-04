@@ -1150,12 +1150,45 @@ private fun FolioBottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = contentColor,
-            modifier = Modifier.size(22.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(width = 42.dp, height = 32.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (selected) {
+                        Brush.radialGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.08f),
+                                Color.Transparent,
+                            ),
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                    },
+                )
+                .then(
+                    if (selected) Modifier.border(
+                        0.8.dp,
+                        Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (darkTheme) 0.34f else 0.76f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f),
+                            ),
+                        ),
+                        RoundedCornerShape(12.dp),
+                    ) else Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
