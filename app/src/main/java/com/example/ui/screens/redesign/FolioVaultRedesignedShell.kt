@@ -419,6 +419,10 @@ fun FolioVaultRedesignedShell(
                                                 {
                                                     pickedPdf = null
                                                     pickError = null
+                                                    uploadFeedback = null
+                                                    uploadingPdfName = null
+                                                    uploadResultPending = false
+                                                    uploadHasStarted = false
                                                     showUploadDialog = true
                                                 },
                                                 onGenerateCode,
