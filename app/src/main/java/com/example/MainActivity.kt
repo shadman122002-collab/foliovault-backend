@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
                 // FLAG_SECURE is enforced only while the protected reader is active.
                 // It is never exposed as a user preference or toggle.
-                LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
+                SideEffect {
                     if (recipientState.shouldEnforceFlagSecure) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     } else {
