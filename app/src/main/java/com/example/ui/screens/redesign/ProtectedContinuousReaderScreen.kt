@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +28,8 @@ import com.example.ui.designsystem.FolioVaultGlassSurface
 import com.example.ui.designsystem.FolioVaultPalette
 import com.example.ui.designsystem.FolioVaultShape
 import com.example.ui.viewmodel.ViewerState
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.collect
 
 @Composable
 fun ProtectedContinuousReaderScreen(
@@ -81,7 +80,7 @@ fun ProtectedContinuousReaderScreen(
 
     val listState = rememberLazyListState()
     LaunchedEffect(listState, viewer.totalPages) {
-        kotlinx.coroutines.flow.snapshotFlow { listState.firstVisibleItemIndex + 1 }
+        snapshotFlow { listState.firstVisibleItemIndex + 1 }
             .distinctUntilChanged()
             .collect { page ->
                 if (page in 1..viewer.totalPages) {
