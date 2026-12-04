@@ -83,8 +83,13 @@ fun FolioVaultRedesignedShell(
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
+    val currentPickedPdf by rememberUpdatedState(pickedPdf)
     var pickError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+
+    DisposableEffect(Unit) {
+        onDispose { currentPickedPdf?.bytes?.fill(0) }
+    }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -96,6 +101,8 @@ fun FolioVaultRedesignedShell(
                 }?.takeIf { it.isNotBlank() } ?: "document.pdf"
                 val bytes = readOwnerPdfBounded(context, uri)
                 if (bytes == null) {
+                    pickedPdf?.bytes?.fill(0)
+                    pickedPdf = null
                     pickError = "Choose a valid PDF no larger than 20 MB."
                 } else {
                     pickedPdf?.bytes?.fill(0)
