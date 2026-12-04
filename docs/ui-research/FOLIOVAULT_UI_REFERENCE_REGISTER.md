@@ -1,0 +1,49 @@
+# FolioVault UI reference register
+
+**Recorded:** 2026-12-04  
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Implementation branch:** `feat/light-glass-ui-rebuild`
+
+This register identifies the approved visual references located in the user's ChatGPT Library and inspected for the Light Glass rebuild. The reference originals remain in the user's Library; this register does **not** claim that the binary image files have been committed into this repository.
+
+## Approved reference files
+
+| Library file | Intended use | Exclusions |
+|---|---|---|
+| `01-Full-App-Reference.png` | Master screen inventory and broad app structure: onboarding, access, recipient home/library, protected reader, wide dashboard, messaging, profile/settings | Its dark styling, dark glass, dark palette, and black vault visual are not a Light Mode design source |
+| `02-Light-Mode-Reference.png` | Main Light Mode visual board | Only white/light screen panels are authoritative; the dark panels are excluded |
+| `FolioVault_UI_Reference_Pages.pdf` | Detailed screen references: panel 14 dashboard (PDF page 21), panel 15 PDF reader (PDF page 22), panel 16 profile/settings (PDF page 23), panel 17 messaging (PDF page 24) | All dark-mode pages/panels are excluded from Light Mode styling |
+
+## Approved visual interpretation
+
+1. Build a fresh Light Glass identity using cool pearl, mist, ice-blue and restrained cyan.
+2. Use translucent functional glass only for selected navigation, hero, and temporary controls; use high-opacity stable surfaces for data, forms, metadata and dialogs.
+3. Keep the document page itself matte and readable. The reader chrome may use glass; the PDF content must not.
+4. The user-approved blue luminous cube inside a lightweight glass-vault architecture is the signature vault motif. It supersedes the old heavy black/metal bank-safe imagery shown in earlier vault storyboards.
+5. No screenshot, sample user, profile identity, document title, recipient, or message from a reference collage may be treated as real application data.
+6. The reference imagery is a design target, not an automatically licensed production asset. Any exact image bundled later needs its own source/license review.
+
+## Screen-to-reference mapping
+
+| Rebuilt experience | Reference guidance | Actual data / API boundary |
+|---|---|---|
+| First-entry welcome and Recipient activation | Master app onboarding structure plus approved blue cube/glass vault; Light Mode material language from the light board | Activation uses the server URL and single-use code; there is no fake email/password sign-in |
+| Recipient document vault | Master app's mobile home/library structure; Light Mode panel 14 for visual materials and hierarchy | Render actual local device-bound grants only |
+| Owner overview and document library | Light Mode panel 14 | Metrics and rows derive only from Owner API responses |
+| Protected PDF reader | Light Mode panel 15 | No share, download, print, export or FLAG_SECURE toggle; page remains matte |
+| Owner profile/settings | Light Mode panel 16 | Current profile image is local-only in private app storage; no server profile endpoint is assumed |
+| Messaging | Light Mode panel 17 is recorded as a future visual reference | Not implemented as a live feature: the currently inspected app API exposes no inbox/thread/message operations |
+| Folder/library taxonomy | Master board only for hierarchy and information architecture | Not implemented as live CRUD: the currently inspected app API exposes no folder operations |
+
+## Current source implementation
+
+The new UI code lives under:
+
+- `app/src/main/java/com/example/ui/designsystem/`
+- `app/src/main/java/com/example/ui/newui/`
+
+The old `ui/screens` and `ui/theme` files are not imported by the new `MainActivity`; they are not used as visual foundations for this rebuild. They remain in the repository until the complete new UI and the post-completion regression plan are ready.
+
+## Verification constraint
+
+No Gradle build, tests, lint, CI, APK build, or deployment may be run until every approved Owner and Recipient screen is implemented. Subsequent verification must be section-wise and then full CI, with the protected PDF reader and device security invariants included.
