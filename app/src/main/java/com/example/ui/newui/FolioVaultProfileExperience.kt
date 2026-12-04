@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -298,11 +302,72 @@ private fun OwnerAvatar(bitmap: Bitmap?, size: androidx.compose.ui.unit.Dp) {
                 modifier = Modifier.fillMaxWidth().height(size),
             )
         } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep, modifier = Modifier.size(43.dp))
-                Text("OWNER", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = FolioVaultPalette.CoreBlueDeep)
-            }
+            DefaultOwnerPortrait()
         }
+    }
+}
+
+@Composable
+private fun DefaultOwnerPortrait() {
+    Canvas(modifier = Modifier.fillMaxWidth().height(116.dp).padding(13.dp)) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFDDF8FF), Color(0xFFB9DDF7), Color(0xFF8DB9E8)),
+                center = Offset(w * 0.5f, h * 0.45f),
+                radius = h * 0.62f,
+            ),
+            radius = h * 0.62f,
+            center = Offset(w * 0.5f, h * 0.45f),
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.82f),
+            radius = h * 0.54f,
+            center = Offset(w * 0.5f, h * 0.46f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.3.dp.toPx()),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFF5D9C8), Color(0xFFD7A993)),
+                start = Offset(w * 0.42f, h * 0.32f),
+                end = Offset(w * 0.6f, h * 0.82f),
+            ),
+            topLeft = Offset(w * 0.40f, h * 0.21f),
+            size = Size(w * 0.20f, h * 0.42f),
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFE7F2FF), Color(0xFF6B91C5)),
+                start = Offset(w * 0.3f, h * 0.62f),
+                end = Offset(w * 0.7f, h),
+            ),
+            radius = h * 0.42f,
+            center = Offset(w * 0.5f, h * 1.02f),
+        )
+        val shoulders = Path().apply {
+            moveTo(w * 0.16f, h * 0.98f)
+            cubicTo(w * 0.20f, h * 0.70f, w * 0.34f, h * 0.63f, w * 0.5f, h * 0.63f)
+            cubicTo(w * 0.68f, h * 0.63f, w * 0.82f, h * 0.70f, w * 0.86f, h * 0.98f)
+            close()
+        }
+        drawPath(
+            shoulders,
+            Brush.linearGradient(
+                listOf(Color(0xFFF7FBFF), Color(0xFF7FA6D6)),
+                start = Offset(w * 0.3f, h * 0.65f),
+                end = Offset(w * 0.65f, h),
+            ),
+        )
+        drawArc(
+            color = Color(0xFF416EAA).copy(alpha = 0.46f),
+            startAngle = 205f,
+            sweepAngle = 130f,
+            useCenter = false,
+            topLeft = Offset(w * 0.37f, h * 0.16f),
+            size = Size(w * 0.26f, h * 0.30f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
+        )
     }
 }
 
