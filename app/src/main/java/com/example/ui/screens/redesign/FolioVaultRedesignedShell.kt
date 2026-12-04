@@ -189,7 +189,14 @@ fun FolioVaultRedesignedShell(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
+                        contentAlignment = Alignment.TopCenter,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 1120.dp)
+                                .fillMaxWidth()
+                                .fillMaxHeight(),
+                        ) {
                         when (activeRole) {
                             AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
                                 RecipientScreenState.Bootstrapping -> LoadingPanel("Preparing your device vault")
@@ -252,6 +259,7 @@ fun FolioVaultRedesignedShell(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }
