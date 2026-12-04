@@ -63,6 +63,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -651,8 +652,18 @@ fun FolioVaultAppShell(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.76f else 0.72f),
-                    shadowElevation = 6.dp,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.70f else 0.80f),
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.28f else 0.18f),
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+                            ),
+                        ),
+                    ),
+                    shadowElevation = if (darkTheme) 8.dp else 4.dp,
                     modifier = Modifier.statusBarsPadding(),
                 ) {
                     Column {
@@ -719,7 +730,11 @@ fun FolioVaultAppShell(
             bottomBar = {
                 if (!useNavigationRail) {
                     Surface(
-                        color = MaterialTheme.colorScheme.background,
+                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
+                        ),
                         tonalElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     ) {
@@ -777,9 +792,19 @@ fun FolioVaultAppShell(
             ) {
                 if (useNavigationRail) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.72f else 0.84f),
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
                         modifier = Modifier.width(232.dp).fillMaxSize(),
-                        shadowElevation = 2.dp,
+                        shadowElevation = if (darkTheme) 8.dp else 3.dp,
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 18.dp),
