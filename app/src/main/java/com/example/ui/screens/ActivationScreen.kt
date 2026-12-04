@@ -254,6 +254,7 @@ fun ActivationScreen(
     }
 
     if (!vaultStage) {
+        val darkServerSetup = MaterialTheme.colorScheme.background.luminance() < 0.5f
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -330,6 +331,21 @@ fun ActivationScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            Box(
+                modifier = Modifier.fillMaxSize().padding(top = 18.dp, end = 18.dp),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                IconButton(
+                    onClick = { onThemeModeChange(if (darkServerSetup) "light" else "dark") },
+                    modifier = Modifier.testTag("activation_theme_toggle"),
+                ) {
+                    Icon(
+                        imageVector = if (darkServerSetup) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        contentDescription = if (darkServerSetup) "Switch to Light Mode" else "Switch to Dark Mode",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
             FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
         }
