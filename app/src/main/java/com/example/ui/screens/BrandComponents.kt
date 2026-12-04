@@ -408,7 +408,22 @@ fun FolioWorkspaceTabs(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = selectedTextColor,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .then(
+                            if (selected) {
+                                Modifier.background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = 0.20f),
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                            Color.Transparent,
+                                        ),
+                                    ),
+                                    tabShape,
+                                )
+                            } else Modifier
+                        )
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     maxLines = 1,
                 )
             }
