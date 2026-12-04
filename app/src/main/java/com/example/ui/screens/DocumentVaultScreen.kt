@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -410,13 +411,29 @@ fun DocumentVaultScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     if (selectedRecipientFolder == null) {
-                                        Text(
-                                            folder.name,
-                                            style = MaterialTheme.typography.titleMedium,
+                                        Row(
                                             modifier = Modifier.weight(1f),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                        ) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.74f),
+                                                shape = MaterialTheme.shapes.medium,
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.FolderOpen,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(9.dp).size(21.dp),
+                                                )
+                                            }
+                                            Text(
+                                                folder.name,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     } else {
                                         Spacer(Modifier.weight(1f))
                                     }
