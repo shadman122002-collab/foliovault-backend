@@ -733,7 +733,7 @@ fun FolioVaultAppShell(
                                 },
                                 modifier = Modifier.testTag("workspace_role_switch"),
                             ) {
-                                Text(if (lastRoleTab == AppRoleTab.OWNER) "Recipient" else "Owner")
+                                Text(if (lastRoleTab == AppRoleTab.OWNER) "Switch to Recipient" else "Switch to Owner")
                             }
                             if (activeTab == AppRoleTab.OWNER) {
                                 OwnerProfileHeaderAction(
