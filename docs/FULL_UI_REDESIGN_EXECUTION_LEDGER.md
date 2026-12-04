@@ -227,3 +227,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Current status and Owner handoff documents
 - Prepended the 4 December UI-only state to `docs/ui-first-current-status.md` and a superseding Owner handoff to `docs/owner-handoff-summary-ui-first.md`, correcting stale branch/navigation/profile-photo instructions without deleting historical notes.
 - Commits: `4c45077`, `c8b62f8`.
+
+### UI-first plan reconciliation
+- Prepended a superseding 4 December execution plan to `docs/ui-first-product-implementation-plan.md` with the current role-separated architecture, implementation order and strict no-verification gate.
+- Commit: `2ff64bf`.
