@@ -217,6 +217,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - Compact windows use the floating bottom switcher, medium windows use an icon rail, and expanded windows use the side-navigation panel; reduced-animation settings are respected by the welcome camera approach.
 - Owner and Recipient libraries include local search over their actual records. Owner cards also display activation lifecycle metadata returned by the API, without retaining or reconstructing activation codes.
 - The protected reader has a Fit page reset; destructive restricted-state local removal requires confirmation; the glass atmosphere includes low-contrast mist/mountain/lake depth.
+- Owner passphrase-rotation fields, upload metadata, and search strings are transient; Owner/Recipient access tokens remain in the existing in-memory token vault.
 - Source-level review is continuing. No build, test, lint, CI, APK, or deployment has been run.
 - The previous UI remains fully rejected and is not imported by the new app shell.
 
