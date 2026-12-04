@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -407,6 +408,15 @@ private fun OwnerDocumentsScreen(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var documentQuery by rememberSaveable { mutableStateOf("") }
+    val filteredDocuments = state.documents.filter { document ->
+        val query = documentQuery.trim()
+        query.isEmpty() ||
+            document.title.contains(query, ignoreCase = true) ||
+            document.recipientLabel.contains(query, ignoreCase = true) ||
+            document.ownerNote.contains(query, ignoreCase = true)
+    }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = if (expanded) 32.dp else 20.dp, vertical = 14.dp),
@@ -429,12 +439,30 @@ private fun OwnerDocumentsScreen(
                 }
             }
         }
+        item {
+            OutlinedTextField(
+                value = documentQuery,
+                onValueChange = { documentQuery = it },
+                modifier = Modifier.fillMaxWidth().testTag("owner_document_search"),
+                placeholder = { Text("Search title, recipient, or note") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                singleLine = true,
+                enabled = !state.isBusy,
+            )
+        }
         if (state.errorBanner != null) item { OwnerInlineMessage(state.errorBanner, isError = true) }
         if (state.statusBanner != null) item { OwnerInlineMessage(state.statusBanner, isError = false) }
         if (state.documents.isEmpty()) {
             item { OwnerEmptyDocumentsCard() }
+        } else if (filteredDocuments.isEmpty()) {
+            item {
+                OwnerInlineMessage(
+                    "No documents match this search. Try a different title, recipient, or note.",
+                    isError = false,
+                )
+            }
         } else {
-            items(state.documents, key = { it.documentId }) { document ->
+            items(filteredDocuments, key = { it.documentId }) { document ->
                 OwnerDocumentCard(
                     document = document,
                     busy = state.isBusy,
