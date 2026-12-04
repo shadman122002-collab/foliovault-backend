@@ -44,6 +44,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.AppRoleTab
@@ -892,6 +895,10 @@ private fun RecipientActivationScreen(
                     placeholder = { Text("XXXX-XXXX-XXXX") },
                     singleLine = true,
                     enabled = !state.isBusy,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii,
+                    ),
                 )
                 TextButton(onClick = { showAdvanced = !showAdvanced }) {
                     Text(if (showAdvanced) "Hide connection settings" else "Connection settings")
@@ -1526,6 +1533,7 @@ private fun OwnerSignInScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !state.isBusy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (showPassphrase) {
                         androidx.compose.ui.text.input.VisualTransformation.None
                     } else {
@@ -2056,6 +2064,7 @@ private fun OwnerSecurityScreen(
                     value = currentPassphrase,
                     onValueChange = { currentPassphrase = it },
                     label = { Text("Current passphrase") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (showCurrentPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                     singleLine = true,
@@ -2073,6 +2082,7 @@ private fun OwnerSecurityScreen(
                     value = newPassphrase,
                     onValueChange = { newPassphrase = it },
                     label = { Text("New passphrase (14+ characters)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (showNewPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                     singleLine = true,
@@ -2090,6 +2100,7 @@ private fun OwnerSecurityScreen(
                     value = confirmNewPassphrase,
                     onValueChange = { confirmNewPassphrase = it },
                     label = { Text("Confirm new passphrase") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (showConfirmPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                     singleLine = true,
