@@ -135,7 +135,7 @@ The assets are available to this workflow through the user's Library. A reposito
 | First-entry welcome / activation | Master app screen sequence for entry intent; approved blue cube / lightweight glass-vault concept for the signature scene | One-time activation code and HTTPS endpoint only; no fabricated sign-in methods |
 | Recipient vault / documents | Master app's mobile home and library organization as structural context; Light Mode panel 14 for pearl materials, hierarchy and visual density | Show only actual device-bound grants returned by the app; no invented folders, cloud sync or sample documents |
 | Owner overview / documents | Light Mode panel 14 as material and hierarchy reference | Metrics are computed from actual Owner document and device records |
-| Protected PDF reader | Light Mode panel 15 | Matte PDF page, readable controls; no share/download/print/export or user-toggleable FLAG_SECURE |
+| Protected PDF reader | Light Mode panel 15 | Continuous vertical page flow, matte PDF pages, readable controls; no share/download/print/export, Prev/Next substitute, or user-toggleable FLAG_SECURE |
 | Owner profile / settings | Light Mode panel 16 | Profile image remains device-local unless a future approved profile API is added; Owner authorization identity is immutable |
 | Messaging | Light Mode panel 17 as a future visual reference only | Not implemented as a live feature because the inspected current API does not expose message or thread operations |
 | Folders / organization | Master library imagery as structural context only | No fake folder CRUD; a real folder API and data model would be required |
@@ -154,7 +154,8 @@ The assets are available to this workflow through the user's Library. A reposito
 - New Owner overview, document management, PDF upload, activation-code, device-revocation, security and profile screens are added.
 - New protected reader is connected while preserving the existing privacy veil and `FLAG_SECURE` lifecycle wiring.
 - Owner profile photo is local-only, stored under private app storage, cropped before save, compressed to a 512 KB maximum, and does not alter Owner authorization.
-- Folder CRUD, messaging, and synchronized profile data remain blocked by the currently inspected API surface; no fake data or live actions are shown for them.
+- Folder CRUD, favourites, trash, cloud sync, shared-document discovery, messaging, and synchronized profile data remain blocked by the currently inspected API surface; no fake data or live actions are shown for them.
+- Recipient access remains single-use activation-code-only; Owner access remains passphrase-only. Do not add social sign-in, email/password account creation, forgot-password/reset, or remember-me flows.
 - Source files are being reviewed statically against the reference mapping and existing API/ViewModel contracts.
 - **No Gradle build, unit test, Robolectric test, UI test, Android Lint, CI, APK build, or deployment has been run.** These remain prohibited until the full Owner and Recipient redesign is complete.
 
@@ -216,7 +217,8 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - New Light Glass theme, welcome, Recipient library/activation, Owner console, Owner profile, and protected reader have been added and connected through the new `MainActivity`.
 - Compact windows use the floating bottom switcher, medium windows use an icon rail, and expanded windows use the side-navigation panel; reduced-animation settings are respected by the welcome camera approach.
 - Owner and Recipient libraries include local search over their actual records. Owner cards also display activation lifecycle metadata returned by the API, without retaining or reconstructing activation codes.
-- The protected reader has a Fit page reset; destructive restricted-state local removal requires confirmation; the glass atmosphere includes low-contrast mist/mountain/lake depth.
+- The protected reader now uses continuous vertical scrolling, with page images sourced sequentially from the existing bounded three-page in-memory LRU; loading/error/retry states are per page. Pinch zoom and per-page Fit page reset are supported; the page itself remains matte.
+- Destructive restricted-state local removal requires confirmation; the glass atmosphere includes low-contrast mist/mountain/lake depth.
 - Owner passphrase-rotation fields, upload metadata, and search strings are transient; Owner/Recipient access tokens remain in the existing in-memory token vault.
 - Source-level review is continuing. No build, test, lint, CI, APK, or deployment has been run.
 - The previous UI remains fully rejected and is not imported by the new app shell.
@@ -238,7 +240,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 | Owner document management | Upload PDF, recipient label, private note, enabled/disabled state, activation-code issue, activation lifecycle metadata, device revocation | Implemented |
 | Owner security | Credential rotation, session revocation, sign-out, confirmation states; 14-character rotation minimum matches ViewModel/API | Implemented |
 | Owner profile | Premium default portrait, local image selection, crop/position controls, 512 KB compressed cap, private app storage; no server identity changes | Implemented |
-| Protected PDF reader | Matte page, page navigation, pinch zoom, fit-page reset, loading/error/retry states, privacy veil | Implemented |
+| Protected PDF reader | Continuous vertical reading, sequential visible-page fetches through the existing endpoint, bounded three-page in-memory LRU window, per-page loading/error/retry, pinch zoom and Fit page reset; privacy veil and FLAG_SECURE remain active | Implemented — static review pending |
 | Adaptive navigation | Compact bottom navigation, medium icon rail, expanded side navigation | Implemented |
 | Messaging and folders | Reference-informed design remains recorded, but live data/actions are blocked because the current API provides no inbox/thread/message or folder CRUD contracts | Blocked on API contract |
 
@@ -249,3 +251,18 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 3. Decide the truthful presentation for folders and messaging after the corresponding backend/API requirements are authorized. Do not add fake content or inert actions.
 4. Update the reference register with the final screen inventory and source paths.
 5. Only after all Owner and Recipient UI is complete, request authorization for section-wise verification. No verification command may run before that gate.
+
+
+## 12. Continuous-reader implementation note
+
+The approved reader design requires a continuous vertical reading flow. The original ViewModel exposed only `currentBitmap`; the feature branch now retains the existing security/page-fetch endpoint and exposes a read-only view of its bounded three-page LRU cache as `ViewerState.cachedPages`.
+
+- The UI builds a vertical list for the actual server-reported page count.
+- It requests only the first visible page that is neither cached nor in an error state.
+- Only one page fetch is active at a time through the existing single-flight job guard.
+- Successful page responses enter the existing three-page in-memory LRU; the page view never stores PDF bytes, decryption keys, files, or page data on disk.
+- Each page has an independent loading placeholder or retry card.
+- When the app backgrounds or loses focus, the existing privacy veil path clears the cache map, cancels the active fetch, and recycles all retained page bitmaps.
+- No Prev/Next buttons or page-jump controls are used as a substitute for continuous reading.
+
+This is a source implementation change in the Android presentation state contract only. It does not add or change backend endpoints, authentication, proof-of-possession, object storage, or database schema. Build/test verification remains deferred until the full Owner and Recipient redesign is complete.
