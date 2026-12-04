@@ -75,6 +75,10 @@ import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, SECURITY, PROFILE }
 
@@ -938,6 +942,11 @@ private fun OwnerSecurityScreen(
                     }
                     Text("Authenticated. Session tokens remain in memory and are not persisted by the client.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                     Text("Credential version " + state.credentialVersion.toString(), style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkMuted)
+                    Text(
+                        "Session expires " + formatOwnerSessionExpiry(state.sessionExpiresAtEpoch),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioVaultPalette.InkMuted,
+                    )
                 }
             }
         }
@@ -1124,4 +1133,15 @@ private fun formatFileSize(bytes: Long): String {
     val kb = bytes / 1024.0
     if (kb < 1024.0) return String.format(java.util.Locale.US, "%.1f KB", kb)
     return String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0)
+}
+
+
+private fun formatOwnerSessionExpiry(epochSeconds: Long): String {
+    if (epochSeconds <= 0L) return "unavailable"
+    return runCatching {
+        val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a", Locale.getDefault())
+        Instant.ofEpochSecond(epochSeconds)
+            .atZone(ZoneId.systemDefault())
+            .format(formatter)
+    }.getOrDefault("unavailable")
 }
