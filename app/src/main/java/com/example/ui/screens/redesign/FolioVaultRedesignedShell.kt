@@ -1,6 +1,8 @@
 package com.example.ui.screens.redesign
 
 import android.provider.OpenableColumns
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -1096,7 +1098,7 @@ private fun OwnerSecurityScreen(
             Column(Modifier.padding(18.dp)) {
                 Text("Session controls", style = MaterialTheme.typography.titleLarge)
                 Text("Credential version: ${state.credentialVersion}", color = FolioVaultPalette.InkSecondary)
-                Text("Session expiry (epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                Text("Session expires: ${formatSessionExpiry(state.sessionExpiresAtEpoch)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                 OutlinedButton(onClick = { confirmRevoke = true }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp), enabled = !state.isBusy, shape = FolioVaultShape.capsule) {
                     Text("Revoke all Owner sessions")
                 }
@@ -1373,4 +1375,17 @@ private fun formatBytes(bytes: Long): String {
     val kb = bytes / 1024.0
     if (kb < 1024.0) return String.format(java.util.Locale.ROOT, "%.1f KB", kb)
     return String.format(java.util.Locale.ROOT, "%.1f MB", kb / 1024.0)
+}
+
+
+private fun formatSessionExpiry(epochSeconds: Long): String {
+    if (epochSeconds <= 0L) return "Not available"
+    return try {
+        DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM,
+            DateFormat.SHORT,
+        ).format(Date(epochSeconds * 1000L))
+    } catch (_: Exception) {
+        "Not available"
+    }
 }
