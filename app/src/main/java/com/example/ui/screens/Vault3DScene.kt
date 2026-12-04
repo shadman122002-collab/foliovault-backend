@@ -339,7 +339,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         }
 
         // Dark recessed chamber behind the door. A restrained amber core becomes visible
-        // only as the armored leaf rotates away, giving the opening a warm interior glow.
+        // only after the armored leaf reaches its fully-open position, giving the reveal a warm interior glow.
         drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.025f, 0.045f, 0.075f))
         val interiorIntensity = if (openFraction >= 0.96f) 1f else 0f
         drawCube(
