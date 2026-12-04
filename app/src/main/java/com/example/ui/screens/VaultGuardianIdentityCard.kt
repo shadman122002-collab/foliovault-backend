@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** Shared server identity presentation. Profile-image upload is intentionally not faked locally. */
+/** Shared server identity presentation using the same private Owner profile image and premium default avatar as the Owner workspace. */
 @Composable
 fun VaultGuardianIdentityCard(
     isOnline: Boolean? = null,
@@ -38,7 +38,7 @@ fun VaultGuardianIdentityCard(
                     .size(if (compact) 42.dp else 58.dp)
                     .semantics { contentDescription = "FolioVault Owner verified profile avatar" },
             ) {
-                FolioVaultBrandMark(size = if (compact) 38.dp else 54.dp)
+                FolioOwnerAvatar(size = if (compact) 38.dp else 54.dp)
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
