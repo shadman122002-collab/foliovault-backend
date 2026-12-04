@@ -88,6 +88,7 @@ fun ActivationScreen(
     modifier: Modifier = Modifier,
 ) {
     // Existing recipients adding another document already have a configured server.
+    var showWelcome by rememberSaveable { mutableStateOf(onBackToVault == null) }
     var vaultStage by rememberSaveable { mutableStateOf(onBackToVault != null) }
     var serverUrlError by rememberSaveable { mutableStateOf<String?>(null) }
     // Keypad presentation is transient; restoring a previous letter/number toggle can
@@ -122,6 +123,75 @@ fun ActivationScreen(
             VaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
         } else {
             PearlVaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
+        }
+        return
+    }
+
+    if (showWelcome) {
+        val darkWelcome = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        BoxWithConstraints(
+            modifier = modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        if (darkWelcome) {
+                            listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))
+                        } else {
+                            listOf(Color(0xFFF8FAFF), Color(0xFFE7EFFB), Color(0xFFDDE8F7))
+                        },
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (darkWelcome) {
+                Vault3DScene(
+                    open = false,
+                    displayStatus = VaultDisplayStatus.SEALED,
+                    interactive = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                PearlVaultBackdrop(modifier = Modifier.fillMaxSize())
+            }
+            FolioGlassPanel(
+                modifier = Modifier
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    FolioVaultBrandMark(size = 58.dp)
+                    Text(
+                        "Welcome to FolioVault",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Text(
+                        "Your documents. Your control.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Text(
+                        "A private, device-bound space for the documents shared with you.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Button(
+                        onClick = { showWelcome = false },
+                        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("activation_welcome_get_started"),
+                    ) {
+                        Text("Get Started  →")
+                    }
+                }
+            }
+            FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
         }
         return
     }
