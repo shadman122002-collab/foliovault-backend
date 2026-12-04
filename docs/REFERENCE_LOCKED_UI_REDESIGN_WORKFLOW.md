@@ -1,0 +1,134 @@
+# FolioVault — Reference-Locked UI Redesign & Validation Workflow
+
+**Status:** Active implementation direction  
+**Priority:** Point 1 — complete UI/UX redesign  
+**Validation policy:** No CI test runs until every UI section has been implemented. After the complete UI is ready, run section-wise CI/UI tests, fix the failures, then run final full-app verification.
+
+## 1. Design authority
+
+The user's two latest FolioVault reference boards are the authoritative visual targets:
+- The pearl/white dashboard, library, PDF reader, profile and messaging composition is the Light Mode reference.
+- The midnight/cinematic vault, glass dashboard, library, PDF reader, profile and messaging composition is the Dark Mode reference.
+- The mobile screens in the approved board define the primary design baseline. Tablet layouts must adapt the same design system intelligently; do not simply scale up a phone screen.
+
+Do not replace these references with a different visual concept, generic template, basic dark UI, or a loose interpretation. Match the reference's overall composition, hierarchy, spacing, typography, surface treatment, component proportions, navigation patterns and premium finish as closely as practical. Keep FolioVault's own identity; macOS is an inspiration for refinement and fluidity, not something to copy literally.
+
+## 2. Two separately art-directed themes
+
+Light and Dark are two distinct visual experiences, not one layout with swapped colors.
+
+### Light Mode — Pearl Liquid Glass
+- Bright pearl/white, soft silver and restrained blue reflections.
+- Airy spacing, luminous translucent/frosted surfaces, delicate shadows and clear hierarchy.
+- Liquid-water/glass details with realistic refraction, soft highlights and restrained droplets.
+- Preserve the approved reference's clean, elegant, bright dashboard and workspace composition.
+
+### Dark Mode — Midnight Cinematic Glass
+- Deep midnight navy, graphite and near-black surfaces.
+- Its own atmospheric backgrounds, lighting, contrast, depth and surface treatment.
+- Restrained warm metallic/gold highlights; avoid turning every control into a gold button or adding excessive glow.
+- Preserve the approved dark reference's cinematic vault identity and premium workspace composition.
+
+Theme switching must be smooth and must preserve the current route, selected document, scroll position and in-progress user context wherever technically appropriate.
+
+## 3. Liquid-glass material and interaction language
+
+Apply consistently and purposefully across dashboard, navigation, folders, file manager, upload, messaging, profile, settings, onboarding and PDF reader:
+- Layered translucency, backdrop blur, subtle edge refraction and realistic glass depth.
+- Water-drop/liquid details, curved liquid surfaces, caustic/refraction accents and polished reflections where they support the reference.
+- Specular shine/light-sweep feedback on tap, selection, focus and press; keep it brief and restrained.
+- Smooth spring-based transitions, natural modal/sheet expansion, folder open/close, navigation transitions and loading-state changes.
+- Motion must remain performant on ordinary Android devices. Avoid continuous expensive blur, excessive particles, long blocking animations and decorative motion that competes with content.
+- Respect system reduced-motion/accessibility preferences; provide non-motion equivalents for interaction feedback.
+- Maintain legible contrast, hit targets, semantics, focus states and screen-reader labels. Glass effects must never obscure text or controls.
+
+## 4. Mobile-first and tablet-responsive requirements
+
+Implement and review phone layouts first:
+- Compact, thumb-reachable navigation and actions.
+- Correct safe-area/inset handling, keyboard behavior, scrolling, sheets and dialogs.
+- Responsive cards, file grids/lists, search, filters, menus and document previews.
+- No clipped controls, overlapping content, horizontal overflow or inaccessible actions.
+
+Then create tablet-specific adaptive compositions:
+- Adaptive navigation rail/sidebar where width allows.
+- Multi-pane library and messaging layouts when useful.
+- Expanded document workspace and readable PDF page width.
+- Reflowed profile/settings and dashboard panels.
+- Portrait and landscape support; do not merely stretch the phone UI.
+
+## 5. Complete UI scope — finish all before testing
+
+The redesign is not complete until all relevant Owner and Recipient screens are implemented coherently:
+1. Vault onboarding, welcome, activation and sign-in/entry flows.
+2. Owner dashboard and navigation.
+3. Recipient dashboard and navigation.
+4. Library, folder browsing, folder creation, file manager, search, filtering, sorting and contextual actions.
+5. Upload flows, including supported folder selection/upload behavior and meaningful progress/error/retry states.
+6. Shared documents, favorites, recent activity and trash where applicable.
+7. PDF reader: document workspace, page navigation, zoom, reading controls, loading/empty/error states.
+8. Messaging inbox and conversation/thread screens.
+9. Owner profile, avatar selection/crop, account settings and security screens.
+10. Recipient profile and device-bound access information.
+11. Notifications, dialogs, menus, sheets, empty states, error states and confirmation flows.
+12. Light/Dark theme coverage and responsive behavior across all the above.
+
+Preserve product behavior and security invariants. UI work must not weaken server-side document rendering/protection, device-bound recipient access, Owner authorization identity, Keystore-backed keys, request proof-of-possession, or any existing privacy/security boundaries. Do not expose protected PDF bytes or secrets to the client.
+
+## 6. Required execution order
+
+**Phase A — Full implementation (no CI tests):**
+- Review the existing screens, components, navigation and data contracts.
+- Establish shared design tokens, typography, shapes, glass materials, motion primitives and separate theme compositions.
+- Rebuild every screen in the scope above to the approved references.
+- Complete phone layouts first, then tablet portrait/landscape adaptations.
+- Integrate all existing functions and states; do not remove functionality merely to simplify the design.
+- Perform code-level inspection during implementation, but do not launch CI/unit/UI test workflows during this phase.
+
+**Phase B — Section-wise verification (only after all UI implementation is complete):**
+Run distinct CI/UI test groups for:
+1. Vault onboarding and activation.
+2. Owner dashboard and navigation.
+3. Recipient dashboard and navigation.
+4. Library, folders and file manager.
+5. Upload and progress/error handling.
+6. Shared/favorites/recent/trash.
+7. PDF reader and document interactions.
+8. Messaging inbox and conversation.
+9. Owner profile, avatar and settings.
+10. Recipient profile and device-bound identity.
+11. Notifications, dialogs, menus and sheets.
+12. Light/Dark themes, accessibility and responsive layouts (phone, tablet portrait, tablet landscape).
+
+For each failing section, identify the actual defect, fix the implementation, and rerun only the relevant section's checks. Do not weaken assertions or delete tests simply to obtain a green result.
+
+**Phase C — Final full verification:**
+- Run the full Android unit/UI suite and integration/regression checks.
+- Run final build and APK integrity checks.
+- Review test reports and confirm each section's result.
+- Complete visual acceptance against the supplied reference boards on phone and tablet layouts.
+- Only after all required checks pass, produce and deliver the final APK.
+
+## 7. CI gate — explicit hold
+
+Until Phase A is complete across every UI section:
+- Do not manually dispatch CI tests.
+- Do not rerun failed jobs or retry test workflows.
+- Do not trigger section-wise tests early.
+- Do not deliver an interim APK as the redesigned final app.
+- Keep test execution deferred to Phase B and Phase C.
+
+A documentation-only commit is not a UI completion claim. Any automatic workflow trigger must be avoided during the implementation phase; final CI is deliberately deferred.
+
+## 8. Completion criteria
+
+The UI phase is complete only when:
+- Every listed Owner and Recipient screen has been redesigned and integrated.
+- Light and Dark are independently art-directed, not color inversions.
+- The approved reference composition and visual quality are consistently reflected across screens.
+- Liquid-glass/water details and interaction shine are implemented without harming usability or performance.
+- Phone and tablet portrait/landscape layouts are complete.
+- Existing product/security behavior remains intact.
+- No required screen, state, navigation path or responsive layout is left as old UI or a placeholder.
+
+**User's instruction takes precedence:** finish the entire UI first; only then test each UI section separately, repair defects, and finally run full CI.
