@@ -150,6 +150,7 @@ The UI phase is complete only when:
 - Connected the mobile and tablet navigation destinations to persistent Owner/Recipient workspace section state, including deep-link entry into Recipient Library and Owner renewal review.
 - Added press-responsive specular sheen to the floating mobile navigation and glass workspace tabs; refined panel water-drop rendering with subtle rim highlights and reflected pinpoints while keeping effects static/low-cost when idle.
 - Added a one-shot, reduced-motion-aware liquid light sweep when workspace hero panels enter; it does not run as a perpetual animation.
+- Reflowed the Owner folder browser into a two-to-four-column glass folder grid on phones/tablets, while keeping an opened folder's document-management view full-width.
 - Improved the phone-first vault keypad composition so common phone widths use a centered, wider access panel while tablets retain a side-oriented composition.
 - Added a first-entry welcome stage with a restrained distant-to-close vault and glass-panel reveal, plus separately art-directed Pearl Light Mode onboarding portal and verified-access reveal; Midnight Dark Mode retains the cinematic 3D steel vault and warm interior illumination now appears only at full door opening. Activation and verified-unlock stages suppress app navigation for an immersive full-screen flow.
 - Added smooth PDF preparation progress transitions and a pearl/midnight glass treatment to the protected-reader control surface.
