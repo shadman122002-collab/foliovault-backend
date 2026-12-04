@@ -2,6 +2,7 @@ package com.example.ui.profile
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.ByteArrayOutputStream
 
 /**
@@ -12,7 +13,7 @@ class LocalOwnerAvatarStore(
     private val context: Context,
 ) {
     fun load(): Bitmap? = try {
-        context.openFileInput(FILE_NAME).use { Bitmap.decodeStream(it) }
+        context.openFileInput(FILE_NAME).use { BitmapFactory.decodeStream(it) }
     } catch (_: Exception) {
         null
     }
