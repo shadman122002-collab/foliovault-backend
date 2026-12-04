@@ -50,3 +50,17 @@
 7. Update this ledger after each meaningful implementation commit.
 
 This audit records findings only; it does not represent UI implementation or visual acceptance.
+
+## Post-audit implementation notes — 4 December 2026
+The two approved Library image boards were retrieved and visually inspected. The first board is the whole-app target (cinematic dark vault, premium glass dashboards, library, reader, messaging and profile). The second board contributes only its light/white interface sections to the Light palette; its dark and onboarding sections are not used to redefine the full-app target.
+
+Implemented since the original audit:
+- Mutually exclusive Owner and Recipient shell navigation, with Owner sign-in as a distinct entry action and no in-dashboard switch out of an authenticated Owner session.
+- Owner chat notification deep links are held behind Owner authentication and resume after sign-in.
+- Recipient Home dashboard and role-specific Home/Library/Notifications/Profile sections.
+- Owner Dashboard naming, centered Owner sign-in, passphrase reveal, improved PDF/folder card hierarchy and live Owner avatar propagation.
+- Consistent Owner profile avatar in the Owner shell, Recipient identity card, chat inbox and thread.
+- Pearl/cool-blue Light palette, obsidian/warm-gold Dark palette, matching 3D vault metalwork and warm liquid-glass keypad.
+- Existing protected reader, PDF preparation, chat moderation and device-binding flows remain in place; this checkpoint did not change backend authorization contracts.
+
+This remains an implementation checkpoint, not a completion declaration. Remaining work is the final source-level pass over every Owner/Recipient section and responsive/accessibility state, followed by documentation reconciliation. CI, builds, tests and APK generation remain prohibited until the entire UI/UX work is finished and the user explicitly authorizes verification.
