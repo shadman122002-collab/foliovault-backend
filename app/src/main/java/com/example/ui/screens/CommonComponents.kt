@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -140,7 +142,9 @@ fun EditorialCard(
                     ),
                 )
                 Column(
-                    modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
+                    modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+                        .animateContentSize(tween(durationMillis = folioMotionDurationMillis(220)))
+                        .padding(cardPadding),
                     content = content,
                 )
                 // Static specular droplets and a soft refractive sweep create a liquid-glass
