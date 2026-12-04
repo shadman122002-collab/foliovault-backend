@@ -124,3 +124,15 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Commits: `bd26be1`, `1bba51a`, `5dd8fab`.
 - This is a first implementation slice, not full UI completion. No build, CI, unit test, UI test, Android test, or APK operation was run.
 - Next source work: inspect and revise Owner Console and Recipient Library screen layouts, then inbox/thread, activation/vault, protected reader, shared design system, and responsive/accessibility details.
+
+### Expanded UI/UX implementation checkpoint — 4 December 2026
+- Retrieved and inspected both approved Library reference boards. The full-app board is the cross-app target; only its light/white dashboard, reader, profile and messaging areas are used for Light mode.
+- Replaced the shared theme palette with an intentional obsidian / warm-gold Dark identity and a pearl / cool-blue Light identity. Updated shared color tokens to match.
+- Reworked the activation and unlock-reveal screen accents from blue-steel to cinematic black / warm-gold while preserving the existing server-verified unlock sequence and 3D vault scene.
+- Constrained and centered the Owner sign-in card on wide layouts.
+- Moved Owner sign-in out of the appearance menu into a clear header entry action. An authenticated Owner must sign out before leaving the Owner workspace; the in-dashboard switch-to-Recipient action was removed.
+- Kept Owner profile access available across Owner Overview and Messages.
+- Added a Recipient Home dashboard with assigned-PDF and unread-update summaries, recent protected documents, library entry and add-document action. Recipient Home is now the default bound-vault landing section; Library, Notifications and Profile remain separate sections.
+- Commits in this slice: `fd4055a`, `6e7aa24`, `733cc78`, `2ef7b93`, `da07a03`, `140b8c5`, `3b23281`, `d26962e`, `facd3e7`, `a48fe37`.
+- No CI, build, unit test, UI test, Android test, or APK operation has been run.
+- Remaining implementation work: complete visual/interaction pass over Owner library/folders/upload/grant management, Recipient library/folder states and profile, chat inbox/thread, PDF reader controls and onboarding; then inspect routing, responsive layouts, accessibility and security boundaries in source. Do not run any tests/build/CI until the full UI/UX implementation is complete and the user authorizes it.
