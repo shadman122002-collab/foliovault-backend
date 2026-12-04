@@ -26,11 +26,26 @@ class LocalOwnerAvatarStore(
                 val encoded = encodeWithinLimit(candidate) ?: return false
                 if (encoded.size <= MAX_AVATAR_BYTES) {
                     try {
-                        context.openFileOutput(FILE_NAME, Context.MODE_PRIVATE).use { output ->
-                            output.write(encoded)
-                            output.flush()
+                        val target = context.getFileStreamPath(FILE_NAME)
+                        val temporary = context.getFileStreamPath(TEMP_FILE_NAME)
+                        val backup = context.getFileStreamPath(BACKUP_FILE_NAME)
+                        try {
+                            context.openFileOutput(TEMP_FILE_NAME, Context.MODE_PRIVATE).use { output ->
+                                output.write(encoded)
+                                output.flush()
+                            }
+                            if (backup.exists()) backup.delete()
+                            val movedPrevious = target.exists() && target.renameTo(backup)
+                            if (target.exists() && !movedPrevious) return false
+                            if (!temporary.renameTo(target)) {
+                                if (movedPrevious) backup.renameTo(target)
+                                return false
+                            }
+                            if (backup.exists()) backup.delete()
+                            return true
+                        } finally {
+                            if (temporary.exists()) temporary.delete()
                         }
-                        return true
                     } finally {
                         encoded.fill(0)
                     }
@@ -84,6 +99,8 @@ class LocalOwnerAvatarStore(
     companion object {
         const val MAX_AVATAR_BYTES = 512 * 1024
         private const val FILE_NAME = "foliovault_owner_avatar.jpg"
+        private const val TEMP_FILE_NAME = "foliovault_owner_avatar.tmp"
+        private const val BACKUP_FILE_NAME = "foliovault_owner_avatar.bak"
         private const val START_QUALITY = 88
         private const val MIN_QUALITY = 60
         private const val QUALITY_STEP = 7
