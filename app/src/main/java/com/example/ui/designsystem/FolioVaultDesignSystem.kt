@@ -33,10 +33,10 @@ object FolioVaultPalette {
     // Primary content ink.
     val Ink = Color(0xFF17283B)
     val InkSecondary = Color(0xFF52677C)
-    val InkMuted = Color(0xFF74879A)
+    val InkMuted = Color(0xFF60758A)
 
     // Signature luminous vault core.
-    val CoreBlue = Color(0xFF2879F4)
+    val CoreBlue = Color(0xFF1F66D5)
     val CoreBlueDeep = Color(0xFF174DB8)
     val CoreCyan = Color(0xFF63D8F2)
     val CoreIce = Color(0xFFBDEEFF)
