@@ -409,10 +409,12 @@ fun FolioGlassPanel(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
+    val isDarkGlass = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glassHighlight = Color.White.copy(alpha = if (isDarkGlass) 0.13f else 0.26f)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) 0.64f else 0.76f),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isDarkGlass) 0.64f else 0.76f),
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
@@ -433,7 +435,7 @@ fun FolioGlassPanel(
                     .matchParentSize()
                     .background(
                         Brush.linearGradient(
-                            colors = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) {
+                            colors = if (isDarkGlass) {
                                 listOf(
                                     Color(0xB8101B2C),
                                     Color(0x66324A68),
@@ -453,8 +455,7 @@ fun FolioGlassPanel(
             )
             Box(
                 modifier = Modifier.matchParentSize().drawBehind {
-                    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                    val highlight = Color.White.copy(alpha = if (dark) 0.13f else 0.26f)
+                    val highlight = glassHighlight
                     val radius = size.minDimension.coerceAtLeast(1f) * 0.12f
                     listOf(
                         Offset(size.width * 0.90f, size.height * 0.12f) to radius,
