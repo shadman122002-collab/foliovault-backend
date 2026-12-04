@@ -49,7 +49,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.awaitFirstDown
 import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -185,6 +184,7 @@ fun FolioVaultSecureViewer(
                         totalPages = viewer.totalPages,
                         bitmap = viewer.cachedPages[pageNumber],
                         loading = viewer.loadingPage == pageNumber,
+                        retryEnabled = viewer.loadingPage == null,
                         error = viewer.pageErrors[pageNumber],
                         onRetry = { onRetryPage(pageNumber) },
                     )
@@ -243,6 +243,7 @@ private fun SecurePageSlot(
     totalPages: Int,
     bitmap: android.graphics.Bitmap?,
     loading: Boolean,
+    retryEnabled: Boolean,
     error: String?,
     onRetry: () -> Unit,
 ) {
@@ -339,6 +340,7 @@ private fun SecurePageSlot(
                     Button(
                         onClick = onRetry,
                         modifier = Modifier.height(46.dp).testTag("viewer_retry_page_$pageNumber"),
+                        enabled = retryEnabled,
                         shape = FolioVaultShape.control,
                     ) {
                         Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
