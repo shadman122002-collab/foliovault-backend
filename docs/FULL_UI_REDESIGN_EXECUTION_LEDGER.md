@@ -190,3 +190,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Live Owner profile-photo propagation
 - Shared Owner avatar surfaces now observe the private profile preference and refresh immediately when the Owner saves or removes a photo, instead of waiting for app restart.
 - Commit: `3b2fa49`.
+
+- Refined the default Owner medallion avatar to a warmer graphite-and-gold finish. Commit: `01d066e`.
