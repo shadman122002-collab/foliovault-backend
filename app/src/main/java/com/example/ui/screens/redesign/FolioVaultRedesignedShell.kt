@@ -467,7 +467,9 @@ fun FolioVaultRedesignedShell(
                                             OwnerDestination.DEVICES -> OwnerDevicesScreen(
                                                 documents = ownerState.documents,
                                                 busy = ownerState.isBusy,
+                                                error = ownerState.errorBanner,
                                                 onRevokeDevice = onRevokeDevice,
+                                                onRefresh = onOwnerRefresh,
                                             )
                                             OwnerDestination.SECURITY -> OwnerSecurityScreen(
                                                 ownerState, onRotateCredential,
@@ -1719,6 +1721,13 @@ private fun OwnerOverviewScreen(
             ) {
                 LoadingPanel("Loading your protected documents")
             }
+        } else if (state.documents.isEmpty() && state.errorBanner != null) {
+            EmptyStateCard(
+                "Documents unavailable",
+                "The vault could not return your document list. Check the connection and retry.",
+                "Retry",
+                onRefresh,
+            )
         } else if (state.documents.isEmpty()) {
             EmptyStateCard(
                 "No documents yet",
@@ -1876,6 +1885,13 @@ private fun OwnerDocumentsScreen(
             ) {
                 LoadingPanel("Loading documents")
             }
+        } else if (state.documents.isEmpty() && state.errorBanner != null) {
+            EmptyStateCard(
+                "Documents unavailable",
+                "The vault could not return your document list. Check the connection and retry.",
+                "Retry",
+                onRefresh,
+            )
         } else if (state.documents.isEmpty()) {
             EmptyStateCard("Nothing in the vault", "Your uploaded PDF records will appear here.", "Upload a PDF", onUpload)
         } else {
@@ -2050,7 +2066,9 @@ private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit
 private fun OwnerDevicesScreen(
     documents: List<OwnerDocumentItemDto>,
     busy: Boolean,
+    error: String?,
     onRevokeDevice: (String) -> Unit,
+    onRefresh: () -> Unit,
 ) {
     val devices = documents.flatMap { doc -> doc.boundDevices.map { dev -> doc to dev } }
     var pendingDevice by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -2063,7 +2081,16 @@ private fun OwnerDevicesScreen(
             document.title.contains(searchQuery, ignoreCase = true)
     }
     Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Bound devices", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Bound devices", style = MaterialTheme.typography.headlineMedium)
+            IconButton(onClick = onRefresh, enabled = !busy) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh bound devices")
+            }
+        }
         Text("Review cryptographic device bindings attached to your documents.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
         if (devices.isEmpty() && busy) {
             Box(
@@ -2072,6 +2099,13 @@ private fun OwnerDevicesScreen(
             ) {
                 LoadingPanel("Loading bound devices")
             }
+        } else if (devices.isEmpty() && error != null) {
+            EmptyStateCard(
+                "Device information unavailable",
+                "The vault could not return the document and device list. Check the connection and retry.",
+                "Retry",
+                onRefresh,
+            )
         } else if (devices.isEmpty()) {
             EmptyStateCard("No bound devices", "Devices appear here after a recipient activates a document.", null, {})
         } else {
