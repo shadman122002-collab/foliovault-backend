@@ -454,18 +454,18 @@ private fun OwnerHeroCard(
             VaultOwnerIllustration(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .width(if (expanded) 270.dp else 194.dp)
+                    .width(if (expanded) 270.dp else 130.dp)
                     .height(190.dp),
             )
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .width( if (expanded) 390.dp else 235.dp)
-                    .padding(if (expanded) 28.dp else 20.dp),
+                    .width(if (expanded) 390.dp else 158.dp)
+                    .padding(if (expanded) 28.dp else 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("OWNER WORKSPACE", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CoreBlue, fontWeight = FontWeight.Bold)
-                Text("Secure. Organize. Assign.", style = MaterialTheme.typography.headlineMedium, color = FolioVaultPalette.Ink, fontWeight = FontWeight.SemiBold)
+                Text("Secure. Organize. Assign.", style = if (expanded) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = FolioVaultPalette.Ink, fontWeight = FontWeight.SemiBold)
                 Text(
                     documentCount.toString() + " documents under your control",
                     style = MaterialTheme.typography.bodySmall,
