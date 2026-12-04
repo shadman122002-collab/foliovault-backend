@@ -141,6 +141,42 @@ fun EditorialCard(
                     modifier = (if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(cardPadding),
                     content = content,
                 )
+                // Static specular droplets and a soft refractive sweep create a liquid-glass
+                // finish without a continuously running animation or expensive blur.
+                Box(
+                    modifier = Modifier.matchParentSize().drawBehind {
+                        val radius = size.minDimension.coerceAtLeast(1f)
+                        val glint = Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.18f else 0.30f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glint, Color.Transparent),
+                                center = Offset(size.width * 0.91f, size.height * 0.16f),
+                                radius = radius * 0.10f,
+                            ),
+                            radius = radius * 0.10f,
+                            center = Offset(size.width * 0.91f, size.height * 0.16f),
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glint.copy(alpha = glint.alpha * 0.7f), Color.Transparent),
+                                center = Offset(size.width * 0.84f, size.height * 0.31f),
+                                radius = radius * 0.055f,
+                            ),
+                            radius = radius * 0.055f,
+                            center = Offset(size.width * 0.84f, size.height * 0.31f),
+                        )
+                        drawLine(
+                            brush = Brush.linearGradient(
+                                listOf(Color.Transparent, glint.copy(alpha = 0.55f), Color.Transparent),
+                                start = Offset(size.width * 0.58f, 0f),
+                                end = Offset(size.width, size.height * 0.22f),
+                            ),
+                            start = Offset(size.width * 0.58f, 0f),
+                            end = Offset(size.width, size.height * 0.22f),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    },
+                )
                 Box(
                     modifier = Modifier.fillMaxWidth().background(
                         Brush.horizontalGradient(
