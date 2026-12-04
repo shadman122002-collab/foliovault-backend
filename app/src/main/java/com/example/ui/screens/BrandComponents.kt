@@ -328,7 +328,7 @@ fun FolioWorkspaceTabs(
             .fillMaxWidth()
             .testTag(navigationTag),
     ) {
-        val compact = maxWidth < 390.dp
+        val compact = maxWidth < 600.dp
         val tabSpacing = if (compact) 6.dp else 10.dp
         val tabScope = rememberCoroutineScope()
         Row(
