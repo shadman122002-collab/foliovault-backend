@@ -202,3 +202,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Recipient Home now surfaces device-bound authorization and the number of active token sessions alongside the library summary. Commit: `353ac78`.
 
 - Removed duplicate page-count metadata from the Owner PDF card after introducing the compact title/size summary. Commit: `aab56c0`.
+
+### PDF preparation state visual consistency
+- Replaced the isolated preparation card surface with the shared EditorialCard/liquid-glass treatment so loading, retry and failure states match the rest of the workspace.
+- Commits: `074bfff`, `2aea28c`.
