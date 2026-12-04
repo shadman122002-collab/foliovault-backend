@@ -171,6 +171,7 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
 }
 
 private enum class RecipientWorkspaceSection(val title: String) {
+    OVERVIEW("Home"),
     LIBRARY("Library"),
     ACTIVITY("Notifications"),
     PROFILE("Profile"),
@@ -199,7 +200,7 @@ fun DocumentVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
-    var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
+    var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.OVERVIEW) }
     var openedRecipientFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientLibrarySearch by rememberSaveable { mutableStateOf("") }
     val recipientWorkspaceScrollState = rememberScrollState()
@@ -233,16 +234,19 @@ fun DocumentVaultScreen(
                     PremiumWorkspaceHero(
                         kicker = "PRIVATE RECIPIENT WORKSPACE",
                         title = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "Your private vault"
                             RecipientWorkspaceSection.LIBRARY -> "Your documents"
                             RecipientWorkspaceSection.ACTIVITY -> "Notifications"
                             RecipientWorkspaceSection.PROFILE -> "Recipient profile"
                         },
                         subtitle = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "Your protected documents, device authorization and recent activity in one place."
                             RecipientWorkspaceSection.LIBRARY -> "A private library for PDFs shared with this registered device."
                             RecipientWorkspaceSection.ACTIVITY -> "Updates about your document access and Owner actions."
                             RecipientWorkspaceSection.PROFILE -> "Device-bound identity and the documents assigned to this installation."
                         },
                         statusLabel = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} protected document(s)"
                             RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} assigned PDF(s)"
                             RecipientWorkspaceSection.ACTIVITY -> "${uiState.notifications.count { !it.isRead }} unread"
                             RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} device binding(s)"
@@ -257,6 +261,69 @@ fun DocumentVaultScreen(
                         tabTagPrefix = "recipient_section",
                         onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
                     )
+                    if (recipientWorkspaceSection == RecipientWorkspaceSection.OVERVIEW) {
+                        val uniqueBindings = screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }
+                        FolioGlassPanel {
+                            Text("Your vault", style = MaterialTheme.typography.titleLarge)
+                            Text("Documents shared specifically with this registered device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("ASSIGNED PDFS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(uniqueBindings.size.toString(), style = MaterialTheme.typography.headlineMedium)
+                                    Text("Available to this device", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Column(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("UNREAD UPDATES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(uiState.notifications.count { !it.isRead }.toString(), style = MaterialTheme.typography.headlineMedium)
+                                    Text("Owner notifications", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("recipient_home_open_library")) { Text("Open library") }
+                                OutlinedButton(onClick = onAddDocument, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("recipient_home_add_document")) { Text("Add document") }
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Recently shared", style = MaterialTheme.typography.titleLarge)
+                                Text("Your latest protected documents", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY }) { Text("See all") }
+                        }
+                        if (uniqueBindings.isEmpty()) {
+                            EditorialCard {
+                                Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+                                Text("Your library is ready", style = MaterialTheme.typography.titleMedium)
+                                Text("When the Owner assigns a PDF to this device, it will appear here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        } else {
+                            uniqueBindings.take(3).forEach { binding ->
+                                EditorialCard {
+                                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("Device-bound • ${binding.ownerNote.ifBlank { "Shared by FolioVault Owner" }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        SecurityStatusPill(label = "Protected", tone = PillTone.COBALT, icon = Icons.Outlined.Shield)
+                                    }
+                                    Button(onClick = { onOpenDocument(binding) }, enabled = !uiState.isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)) { Text("Open document") }
+                                }
+                            }
+                        }
+                        if (uiState.notifications.isNotEmpty()) {
+                            EditorialCard {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Icon(Icons.Outlined.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Recent updates", style = MaterialTheme.typography.titleMedium)
+                                        Text("${uiState.notifications.count { !it.isRead }} unread notification(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    TextButton(onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.ACTIVITY }) { Text("View") }
+                                }
+                            }
+                        }
+                    }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
                     val libraryQuery = recipientLibrarySearch.trim().lowercase()
                     OutlinedTextField(
