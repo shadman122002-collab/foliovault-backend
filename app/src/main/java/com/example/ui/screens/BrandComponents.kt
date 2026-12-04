@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import android.graphics.BitmapFactory
 import android.os.Build
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
@@ -709,6 +710,16 @@ fun PremiumWorkspaceHero(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
         val horizontalInset = if (compact) 18.dp else 26.dp
+        val heroSheen = remember { Animatable(-0.35f) }
+        LaunchedEffect(Unit) {
+            heroSheen.animateTo(
+                targetValue = 1.25f,
+                animationSpec = tween(
+                    durationMillis = folioMotionDurationMillis(1500),
+                    easing = FastOutSlowInEasing,
+                ),
+            )
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
@@ -754,6 +765,20 @@ fun PremiumWorkspaceHero(
                 val darkHero = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 Box(
                     modifier = Modifier.matchParentSize().drawBehind {
+                        if (heroSheen.value in -0.25f..1.15f) {
+                            val sheenX = size.width * heroSheen.value
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = if (darkHero) 0.055f else 0.12f),
+                                        Color.Transparent,
+                                    ),
+                                    start = Offset(sheenX, 0f),
+                                    end = Offset(sheenX + size.width * 0.24f, size.height),
+                                ),
+                            )
+                        }
                         val wave = Path().apply {
                             moveTo(size.width * 0.38f, size.height * 0.94f)
                             cubicTo(
