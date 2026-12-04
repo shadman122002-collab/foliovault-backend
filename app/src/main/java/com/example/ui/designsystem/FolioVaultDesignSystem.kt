@@ -15,7 +15,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -60,7 +59,7 @@ object FolioVaultPalette {
     val WarningSurface = Color(0xFFFFF4DB)
     val Danger = Color(0xFFB83B48)
     val DangerSurface = Color(0xFFFFECEE)
-    val FocusRing = Color(0xFF2879F4)
+    val FocusRing = CoreBlue
 }
 
 object FolioVaultSpacing {
