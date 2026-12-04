@@ -809,7 +809,7 @@ fun FolioVaultAppShell(
                             FolioBottomNavItem(
                                 label = "Vault",
                                 modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.OWNER,
+                                selected = activeTab == AppRoleTab.OWNER && ownerSection != "profile",
                                 icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
                                 emphasized = true,
                                 testTag = "nav_owner_tab",
@@ -833,15 +833,16 @@ fun FolioVaultAppShell(
                             FolioBottomNavItem(
                                 label = "Profile",
                                 modifier = Modifier.weight(1f),
-                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") || isOwnerProfileExpanded,
+                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") ||
+                                    (activeTab == AppRoleTab.OWNER && ownerSection == "profile") || isOwnerProfileExpanded,
                                 icon = Icons.Outlined.AccountCircle,
                                 testTag = "nav_profile_tab",
                                 onClick = {
+                                    isOwnerProfileExpanded = false
                                     if (lastRoleTab == AppRoleTab.OWNER) {
                                         activeTab = AppRoleTab.OWNER
-                                        isOwnerProfileExpanded = true
+                                        ownerSection = "profile"
                                     } else {
-                                        isOwnerProfileExpanded = false
                                         lastRoleTab = AppRoleTab.RECIPIENT
                                         activeTab = AppRoleTab.RECIPIENT
                                         recipientSection = "profile"
