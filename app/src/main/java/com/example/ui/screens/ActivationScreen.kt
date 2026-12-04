@@ -140,9 +140,19 @@ fun ActivationScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                     shape = MaterialTheme.shapes.extraLarge,
-                    shadowElevation = 4.dp,
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            ),
+                        ),
+                    ),
+                    shadowElevation = 10.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -202,6 +212,7 @@ fun ActivationScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
         }
         return
     }
