@@ -68,7 +68,7 @@ class RecipientViewModel(
 
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
-    private val activeFetchJobs = mutableMapOf<Int, Job>()
+    private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
 
     init {
         initialize()
@@ -262,7 +262,7 @@ class RecipientViewModel(
             }
             return
         }
-        if (activeFetchJobs.containsKey(pageNumber)) return
+        if (activeFetchJobs.containsKey(cacheKey)) return
 
         val job = viewModelScope.launch {
             _uiState.update { state ->
@@ -326,9 +326,9 @@ class RecipientViewModel(
                 }
             }
         }
-        activeFetchJobs[pageNumber] = job
+        activeFetchJobs[cacheKey] = job
         job.invokeOnCompletion {
-            if (activeFetchJobs[pageNumber] === job) activeFetchJobs.remove(pageNumber)
+            if (activeFetchJobs[cacheKey] === job) activeFetchJobs.remove(cacheKey)
         }
     }
 
