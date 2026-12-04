@@ -2413,19 +2413,26 @@ private fun OwnerDocumentCard(
     var showRecipientAccess by remember(doc.documentId) { mutableStateOf(false) }
     EditorialCard {
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = doc.title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            SecurityStatusPill(
-                label = if (doc.isEnabled) "Enabled" else "Disabled",
-                tone = if (doc.isEnabled) PillTone.EMERALD else PillTone.AMBER,
-            )
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Description,
+                    contentDescription = "Protected PDF",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp).size(24.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(text = doc.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${doc.pageCount} pages • ${(doc.fileSizeBytes / 1024).coerceAtLeast(1)} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SecurityStatusPill(label = if (doc.isEnabled) "Enabled" else "Disabled", tone = if (doc.isEnabled) PillTone.EMERALD else PillTone.AMBER)
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -2433,8 +2440,11 @@ private fun OwnerDocumentCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (doc.ownerNote.isNotBlank()) {
+            Text(doc.ownerNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         Text(
-            text = "Uploaded ${doc.createdAt.take(10)} • Size ${(doc.fileSizeBytes / 1024).coerceAtLeast(1)} KB",
+            text = "Uploaded ${doc.createdAt.take(10)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
