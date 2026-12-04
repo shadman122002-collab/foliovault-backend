@@ -51,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,9 +144,20 @@ fun FolioOwnerAvatar(
     avatarPath: String? = null,
 ) {
     val context = LocalContext.current
-    val resolvedPath = avatarPath ?: remember {
-        context.getSharedPreferences("foliovault_profile", 0).getString("owner_avatar_path", null)
+    val profilePreferences = remember(context) { context.getSharedPreferences("foliovault_profile", 0) }
+    var storedAvatarPath by remember(profilePreferences) {
+        mutableStateOf(profilePreferences.getString("owner_avatar_path", null))
     }
+    DisposableEffect(profilePreferences) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+            if (key == "owner_avatar_path") {
+                storedAvatarPath = preferences?.getString("owner_avatar_path", null)
+            }
+        }
+        profilePreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { profilePreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val resolvedPath = avatarPath ?: storedAvatarPath
     var photo by remember(resolvedPath) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(resolvedPath) {
         photo = withContext(Dispatchers.IO) {
