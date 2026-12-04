@@ -146,6 +146,7 @@ The UI phase is complete only when:
 - Added responsive spacing and smooth content reflow to shared panels and Owner/Recipient workspaces.
 - Continued Owner and Recipient dashboard/library/profile surface alignment, including document identity tiles and centered profile compositions on wider layouts.
 - Improved the phone-first vault keypad composition so common phone widths use a centered, wider access panel while tablets retain a side-oriented composition.
+- Added a separately art-directed Pearl Light Mode onboarding portal and verified-access reveal, while retaining the cinematic 3D steel vault and warm-light reveal for Midnight Dark Mode.
 - Added smooth PDF preparation progress transitions and a pearl/midnight glass treatment to the protected-reader control surface.
 - Preserved the existing device-bound identity, server-authorized unlock and protected-reader flow while applying visual changes.
 
