@@ -1051,6 +1051,7 @@ private fun RecipientGrantCard(
             }
             if (binding.ownerNote.isNotBlank()) {
                 Spacer(Modifier.height(9.dp))
+                Text("Shared note", style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkMuted)
                 Text(binding.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
             }
             Spacer(Modifier.height(11.dp))
@@ -1794,6 +1795,7 @@ private fun OwnerDocumentManagementCard(
             Text("${document.pageCount} pages  •  ${formatBytes(document.fileSizeBytes.toLong())}", style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkMuted)
             if (document.ownerNote.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
+                Text("Note shared with recipient", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                 Text(document.ownerNote, style = MaterialTheme.typography.bodyMedium)
             }
             document.latestActivation?.let { activation ->
