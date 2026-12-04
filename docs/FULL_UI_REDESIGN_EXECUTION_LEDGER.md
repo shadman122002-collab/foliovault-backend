@@ -208,3 +208,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Commits: `074bfff`, `2aea28c`.
 
 - Added a restrained outline to the protected PDF reader toolbar to improve separation from the document canvas in both themes. Commit: `942b337`.
+
+- The Recipient server-connection step now uses the same responsive glass-card system as the rest of the app. Commit: `ec76f42`.
