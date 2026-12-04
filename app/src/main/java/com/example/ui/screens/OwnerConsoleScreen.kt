@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Image
 import java.io.FileOutputStream
@@ -3253,6 +3254,18 @@ private fun OwnerProfileCard(
                     modifier = Modifier
                         .size(68.dp)
                         .clip(CircleShape)
+                        .border(
+                            2.dp,
+                            Brush.sweepGradient(
+                                listOf(
+                                    Color(0xFFFFE1A9),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.68f),
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    Color(0xFFFFE1A9),
+                                ),
+                            ),
+                            CircleShape,
+                        )
                         .semantics { contentDescription = "FolioVault Owner profile" }
                         .testTag("owner_profile_avatar"),
                 )
