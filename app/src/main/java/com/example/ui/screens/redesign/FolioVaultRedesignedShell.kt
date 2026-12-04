@@ -95,6 +95,10 @@ fun FolioVaultRedesignedShell(
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
     var uploadBufferTransferred by remember { mutableStateOf(false) }
+    var uploadResultPending by remember { mutableStateOf(false) }
+    var uploadHasStarted by remember { mutableStateOf(false) }
+    var uploadFeedback by remember { mutableStateOf<String?>(null) }
+    var uploadingPdfName by remember { mutableStateOf<String?>(null) }
     val currentPickedPdf by rememberUpdatedState(pickedPdf)
     val currentUploadBufferTransferred by rememberUpdatedState(uploadBufferTransferred)
     var pickError by remember { mutableStateOf<String?>(null) }
@@ -144,6 +148,31 @@ fun FolioVaultRedesignedShell(
         }
     }
 
+    LaunchedEffect(
+        ownerState.isBusy,
+        ownerState.statusBanner,
+        ownerState.errorBanner,
+        uploadResultPending,
+    ) {
+        if (uploadResultPending) {
+            if (ownerState.isBusy) {
+                uploadHasStarted = true
+            } else if (uploadHasStarted) {
+                uploadResultPending = false
+                uploadHasStarted = false
+                uploadingPdfName = null
+                if (ownerState.errorBanner != null) {
+                    uploadFeedback = ownerState.errorBanner
+                } else if (ownerState.statusBanner != null) {
+                    uploadFeedback = null
+                    showUploadDialog = false
+                } else {
+                    uploadFeedback = "The upload ended without a server confirmation. Review the document list before retrying."
+                }
+            }
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             if (!currentUploadBufferTransferred) currentPickedPdf?.bytes?.fill(0)
@@ -163,11 +192,13 @@ fun FolioVaultRedesignedShell(
                     pickedPdf?.bytes?.fill(0)
                     pickedPdf = null
                     uploadBufferTransferred = false
+                    uploadFeedback = null
                     pickError = "Choose a valid PDF no larger than 20 MB."
                 } else {
                     pickedPdf?.bytes?.fill(0)
                     uploadBufferTransferred = false
                     pickedPdf = PickedPdf(name, bytes)
+                    uploadFeedback = null
                     pickError = null
                 }
             } catch (_: Exception) {
@@ -226,6 +257,10 @@ fun FolioVaultRedesignedShell(
                 } else {
                     pickedPdf = null
                     pickError = null
+                    uploadFeedback = null
+                    uploadingPdfName = null
+                    uploadResultPending = false
+                    uploadHasStarted = false
                     showUploadDialog = true
                 }
             }
@@ -369,6 +404,10 @@ fun FolioVaultRedesignedShell(
                                                 {
                                                     pickedPdf = null
                                                     pickError = null
+                                                    uploadFeedback = null
+                                                    uploadingPdfName = null
+                                                    uploadResultPending = false
+                                                    uploadHasStarted = false
                                                     showUploadDialog = true
                                                 },
                                                 onOwnerRefresh,
@@ -412,24 +451,30 @@ fun FolioVaultRedesignedShell(
 
     if (showUploadDialog) {
         OwnerUploadDialog(
-            pickedPdfName = pickedPdf?.name,
-            pickerError = pickError,
-            busy = ownerState.isBusy,
+            pickedPdfName = pickedPdf?.name ?: uploadingPdfName,
+            pickerError = pickError ?: uploadFeedback,
+            busy = ownerState.isBusy || uploadResultPending,
             onChoosePdf = { pdfPicker.launch(arrayOf("application/pdf")) },
             onDismiss = {
-                if (!ownerState.isBusy) {
+                if (!ownerState.isBusy && !uploadResultPending) {
                     showUploadDialog = false
                     pickedPdf?.bytes?.fill(0)
                     pickedPdf = null
                     uploadBufferTransferred = false
+                    uploadFeedback = null
+                    pickError = null
+                    uploadingPdfName = null
                 }
             },
             onSubmit = { title, recipient, note ->
                 val file = pickedPdf
-                if (file != null) {
+                if (file != null && !uploadResultPending) {
                     uploadBufferTransferred = true
+                    uploadResultPending = true
+                    uploadHasStarted = false
+                    uploadFeedback = null
+                    uploadingPdfName = file.name
                     pickedPdf = null
-                    showUploadDialog = false
                     onOwnerUpload(file.bytes, file.name, title, recipient, note)
                 }
             },
