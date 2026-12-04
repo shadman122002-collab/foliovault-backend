@@ -206,3 +206,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### PDF preparation state visual consistency
 - Replaced the isolated preparation card surface with the shared EditorialCard/liquid-glass treatment so loading, retry and failure states match the rest of the workspace.
 - Commits: `074bfff`, `2aea28c`.
+
+- Added a restrained outline to the protected PDF reader toolbar to improve separation from the document canvas in both themes. Commit: `942b337`.
