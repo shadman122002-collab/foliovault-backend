@@ -578,8 +578,7 @@ fun FolioVaultAppShell(
                             ?.grants?.bindings.orEmpty()
                         chatViewModel.refreshRecipientChats(bindings)
                     }
-                    AppRoleTab.OWNER -> Unit
-                    AppRoleTab.CHAT -> {
+                    AppRoleTab.OWNER, AppRoleTab.CHAT -> {
                         if (isOwnerWorkspace && ownerState.isAuthenticated) {
                             val targets = ownerState.documents.flatMap { doc ->
                                 doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
