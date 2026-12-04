@@ -95,6 +95,13 @@ fun FolioVaultRedesignedShell(
     var pickError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (!ownerState.isAuthenticated) {
+            selectedOwnerDocumentId = null
+            ownerDestination = OwnerDestination.OVERVIEW.name
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             if (!currentUploadBufferTransferred) currentPickedPdf?.bytes?.fill(0)
@@ -1089,6 +1096,8 @@ private fun OwnerDocumentDetailsScreen(
             Column(Modifier.padding(20.dp)) {
                 Text(document.title, style = MaterialTheme.typography.titleLarge)
                 Text("Recipient: ${document.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+                DetailValueRow("Created", document.createdAt)
+                DetailValueRow("Document ID", document.documentId)
                 if (document.ownerNote.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
                     Text("Private Owner note", style = MaterialTheme.typography.labelLarge)
