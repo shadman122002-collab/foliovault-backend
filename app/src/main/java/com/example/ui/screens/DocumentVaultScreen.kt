@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
@@ -247,6 +249,7 @@ fun DocumentVaultScreen(
             modifier = Modifier
                 .widthIn(max = 1240.dp)
                 .fillMaxWidth()
+                .animateContentSize(tween(durationMillis = folioMotionDurationMillis(240)))
                 .verticalScroll(recipientWorkspaceScrollState)
                 .padding(horizontal = horizontalInset, vertical = verticalInset),
         ) {
