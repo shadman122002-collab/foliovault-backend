@@ -227,7 +227,7 @@ class RecipientViewModel(
 
     fun markViewerPageVisible(pageNumber: Int) {
         val viewer = _uiState.value.viewer
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
@@ -280,7 +280,9 @@ class RecipientViewModel(
             val activeBinding = activeViewer.documentBinding
             if (
                 !activeViewer.isOpen ||
+                activeViewer.isPrivacyVeilActive ||
                 activeBinding == null ||
+                activeBinding.serverUrl != binding.serverUrl ||
                 activeBinding.deviceId != binding.deviceId ||
                 activeBinding.documentId != binding.documentId
             ) {
