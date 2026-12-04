@@ -620,8 +620,33 @@ fun FolioVaultAppShell(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
 
+        // Separate art direction for each appearance: pearl daylight in Light,
+        // deep midnight atmosphere in Dark. Content remains on the same route.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = if (darkTheme) {
+                            listOf(
+                                Color(0xFF080D18),
+                                Color(0xFF111D31),
+                                Color(0xFF090E19),
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFFF4F6FC),
+                                Color(0xFFE8EEF9),
+                                Color(0xFFF9FAFE),
+                            )
+                        },
+                    ),
+                ),
+        )
+
         Scaffold(
             modifier = Modifier.imePadding(),
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
