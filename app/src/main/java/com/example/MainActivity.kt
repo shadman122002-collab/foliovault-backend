@@ -989,6 +989,7 @@ fun FolioVaultAppShell(
                                 onActivationCodeChange = recipientViewModel::updateActivationCode,
                                 onActivateClick = recipientViewModel::activateDevice,
                                 onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
+                                    onThemeModeChange = onThemeModeChange,
                             )
                         } else when (recipientState.screenState) {
                             RecipientScreenState.Bootstrapping -> {
@@ -1003,6 +1004,7 @@ fun FolioVaultAppShell(
                                     onActivationCodeChange = recipientViewModel::updateActivationCode,
                                     onActivateClick = recipientViewModel::activateDevice,
                                     onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
+                                    onThemeModeChange = onThemeModeChange,
                                 )
                             }
                             else -> {
@@ -1014,6 +1016,7 @@ fun FolioVaultAppShell(
                                         onActivateClick = recipientViewModel::activateDevice,
                                         onBackToVault = recipientViewModel::cancelAddingDocument,
                                         onVaultRevealDismiss = recipientViewModel::dismissVaultReveal,
+                                    onThemeModeChange = onThemeModeChange,
                                     )
                                 } else {
                                     DocumentVaultScreen(
