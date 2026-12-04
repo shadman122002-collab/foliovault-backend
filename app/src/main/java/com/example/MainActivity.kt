@@ -411,6 +411,7 @@ fun FolioVaultAppShell(
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var recipientSection by rememberSaveable { mutableStateOf("overview") }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val appBarGlassColor by animateColorAsState(
@@ -916,6 +917,8 @@ fun FolioVaultAppShell(
                                         onOpenDocument = recipientViewModel::openProtectedDocument,
                                         initialFolderId = recipientState.pendingVaultFolderId,
                                         onInitialFolderOpened = recipientViewModel::consumePendingVaultFolderEntry,
+                                        externalSection = recipientSection,
+                                        onWorkspaceSectionChange = { recipientSection = it },
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
