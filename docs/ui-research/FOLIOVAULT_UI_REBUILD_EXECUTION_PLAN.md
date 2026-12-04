@@ -214,8 +214,9 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - Source implementation target: `feat/light-glass-ui-rebuild`; `main` remains unchanged at baseline `c0646bb5fcffa5a996912dc4ae7d2c5d5e9b2c98`.
 - The Library reference boards are available to this workflow and are recorded in `FOLIOVAULT_UI_REFERENCE_REGISTER.md`.
 - New Light Glass theme, welcome, Recipient library/activation, Owner console, Owner profile, and protected reader have been added and connected through the new `MainActivity`.
-- Medium, expanded, and compact window navigation are now distinct; reduced-animation settings are respected by the welcome camera approach.
-- The Owner document cards now display activation lifecycle metadata returned by the API, without retaining or reconstructing activation codes.
+- Compact windows use the floating bottom switcher, medium windows use an icon rail, and expanded windows use the side-navigation panel; reduced-animation settings are respected by the welcome camera approach.
+- Owner and Recipient libraries include local search over their actual records. Owner cards also display activation lifecycle metadata returned by the API, without retaining or reconstructing activation codes.
+- The protected reader has a Fit page reset; destructive restricted-state local removal requires confirmation; the glass atmosphere includes low-contrast mist/mountain/lake depth.
 - Source-level review is continuing. No build, test, lint, CI, APK, or deployment has been run.
 - The previous UI remains fully rejected and is not imported by the new app shell.
 
