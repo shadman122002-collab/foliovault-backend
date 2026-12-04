@@ -766,7 +766,6 @@ fun DocumentVaultScreen(
                                 }
                             }
                         }
-                    }
                     if (
                         libraryQuery.isNotBlank() &&
                         screen.grants.bindings.none { binding ->
