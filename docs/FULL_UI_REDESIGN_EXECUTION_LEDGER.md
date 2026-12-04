@@ -192,3 +192,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Commit: `3b2fa49`.
 
 - Refined the default Owner medallion avatar to a warmer graphite-and-gold finish. Commit: `01d066e`.
+
+### Owner storage visibility
+- Added an accessible quota-usage progress indicator when the server reports a positive storage quota; it is omitted when no reliable quota is reported.
+- Commit: `ba9f6d2`.
