@@ -408,7 +408,7 @@ private fun OwnerDocumentsScreen(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var documentQuery by rememberSaveable { mutableStateOf("") }
+    var documentQuery by remember { mutableStateOf("") }
     val filteredDocuments = state.documents.filter { document ->
         val query = documentQuery.trim()
         query.isEmpty() ||
@@ -728,12 +728,12 @@ private fun OwnerUploadPanel(
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedFileName by rememberSaveable { mutableStateOf("document.pdf") }
-    var title by rememberSaveable { mutableStateOf("") }
-    var recipientLabel by rememberSaveable { mutableStateOf("") }
-    var ownerNote by rememberSaveable { mutableStateOf("") }
-    var localError by rememberSaveable { mutableStateOf<String?>(null) }
-    var readingFile by rememberSaveable { mutableStateOf(false) }
+    var selectedFileName by remember { mutableStateOf("document.pdf") }
+    var title by remember { mutableStateOf("") }
+    var recipientLabel by remember { mutableStateOf("") }
+    var ownerNote by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
+    var readingFile by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
