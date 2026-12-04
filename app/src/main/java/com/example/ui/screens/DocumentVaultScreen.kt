@@ -463,13 +463,31 @@ fun DocumentVaultScreen(
                                             .fillMaxWidth()
                                             .testTag("recipient_folder_document_${pdf.activationRef}"),
                                     ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.74f),
+                                                shape = MaterialTheme.shapes.small,
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.Description,
+                                                    contentDescription = "PDF document",
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(9.dp).size(19.dp),
+                                                )
+                                            }
                                             Text(
                                                 pdf.title,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
                                             )
+                                        }
+                                        Column(modifier = Modifier.fillMaxWidth()) {
                                             Text(
                                                 "${pdf.pageCount} pages • ${(pdf.fileSizeBytes / 1024).coerceAtLeast(1)} KB",
                                                 style = MaterialTheme.typography.labelSmall,
