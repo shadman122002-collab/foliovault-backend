@@ -608,6 +608,8 @@ private fun VaultWelcomeScreen(
     FolioVaultAtmosphere {
         Column(
             modifier = Modifier
+                .align(Alignment.Center)
+                .widthIn(max = 600.dp)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 26.dp, vertical = 22.dp),
@@ -697,6 +699,8 @@ private fun VaultUnlockRevealScreen(
     FolioVaultAtmosphere {
         Column(
             modifier = Modifier
+                .align(Alignment.Center)
+                .widthIn(max = 620.dp)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 24.dp, vertical = 22.dp),
@@ -856,7 +860,11 @@ private fun RecipientActivationScreen(
 ) {
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
+        Modifier
+            .widthIn(max = 600.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         VaultCoreGraphic(Modifier.fillMaxWidth().height(215.dp))
@@ -944,7 +952,7 @@ private fun RecipientLibraryScreen(
             binding.recipientLabel.contains(searchQuery, ignoreCase = true) ||
             binding.ownerNote.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.widthIn(max = 920.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1129,6 +1137,7 @@ private fun RecipientDocumentDetailsScreen(
     var confirmUnlink by remember(binding.deviceId) { mutableStateOf(false) }
     Column(
         modifier = Modifier
+            .widthIn(max = 780.dp)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -1276,6 +1285,7 @@ private fun OwnerDocumentDetailsScreen(
 
     Column(
         modifier = Modifier
+            .widthIn(max = 900.dp)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -1498,7 +1508,11 @@ private fun OwnerSignInScreen(
     var showConnection by rememberSaveable { mutableStateOf(false) }
     var showPassphrase by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
+        Modifier
+            .widthIn(max = 560.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         VaultCoreGraphic(Modifier.fillMaxWidth().height(200.dp))
@@ -1578,7 +1592,7 @@ private fun OwnerOverviewScreen(
     onRefresh: () -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1723,7 +1737,7 @@ private fun OwnerDocumentsScreen(
             document.recipientLabel.contains(searchQuery, ignoreCase = true) ||
             document.ownerNote.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1928,7 +1942,7 @@ private fun OwnerDevicesScreen(
             device.keySecurityLevel.contains(searchQuery, ignoreCase = true) ||
             document.title.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Text("Bound devices", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 20.dp))
         Text("Review cryptographic device bindings attached to your documents.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
         if (devices.isEmpty()) {
@@ -2036,7 +2050,7 @@ private fun OwnerSecurityScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
+    Column(Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
         Text("Security & sessions", style = MaterialTheme.typography.headlineMedium)
         Text("Manage the Owner credential and active sessions.", color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 15.dp))
         state.errorBanner?.let { InlineNotice(it, true) }
