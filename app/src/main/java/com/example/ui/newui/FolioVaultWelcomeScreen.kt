@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import android.provider.Settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Security
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.ui.designsystem.FolioVaultAtmosphere
 import com.example.ui.designsystem.FolioVaultGlassSurface
@@ -51,8 +53,20 @@ fun FolioVaultWelcomeScreen(
     onOwnerAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var sceneEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { sceneEntered = true }
+    val context = LocalContext.current
+    val motionEnabled = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) > 0f
+        }.getOrDefault(true)
+    }
+    var sceneEntered by remember { mutableStateOf(!motionEnabled) }
+    LaunchedEffect(motionEnabled) {
+        if (motionEnabled) sceneEntered = true
+    }
     val sceneScale = animateFloatAsState(
         targetValue = if (sceneEntered) 1f else 0.76f,
         animationSpec = tween(durationMillis = 1050),
