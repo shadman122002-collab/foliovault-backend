@@ -804,7 +804,7 @@ fun OwnerConsoleScreen(
                         Text("No pending renewal requests.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     uiState.renewalRequests.forEach { renewal ->
-                        EditorialCard {
+                        FolioGlassPanel {
                             Text(
                                 renewal.documentTitle,
                                 style = MaterialTheme.typography.titleMedium,
@@ -847,7 +847,7 @@ fun OwnerConsoleScreen(
                         TextButton(onClick = onRefreshNotifications, enabled = !effectiveUiState.isBusy) { Text("Refresh") }
                     }
                     if (uiState.notifications.isEmpty()) {
-                        EditorialCard {
+                        FolioGlassPanel {
                             Text("You're all caught up", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Owner notifications about access, renewals and document updates will appear here.",
@@ -857,7 +857,7 @@ fun OwnerConsoleScreen(
                         }
                     }
                     uiState.notifications.forEach { notification ->
-                        EditorialCard {
+                        FolioGlassPanel {
                             Row(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
@@ -941,7 +941,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Refresh Folders") }
                     if (uiState.folders.isEmpty()) {
-                        EditorialCard {
+                        FolioGlassPanel {
                             Text("Your folder space is ready", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Create a folder to group PDFs into recipient packs. You can assign documents after the folder is created.",
@@ -1138,7 +1138,7 @@ fun OwnerConsoleScreen(
                         if (unfiledDocuments.isNotEmpty()) {
                             Text("Unfiled PDFs", style = MaterialTheme.typography.titleMedium)
                             unfiledDocuments.forEach { doc ->
-                                EditorialCard {
+                                FolioGlassPanel {
                                     Text(doc.title, style = MaterialTheme.typography.bodyMedium)
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         uiState.folders.forEach { folder ->
