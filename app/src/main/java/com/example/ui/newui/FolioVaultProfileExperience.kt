@@ -100,6 +100,13 @@ fun OwnerProfileExperience(
         }
     }
 
+    LaunchedEffect(pendingBitmap) {
+        if (pendingBitmap == null) {
+            showCropDialog = false
+            isSaving = false
+        }
+    }
+
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             errorMessage = null
