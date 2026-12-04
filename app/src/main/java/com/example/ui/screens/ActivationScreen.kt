@@ -307,7 +307,6 @@ fun ActivationScreen(
                             ) { Text("Back to documents") }
                         }
                     }
-                }
                 Text(
                     "Your document access is still verified by the server and bound to this device's Keystore key.",
                     style = MaterialTheme.typography.bodySmall,
