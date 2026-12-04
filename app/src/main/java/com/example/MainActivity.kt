@@ -7,7 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
 
                 // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
-                LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
+                SideEffect {
                     if (recipientState.shouldEnforceFlagSecure) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     } else {
