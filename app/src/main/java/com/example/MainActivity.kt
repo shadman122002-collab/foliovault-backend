@@ -674,15 +674,17 @@ fun FolioVaultAppShell(
                                 expanded = isThemeMenuExpanded,
                                 onDismissRequest = { isThemeMenuExpanded = false },
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text(if (isOwnerWorkspace) "Switch to Recipient" else "Owner sign in") },
-                                    onClick = {
-                                        isOwnerWorkspace = !isOwnerWorkspace
-                                        lastRoleTab = if (isOwnerWorkspace) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
-                                        activeTab = lastRoleTab
-                                        isThemeMenuExpanded = false
-                                    },
-                                )
+                                if (!isOwnerWorkspace) {
+                                    DropdownMenuItem(
+                                        text = { Text("Owner sign in") },
+                                        onClick = {
+                                            isOwnerWorkspace = true
+                                            lastRoleTab = AppRoleTab.OWNER
+                                            activeTab = AppRoleTab.OWNER
+                                            isThemeMenuExpanded = false
+                                        },
+                                    )
+                                }
                                 HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text("System") },
