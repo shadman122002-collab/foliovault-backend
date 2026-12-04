@@ -471,6 +471,7 @@ fun FolioGlassPanel(
  */
 @Composable
 private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
+    val liquidAccent = MaterialTheme.colorScheme.primary
     Canvas(modifier = modifier) {
         val shortest = size.minDimension
         if (shortest < 1f) return@Canvas
@@ -495,7 +496,7 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
                 listOf(
                     Color.White.copy(alpha = 0.02f),
                     Color.White.copy(alpha = 0.26f),
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    liquidAccent.copy(alpha = 0.12f),
                     Color.Transparent,
                 ),
             ),
@@ -519,7 +520,7 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
                 brush = Brush.radialGradient(
                     colors = listOf(
                         Color.White.copy(alpha = strength * 0.88f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = strength * 0.16f),
+                        liquidAccent.copy(alpha = strength * 0.16f),
                         Color.Transparent,
                     ),
                     center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
