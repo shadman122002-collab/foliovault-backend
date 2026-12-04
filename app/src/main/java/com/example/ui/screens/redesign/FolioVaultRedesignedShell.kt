@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -879,6 +880,7 @@ private fun RecipientDocumentDetailsScreen(
     onRenew: () -> Unit,
     onUnlink: () -> Unit,
 ) {
+    BackHandler(onBack = onBack)
     var confirmUnlink by remember(binding.deviceId) { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -1023,6 +1025,7 @@ private fun OwnerDocumentDetailsScreen(
     onToggleAccess: (Boolean) -> Unit,
     onRevokeDevice: (String) -> Unit,
 ) {
+    BackHandler(onBack = onBack)
     var pendingAccessChange by remember(document.documentId) { mutableStateOf<Boolean?>(null) }
     var pendingDevice by remember(document.documentId) { mutableStateOf<Pair<String, String>?>(null) }
 
