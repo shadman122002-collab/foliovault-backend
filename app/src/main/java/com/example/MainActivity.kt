@@ -49,8 +49,10 @@ class MainActivity : ComponentActivity() {
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
 
                 // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
+                val shouldSecureWindow =
+                    recipientState.shouldEnforceFlagSecure || ownerState.latestGeneratedCode != null
                 SideEffect {
-                    if (recipientState.shouldEnforceFlagSecure) {
+                    if (shouldSecureWindow) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     } else {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
