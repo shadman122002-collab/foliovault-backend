@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -248,7 +249,19 @@ fun FolioVaultSecureViewer(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("PAGE " + viewer.currentPage.toString() + " OF " + viewer.totalPages.toString(), style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted, fontWeight = FontWeight.Bold)
-                        Text("Pinch to zoom", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        if (scale > 1f) {
+                            TextButton(
+                                onClick = {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                },
+                                modifier = Modifier.testTag("viewer_reset_zoom_button"),
+                            ) {
+                                Text("Fit page")
+                            }
+                        } else {
+                            Text("Pinch to zoom", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
