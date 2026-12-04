@@ -1763,6 +1763,22 @@ internal fun StorageInventoryCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                if (quota > 0L) {
+                    val usageFraction = (inventory.totalSizeBytes.toDouble() / quota.toDouble())
+                        .coerceIn(0.0, 1.0).toFloat()
+                    LinearProgressIndicator(
+                        progress = usageFraction,
+                        modifier = Modifier.fillMaxWidth().height(8.dp).semantics {
+                            contentDescription = "Storage usage ${(usageFraction * 100).toInt()} percent"
+                            progressBarRangeInfo = ProgressBarRangeInfo(usageFraction, 0f..1f)
+                        }.testTag("owner_storage_quota_progress"),
+                    )
+                    Text(
+                        "${(usageFraction * 100).toInt()}% of reported quota used",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             inventory.quotaLabel?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
