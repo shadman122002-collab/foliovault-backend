@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import android.net.Uri
 import android.content.Intent
 import androidx.compose.ui.layout.ContentScale
@@ -549,6 +551,7 @@ fun OwnerConsoleScreen(
             modifier = Modifier
                 .widthIn(max = 1240.dp)
                 .fillMaxWidth()
+                .animateContentSize(tween(durationMillis = folioMotionDurationMillis(240)))
                 .verticalScroll(ownerWorkspaceScrollState)
                 .padding(horizontal = horizontalInset, vertical = verticalInset),
         ) {
