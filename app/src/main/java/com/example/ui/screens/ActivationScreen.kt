@@ -28,6 +28,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Key
@@ -85,6 +87,7 @@ fun ActivationScreen(
     onActivateClick: () -> Unit,
     onBackToVault: (() -> Unit)? = null,
     onVaultRevealDismiss: () -> Unit = {},
+    onThemeModeChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Existing recipients adding another document already have a configured server.
@@ -228,6 +231,21 @@ fun ActivationScreen(
                     ) {
                         Text("Get Started  →")
                     }
+                }
+            }
+            Box(
+                modifier = Modifier.fillMaxSize().padding(top = 18.dp, end = 18.dp),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                IconButton(
+                    onClick = { onThemeModeChange(if (darkWelcome) "light" else "dark") },
+                    modifier = Modifier.testTag("welcome_theme_toggle"),
+                ) {
+                    Icon(
+                        imageVector = if (darkWelcome) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        contentDescription = if (darkWelcome) "Switch to Light Mode" else "Switch to Dark Mode",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
