@@ -3,14 +3,14 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // FolioVault Light: warm editorial paper, quiet graphite and a precise cobalt signal.
-val AlabasterCanvas = Color(0xFFF7F7F4)
-val PaperWhite = Color(0xFFFFFEFC)
-val StoneSurface = Color(0xFFF1F1ED)
-val StoneSurfaceHigh = Color(0xFFE9E9E4)
-val HairlineBorder = Color(0xFFE0E1DE)
+val AlabasterCanvas = Color(0xFFF0F2F8)
+val PaperWhite = Color(0xFFFCFDFF)
+val StoneSurface = Color(0xFFEEF1F8)
+val StoneSurfaceHigh = Color(0xFFE4E9F3)
+val HairlineBorder = Color(0xFFDCE2EE)
 
 val ObsidianInk = Color(0xFF191B20)
-val SlateInk = Color(0xFF62666F)
+val SlateInk = Color(0xFF626A7A)
 val MutedInk = Color(0xFF777B83)
 
 val CobaltPrimary = Color(0xFF315FCB)
