@@ -44,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -132,6 +133,7 @@ fun FolioVaultExperience(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val medium = maxWidth >= 600.dp
         val expanded = maxWidth >= 840.dp
         FolioVaultAtmosphere {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -145,6 +147,17 @@ fun FolioVaultExperience(
                             .statusBarsPadding()
                             .navigationBarsPadding()
                             .padding(start = 16.dp, top = 20.dp, bottom = 18.dp),
+                    )
+                } else if (medium) {
+                    FolioVaultMediumRail(
+                        selectedRole = selectedRole,
+                        onSelectRole = { selectedRole = it },
+                        modifier = Modifier
+                            .width(76.dp)
+                            .fillMaxHeight()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(start = 8.dp, top = 18.dp, bottom = 14.dp),
                     )
                 }
 
@@ -202,7 +215,7 @@ fun FolioVaultExperience(
                         }
                     }
 
-                    if (!expanded) {
+                    if (!medium) {
                         FolioVaultBottomNavigation(
                             selectedRole = selectedRole,
                             onSelectRole = { selectedRole = it },
@@ -385,6 +398,79 @@ private fun NavigationChoice(
                 Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun FolioVaultMediumRail(
+    selectedRole: VaultRole,
+    onSelectRole: (VaultRole) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FolioVaultGlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(26.dp),
+        fill = Color(0xEAF9FCFF),
+        edge = Color.White.copy(alpha = 0.88f),
+        elevation = 5.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            MediumRailItem(
+                label = "Recipient vault",
+                icon = Icons.Outlined.FolderOpen,
+                selected = selectedRole == VaultRole.RECIPIENT,
+                onClick = { onSelectRole(VaultRole.RECIPIENT) },
+                tag = "nav_recipient_tab",
+            )
+            MediumRailItem(
+                label = "Owner console",
+                icon = Icons.Outlined.AdminPanelSettings,
+                selected = selectedRole == VaultRole.OWNER,
+                onClick = { onSelectRole(VaultRole.OWNER) },
+                tag = "nav_owner_tab",
+            )
+            Spacer(Modifier.weight(1f))
+            Icon(
+                Icons.Outlined.Security,
+                contentDescription = "Protected document workspace",
+                tint = FolioVaultPalette.Success,
+                modifier = Modifier.padding(bottom = 12.dp).size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediumRailItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .size(52.dp)
+            .testTag(tag),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) Color(0xFFE4F1FF) else Color.Transparent,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) FolioVaultPalette.CoreBlue else FolioVaultPalette.InkSecondary,
+                modifier = Modifier.size(23.dp),
+            )
         }
     }
 }
