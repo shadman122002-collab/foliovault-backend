@@ -4,7 +4,7 @@
 **Target repository:** `shadman122001/foliovault-backend`  
 **Target branch:** `main` (approved UI source and planning documentation only)  
 **Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
-**Status:** Both approved reference boards were reviewed on 2026-12-04. The Light Glass theme, projected blue-cube vault, authorization-gated reveal, supported Owner/Recipient workspaces, searchable libraries, dedicated document detail flows, continuous protected reader, local Owner profile/avatar, upload guards, live service health, adaptive navigation, reduced-motion handling, and synchronous protected-window flag are committed on `main`. Source-only review is ongoing. The redesign remains in progress. No builds or tests have been run.
+**Status:** Both approved reference boards were reviewed on 2026-12-04. The Light Glass theme, projected blue-cube vault, authorization-gated reveal, supported Owner/Recipient workspaces, searchable libraries and device list, dedicated document detail flows, continuous protected reader, local Owner profile/avatar, bounded PDF upload, live service health, adaptive navigation, reduced-motion handling, confirmed destructive actions, and synchronous protected-window flag are committed on `main`. Source-only review is ongoing. The redesign remains in progress. No builds or tests have been run.
 
 ## 1. Governing decisions
 
@@ -170,11 +170,13 @@ This design system is isolated from the rejected legacy theme. The new code is n
 
 - **Vault entry:** full-screen welcome/role-selection state with a gently animated blue-cube/glass-vault illustration, followed by a projected-cube reveal after the selected Owner session authenticates or Recipient device grant becomes available. The welcome click itself never authorizes or reveals data; the reveal is gated by existing ViewModel authorization state and respects Android's disabled animator scale. Recipient copy distinguishes a locally saved grant from server validation on each protected page request.
 - **Recipient:** separate one-time activation, searchable multi-grant library, dedicated grant detail page with real key/token metadata, renew/read/local-unlink actions, and explicit local-unlink warning.
-- **Owner:** passphrase-only sign-in, live document overview, searchable document library, dedicated document detail page with creation metadata, activation state and bound devices, PDF upload, single-use activation-code display, confirmed enable/disable controls, bound-device revocation, credential/session controls, and profile. Sign-out clears the selected detail route. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
-- **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. In-flight requests are keyed by document and page to prevent collisions when changing PDFs. `FLAG_SECURE` is applied through a synchronous Compose side effect before the next protected frame is drawn.
-- **Profile:** a premium custom default portrait and optional device-private compressed portrait with image selection, drag/zoom crop, and a persisted user-adjustable 128 KB–1 MB cap (512 KB default). Local avatar files are atomically replaced and interrupted saves can recover from the backup file. It does not synchronize or participate in Owner authorization.
+- **Owner:** passphrase-only sign-in with show/hide control, live document overview, searchable document library, dedicated document detail page with creation metadata, activation state and bound devices, PDF upload, single-use activation-code display, confirmed enable/disable controls in both cards and details, bound-device search/revocation, credential rotation with matching confirmation and show/hide controls, confirmed session revocation, and profile. Credential fields remain on failure and clear only when the credential version changes; sign-out clears the selected detail route. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
+- **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. In-flight requests are keyed by document and page to prevent collisions when changing PDFs. New requests are blocked while the privacy veil is active and late results from veiled/replaced sessions are discarded. `FLAG_SECURE` is applied through a synchronous Compose side effect before the next protected frame is drawn.
+- **Profile:** a premium custom default portrait and optional device-private compressed portrait with image selection, drag/zoom crop, and a persisted user-adjustable 128 KB–1 MB cap (512 KB default). The cap is persisted when the slider adjustment finishes. Local avatar files are atomically replaced and interrupted saves can recover from the backup file. It does not synchronize or participate in Owner authorization.
 - **Service health:** Owner overview calls the existing `/api/v1/health` endpoint and displays actual service status and storage-backend name. No capacity or usage values are fabricated.
-- **Library interactions:** local search across title, recipient label and notes in both libraries; dedicated Owner and Recipient detail routes; confirmation before disabling access or revoking a device; details routes retain the underlying server record as the only source of displayed fields. No remote search or unsupported folder behavior is implied.
+- **Library/device interactions:** local search across title, recipient label and notes in both document libraries and across device label/document title/key fingerprint in Bound Devices. Device rows display actual key algorithm, security level, fingerprint, bound/last-seen/revoked timestamps where present. Dedicated Owner and Recipient detail routes retain the underlying server record as the only source of displayed fields. No remote search or unsupported folder behavior is implied.
+- **Confirmation and form handling:** access enable/disable and device revocation use confirmation in card and detail paths. Owner passphrase rotation uses a confirmation step and matching new-passphrase field; failed requests retain inputs and successful credential-version change clears them. The PDF upload dialog has a bounded scroll region for compact screens.
+- **Shared-note semantics:** the current API exposes `owner_note` to Recipient metadata and the Recipient UI displays it. The UI now labels it as a note shared with the recipient; it must never be described as private Owner-only content.
 - **Adaptive navigation:** shared compact / medium / expanded window-width classification, bottom navigation on compact and medium windows, navigation rail on expanded windows, plus constrained wide workspace content and a split reader pane on expanded windows.
 
 ### Deliberate limits / not yet complete
@@ -212,22 +214,22 @@ Decision:
 - Keep genuine 3D as the visual target, and evaluate the two implementation approaches only after the reference boards are available:
   1. a deliberately approved toolchain upgrade to the documented current SceneView baseline, with a separate compatibility and maintenance decision; or
   2. a pre-rendered 3D scene/animation produced from a properly licensed asset, with Compose controlling states and transitions.
-- The pre-rendered approach is the lower integration-risk candidate for the present toolchain, but must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost before selection.
+- The pre-rendered approach remains the lower integration-risk candidate for the present toolchain if the user wants a cinematic final vault asset. The current UI instead uses Compose-projected 3D vector geometry as an interim implementation; this is not represented as a PBR 3D-engine scene. A future pre-rendered option must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost.
 
 Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
 
-## 12. Current active work state
+## 11. Current active work state
 
 - Repository owner corrected and verified as `shadman122001`.
 - Canonical `main` branch is the only GitHub target for this project work.
 - The Light Glass design system and first full Owner/Recipient screen set are committed and wired into `MainActivity`.
 - The vault-entry welcome, continuous protected reader, local Owner avatar/crop, service-health card, and adaptive navigation have been added.
-- The continuous reader's memory/lifecycle flow and per-document fetch identity, PDF upload-buffer ownership, local avatar storage recovery, authorization-reveal gating, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
-- Recipient and Owner document detail screens, searchable libraries, authorization-gated reveal, and sign-out navigation cleanup have now been committed. Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
+- The continuous reader's memory/lifecycle flow, per-document fetch identity, privacy-veil late-response guard, PDF upload-buffer ownership, local avatar storage recovery, authorization-reveal gating, Owner security form preservation, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
+- Recipient and Owner document detail screens, searchable libraries and devices, authorization-gated reveal, Owner form confirmation/visibility/preservation, shared-note copy correction, privacy-veil race guard, and sign-out navigation cleanup have now been committed. Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
 - The previous UI remains fully rejected and is not a design source.
 
 
-## 11. Reference-board reconciliation and screen-to-capability map
+## 12. Reference-board reconciliation and screen-to-capability map
 
 ### Reference sources and permitted use
 
