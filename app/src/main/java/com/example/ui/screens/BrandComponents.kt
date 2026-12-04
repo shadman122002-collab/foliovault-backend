@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -410,7 +411,7 @@ fun FolioGlassPanel(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isSystemInDarkTheme()) 0.64f else 0.76f),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) 0.64f else 0.76f),
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
@@ -431,7 +432,7 @@ fun FolioGlassPanel(
                     .matchParentSize()
                     .background(
                         Brush.linearGradient(
-                            colors = if (isSystemInDarkTheme()) {
+                            colors = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) {
                                 listOf(
                                     Color(0xB8101B2C),
                                     Color(0x66324A68),
@@ -570,7 +571,7 @@ fun PremiumWorkspaceHero(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = if (isSystemInDarkTheme()) 0.64f else 0.78f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) 0.64f else 0.78f),
             border = BorderStroke(
                 1.dp,
                 Brush.linearGradient(
@@ -591,7 +592,7 @@ fun PremiumWorkspaceHero(
                         .matchParentSize()
                         .background(
                             Brush.linearGradient(
-                                colors = if (isSystemInDarkTheme()) {
+                                colors = if ((MaterialTheme.colorScheme.background.luminance() < 0.5f)) {
                                     listOf(
                                         Color(0xCC101B2C),
                                         Color(0x553B5270),
