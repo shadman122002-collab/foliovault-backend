@@ -743,7 +743,7 @@ private fun OwnerUploadPanel(
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
                 enabled = !busy && !readingFile,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("owner_upload_pdf_button"),
                 shape = FolioVaultShape.control,
             ) {
                 Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(17.dp))
