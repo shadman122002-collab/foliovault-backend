@@ -640,30 +640,6 @@ private fun RecipientExperience(
         }
     }
 
-    if (confirmRemoval) {
-        AlertDialog(
-            onDismissRequest = { confirmRemoval = false },
-            title = { Text("Remove the local document record?") },
-            text = {
-                Text(
-                    "This only removes the saved binding from this device. The Owner's server-side authorization remains until the Owner revokes it.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmRemoval = false
-                        if (primaryActionDestructive) onAction() else onSecondaryAction?.invoke()
-                    },
-                ) {
-                    Text("Remove locally", color = FolioVaultPalette.Danger)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRemoval = false }) { Text("Cancel") }
-            },
-        )
-    }
 }
 
 @Composable
@@ -1257,5 +1233,30 @@ private fun RestrictedRecipientState(
                 }
             }
         }
+    }
+
+    if (confirmRemoval) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text("Remove the local document record?") },
+            text = {
+                Text(
+                    "This only removes the saved binding from this device. The Owner's server-side authorization remains until the Owner revokes it.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        if (primaryActionDestructive) onAction() else onSecondaryAction?.invoke()
+                    },
+                ) {
+                    Text("Remove locally", color = FolioVaultPalette.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) { Text("Cancel") }
+            },
+        )
     }
 }
