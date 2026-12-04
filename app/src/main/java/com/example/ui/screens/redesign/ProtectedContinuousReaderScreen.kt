@@ -30,6 +30,7 @@ import com.example.ui.designsystem.FolioVaultPalette
 import com.example.ui.designsystem.FolioVaultShape
 import com.example.ui.viewmodel.ViewerState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
