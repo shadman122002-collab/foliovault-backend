@@ -136,3 +136,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Commits in this slice: `fd4055a`, `6e7aa24`, `733cc78`, `2ef7b93`, `da07a03`, `140b8c5`, `3b23281`, `d26962e`, `facd3e7`, `a48fe37`.
 - No CI, build, unit test, UI test, Android test, or APK operation has been run.
 - Remaining implementation work: complete visual/interaction pass over Owner library/folders/upload/grant management, Recipient library/folder states and profile, chat inbox/thread, PDF reader controls and onboarding; then inspect routing, responsive layouts, accessibility and security boundaries in source. Do not run any tests/build/CI until the full UI/UX implementation is complete and the user authorizes it.
+
+### Workspace navigation and notification-routing checkpoint
+- Recipient's primary shell destination is now labelled Home (mobile and tablet), matching the new Recipient Home dashboard; Library remains a first-class inner section.
+- Owner sign-in is now a visible header action rather than a hidden appearance-menu option. Owner profile remains reachable throughout the authenticated Owner workspace.
+- Owner chat notification deep links now remain pending behind the Owner sign-in screen when the Owner session is absent; after successful authentication, the pending thread is opened. The Owner inbox is not rendered before authentication.
+- Commits: `769f3b1`, `5fc6e49`.
+- No CI/build/test/APK was run.
