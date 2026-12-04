@@ -198,3 +198,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Commit: `ba9f6d2`.
 
 - The Owner Dashboard now also surfaces the reported storage quota as a compact accessible progress rail. Commit: `c70f426`.
+
+- Recipient Home now surfaces device-bound authorization and the number of active token sessions alongside the library summary. Commit: `353ac78`.
