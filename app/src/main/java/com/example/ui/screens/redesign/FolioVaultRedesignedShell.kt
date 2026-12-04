@@ -1679,7 +1679,8 @@ private fun OwnerDocumentsScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 4.dp),
-                placeholder = { Text("Search documents, recipients or notes") },
+                label = { Text("Search library") },
+                placeholder = { Text("Title, recipient or note") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
@@ -1888,7 +1889,10 @@ private fun OwnerDevicesScreen(
             title = { Text("Revoke device access?") },
             text = { Text("The server will revoke the device binding for $label. This cannot be undone here.") },
             confirmButton = {
-                TextButton(onClick = { pendingDevice = null; onRevokeDevice(deviceId) }) {
+                TextButton(
+                    onClick = { pendingDevice = null; onRevokeDevice(deviceId) },
+                    enabled = !busy,
+                ) {
                     Text("Revoke", color = FolioVaultPalette.Danger)
                 }
             },
