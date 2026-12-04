@@ -185,22 +185,39 @@ fun ProtectedContinuousReaderScreen(
             fill = Color(0xF5FFFFFF),
             elevation = 6.dp,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Protected reading session",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = FolioVaultPalette.InkSecondary,
-                )
-                Text(
-                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = FolioVaultPalette.CoreBlueDeep,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Protected reading session",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                    Text(
+                        "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FolioVaultPalette.CoreBlueDeep,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = (
+                        viewer.currentPage.toFloat() /
+                            viewer.totalPages.coerceAtLeast(1).toFloat()
+                        ).coerceIn(0f, 1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(FolioVaultShape.capsule),
+                    color = FolioVaultPalette.CoreBlue,
+                    trackColor = FolioVaultPalette.Mist,
                 )
             }
         }
