@@ -245,3 +245,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Recipient chat deep links are also deferred while Owner is authenticated (not just non-chat Recipient notifications), preventing every cross-role notification path from bypassing the workspace boundary. Commits: `3b5dba6`, `461b1a1`.
 
 - Owner profile overlay now remains available from both authenticated Owner Dashboard and Messages; it is dismissed only when the Owner workspace/session ends. Commit: `6d8e321`.
+
+- Added a Dashboard search entry that reuses the same bounded Owner library query and opens the filtered PDFs section, avoiding a duplicate search implementation. Commit: `af030d9`.
