@@ -173,7 +173,7 @@ fun ChatInboxScreen(
                         colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
                             listOf(Color(0xFF1B2A43), MaterialTheme.colorScheme.background, Color(0xFF070C16))
                         } else {
-                            listOf(Color(0xFFE6EEFF), MaterialTheme.colorScheme.background, Color(0xFFF9FAFE))
+                            listOf(Color(0xFFE4ECFC), MaterialTheme.colorScheme.background, Color(0xFFFAFBFF))
                         },
                         radius = 1150f,
                     ),
