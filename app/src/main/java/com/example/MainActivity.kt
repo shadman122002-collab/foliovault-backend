@@ -57,8 +57,8 @@ import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
-import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.screens.redesign.FolioVaultRedesignedShell
+import com.example.ui.screens.redesign.ProtectedContinuousReaderScreen
 import com.example.ui.designsystem.FolioVaultLightGlassTheme
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.OwnerViewModel
@@ -177,13 +177,13 @@ fun FolioVaultAppShell(
         onOwnerSignOut = ownerViewModel::signOut,
         protectedViewer = {
             val binding = recipientState.viewer.documentBinding
-            ProtectedPageViewerScreen(
+            ProtectedContinuousReaderScreen(
                 documentTitle = binding?.documentTitle ?: "Protected document",
-                activationRef = binding?.activationRef.orEmpty(),
                 viewer = recipientState.viewer,
-                onNavigatePage = recipientViewModel::navigateToPage,
-                onRetryPage = recipientViewModel::retryCurrentPage,
                 onClose = recipientViewModel::closeProtectedViewer,
+                onRequestPage = recipientViewModel::requestViewerPage,
+                onPageVisible = recipientViewModel::markViewerPageVisible,
+                onRetryPage = recipientViewModel::retryViewerPage,
             )
         },
     )
