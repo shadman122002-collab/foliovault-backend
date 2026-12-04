@@ -611,11 +611,12 @@ private fun VaultWelcomeScreen(
                 .widthIn(max = 600.dp)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 26.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(0.3f))
+            Spacer(Modifier.height(18.dp))
             VaultCoreGraphic(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -664,7 +665,7 @@ private fun VaultWelcomeScreen(
                 Spacer(Modifier.width(9.dp))
                 Text("Owner access")
             }
-            Spacer(Modifier.weight(0.35f))
+            Spacer(Modifier.height(20.dp))
             Text(
                 "DEVICE-BOUND ACCESS  ·  SERVER-VERIFIED",
                 style = MaterialTheme.typography.labelSmall,
@@ -702,6 +703,7 @@ private fun VaultUnlockRevealScreen(
                 .widthIn(max = 620.dp)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
