@@ -523,10 +523,17 @@ fun PremiumWorkspaceHero(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
             border = BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f),
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    ),
+                ),
             ),
             tonalElevation = 0.dp,
             shadowElevation = 5.dp,
@@ -538,9 +545,10 @@ fun PremiumWorkspaceHero(
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
-                                    MaterialTheme.colorScheme.surface,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.075f),
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.44f),
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                                 ),
                             ),
                         ),
