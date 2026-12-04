@@ -1039,12 +1039,17 @@ private fun RecipientLibraryScreen(
                 Text("This removes the grant from this app on this device only. The owner's server-side authorization remains active until the owner revokes it.")
             },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingUnlink = null
-                    onUnlinkDevice(binding)
-                }) { Text("Remove locally") }
+                TextButton(
+                    onClick = {
+                        pendingUnlink = null
+                        onUnlinkDevice(binding)
+                    },
+                    enabled = !state.isBusy,
+                ) { Text("Remove locally") }
             },
-            dismissButton = { TextButton(onClick = { pendingUnlink = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { pendingUnlink = null }, enabled = !state.isBusy) { Text("Cancel") }
+            },
         )
     }
 }
@@ -1270,12 +1275,12 @@ private fun RecipientDocumentDetailsScreen(
                 Text("This removes the grant from this app on this device only. The owner's server-side device authorization remains active until the owner revokes it.")
             },
             confirmButton = {
-                TextButton(onClick = { confirmUnlink = false; onUnlink() }) {
+                TextButton(onClick = { confirmUnlink = false; onUnlink() }, enabled = !busy) {
                     Text("Remove locally", color = FolioVaultPalette.Danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnlink = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmUnlink = false }, enabled = !busy) { Text("Cancel") }
             },
         )
     }
@@ -1468,12 +1473,15 @@ private fun OwnerDocumentDetailsScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { pendingAccessChange = null; onToggleAccess(nextEnabled) }) {
+                TextButton(
+                    onClick = { pendingAccessChange = null; onToggleAccess(nextEnabled) },
+                    enabled = !busy,
+                ) {
                     Text(if (nextEnabled) "Enable access" else "Disable access")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAccessChange = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingAccessChange = null }, enabled = !busy) { Text("Cancel") }
             },
         )
     }
@@ -2193,9 +2201,14 @@ private fun OwnerSecurityScreen(
             title = { Text("Revoke all Owner sessions?") },
             text = { Text("All active Owner sessions, including this one, will be invalidated.") },
             confirmButton = {
-                TextButton(onClick = { confirmRevoke = false; onRevokeAllSessions() }) { Text("Revoke sessions", color = FolioVaultPalette.Danger) }
+                TextButton(
+                    onClick = { confirmRevoke = false; onRevokeAllSessions() },
+                    enabled = !state.isBusy,
+                ) { Text("Revoke sessions", color = FolioVaultPalette.Danger) }
             },
-            dismissButton = { TextButton(onClick = { confirmRevoke = false }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { confirmRevoke = false }, enabled = !state.isBusy) { Text("Cancel") }
+            },
         )
     }
 }
