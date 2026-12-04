@@ -249,3 +249,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added a Dashboard search entry that reuses the same bounded Owner library query and opens the filtered PDFs section, avoiding a duplicate search implementation. Commit: `af030d9`.
 
 - Recipient Home now includes a bounded search entry that reuses the existing Library query and opens the filtered Library section. Commit: `feadc9c`.
+
+- Owner sign-out/session expiry also clears any pending Owner chat deep link so a stale notification cannot reopen an old thread after a later sign-in. Commit: `a6f578a`.
