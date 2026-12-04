@@ -114,3 +114,13 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - This is an audit/documentation checkpoint only; no UI implementation is marked complete.
 - No CI, build, test, APK, merge, or deployment was run or initiated.
 - Next: implement authenticated role routing and separate Owner/Recipient shells, then redesign each workspace.
+
+### UI implementation checkpoint — 4 December 2026
+- Replaced the always-visible three-way Library / Chats / Owner bottom navigation with role-specific navigation: Recipient sees Library + Messages; Owner sees Overview + Messages.
+- Applied the same role-specific structure to the tablet navigation rail.
+- Added an explicit workspace entry action in the appearance menu; authenticated Owner state selects Owner workspace, and Owner sign-out/expiry returns to Recipient workspace.
+- Owner and Recipient chat lists are now passed only to the matching active chat workspace; the other role's targets/bindings are passed as empty collections.
+- Owner/Recipient notification routing sets the corresponding active workspace before dispatch.
+- Commits: `bd26be1`, `1bba51a`, `5dd8fab`.
+- This is a first implementation slice, not full UI completion. No build, CI, unit test, UI test, Android test, or APK operation was run.
+- Next source work: inspect and revise Owner Console and Recipient Library screen layouts, then inbox/thread, activation/vault, protected reader, shared design system, and responsive/accessibility details.
