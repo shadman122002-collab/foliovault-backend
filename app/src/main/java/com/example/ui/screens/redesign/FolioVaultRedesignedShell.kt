@@ -1488,12 +1488,14 @@ private fun readOwnerPdfBounded(context: android.content.Context, uri: android.n
                 }
 
                 val bytes = output.toByteArray()
-                val isPdf = bytes.size >= 5 &&
-                    bytes[0] == 0x25.toByte() &&
-                    bytes[1] == 0x50.toByte() &&
-                    bytes[2] == 0x44.toByte() &&
-                    bytes[3] == 0x46.toByte() &&
-                    bytes[4] == 0x2D.toByte()
+                val headerLimit = minOf(1024, bytes.size - 5)
+                val isPdf = headerLimit >= 0 && (0..headerLimit).any { index ->
+                    bytes[index] == 0x25.toByte() &&
+                        bytes[index + 1] == 0x50.toByte() &&
+                        bytes[index + 2] == 0x44.toByte() &&
+                        bytes[index + 3] == 0x46.toByte() &&
+                        bytes[index + 4] == 0x2D.toByte()
+                }
                 if (!isPdf) {
                     bytes.fill(0)
                     null
