@@ -732,7 +732,7 @@ fun FolioVaultAppShell(
             bottomBar = {
                 if (!useNavigationRail) {
                     Surface(
-                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.background.copy(alpha = if (darkTheme) 0.82f else 0.92f),
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
@@ -747,11 +747,19 @@ fun FolioVaultAppShell(
                                 .clip(RoundedCornerShape(26.dp))
                                 .background(
                                     brush = Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f),
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                                        ),
+                                        if (darkTheme) {
+                                            listOf(
+                                                Color(0xE61B2639),
+                                                Color(0xCC0E1727),
+                                                Color(0xE6192234),
+                                            )
+                                        } else {
+                                            listOf(
+                                                Color(0xF7FFFFFF),
+                                                Color(0xDDE8EFFB),
+                                                Color(0xF4FBFCFF),
+                                            )
+                                        },
                                     ),
                                 )
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
