@@ -176,7 +176,7 @@ fun OwnerProfileScreen(
                     }
                 }
                 Text(
-                    "Photo is stored privately on this device only. Maximum saved size: 512 KB. It does not change or synchronize your Owner authentication identity.",
+                    "Photo is stored privately on this device only. Maximum saved size: ${store.maxAvatarBytes / 1024} KB. It does not change or synchronize your Owner authentication identity.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
                     textAlign = TextAlign.Center,
@@ -301,7 +301,7 @@ fun OwnerProfileScreen(
                                 selectedImage = null
                                 if (!source.isRecycled) source.recycle()
                             } else {
-                                error = "The photo could not be compressed below 512 KB. Choose a smaller image."
+                                error = "The photo could not be compressed below ${store.maxAvatarBytes / 1024} KB. Choose a smaller image."
                             }
                             isSaving = false
                         }
