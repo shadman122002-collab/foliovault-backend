@@ -69,7 +69,6 @@ class RecipientViewModel(
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private var activeFetchJob: Job? = null
-    private var activeFetchPage: Int? = null
 
     init {
         initialize()
@@ -192,6 +191,8 @@ class RecipientViewModel(
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
         activeFetchJob?.cancel()
+
+        activeFetchJob = null
         purgeMemoryPageCache()
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -305,9 +306,9 @@ class RecipientViewModel(
 
         if (!forceRetry && activeFetchJob?.isActive == true) return
         if (activeFetchJob?.isActive == true) activeFetchJob?.cancel()
+ activeFetchJob = null
 
         val fetchJob = viewModelScope.launch {
-            activeFetchPage = pageNumber
             _uiState.update { state ->
                 state.copy(
                     viewer = state.viewer.copy(
@@ -363,10 +364,6 @@ class RecipientViewModel(
                         }
                     }
                 }
-            } finally {
-                if (activeFetchPage == pageNumber) {
-                    activeFetchPage = null
-                }
             }
         }
         activeFetchJob = fetchJob
@@ -389,6 +386,8 @@ class RecipientViewModel(
     fun onViewerPausedOrBackgrounded() {
         if (!_uiState.value.viewer.isOpen) return
         activeFetchJob?.cancel()
+
+        activeFetchJob = null
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
@@ -418,6 +417,8 @@ class RecipientViewModel(
 
     fun closeProtectedViewer() {
         activeFetchJob?.cancel()
+
+        activeFetchJob = null
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
         }
@@ -488,6 +489,8 @@ class RecipientViewModel(
 
     override fun onCleared() {
         activeFetchJob?.cancel()
+
+        activeFetchJob = null
         purgeMemoryPageCache()
         super.onCleared()
     }
