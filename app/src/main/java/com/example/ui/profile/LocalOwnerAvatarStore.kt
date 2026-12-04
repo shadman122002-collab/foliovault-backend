@@ -11,13 +11,33 @@ import java.io.ByteArrayOutputStream
  */
 class LocalOwnerAvatarStore(
     private val context: Context,
-    maxAvatarBytes: Int = DEFAULT_MAX_AVATAR_BYTES,
+    maxAvatarBytes: Int = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        .getInt(MAX_BYTES_KEY, DEFAULT_MAX_AVATAR_BYTES),
 ) {
-    val maxAvatarBytes: Int = maxAvatarBytes.coerceIn(MIN_CONFIGURABLE_BYTES, MAX_CONFIGURABLE_BYTES)
-    fun load(): Bitmap? = try {
-        context.openFileInput(FILE_NAME).use { BitmapFactory.decodeStream(it) }
-    } catch (_: Exception) {
-        null
+    var maxAvatarBytes: Int = maxAvatarBytes.coerceIn(MIN_CONFIGURABLE_BYTES, MAX_CONFIGURABLE_BYTES)
+        private set
+
+    fun updateMaxAvatarBytes(value: Int) {
+        maxAvatarBytes = value.coerceIn(MIN_CONFIGURABLE_BYTES, MAX_CONFIGURABLE_BYTES)
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(MAX_BYTES_KEY, maxAvatarBytes)
+            .apply()
+    }
+
+    fun load(): Bitmap? {
+        val target = context.getFileStreamPath(FILE_NAME)
+        val temporary = context.getFileStreamPath(TEMP_FILE_NAME)
+        val backup = context.getFileStreamPath(BACKUP_FILE_NAME)
+        if (!target.exists() && backup.exists()) backup.renameTo(target)
+        if (target.exists() && backup.exists()) backup.delete()
+        if (temporary.exists()) temporary.delete()
+
+        return try {
+            context.openFileInput(FILE_NAME).use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun save(croppedBitmap: Bitmap): Boolean {
@@ -78,6 +98,8 @@ class LocalOwnerAvatarStore(
     fun delete() {
         try {
             context.deleteFile(FILE_NAME)
+            context.deleteFile(TEMP_FILE_NAME)
+            context.deleteFile(BACKUP_FILE_NAME)
         } catch (_: Exception) {
         }
     }
@@ -100,6 +122,8 @@ class LocalOwnerAvatarStore(
 
     companion object {
         const val DEFAULT_MAX_AVATAR_BYTES = 512 * 1024
+        private const val PREFERENCES_NAME = "foliovault_local_profile"
+        private const val MAX_BYTES_KEY = "owner_avatar_max_bytes"
         private const val MIN_CONFIGURABLE_BYTES = 128 * 1024
         private const val MAX_CONFIGURABLE_BYTES = 1024 * 1024
         private const val FILE_NAME = "foliovault_owner_avatar.jpg"
