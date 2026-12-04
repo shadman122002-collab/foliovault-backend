@@ -61,6 +61,15 @@ object FolioVaultPalette {
     val FocusRing = Color(0xFF2879F4)
 }
 
+enum class FolioVaultWindowWidthClass { COMPACT, MEDIUM, EXPANDED }
+
+fun classifyFolioVaultWindowWidth(width: Dp): FolioVaultWindowWidthClass =
+    when {
+        width < 600.dp -> FolioVaultWindowWidthClass.COMPACT
+        width < 840.dp -> FolioVaultWindowWidthClass.MEDIUM
+        else -> FolioVaultWindowWidthClass.EXPANDED
+    }
+
 object FolioVaultSpacing {
     val xxs: Dp = 4.dp
     val xs: Dp = 8.dp
