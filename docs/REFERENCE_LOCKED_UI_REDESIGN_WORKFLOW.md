@@ -164,3 +164,22 @@ This ledger is not a completion declaration. Full screen-by-screen implementatio
 
 ### Validation hold
 No CI, Android unit test, instrumentation test, or APK verification has been run for this branch during Phase A. Continue implementation and code inspection only. Section-wise CI/UI tests remain deferred until every Phase A screen and responsive state is complete, exactly as specified in Sections 6–8.
+
+## 10. Owner/Recipient role-separated application shell — implementation continuation
+
+The Owner and Recipient experiences are distinct workspaces inside one installed app. Do not expose both roles' destination sets together in the same navigation surface.
+
+- Recipient workspace navigation: Home, Library, Chat, Profile.
+- Owner workspace navigation: Overview, Library, Chat, Profile. Owner Activity and Storage remain reachable through the existing Owner overview quick actions and section routing.
+- A deliberate workspace switch control changes the active role context. It is not an authorization grant: Owner routes still require a valid Owner session, and Recipient documents still require the existing device-bound grant.
+- Chat remains role-contextual: the same Chat destination displays only the conversations belonging to the currently selected Owner or Recipient context.
+- The compact phone bottom navigation and tablet sidebar use the same role-specific destination model.
+- Switching workspaces resets the destination to that workspace's Overview/Home while preserving the independent Owner and Recipient session/security state.
+
+### Source implementation record — 4 December 2026
+
+- Branch: `foliovault-ui-implementation-no-ci-20261204`.
+- Commit `62e2692f6a2feaf242515176ac54c62f666565f0`: added an explicit workspace switch action and separated compact bottom navigation destinations by selected role.
+- Commit `9c20732230958415af23c58f96dea45757b5358e`: preserved the existing Owner navigation test tags while keeping the role-specific layout.
+- Tablet navigation now renders only the selected role's Home/Overview and Library destinations; shared Chat and Profile remain scoped to the selected role.
+- Source-only implementation. No CI, unit/UI/Android tests, build, or APK workflow was run. Continue Point 1 implementation; this is not a completion or acceptance declaration.
