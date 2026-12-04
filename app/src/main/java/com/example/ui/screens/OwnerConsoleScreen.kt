@@ -1829,7 +1829,11 @@ private fun OwnerSignInCard(
     onPassphraseChange: (String) -> Unit,
     onSignIn: () -> Unit,
 ) {
-    EditorialCard {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        EditorialCard(modifier = Modifier.widthIn(max = 520.dp)) {
         FolioVaultBrandMark(size = 58.dp)
         Spacer(Modifier.height(14.dp))
         SecurityStatusPill(
