@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -219,7 +223,16 @@ fun DocumentVaultScreen(
 
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    listOf(Color(0xFF17263D), MaterialTheme.colorScheme.background, Color(0xFF070C16))
+                } else {
+                    listOf(Color(0xFFE4ECFC), MaterialTheme.colorScheme.background, Color(0xFFFAFBFF))
+                },
+                radius = 1250f,
+            ),
+        ),
     ) {
         val horizontalInset = when {
             maxWidth < 360.dp -> 14.dp
@@ -229,7 +242,7 @@ fun DocumentVaultScreen(
         }
         val verticalInset = if (maxHeight < 700.dp) 12.dp else 20.dp
         Column(
-            verticalArrangement = Arrangement.spacedBy(if (maxWidth < 390.dp) 13.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (maxWidth < 390.dp) 13.dp else 20.dp),
             modifier = Modifier
                 .widthIn(max = 1240.dp)
                 .fillMaxWidth()
