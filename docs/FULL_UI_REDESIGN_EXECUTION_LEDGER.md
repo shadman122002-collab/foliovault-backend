@@ -186,3 +186,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Owner avatar consistency across messaging
 - The same local Owner profile photo / premium default avatar is now used in the Recipient inbox row, selected conversation header and chat-thread header; Recipient identities continue to use their own initials avatar.
 - Commits: `511b80f`, `940afbd`.
+
+### Live Owner profile-photo propagation
+- Shared Owner avatar surfaces now observe the private profile preference and refresh immediately when the Owner saves or removes a photo, instead of waiting for app restart.
+- Commit: `3b2fa49`.
