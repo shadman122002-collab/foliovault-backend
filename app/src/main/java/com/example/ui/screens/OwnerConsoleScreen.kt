@@ -18,6 +18,7 @@ import android.provider.DocumentsContract.Document
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -521,7 +522,16 @@ fun OwnerConsoleScreen(
 
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    listOf(Color(0xFF182740), MaterialTheme.colorScheme.background, Color(0xFF070C16))
+                } else {
+                    listOf(Color(0xFFE5EDFD), MaterialTheme.colorScheme.background, Color(0xFFFAFBFF))
+                },
+                radius = 1280f,
+            ),
+        ),
     ) {
         val horizontalInset = when {
             maxWidth < 360.dp -> 14.dp
@@ -531,7 +541,7 @@ fun OwnerConsoleScreen(
         }
         val verticalInset = if (maxHeight < 700.dp) 12.dp else 20.dp
         Column(
-            verticalArrangement = Arrangement.spacedBy(if (maxWidth < 390.dp) 13.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (maxWidth < 390.dp) 13.dp else 20.dp),
             modifier = Modifier
                 .widthIn(max = 1240.dp)
                 .fillMaxWidth()
