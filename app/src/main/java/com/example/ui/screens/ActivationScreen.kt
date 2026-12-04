@@ -139,24 +139,8 @@ fun ActivationScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    border = BorderStroke(
-                        1.dp,
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
-                            ),
-                        ),
-                    ),
-                    shadowElevation = 10.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("SERVER ADDRESS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                FolioGlassPanel(modifier = Modifier.fillMaxWidth()) {
+                    Text("SERVER ADDRESS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         OutlinedTextField(
                             value = uiState.serverUrl,
                             onValueChange = {
