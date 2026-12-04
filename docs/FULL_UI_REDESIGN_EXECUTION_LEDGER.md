@@ -214,3 +214,8 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Master checklist reconciliation
 - Updated `docs/MASTER_TASK_CHECKLIST.md` with current implementation evidence and explicit remaining acceptance/verification debt; no incomplete visual acceptance item was marked complete.
 - Commit: `2c40b87`.
+
+### Master handoff reconciliation
+- Prepended a 4 December UI-only checkpoint to `docs/FOLIOVAULT_MASTER_HANDOFF.md`, superseding its stale 2 December branch/status summary while preserving the historical execution record.
+- Explicitly recorded the no-CI/no-build/no-test gate and current UI acceptance debt.
+- Commit: `95bc4f3`.
