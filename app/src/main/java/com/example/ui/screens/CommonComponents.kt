@@ -98,9 +98,18 @@ fun EditorialCard(
             else -> 24.dp
         }
         Surface(
-            color = containerColor ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            color = containerColor ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
             shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(1.dp, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+            border = BorderStroke(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        borderColor ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    ),
+                ),
+            ),
             tonalElevation = 0.dp,
             shadowElevation = 5.dp,
             modifier = Modifier.fillMaxWidth(),
@@ -110,9 +119,10 @@ fun EditorialCard(
                     modifier = Modifier.matchParentSize().background(
                         Brush.linearGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.99f),
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f),
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
                             ),
                         ),
                     ),
@@ -126,8 +136,9 @@ fun EditorialCard(
                         Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
                                 Color.Transparent,
                             ),
                         ),
