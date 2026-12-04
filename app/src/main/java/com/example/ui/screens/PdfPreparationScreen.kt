@@ -52,16 +52,11 @@ fun PdfPreparationScreen(
             ) {
                 FolioVaultBrandMark()
                 Spacer(Modifier.height(28.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    tonalElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                EditorialCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 30.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
                     ) {
                         SecurityStatusPill(
                             label = "PRIVATE DOCUMENT",
