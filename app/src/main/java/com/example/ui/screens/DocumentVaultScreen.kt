@@ -553,8 +553,21 @@ fun DocumentVaultScreen(
                         ) {
                             Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        visibleRecipientFolders.forEach { folder ->
-                            FolioGlassPanel {
+                        val folderGridColumns = if (selectedRecipientFolder == null) {
+                            when {
+                                maxWidth >= 1120.dp -> 4
+                                maxWidth >= 760.dp -> 3
+                                else -> 2
+                            }
+                        } else 1
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            visibleRecipientFolders.chunked(folderGridColumns).forEach { folderRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    folderRow.forEach { folder ->
+                            FolioGlassPanel(modifier = Modifier.weight(1f)) {
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
@@ -748,6 +761,11 @@ fun DocumentVaultScreen(
                             }
                         }
                     }
+                                    }
+                                    repeat(folderGridColumns - folderRow.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
                     }
                     if (
                         libraryQuery.isNotBlank() &&
