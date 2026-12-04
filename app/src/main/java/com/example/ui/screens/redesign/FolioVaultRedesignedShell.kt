@@ -51,6 +51,15 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 
 private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, SECURITY, PROFILE }
+
+private enum class FolioVaultWindowWidthClass { COMPACT, MEDIUM, EXPANDED }
+
+private fun classifyWindowWidth(width: androidx.compose.ui.unit.Dp): FolioVaultWindowWidthClass =
+    when {
+        width < 600.dp -> FolioVaultWindowWidthClass.COMPACT
+        width < 840.dp -> FolioVaultWindowWidthClass.MEDIUM
+        else -> FolioVaultWindowWidthClass.EXPANDED
+    }
 private data class PickedPdf(val name: String, val bytes: ByteArray)
 
 @Composable
@@ -146,7 +155,8 @@ fun FolioVaultRedesignedShell(
 
     FolioVaultAtmosphere {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wideLayout = maxWidth >= 720.dp
+            val widthClass = classifyWindowWidth(maxWidth)
+            val wideLayout = widthClass == FolioVaultWindowWidthClass.EXPANDED
             val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
                 !recipientState.isAddingDocument
             val shouldShowNavigation =
