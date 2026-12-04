@@ -616,7 +616,14 @@ fun DocumentVaultScreen(
                     }
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.PROFILE) {
-                        RecipientProfileCard(bindings = screen.grants.bindings)
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+                                RecipientProfileCard(bindings = screen.grants.bindings)
+                            }
+                        }
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
                         if (uiState.notifications.isEmpty()) {
