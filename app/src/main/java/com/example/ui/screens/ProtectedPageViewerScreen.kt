@@ -263,7 +263,7 @@ fun ProtectedPageViewerScreen(
             .navigationBarsPadding(),
     ) {
         Surface(
-            color = readerSurface.copy(alpha = 0.82f),
+            color = readerSurface.copy(alpha = 0.68f),
             border = BorderStroke(
                 1.dp,
                 Brush.horizontalGradient(
@@ -278,7 +278,17 @@ fun ProtectedPageViewerScreen(
             tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column {
+            Column(
+                modifier = Modifier.background(
+                    Brush.linearGradient(
+                        colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                            listOf(Color(0xA91C2A40), Color(0x662F496B), Color(0x99101828))
+                        } else {
+                            listOf(Color(0xEFFFFFFF), Color(0x99E4EDFC), Color(0xDDFBFCFF))
+                        },
+                    ),
+                ),
+            ) {
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
