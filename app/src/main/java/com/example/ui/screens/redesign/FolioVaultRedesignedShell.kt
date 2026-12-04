@@ -1399,7 +1399,7 @@ private fun OwnerDocumentDetailsScreen(
                     val status = when {
                         activation.isInvalidated -> "Invalidated"
                         activation.isConsumed -> "Consumed"
-                        else -> "Unused or pending"
+                        else -> "Not consumed"
                     }
                     StatusLabel(status, activation.isInvalidated)
                     DetailValueRow("Reference", activation.activationRef)
@@ -1843,7 +1843,7 @@ private fun OwnerDocumentManagementCard(
                 val label = when {
                     activation.isInvalidated -> "Last activation invalidated"
                     activation.isConsumed -> "Last code consumed"
-                    else -> "Last code unused"
+                    else -> "Last code not consumed"
                 }
                 Text(label, style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary)
             }
