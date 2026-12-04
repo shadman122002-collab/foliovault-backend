@@ -268,6 +268,17 @@ fun DocumentVaultScreen(
                         FolioGlassPanel {
                             Text("Your vault", style = MaterialTheme.typography.titleLarge)
                             Text("Documents shared specifically with this registered device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SecurityStatusPill(label = "Device-bound access", tone = PillTone.COBALT, icon = Icons.Outlined.Shield)
+                                SecurityStatusPill(
+                                    label = if (screen.grants.activeTokenDeviceIds.isNotEmpty()) "${screen.grants.activeTokenDeviceIds.size} active session(s)" else "Session on open",
+                                    tone = if (screen.grants.activeTokenDeviceIds.isNotEmpty()) PillTone.EMERALD else PillTone.AMBER,
+                                )
+                            }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Column(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ASSIGNED PDFS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
