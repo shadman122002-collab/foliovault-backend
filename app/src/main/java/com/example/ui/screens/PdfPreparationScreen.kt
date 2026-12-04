@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
@@ -45,6 +48,12 @@ fun PdfPreparationScreen(
     modifier: Modifier = Modifier,
 ) {
     val failed = state.status == "failed"
+    val progressTarget = (state.progressPercent ?: 0).coerceIn(0, 100) / 100f
+    val animatedProgress by animateFloatAsState(
+        targetValue = if (failed) 0f else progressTarget,
+        animationSpec = tween(durationMillis = folioMotionDurationMillis(320)),
+        label = "pdf-preparation-progress",
+    )
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize().background(
@@ -140,7 +149,7 @@ fun PdfPreparationScreen(
                             }
                         } else if (state.progressPercent != null && state.pageCount > 0) {
                             LinearProgressIndicator(
-                                progress = state.progressPercent.coerceIn(0, 100) / 100f,
+                                progress = { animatedProgress },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .semantics {
