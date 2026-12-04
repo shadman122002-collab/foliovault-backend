@@ -196,3 +196,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Owner storage visibility
 - Added an accessible quota-usage progress indicator when the server reports a positive storage quota; it is omitted when no reliable quota is reported.
 - Commit: `ba9f6d2`.
+
+- The Owner Dashboard now also surfaces the reported storage quota as a compact accessible progress rail. Commit: `c70f426`.
