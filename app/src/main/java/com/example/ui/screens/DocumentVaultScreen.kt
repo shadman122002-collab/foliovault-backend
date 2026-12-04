@@ -627,7 +627,7 @@ fun DocumentVaultScreen(
                     }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.ACTIVITY) {
                         if (uiState.notifications.isEmpty()) {
-                            EditorialCard {
+                            FolioGlassPanel {
                                 Text(
                                     "You're all caught up",
                                     style = MaterialTheme.typography.titleMedium,
@@ -654,7 +654,7 @@ fun DocumentVaultScreen(
                             )
                         }
                         uiState.notifications.forEach { notification ->
-                            EditorialCard {
+                            FolioGlassPanel {
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
