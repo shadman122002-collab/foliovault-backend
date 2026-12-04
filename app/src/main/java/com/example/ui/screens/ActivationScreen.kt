@@ -117,7 +117,11 @@ fun ActivationScreen(
     }
 
     if (revealBinding != null) {
-        VaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
+        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+            VaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
+        } else {
+            PearlVaultUnlockedReveal(binding = revealBinding, onContinue = onVaultRevealDismiss, modifier = modifier)
+        }
         return
     }
 
@@ -664,5 +668,62 @@ private fun PearlVaultBackdrop(modifier: Modifier = Modifier) {
                 center = Offset(size.width * 0.84f, size.height * 0.18f),
             )
         }
+    }
+}
+
+@Composable
+private fun PearlVaultUnlockedReveal(
+    binding: com.example.security.PersistedDeviceBinding,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        PearlVaultBackdrop(modifier = Modifier.matchParentSize())
+        FolioGlassPanel(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            SecurityStatusPill(
+                label = "ACCESS VERIFIED • DEVICE BOUND",
+                tone = PillTone.EMERALD,
+                icon = Icons.Outlined.Key,
+            )
+            Text(
+                "Your vault is ready",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                binding.documentTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "The one-time access code was verified by the server. This document remains assigned to this registered device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            MetadataLine("Vault reference", binding.activationRef.takeLast(8).uppercase(), isMono = true)
+            MetadataLine("Assigned to", binding.recipientLabel)
+            MetadataLine("Approved device", "…\u0024{binding.deviceId.takeLast(6).uppercase()}", isMono = true)
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("vault_reveal_enter_button"),
+            ) {
+                Text("Enter vault")
+            }
+        }
+        FolioWaterDropHighlights(modifier = Modifier.matchParentSize())
     }
 }
