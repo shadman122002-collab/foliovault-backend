@@ -21,6 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -1035,29 +1039,127 @@ private fun StatusLabel(label: String, error: Boolean) {
 
 @Composable
 private fun VaultCoreGraphic(modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(190.dp).clip(RoundedCornerShape(48.dp)).background(
-                Brush.radialGradient(listOf(Color(0x6678DDFB), Color(0x3379AFFF), Color.Transparent)),
+    Canvas(modifier) {
+        val unit = minOf(size.width, size.height)
+        val scale = unit / 235f
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val frameWidth = 178f * scale
+        val frameHeight = 156f * scale
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0x6674DFFF),
+                    Color(0x3379AFFF),
+                    Color.Transparent,
+                ),
+                center = Offset(cx, cy),
+                radius = 112f * scale,
             ),
+            radius = 112f * scale,
+            center = Offset(cx, cy),
         )
-        Box(
-            Modifier.size(148.dp).clip(RoundedCornerShape(36.dp)).border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(36.dp)).background(Color(0x55FFFFFF)),
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0x44FFFFFF), Color(0x227BBFEF), Color(0x33FFFFFF)),
+                start = Offset(cx - frameWidth, cy - frameHeight),
+                end = Offset(cx + frameWidth, cy + frameHeight),
+            ),
+            topLeft = Offset(cx - frameWidth / 2f, cy - frameHeight / 2f),
+            size = Size(frameWidth, frameHeight),
+            cornerRadius = CornerRadius(34f * scale, 34f * scale),
         )
-        Box(
-            Modifier.size(82.dp).clip(RoundedCornerShape(18.dp)).background(
-                Brush.linearGradient(listOf(Color(0xFFF4FDFF), Color(0xFF8FDFFF), Color(0xFF2879F4))),
-            ).border(1.dp, Color.White, RoundedCornerShape(18.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(listOf(FolioVaultPalette.CoreBlueDeep, FolioVaultPalette.CoreCyan))))
+        drawRoundRect(
+            color = Color(0xAAFFFFFF),
+            topLeft = Offset(cx - frameWidth / 2f, cy - frameHeight / 2f),
+            size = Size(frameWidth, frameHeight),
+            cornerRadius = CornerRadius(34f * scale, 34f * scale),
+            style = Stroke(width = 1.5f * scale),
+        )
+
+        val top = Offset(cx, cy - 57f * scale)
+        val left = Offset(cx - 47f * scale, cy - 30f * scale)
+        val right = Offset(cx + 47f * scale, cy - 30f * scale)
+        val front = Offset(cx, cy - 3f * scale)
+        val leftBottom = Offset(cx - 47f * scale, cy + 43f * scale)
+        val rightBottom = Offset(cx + 47f * scale, cy + 43f * scale)
+        val bottom = Offset(cx, cy + 70f * scale)
+
+        val topFace = Path().apply {
+            moveTo(top.x, top.y)
+            lineTo(right.x, right.y)
+            lineTo(front.x, front.y)
+            lineTo(left.x, left.y)
+            close()
         }
-        Box(
-            Modifier.size(214.dp, 148.dp).border(
-                1.dp,
-                Brush.linearGradient(listOf(Color(0x66FFFFFF), Color(0xAA75CFFF), Color(0x66FFFFFF))),
-                RoundedCornerShape(48.dp),
+        val leftFace = Path().apply {
+            moveTo(left.x, left.y)
+            lineTo(front.x, front.y)
+            lineTo(bottom.x, bottom.y)
+            lineTo(leftBottom.x, leftBottom.y)
+            close()
+        }
+        val rightFace = Path().apply {
+            moveTo(front.x, front.y)
+            lineTo(right.x, right.y)
+            lineTo(rightBottom.x, rightBottom.y)
+            lineTo(bottom.x, bottom.y)
+            close()
+        }
+
+        drawPath(
+            topFace,
+            Brush.linearGradient(
+                listOf(Color(0xFFE8FCFF), Color(0xFF9DE8FF), Color(0xFF5CBAF8)),
+                start = top,
+                end = front,
             ),
+        )
+        drawPath(
+            leftFace,
+            Brush.linearGradient(
+                listOf(Color(0xFFB7F1FF), Color(0xFF58B9F6), Color(0xFF2879F4)),
+                start = left,
+                end = bottom,
+            ),
+        )
+        drawPath(
+            rightFace,
+            Brush.linearGradient(
+                listOf(Color(0xFF8ADFFF), Color(0xFF397FEC), Color(0xFF174DB8)),
+                start = right,
+                end = bottom,
+            ),
+        )
+
+        val edgePath = Path().apply {
+            moveTo(top.x, top.y)
+            lineTo(right.x, right.y)
+            lineTo(rightBottom.x, rightBottom.y)
+            lineTo(bottom.x, bottom.y)
+            lineTo(leftBottom.x, leftBottom.y)
+            lineTo(left.x, left.y)
+            lineTo(top.x, top.y)
+            moveTo(left.x, left.y)
+            lineTo(front.x, front.y)
+            lineTo(right.x, right.y)
+            moveTo(front.x, front.y)
+            lineTo(bottom.x, bottom.y)
+        }
+        drawPath(edgePath, Color(0xBBFFFFFF), style = Stroke(width = 2.2f * scale))
+        drawLine(
+            color = Color(0x99FFFFFF),
+            start = Offset(cx - 65f * scale, cy + 88f * scale),
+            end = Offset(cx + 65f * scale, cy + 88f * scale),
+            strokeWidth = 1.5f * scale,
+        )
+        drawLine(
+            color = Color(0x5582CFFF),
+            start = Offset(cx - 52f * scale, cy + 93f * scale),
+            end = Offset(cx + 52f * scale, cy + 93f * scale),
+            strokeWidth = 3f * scale,
         )
     }
 }
