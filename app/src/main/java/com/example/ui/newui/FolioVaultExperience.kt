@@ -829,11 +829,11 @@ private fun RecipientDocumentCard(
                 }
                 OutlinedButton(
                     onClick = onRenew,
-                    enabled = !isBusy && !activeToken && accessIssue == null,
+                    enabled = !isBusy && (!activeToken || accessIssue != null),
                     modifier = Modifier.height(48.dp),
                     shape = FolioVaultShape.control,
                 ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Renew access", modifier = Modifier.size(17.dp))
+                    Icon(Icons.Outlined.Refresh, contentDescription = if (accessIssue != null) "Check access again" else "Renew access", modifier = Modifier.size(17.dp))
                 }
                 TextButton(
                     onClick = { confirmUnlink = true },
