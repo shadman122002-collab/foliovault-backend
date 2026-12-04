@@ -5,7 +5,9 @@ import android.provider.Settings
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -87,6 +89,9 @@ fun FolioVaultRedesignedShell(
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    var hasShownOwnerReveal by rememberSaveable { mutableStateOf(false) }
+    var hasShownRecipientReveal by rememberSaveable { mutableStateOf(false) }
+    var revealRole by rememberSaveable { mutableStateOf<String?>(null) }
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
     var uploadBufferTransferred by remember { mutableStateOf(false) }
@@ -94,11 +99,45 @@ fun FolioVaultRedesignedShell(
     val currentUploadBufferTransferred by rememberUpdatedState(uploadBufferTransferred)
     var pickError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val motionDisabled = remember(context) {
+        try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        } catch (_: Exception) {
+            false
+        }
+    }
+    val recipientWorkspaceAuthorized =
+        recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.isAddingDocument
 
     LaunchedEffect(ownerState.isAuthenticated) {
         if (!ownerState.isAuthenticated) {
             selectedOwnerDocumentId = null
             ownerDestination = OwnerDestination.OVERVIEW.name
+            hasShownOwnerReveal = false
+        }
+    }
+
+    LaunchedEffect(recipientState.screenState, recipientState.isAddingDocument) {
+        if (recipientState.screenState !is RecipientScreenState.BoundVault) {
+            hasShownRecipientReveal = false
+        }
+    }
+
+    LaunchedEffect(activeRole, ownerState.isAuthenticated, recipientWorkspaceAuthorized, motionDisabled) {
+        val shouldReveal = when (activeRole) {
+            AppRoleTab.OWNER -> ownerState.isAuthenticated && !hasShownOwnerReveal
+            AppRoleTab.RECIPIENT -> recipientWorkspaceAuthorized && !hasShownRecipientReveal
+        }
+        if (shouldReveal) {
+            if (activeRole == AppRoleTab.OWNER) hasShownOwnerReveal = true
+            else hasShownRecipientReveal = true
+            revealRole = activeRole.name
+            delay(if (motionDisabled) 80L else 1380L)
+            revealRole = null
         }
     }
 
@@ -156,6 +195,14 @@ fun FolioVaultRedesignedShell(
         return
     }
 
+    if (revealRole != null) {
+        VaultUnlockRevealScreen(
+            role = revealRole ?: "RECIPIENT",
+            motionDisabled = motionDisabled,
+        )
+        return
+    }
+
     FolioVaultAtmosphere {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
@@ -166,8 +213,10 @@ fun FolioVaultRedesignedShell(
                 (activeRole == AppRoleTab.OWNER && ownerState.isAuthenticated) ||
                 (activeRole == AppRoleTab.RECIPIENT && recipientHasLibrary)
             val addAction = {
-                if (activeRole == AppRoleTab.RECIPIENT) onAddDocument()
-                else {
+                if (activeRole == AppRoleTab.RECIPIENT) {
+                    hasShownRecipientReveal = false
+                    onAddDocument()
+                } else {
                     pickedPdf = null
                     pickError = null
                     showUploadDialog = true
@@ -242,7 +291,11 @@ fun FolioVaultRedesignedShell(
                                     if (recipientState.isAddingDocument) {
                                         RecipientActivationScreen(
                                             recipientState, onServerUrlChange, onActivationCodeChange,
-                                            onActivate, onCancelActivation,
+                                            onActivate,
+                                            onBack = {
+                                                hasShownRecipientReveal = true
+                                                onCancelActivation?.invoke()
+                                            },
                                         )
                                     } else {
                                         val grants = state.grants
@@ -539,6 +592,71 @@ private fun VaultWelcomeScreen(
                 "DEVICE-BOUND ACCESS  ·  SERVER-VERIFIED",
                 style = MaterialTheme.typography.labelSmall,
                 color = FolioVaultPalette.InkMuted,
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun VaultUnlockRevealScreen(
+    role: String,
+    motionDisabled: Boolean,
+) {
+    val progressTarget = if (motionDisabled) 1f else 1f
+    val progress by animateFloatAsState(
+        targetValue = progressTarget,
+        animationSpec = tween(durationMillis = if (motionDisabled) 1 else 1250),
+        label = "vault-authorization-reveal",
+    )
+    val yaw = if (motionDisabled) 0f else -24f + 48f * progress
+    val scale = if (motionDisabled) 1f else 0.78f + 0.22f * progress
+
+    FolioVaultAtmosphere {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            VaultCoreGraphic(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(330.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = progress.coerceIn(0f, 1f)
+                    },
+                yawDegrees = yaw,
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                "Server authorization confirmed",
+                style = MaterialTheme.typography.titleLarge,
+                color = FolioVaultPalette.Ink,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (role == AppRoleTab.OWNER.name) "Preparing Owner workspace" else "Preparing your protected library",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioVaultPalette.InkSecondary,
+            )
+            Spacer(Modifier.height(20.dp))
+            LinearProgressIndicator(
+                progress = progress,
+                modifier = Modifier.width(164.dp).clip(FolioVaultShape.capsule),
+                color = FolioVaultPalette.CoreBlue,
+                trackColor = FolioVaultPalette.Mist,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Access is bound to your authenticated session and device grant.",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }
