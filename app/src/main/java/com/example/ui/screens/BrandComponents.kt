@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -409,7 +410,7 @@ fun FolioGlassPanel(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.70f),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isSystemInDarkTheme()) 0.64f else 0.76f),
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
@@ -430,12 +431,21 @@ fun FolioGlassPanel(
                     .matchParentSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                            ),
+                            colors = if (isSystemInDarkTheme()) {
+                                listOf(
+                                    Color(0xB8101B2C),
+                                    Color(0x66324A68),
+                                    Color(0x44202B3F),
+                                    Color(0xCC0D1523),
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xEFFFFFFF),
+                                    Color(0x55DDEBFF),
+                                    Color(0x66E8EEF8),
+                                    Color(0xDDFBFCFF),
+                                )
+                            },
                         ),
                     ),
             )
@@ -560,7 +570,7 @@ fun PremiumWorkspaceHero(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = if (isSystemInDarkTheme()) 0.64f else 0.78f),
             border = BorderStroke(
                 1.dp,
                 Brush.linearGradient(
@@ -581,12 +591,21 @@ fun PremiumWorkspaceHero(
                         .matchParentSize()
                         .background(
                             Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.44f),
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                                ),
+                                colors = if (isSystemInDarkTheme()) {
+                                    listOf(
+                                        Color(0xCC101B2C),
+                                        Color(0x553B5270),
+                                        Color(0x55202C40),
+                                        Color(0xCC0C1421),
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xF4FFFFFF),
+                                        Color(0x66E3EEFF),
+                                        Color(0x66E8EDF6),
+                                        Color(0xE8F9FAFE),
+                                    )
+                                },
                             ),
                         ),
                 )
