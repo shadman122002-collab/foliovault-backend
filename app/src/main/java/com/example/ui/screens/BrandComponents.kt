@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -370,7 +371,7 @@ fun FolioWorkspaceTabs(
                     }
                     .testTag("${tabTagPrefix}_tab_${tabIds.getOrElse(index) { index.toString() }}"),
                 shape = tabShape,
-                color = selectedContainerColor,
+                color = selectedContainerColor.copy(alpha = if (selected) 0.88f else 0.58f),
                 border = BorderStroke(
                     1.dp,
                     Brush.linearGradient(
@@ -381,7 +382,8 @@ fun FolioWorkspaceTabs(
                         ),
                     ),
                 ),
-                tonalElevation = selectedElevation,
+                tonalElevation = 0.dp,
+                shadowElevation = if (selected) 5.dp else 0.dp,
             ) {
                 Text(
                     text = label,
