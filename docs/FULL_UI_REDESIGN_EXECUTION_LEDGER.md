@@ -200,3 +200,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - The Owner Dashboard now also surfaces the reported storage quota as a compact accessible progress rail. Commit: `c70f426`.
 
 - Recipient Home now surfaces device-bound authorization and the number of active token sessions alongside the library summary. Commit: `353ac78`.
+
+- Removed duplicate page-count metadata from the Owner PDF card after introducing the compact title/size summary. Commit: `aab56c0`.
