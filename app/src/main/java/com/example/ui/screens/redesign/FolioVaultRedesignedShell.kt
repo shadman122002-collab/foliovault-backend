@@ -1689,7 +1689,7 @@ private fun OwnerOverviewScreen(
                 modifier = Modifier.weight(1f),
             )
             OwnerOverviewMetric(
-                label = "Active devices",
+                label = "Active bindings",
                 value = activeDevices.toString(),
                 icon = Icons.Default.Devices,
                 modifier = Modifier.weight(1f),
