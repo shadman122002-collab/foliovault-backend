@@ -129,7 +129,8 @@ fun FolioVaultRedesignedShell(
         }
     }
 
-    LaunchedEffect(activeRole, ownerState.isAuthenticated, recipientWorkspaceAuthorized, motionDisabled) {
+    LaunchedEffect(hasEnteredVault, activeRole, ownerState.isAuthenticated, recipientWorkspaceAuthorized, motionDisabled) {
+        if (!hasEnteredVault) return@LaunchedEffect
         val shouldReveal = when (activeRole) {
             AppRoleTab.OWNER -> ownerState.isAuthenticated && !hasShownOwnerReveal
             AppRoleTab.RECIPIENT -> recipientWorkspaceAuthorized && !hasShownRecipientReveal
@@ -197,7 +198,7 @@ fun FolioVaultRedesignedShell(
         return
     }
 
-    val revealRoleToShow = revealRole ?: when (activeRole) {
+    val revealRoleToShow = if (!hasEnteredVault) null else revealRole ?: when (activeRole) {
         AppRoleTab.OWNER -> if (ownerState.isAuthenticated && !hasShownOwnerReveal) AppRoleTab.OWNER.name else null
         AppRoleTab.RECIPIENT -> if (recipientWorkspaceAuthorized && !hasShownRecipientReveal) AppRoleTab.RECIPIENT.name else null
     }
