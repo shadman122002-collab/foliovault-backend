@@ -1,6 +1,7 @@
 package com.example.ui.screens.redesign
 
 import android.provider.OpenableColumns
+import android.provider.Settings
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.util.Date
@@ -375,21 +376,33 @@ private fun VaultWelcomeScreen(
     onEnterRecipient: () -> Unit,
     onEnterOwner: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        } catch (_: Exception) {
+            false
+        }
+    }
     val transition = rememberInfiniteTransition(label = "vault-presence")
     val rotationY by transition.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
+        initialValue = if (reduceMotion) 0f else -5f,
+        targetValue = if (reduceMotion) 0f else 5f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6800),
+            animation = tween(durationMillis = if (reduceMotion) 1 else 6800),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "vault-rotation",
     )
     val scale by transition.animateFloat(
-        initialValue = 0.975f,
-        targetValue = 1.025f,
+        initialValue = if (reduceMotion) 1f else 0.975f,
+        targetValue = if (reduceMotion) 1f else 1.025f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4200),
+            animation = tween(durationMillis = if (reduceMotion) 1 else 4200),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "vault-breath",
