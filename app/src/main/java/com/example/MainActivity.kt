@@ -695,9 +695,22 @@ fun FolioVaultAppShell(
                         ) {
                             FolioVaultWordmark(
                                 contextLabel = when (activeTab) {
-                                    AppRoleTab.RECIPIENT -> "LIBRARY  •  PRIVATE DOCUMENTS"
+                                    AppRoleTab.RECIPIENT -> when (recipientSection) {
+                                        "overview" -> "HOME  •  PRIVATE VAULT"
+                                        "library" -> "LIBRARY  •  DOCUMENTS"
+                                        "activity" -> "ACTIVITY  •  NOTIFICATIONS"
+                                        "profile" -> "PROFILE  •  DEVICE IDENTITY"
+                                        else -> "PRIVATE  •  DOCUMENTS"
+                                    }
                                     AppRoleTab.CHAT -> "PRIVATE  •  MESSAGES"
-                                    AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
+                                    AppRoleTab.OWNER -> when (ownerSection) {
+                                        "overview" -> "VAULT  •  OVERVIEW"
+                                        "library" -> "OWNER  •  DOCUMENTS"
+                                        "activity" -> "ACCESS  •  ACTIVITY"
+                                        "storage" -> "STORAGE  •  PRIVACY"
+                                        "profile" -> "OWNER  •  PROFILE"
+                                        else -> "OWNER  •  VAULT WORKSPACE"
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                             )
