@@ -506,7 +506,7 @@ fun FolioGlassPanel(
  * timers, or continuously running animations are introduced.
  */
 @Composable
-private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
+fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
     val isMidnight = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val liquidAccent = if (isMidnight) Color(0xFFE8B66F) else Color(0xFF8AAFE8)
     Canvas(modifier = modifier) {
