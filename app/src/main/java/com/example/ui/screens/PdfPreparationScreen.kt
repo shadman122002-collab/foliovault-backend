@@ -3,11 +3,14 @@ package com.example.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,7 +47,16 @@ fun PdfPreparationScreen(
     val failed = state.status == "failed"
     Surface(
         color = MaterialTheme.colorScheme.background,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    listOf(Color(0xFF1B2B44), MaterialTheme.colorScheme.background, Color(0xFF070C16))
+                } else {
+                    listOf(Color(0xFFE5EDFF), MaterialTheme.colorScheme.background, Color(0xFFFAFBFF))
+                },
+                radius = 980f,
+            ),
+        ),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Column(
