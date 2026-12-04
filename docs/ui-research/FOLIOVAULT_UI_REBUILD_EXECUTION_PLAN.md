@@ -177,7 +177,7 @@ This file is isolated from the rejected legacy theme and screens. No existing sc
 
 **Verification:** source file fetched back from GitHub after commit. No build or tests were run, as required.
 
-**Next gate:** continue screen-by-screen implementation and static review using the Library reference mapping above. Do not start verification builds until every Owner and Recipient area is complete.
+**Next gate:** continue screen-by-screen implementation and static review using the Library reference mapping above. The current source snapshot is on `feat/light-glass-ui-rebuild`; do not start verification builds until every Owner and Recipient area is complete.
 
 
 ## 8. Repository ownership and active target confirmation
@@ -201,18 +201,49 @@ FolioVault currently uses compileSdk 36 (minor API 1), AGP 9.1.1, Kotlin 2.4.21,
 Decision:
 - Do not add SceneView to the app module now.
 - Do not introduce a build-toolchain upgrade as a side effect of UI redesign.
-- Keep genuine 3D as the visual target, and evaluate the two implementation approaches only after the reference boards are available:
+- Keep genuine 3D as the visual target. The current first-entry implementation uses a layered Compose Canvas isometric cube/glass frame with a camera-approach perspective animation; it is a 3D-style illustration, not a live Filament scene. Evaluate a true 3D implementation separately only if needed:
   1. a deliberately approved toolchain upgrade to the documented current SceneView baseline, with a separate compatibility and maintenance decision; or
   2. a pre-rendered 3D scene/animation produced from a properly licensed asset, with Compose controlling states and transitions.
-- The pre-rendered approach is the lower integration-risk candidate for the present toolchain, but must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost before selection.
+- The pre-rendered approach remains the lower integration-risk candidate for the present toolchain, but it must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost before selection.
 
 Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
 
 ## 10. Current active work state
 
-- Repository owner corrected and verified as `shadman122001`.
-- Canonical `main` branch is the only GitHub target for this project work.
-- Research and planning documents remain the only files changed by this research/planning phase.
-- Reference boards are available through the user's Library; see section 6 for exact filenames and mapping.
-- Source UI implementation is underway on `feat/light-glass-ui-rebuild`.
-- The previous UI remains fully rejected and is not a design source.
+- Canonical owner: `shadman122001`; canonical repository: `shadman122001/foliovault-backend`.
+- Source implementation target: `feat/light-glass-ui-rebuild`; `main` remains unchanged at baseline `c0646bb5fcffa5a996912dc4ae7d2c5d5e9b2c98`.
+- The Library reference boards are available to this workflow and are recorded in `FOLIOVAULT_UI_REFERENCE_REGISTER.md`.
+- New Light Glass theme, welcome, Recipient library/activation, Owner console, Owner profile, and protected reader have been added and connected through the new `MainActivity`.
+- Medium, expanded, and compact window navigation are now distinct; reduced-animation settings are respected by the welcome camera approach.
+- The Owner document cards now display activation lifecycle metadata returned by the API, without retaining or reconstructing activation codes.
+- Source-level review is continuing. No build, test, lint, CI, APK, or deployment has been run.
+- The previous UI remains fully rejected and is not imported by the new app shell.
+
+
+## 11. Current implementation checkpoint — 2026-12-04
+
+### Implemented in the new presentation layer
+
+| Area | Current implementation | State |
+|---|---|---|
+| Design system | Light color scheme, custom Newsreader / Plus Jakarta Sans / JetBrains Mono typography, spacing, shapes, semantic state colors, bounded glass/atmosphere primitives | Implemented |
+| First-entry welcome | Blue cube with lightweight glass architectural frame, perspective camera-approach animation, system animation-scale respect, Recipient and Owner entry routes | Implemented |
+| Recipient activation | HTTPS endpoint + one-time code form, loading/error/status states, busy-state controls | Implemented |
+| Recipient library | Real device-bound grants, multiple independent documents, token/access status, add-document, renew/check access, local unlink confirmation | Implemented |
+| Revoked / disabled access | Explicit restricted-state presentation and safe actions; access issue rows remain visible on the existing bound-grant state | Implemented |
+| Owner sign-in | Server-authenticated passphrase flow and error/loading feedback | Implemented |
+| Owner overview | Live counts from Owner API responses, actual document rows, refresh, upload access | Implemented |
+| Owner document management | Upload PDF, recipient label, private note, enabled/disabled state, activation-code issue, activation lifecycle metadata, device revocation | Implemented |
+| Owner security | Credential rotation, session revocation, sign-out, confirmation states; 14-character rotation minimum matches ViewModel/API | Implemented |
+| Owner profile | Premium default portrait, local image selection, crop/position controls, 512 KB compressed cap, private app storage; no server identity changes | Implemented |
+| Protected PDF reader | Matte page, page navigation, pinch zoom, fit-page reset, loading/error/retry states, privacy veil | Implemented |
+| Adaptive navigation | Compact bottom navigation, medium icon rail, expanded side navigation | Implemented |
+| Messaging and folders | Reference-informed design remains recorded, but live data/actions are blocked because the current API provides no inbox/thread/message or folder CRUD contracts | Blocked on API contract |
+
+### Outstanding before UI completion
+
+1. Complete a line-by-line static source review for all new screens and their state branches.
+2. Refine the Owner and Recipient screen layouts against the reference boards, including compact text wrapping, large-font behavior, focus order, and all loading/empty/error/disabled states.
+3. Decide the truthful presentation for folders and messaging after the corresponding backend/API requirements are authorized. Do not add fake content or inert actions.
+4. Update the reference register with the final screen inventory and source paths.
+5. Only after all Owner and Recipient UI is complete, request authorization for section-wise verification. No verification command may run before that gate.
