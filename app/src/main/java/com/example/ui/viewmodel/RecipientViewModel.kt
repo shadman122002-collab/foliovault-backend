@@ -275,7 +275,20 @@ class RecipientViewModel(
                     ),
                 )
             }
-            when (val result = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
+            val result = repository.fetchProtectedPageBitmap(binding, pageNumber)
+            val activeViewer = _uiState.value.viewer
+            val activeBinding = activeViewer.documentBinding
+            if (
+                !activeViewer.isOpen ||
+                activeBinding == null ||
+                activeBinding.deviceId != binding.deviceId ||
+                activeBinding.documentId != binding.documentId
+            ) {
+                if (result is VaultResult.Success && !result.data.isRecycled) result.data.recycle()
+                return@launch
+            }
+
+            when (result) {
                 is VaultResult.Failure -> {
                     if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
@@ -296,15 +309,6 @@ class RecipientViewModel(
                     }
                 }
                 is VaultResult.Success -> {
-                    val activeViewer = _uiState.value.viewer
-                    if (
-                        !activeViewer.isOpen ||
-                        activeViewer.documentBinding?.deviceId != binding.deviceId ||
-                        activeViewer.documentBinding.documentId != binding.documentId
-                    ) {
-                        if (!result.data.isRecycled) result.data.recycle()
-                        return@launch
-                    }
                     cacheBitmapInMemory(cacheKey, result.data)
                     _uiState.update { state ->
                         val isCurrent = state.viewer.currentPage == pageNumber
