@@ -120,7 +120,7 @@ fun FolioVaultRedesignedShell(
     val recipientWorkspaceAuthorized =
         recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.isAddingDocument
 
-    LaunchedEffect(ownerState.isAuthenticated) {
+    LaunchedEffect(ownerState.isAuthenticated, uploadResultPending) {
         if (!ownerState.isAuthenticated) {
             selectedOwnerDocumentId = null
             ownerDestination = OwnerDestination.OVERVIEW.name
