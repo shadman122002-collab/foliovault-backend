@@ -387,7 +387,9 @@ fun FolioVaultRedesignedShell(
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
                                             )
                                             OwnerDestination.DEVICES -> OwnerDevicesScreen(
-                                                ownerState.documents, onRevokeDevice,
+                                                documents = ownerState.documents,
+                                                busy = ownerState.isBusy,
+                                                onRevokeDevice = onRevokeDevice,
                                             )
                                             OwnerDestination.SECURITY -> OwnerSecurityScreen(
                                                 ownerState, onRotateCredential,
@@ -908,7 +910,8 @@ private fun RecipientLibraryScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                placeholder = { Text("Search documents, recipients or notes") },
+                label = { Text("Search library") },
+                placeholder = { Text("Title, recipient or note") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
@@ -1390,7 +1393,10 @@ private fun OwnerDocumentDetailsScreen(
             title = { Text("Revoke device access?") },
             text = { Text("The server will revoke the device binding for $label. This cannot be undone here.") },
             confirmButton = {
-                TextButton(onClick = { pendingDevice = null; onRevokeDevice(deviceId) }) {
+                TextButton(
+                    onClick = { pendingDevice = null; onRevokeDevice(deviceId) },
+                    enabled = !busy,
+                ) {
                     Text("Revoke", color = FolioVaultPalette.Danger)
                 }
             },
@@ -1420,6 +1426,7 @@ private fun OwnerSignInScreen(
     onSignIn: () -> Unit,
 ) {
     var showConnection by rememberSaveable { mutableStateOf(false) }
+    var showPassphrase by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.Center,
@@ -1442,7 +1449,19 @@ private fun OwnerSignInScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !state.isBusy,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPassphrase) {
+                        androidx.compose.ui.text.input.VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { showPassphrase = !showPassphrase }) {
+                            Icon(
+                                if (showPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showPassphrase) "Hide passphrase" else "Show passphrase",
+                            )
+                        }
+                    },
                 )
                 TextButton(onClick = { showConnection = !showConnection }) {
                     Text(if (showConnection) "Hide connection settings" else "Connection settings")
@@ -1820,6 +1839,7 @@ private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit
 @Composable
 private fun OwnerDevicesScreen(
     documents: List<OwnerDocumentItemDto>,
+    busy: Boolean,
     onRevokeDevice: (String) -> Unit,
 ) {
     val devices = documents.flatMap { doc -> doc.boundDevices.map { dev -> doc to dev } }
@@ -1848,7 +1868,11 @@ private fun OwnerDevicesScreen(
                             Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                             Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                             if (!device.isRevoked) {
-                                TextButton(onClick = { pendingDevice = device.deviceId to device.deviceLabel }, modifier = Modifier.align(Alignment.End)) {
+                                TextButton(
+                                    onClick = { pendingDevice = device.deviceId to device.deviceLabel },
+                                    enabled = !busy,
+                                    modifier = Modifier.align(Alignment.End),
+                                ) {
                                     Text("Revoke device", color = FolioVaultPalette.Danger)
                                 }
                             }
@@ -1883,6 +1907,9 @@ private fun OwnerSecurityScreen(
     var currentPassphrase by remember { mutableStateOf("") }
     var newPassphrase by remember { mutableStateOf("") }
     var confirmNewPassphrase by remember { mutableStateOf("") }
+    var showCurrentPassphrase by rememberSaveable { mutableStateOf(false) }
+    var showNewPassphrase by rememberSaveable { mutableStateOf(false) }
+    var showConfirmPassphrase by rememberSaveable { mutableStateOf(false) }
     var previousCredentialVersion by remember { mutableIntStateOf(state.credentialVersion) }
     var confirmRotate by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
@@ -1905,17 +1932,57 @@ private fun OwnerSecurityScreen(
             Column(Modifier.padding(18.dp)) {
                 Text("Rotate Owner passphrase", style = MaterialTheme.typography.titleLarge)
                 Text("Use at least 14 characters. Rotation revokes prior Owner sessions.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-                OutlinedTextField(currentPassphrase, { currentPassphrase = it }, label = { Text("Current passphrase") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true, enabled = !state.isBusy)
-                OutlinedTextField(newPassphrase, { newPassphrase = it }, label = { Text("New passphrase (14+ characters)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 9.dp), singleLine = true, enabled = !state.isBusy)
+                OutlinedTextField(
+                    value = currentPassphrase,
+                    onValueChange = { currentPassphrase = it },
+                    label = { Text("Current passphrase") },
+                    visualTransformation = if (showCurrentPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    singleLine = true,
+                    enabled = !state.isBusy,
+                    trailingIcon = {
+                        IconButton(onClick = { showCurrentPassphrase = !showCurrentPassphrase }) {
+                            Icon(
+                                if (showCurrentPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showCurrentPassphrase) "Hide current passphrase" else "Show current passphrase",
+                            )
+                        }
+                    },
+                )
+                OutlinedTextField(
+                    value = newPassphrase,
+                    onValueChange = { newPassphrase = it },
+                    label = { Text("New passphrase (14+ characters)") },
+                    visualTransformation = if (showNewPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                    singleLine = true,
+                    enabled = !state.isBusy,
+                    trailingIcon = {
+                        IconButton(onClick = { showNewPassphrase = !showNewPassphrase }) {
+                            Icon(
+                                if (showNewPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showNewPassphrase) "Hide new passphrase" else "Show new passphrase",
+                            )
+                        }
+                    },
+                )
                 OutlinedTextField(
                     value = confirmNewPassphrase,
                     onValueChange = { confirmNewPassphrase = it },
                     label = { Text("Confirm new passphrase") },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showConfirmPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                     singleLine = true,
                     enabled = !state.isBusy,
                     isError = confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase,
+                    trailingIcon = {
+                        IconButton(onClick = { showConfirmPassphrase = !showConfirmPassphrase }) {
+                            Icon(
+                                if (showConfirmPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showConfirmPassphrase) "Hide confirmation passphrase" else "Show confirmation passphrase",
+                            )
+                        }
+                    },
                 )
                 if (confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase) {
                     Text(
