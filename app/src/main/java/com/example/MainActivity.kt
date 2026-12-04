@@ -656,7 +656,7 @@ fun FolioVaultAppShell(
                                 },
                                 modifier = Modifier.weight(1f),
                             )
-                            if (activeTab == AppRoleTab.OWNER) {
+                            if (isOwnerWorkspace && ownerState.isAuthenticated) {
                                 OwnerProfileHeaderAction(
                                     onClick = { isOwnerProfileExpanded = true },
                                 )
