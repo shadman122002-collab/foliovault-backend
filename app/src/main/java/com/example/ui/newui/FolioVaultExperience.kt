@@ -107,7 +107,29 @@ fun FolioVaultExperience(
     onOwnerSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedRole by rememberSaveable { mutableStateOf(VaultRole.RECIPIENT) }
+    var selectedRole by rememberSaveable {
+        mutableStateOf(if (ownerState.isAuthenticated) VaultRole.OWNER else VaultRole.RECIPIENT)
+    }
+    var welcomeDismissed by rememberSaveable { mutableStateOf(false) }
+
+    val showWelcome = !welcomeDismissed &&
+        recipientState.screenState is RecipientScreenState.NeedsActivation &&
+        !ownerState.isAuthenticated
+
+    if (showWelcome) {
+        FolioVaultWelcomeScreen(
+            onGetStarted = {
+                welcomeDismissed = true
+                selectedRole = VaultRole.RECIPIENT
+            },
+            onOwnerAccess = {
+                welcomeDismissed = true
+                selectedRole = VaultRole.OWNER
+            },
+            modifier = modifier,
+        )
+        return
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val expanded = maxWidth >= 840.dp
