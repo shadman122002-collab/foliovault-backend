@@ -779,28 +779,71 @@ fun FolioVaultAppShell(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             FolioBottomNavItem(
+                                label = "Home",
+                                modifier = Modifier.weight(1f),
+                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
+                                icon = Icons.Outlined.Home,
+                                testTag = "nav_home_tab",
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                    activeTab = AppRoleTab.RECIPIENT
+                                    recipientSection = "overview"
+                                },
+                            )
+                            FolioBottomNavItem(
                                 label = "Library",
                                 modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.RECIPIENT,
-                                icon = if (activeTab == AppRoleTab.RECIPIENT) Icons.AutoMirrored.Filled.MenuBook else Icons.AutoMirrored.Outlined.MenuBook,
+                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
+                                icon = Icons.Outlined.FolderOpen,
                                 testTag = "nav_recipient_tab",
-                                onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    lastRoleTab = AppRoleTab.RECIPIENT
+                                    activeTab = AppRoleTab.RECIPIENT
+                                    recipientSection = "library"
+                                },
                             )
                             FolioBottomNavItem(
-                                label = "Chats",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.CHAT,
-                                icon = Icons.Outlined.ChatBubbleOutline,
-                                testTag = "nav_chat_tab",
-                                onClick = { activeTab = AppRoleTab.CHAT },
-                            )
-                            FolioBottomNavItem(
-                                label = "Owner",
+                                label = "Vault",
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.OWNER,
                                 icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
                                 testTag = "nav_owner_tab",
-                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    lastRoleTab = AppRoleTab.OWNER
+                                    activeTab = AppRoleTab.OWNER
+                                },
+                            )
+                            FolioBottomNavItem(
+                                label = "Chat",
+                                modifier = Modifier.weight(1f),
+                                selected = activeTab == AppRoleTab.CHAT,
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                testTag = "nav_chat_tab",
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    activeTab = AppRoleTab.CHAT
+                                },
+                            )
+                            FolioBottomNavItem(
+                                label = "Profile",
+                                modifier = Modifier.weight(1f),
+                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") || isOwnerProfileExpanded,
+                                icon = Icons.Outlined.AccountCircle,
+                                testTag = "nav_profile_tab",
+                                onClick = {
+                                    if (lastRoleTab == AppRoleTab.OWNER) {
+                                        activeTab = AppRoleTab.OWNER
+                                        isOwnerProfileExpanded = true
+                                    } else {
+                                        isOwnerProfileExpanded = false
+                                        lastRoleTab = AppRoleTab.RECIPIENT
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "profile"
+                                    }
+                                },
                             )
                         }
                     }
