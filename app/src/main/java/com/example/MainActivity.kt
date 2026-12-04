@@ -718,6 +718,23 @@ fun FolioVaultAppShell(
                                 },
                                 modifier = Modifier.weight(1f),
                             )
+                            TextButton(
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    if (lastRoleTab == AppRoleTab.OWNER) {
+                                        lastRoleTab = AppRoleTab.RECIPIENT
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "overview"
+                                    } else {
+                                        lastRoleTab = AppRoleTab.OWNER
+                                        activeTab = AppRoleTab.OWNER
+                                        ownerSection = "overview"
+                                    }
+                                },
+                                modifier = Modifier.testTag("workspace_role_switch"),
+                            ) {
+                                Text(if (lastRoleTab == AppRoleTab.OWNER) "Recipient" else "Owner")
+                            }
                             if (activeTab == AppRoleTab.OWNER) {
                                 OwnerProfileHeaderAction(
                                     onClick = { isOwnerProfileExpanded = true },
@@ -801,45 +818,57 @@ fun FolioVaultAppShell(
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            FolioBottomNavItem(
-                                label = "Home",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
-                                icon = Icons.Outlined.Home,
-                                testTag = "nav_home_tab",
-                                onClick = {
-                                    isOwnerProfileExpanded = false
-                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                    activeTab = AppRoleTab.RECIPIENT
-                                    recipientSection = "overview"
-                                },
-                            )
-                            FolioBottomNavItem(
-                                label = "Library",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
-                                icon = Icons.Outlined.FolderOpen,
-                                testTag = "nav_recipient_tab",
-                                onClick = {
-                                    isOwnerProfileExpanded = false
-                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                    activeTab = AppRoleTab.RECIPIENT
-                                    recipientSection = "library"
-                                },
-                            )
-                            FolioBottomNavItem(
-                                label = "Vault",
-                                modifier = Modifier.weight(1f),
-                                selected = activeTab == AppRoleTab.OWNER && ownerSection != "profile",
-                                icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
-                                emphasized = true,
-                                testTag = "nav_owner_tab",
-                                onClick = {
-                                    isOwnerProfileExpanded = false
-                                    lastRoleTab = AppRoleTab.OWNER
-                                    activeTab = AppRoleTab.OWNER
-                                },
-                            )
+                            if (lastRoleTab == AppRoleTab.OWNER) {
+                                FolioBottomNavItem(
+                                    label = "Overview",
+                                    modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.OWNER && ownerSection == "overview",
+                                    icon = Icons.Outlined.Home,
+                                    testTag = "nav_owner_overview_tab",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.OWNER
+                                        ownerSection = "overview"
+                                    },
+                                )
+                                FolioBottomNavItem(
+                                    label = "Library",
+                                    modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.OWNER && ownerSection == "library",
+                                    icon = Icons.Outlined.FolderOpen,
+                                    testTag = "nav_owner_library_tab",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.OWNER
+                                        ownerSection = "library"
+                                    },
+                                )
+                            } else {
+                                FolioBottomNavItem(
+                                    label = "Home",
+                                    modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
+                                    icon = Icons.Outlined.Home,
+                                    testTag = "nav_home_tab",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "overview"
+                                    },
+                                )
+                                FolioBottomNavItem(
+                                    label = "Library",
+                                    modifier = Modifier.weight(1f),
+                                    selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
+                                    icon = Icons.Outlined.FolderOpen,
+                                    testTag = "nav_recipient_tab",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "library"
+                                    },
+                                )
+                            }
                             FolioBottomNavItem(
                                 label = "Chat",
                                 modifier = Modifier.weight(1f),
@@ -864,7 +893,6 @@ fun FolioVaultAppShell(
                                         activeTab = AppRoleTab.OWNER
                                         ownerSection = "profile"
                                     } else {
-                                        lastRoleTab = AppRoleTab.RECIPIENT
                                         activeTab = AppRoleTab.RECIPIENT
                                         recipientSection = "profile"
                                     }
@@ -907,40 +935,51 @@ fun FolioVaultAppShell(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                             )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
-                                onClick = {
-                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                    activeTab = AppRoleTab.RECIPIENT
-                                    recipientSection = "overview"
-                                },
-                                icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
-                                label = { Text("Home") },
-                                modifier = Modifier.testTag("rail_home_tab"),
-                            )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
-                                onClick = {
-                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                    activeTab = AppRoleTab.RECIPIENT
-                                    recipientSection = "library"
-                                },
-                                icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
-                                label = { Text("Library") },
-                                modifier = Modifier.testTag("rail_recipient_tab"),
-                            )
-                            NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.OWNER && ownerSection != "profile",
-                                onClick = {
-                                    isOwnerProfileExpanded = false
-                                    lastRoleTab = AppRoleTab.OWNER
-                                    activeTab = AppRoleTab.OWNER
-                                    ownerSection = "overview"
-                                },
-                                icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                                label = { Text("Vault") },
-                                modifier = Modifier.testTag("rail_owner_tab"),
-                            )
+                            if (lastRoleTab == AppRoleTab.OWNER) {
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.OWNER && ownerSection == "overview",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.OWNER
+                                        ownerSection = "overview"
+                                    },
+                                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                                    label = { Text("Overview") },
+                                    modifier = Modifier.testTag("rail_owner_overview_tab"),
+                                )
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.OWNER && ownerSection == "library",
+                                    onClick = {
+                                        isOwnerProfileExpanded = false
+                                        activeTab = AppRoleTab.OWNER
+                                        ownerSection = "library"
+                                    },
+                                    icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
+                                    label = { Text("Library") },
+                                    modifier = Modifier.testTag("rail_owner_library_tab"),
+                                )
+                            } else {
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "overview",
+                                    onClick = {
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "overview"
+                                    },
+                                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                                    label = { Text("Home") },
+                                    modifier = Modifier.testTag("rail_home_tab"),
+                                )
+                                NavigationDrawerItem(
+                                    selected = activeTab == AppRoleTab.RECIPIENT && recipientSection == "library",
+                                    onClick = {
+                                        activeTab = AppRoleTab.RECIPIENT
+                                        recipientSection = "library"
+                                    },
+                                    icon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
+                                    label = { Text("Library") },
+                                    modifier = Modifier.testTag("rail_recipient_tab"),
+                                )
+                            }
                             NavigationDrawerItem(
                                 selected = activeTab == AppRoleTab.CHAT,
                                 onClick = { activeTab = AppRoleTab.CHAT },
