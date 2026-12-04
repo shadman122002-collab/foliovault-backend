@@ -486,6 +486,10 @@ fun FolioVaultAppShell(
             }
             launch.notificationType.startsWith("CHAT") -> {
                 val ownerChat = launch.deviceId == null && launch.grantId == null
+                if (!ownerChat && ownerState.isAuthenticated) {
+                    // Recipient chat deep links wait until the authenticated Owner signs out.
+                    return@LaunchedEffect
+                }
                 val threadLaunch = ChatThreadLaunch(
                     isOwner = ownerChat,
                     grantId = launch.grantId,
