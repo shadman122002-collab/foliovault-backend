@@ -296,6 +296,15 @@ class RecipientViewModel(
                     }
                 }
                 is VaultResult.Success -> {
+                    val activeViewer = _uiState.value.viewer
+                    if (
+                        !activeViewer.isOpen ||
+                        activeViewer.documentBinding?.deviceId != binding.deviceId ||
+                        activeViewer.documentBinding.documentId != binding.documentId
+                    ) {
+                        if (!result.data.isRecycled) result.data.recycle()
+                        return@launch
+                    }
                     cacheBitmapInMemory(cacheKey, result.data)
                     _uiState.update { state ->
                         val isCurrent = state.viewer.currentPage == pageNumber
@@ -314,7 +323,9 @@ class RecipientViewModel(
             }
         }
         activeFetchJobs[pageNumber] = job
-        job.invokeOnCompletion { activeFetchJobs.remove(pageNumber, job) }
+        job.invokeOnCompletion {
+            if (activeFetchJobs[pageNumber] === job) activeFetchJobs.remove(pageNumber)
+        }
     }
 
     fun retryViewerPage(pageNumber: Int) {
