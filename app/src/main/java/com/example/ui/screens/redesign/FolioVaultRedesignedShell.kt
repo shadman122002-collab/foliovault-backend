@@ -4,6 +4,7 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.RepeatMode
@@ -1322,7 +1323,7 @@ private fun OwnerDocumentDetailsScreen(
             Column(Modifier.padding(20.dp)) {
                 Text(document.title, style = MaterialTheme.typography.titleLarge)
                 Text("Recipient: ${document.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
-                DetailValueRow("Created", document.createdAt)
+                DetailValueRow("Created", formatServerTimestamp(document.createdAt))
                 DetailValueRow("Document ID", document.documentId)
                 if (document.ownerNote.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
@@ -1403,8 +1404,8 @@ private fun OwnerDocumentDetailsScreen(
                     }
                     StatusLabel(status, activation.isInvalidated)
                     DetailValueRow("Reference", activation.activationRef)
-                    DetailValueRow("Expires", activation.expiresAt)
-                    activation.consumedAt?.let { DetailValueRow("Consumed at", it) }
+                    DetailValueRow("Expires", formatServerTimestamp(activation.expiresAt))
+                    activation.consumedAt?.let { DetailValueRow("Consumed at", formatServerTimestamp(it)) }
                 }
             }
         }
@@ -1436,10 +1437,10 @@ private fun OwnerDocumentDetailsScreen(
                         }
                         Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
                         Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text("Bound: ${device.createdAt}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text("Bound: ${formatServerTimestamp(device.createdAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        Text("Last seen: ${formatServerTimestamp(device.lastSeenAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                         device.revokedAt?.let { revokedAt ->
-                            Text("Revoked: $revokedAt", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
+                            Text("Revoked: ${formatServerTimestamp(revokedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
                         }
                         if (!device.isRevoked) {
                             TextButton(
@@ -1996,10 +1997,10 @@ private fun OwnerDevicesScreen(
                             Text("Key security: ${device.keySecurityLevel}", style = MaterialTheme.typography.labelMedium)
                             Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
                             Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                            Text("Bound: ${device.createdAt}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                            Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                            Text("Bound: ${formatServerTimestamp(device.createdAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                            Text("Last seen: ${formatServerTimestamp(device.lastSeenAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                             device.revokedAt?.let { revokedAt ->
-                                Text("Revoked: $revokedAt", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
+                                Text("Revoked: ${formatServerTimestamp(revokedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
                             }
                             if (!device.isRevoked) {
                                 TextButton(
@@ -2278,7 +2279,7 @@ private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss
                     style = MaterialTheme.typography.titleLarge,
                     color = FolioVaultPalette.CoreBlueDeep,
                 )
-                Text("Expires: $expiresAt", style = MaterialTheme.typography.labelSmall)
+                Text("Expires: ${formatServerTimestamp(expiresAt)}", style = MaterialTheme.typography.labelSmall)
                 OutlinedButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(code))
@@ -2623,4 +2624,29 @@ private class ZeroingByteArrayOutputStream : ByteArrayOutputStream() {
         buf.fill(0)
         reset()
     }
+}
+
+
+private fun formatServerTimestamp(value: String?): String {
+    val raw = value?.trim().orEmpty()
+    if (raw.isBlank()) return "Not reported"
+
+    val patterns = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+        "yyyy-MM-dd'T'HH:mm:ss.SSSX",
+        "yyyy-MM-dd'T'HH:mm:ssX",
+    )
+    val parsed = patterns.firstNotNullOfOrNull { pattern ->
+        try {
+            SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                isLenient = false
+            }.parse(raw)
+        } catch (_: Exception) {
+            null
+        }
+    }
+    return parsed?.let {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it)
+    } ?: raw
 }
