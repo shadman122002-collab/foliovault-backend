@@ -83,12 +83,16 @@ fun FolioVaultRedesignedShell(
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
+    var uploadBufferTransferred by remember { mutableStateOf(false) }
     val currentPickedPdf by rememberUpdatedState(pickedPdf)
+    val currentUploadBufferTransferred by rememberUpdatedState(uploadBufferTransferred)
     var pickError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
     DisposableEffect(Unit) {
-        onDispose { currentPickedPdf?.bytes?.fill(0) }
+        onDispose {
+            if (!currentUploadBufferTransferred) currentPickedPdf?.bytes?.fill(0)
+        }
     }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -103,13 +107,18 @@ fun FolioVaultRedesignedShell(
                 if (bytes == null) {
                     pickedPdf?.bytes?.fill(0)
                     pickedPdf = null
+                    uploadBufferTransferred = false
                     pickError = "Choose a valid PDF no larger than 20 MB."
                 } else {
                     pickedPdf?.bytes?.fill(0)
+                    uploadBufferTransferred = false
                     pickedPdf = PickedPdf(name, bytes)
                     pickError = null
                 }
             } catch (_: Exception) {
+                pickedPdf?.bytes?.fill(0)
+                pickedPdf = null
+                uploadBufferTransferred = false
                 pickError = "The selected PDF could not be read. Choose another file."
             }
         }
@@ -278,11 +287,13 @@ fun FolioVaultRedesignedShell(
                     showUploadDialog = false
                     pickedPdf?.bytes?.fill(0)
                     pickedPdf = null
+                    uploadBufferTransferred = false
                 }
             },
             onSubmit = { title, recipient, note ->
                 val file = pickedPdf
                 if (file != null) {
+                    uploadBufferTransferred = true
                     pickedPdf = null
                     showUploadDialog = false
                     onOwnerUpload(file.bytes, file.name, title, recipient, note)
