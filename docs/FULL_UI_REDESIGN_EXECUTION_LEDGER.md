@@ -108,3 +108,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Confirmed the current app shell still combines Recipient, Chats and Owner as global tabs; redesign must correct this.
 - No CI, build, unit test, UI test, Android test, audit, migration validation, APK, merge, or deployment was run or initiated.
 - Next implementation task: refactor the global shell into role-isolated Owner and Recipient shells while preserving notification routing, PDF preparation/reader, FLAG_SECURE and session boundaries.
+### 4 December 2026 — full UI source audit checkpoint
+- Inspected the app shell and enumerated the existing screen/theme/viewmodel source files.
+- Added `docs/FULL_UI_SOURCE_AUDIT.md` with the source inventory, confirmed mixed-role shell defect, required architecture constraints, and implementation order.
+- This is an audit/documentation checkpoint only; no UI implementation is marked complete.
+- No CI, build, test, APK, merge, or deployment was run or initiated.
+- Next: implement authenticated role routing and separate Owner/Recipient shells, then redesign each workspace.
