@@ -7,7 +7,7 @@ import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -603,12 +603,18 @@ private fun VaultUnlockRevealScreen(
     role: String,
     motionDisabled: Boolean,
 ) {
-    val progressTarget = if (motionDisabled) 1f else 1f
-    val progress by animateFloatAsState(
-        targetValue = progressTarget,
-        animationSpec = tween(durationMillis = if (motionDisabled) 1 else 1250),
-        label = "vault-authorization-reveal",
-    )
+    val progressAnimation = remember(motionDisabled) {
+        Animatable(if (motionDisabled) 1f else 0f)
+    }
+    LaunchedEffect(progressAnimation) {
+        if (!motionDisabled) {
+            progressAnimation.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1250),
+            )
+        }
+    }
+    val progress = progressAnimation.value
     val yaw = if (motionDisabled) 0f else -24f + 48f * progress
     val scale = if (motionDisabled) 1f else 0.78f + 0.22f * progress
 
@@ -634,7 +640,7 @@ private fun VaultUnlockRevealScreen(
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                "Server authorization confirmed",
+                if (role == AppRoleTab.OWNER.name) "Owner session authenticated" else "Device grant located",
                 style = MaterialTheme.typography.titleLarge,
                 color = FolioVaultPalette.Ink,
             )
@@ -653,7 +659,11 @@ private fun VaultUnlockRevealScreen(
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                "Access is bound to your authenticated session and device grant.",
+                if (role == AppRoleTab.OWNER.name) {
+                    "The authenticated Owner session is ready."
+                } else {
+                    "The vault service checks authorization whenever a protected page is requested."
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = FolioVaultPalette.InkMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
