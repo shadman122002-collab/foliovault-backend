@@ -706,6 +706,7 @@ private fun ActivationExperience(
                         onValueChange = onServerUrlChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("HTTPS server URL") },
+                        modifier = Modifier.fillMaxWidth().testTag("activation_server_url_input"),
                         singleLine = true,
                         enabled = !state.isBusy,
                     )
@@ -714,6 +715,7 @@ private fun ActivationExperience(
                         onValueChange = onActivationCodeChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("One-time activation code") },
+                        modifier = Modifier.fillMaxWidth().testTag("activation_code_input"),
                         singleLine = true,
                         enabled = !state.isBusy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -726,7 +728,7 @@ private fun ActivationExperience(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
-                            .testTag("activate_device_button"),
+                            .testTag("activate_button"),
                         shape = FolioVaultShape.control,
                     ) {
                         if (state.isBusy) {
@@ -1141,7 +1143,7 @@ private fun RestrictedRecipientState(
     onSecondaryAction: (() -> Unit)? = null,
 ) {
     Box(
-        modifier = modifier.padding(22.dp),
+        modifier = modifier.padding(22.dp).testTag("revoked_state_card"),
         contentAlignment = Alignment.Center,
     ) {
         FolioVaultGlassSurface(
