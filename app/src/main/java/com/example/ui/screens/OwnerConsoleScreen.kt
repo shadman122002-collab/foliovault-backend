@@ -959,9 +959,30 @@ fun OwnerConsoleScreen(
                         EditorialCard {
                             val disabledPdfCount = folder.documents.count { !it.isEnabled }
                             if (selectedFolder == null) {
-                                Text(folder.name, style = MaterialTheme.typography.titleMedium)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.FolderOpen,
+                                            contentDescription = "Folder",
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(12.dp).size(24.dp),
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(folder.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            } else {
+                                Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            Text("${folder.pdfCount} PDF(s)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             if (disabledPdfCount > 0) {
                                 Text(
                                     "${disabledPdfCount} disabled PDF(s) must be enabled before this folder can be assigned.",
