@@ -375,6 +375,8 @@ fun OwnerConsoleScreen(
     onMarkNotificationRead: (String) -> Unit = {},
     onOpenNotification: (AppNotificationDto) -> Unit = {},
     externalRenewalRequestId: String? = null,
+    externalSection: String? = null,
+    onWorkspaceSectionChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
