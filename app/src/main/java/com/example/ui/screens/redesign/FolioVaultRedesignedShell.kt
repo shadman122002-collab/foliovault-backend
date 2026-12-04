@@ -423,11 +423,10 @@ private fun VaultWelcomeScreen(
                     .fillMaxWidth()
                     .height(320.dp)
                     .graphicsLayer {
-                        this.rotationY = rotationY
                         this.scaleX = scale
                         this.scaleY = scale
-                        cameraDistance = 18f * density
                     },
+                yawDegrees = rotationY,
             )
             Text(
                 "FolioVault",
@@ -1347,129 +1346,184 @@ private fun StatusLabel(label: String, error: Boolean) {
 }
 
 @Composable
-private fun VaultCoreGraphic(modifier: Modifier = Modifier) {
+private fun VaultCoreGraphic(
+    modifier: Modifier = Modifier,
+    yawDegrees: Float = 16f,
+) {
     Canvas(modifier) {
-        val unit = minOf(size.width, size.height)
-        val scale = unit / 235f
+        data class ProjectedPoint(val point: Offset, val depth: Float)
+        data class VaultFace(val indices: List<Int>, val colors: List<Color>)
+
+        val unit = minOf(size.width, size.height) / 235f
         val cx = size.width / 2f
-        val cy = size.height / 2f
-        val frameWidth = 178f * scale
-        val frameHeight = 156f * scale
+        val cy = size.height * 0.49f
+        val yaw = Math.toRadians(yawDegrees.toDouble())
+        val cosine = kotlin.math.cos(yaw).toFloat()
+        val sine = kotlin.math.sin(yaw).toFloat()
+        val focalLength = 760f * unit
+
+        fun project(x: Float, y: Float, z: Float): ProjectedPoint {
+            val rotatedX = x * cosine + z * sine
+            val rotatedZ = -x * sine + z * cosine
+            val perspective = focalLength / (focalLength - rotatedZ * unit).coerceAtLeast(focalLength * 0.55f)
+            return ProjectedPoint(
+                point = Offset(
+                    x = cx + rotatedX * unit * perspective,
+                    y = cy + y * unit * perspective,
+                ),
+                depth = rotatedZ,
+            )
+        }
+
+        fun pathFor(points: List<ProjectedPoint>): Path = Path().apply {
+            if (points.isNotEmpty()) {
+                moveTo(points.first().point.x, points.first().point.y)
+                points.drop(1).forEach { lineTo(it.point.x, it.point.y) }
+                close()
+            }
+        }
+
+        fun drawFaces(vertices: List<ProjectedPoint>, faces: List<VaultFace>, edgeAlpha: Float) {
+            val ordered = faces.sortedBy { face ->
+                face.indices.map { vertices[it].depth }.average()
+            }
+            ordered.forEach { face ->
+                val points = face.indices.map { vertices[it] }
+                val path = pathFor(points)
+                val startPoint = points.first().point
+                val endPoint = points[2].point
+                drawPath(
+                    path = path,
+                    brush = Brush.linearGradient(
+                        colors = face.colors,
+                        start = startPoint,
+                        end = endPoint,
+                    ),
+                )
+                drawPath(
+                    path = path,
+                    color = Color.White.copy(alpha = edgeAlpha),
+                    style = Stroke(width = 1.25f * unit),
+                )
+            }
+        }
 
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0x6674DFFF),
-                    Color(0x3379AFFF),
+                    Color(0x9977DDFB),
+                    Color(0x4478BFFF),
                     Color.Transparent,
                 ),
                 center = Offset(cx, cy),
-                radius = 112f * scale,
+                radius = 118f * unit,
             ),
-            radius = 112f * scale,
+            radius = 118f * unit,
             center = Offset(cx, cy),
         )
 
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0x44FFFFFF), Color(0x227BBFEF), Color(0x33FFFFFF)),
-                start = Offset(cx - frameWidth, cy - frameHeight),
-                end = Offset(cx + frameWidth, cy + frameHeight),
-            ),
-            topLeft = Offset(cx - frameWidth / 2f, cy - frameHeight / 2f),
-            size = Size(frameWidth, frameHeight),
-            cornerRadius = CornerRadius(34f * scale, 34f * scale),
+        // Transparent enclosure: back shell, side panes and front glass are separate projected faces.
+        val enclosure = listOf(
+            project(-91f, -78f, -48f),
+            project(91f, -78f, -48f),
+            project(91f, 78f, -48f),
+            project(-91f, 78f, -48f),
+            project(-91f, -78f, 48f),
+            project(91f, -78f, 48f),
+            project(91f, 78f, 48f),
+            project(-91f, 78f, 48f),
         )
-        drawRoundRect(
-            color = Color(0xAAFFFFFF),
-            topLeft = Offset(cx - frameWidth / 2f, cy - frameHeight / 2f),
-            size = Size(frameWidth, frameHeight),
-            cornerRadius = CornerRadius(34f * scale, 34f * scale),
-            style = Stroke(width = 1.5f * scale),
+        drawFaces(
+            enclosure,
+            listOf(
+                VaultFace(listOf(0, 1, 2, 3), listOf(Color(0x1A85B9E8), Color(0x0CFFFFFF))),
+                VaultFace(listOf(0, 4, 7, 3), listOf(Color(0x2AFFFFFF), Color(0x1879C9F5))),
+                VaultFace(listOf(1, 5, 6, 2), listOf(Color(0x227BC5F0), Color(0x0EFFFFFF))),
+                VaultFace(listOf(0, 1, 5, 4), listOf(Color(0x55FFFFFF), Color(0x187CCDF3))),
+                VaultFace(listOf(4, 5, 6, 7), listOf(Color(0x14FFFFFF), Color(0x287DCDF0))),
+            ),
+            edgeAlpha = 0.42f,
         )
 
-        val top = Offset(cx, cy - 57f * scale)
-        val left = Offset(cx - 47f * scale, cy - 30f * scale)
-        val right = Offset(cx + 47f * scale, cy - 30f * scale)
-        val front = Offset(cx, cy - 3f * scale)
-        val leftBottom = Offset(cx - 47f * scale, cy + 43f * scale)
-        val rightBottom = Offset(cx + 47f * scale, cy + 43f * scale)
-        val bottom = Offset(cx, cy + 70f * scale)
-
-        val topFace = Path().apply {
-            moveTo(top.x, top.y)
-            lineTo(right.x, right.y)
-            lineTo(front.x, front.y)
-            lineTo(left.x, left.y)
-            close()
-        }
-        val leftFace = Path().apply {
-            moveTo(left.x, left.y)
-            lineTo(front.x, front.y)
-            lineTo(bottom.x, bottom.y)
-            lineTo(leftBottom.x, leftBottom.y)
-            close()
-        }
-        val rightFace = Path().apply {
-            moveTo(front.x, front.y)
-            lineTo(right.x, right.y)
-            lineTo(rightBottom.x, rightBottom.y)
-            lineTo(bottom.x, bottom.y)
-            close()
-        }
-
-        drawPath(
-            topFace,
-            Brush.linearGradient(
-                listOf(Color(0xFFE8FCFF), Color(0xFF9DE8FF), Color(0xFF5CBAF8)),
-                start = top,
-                end = front,
-            ),
+        // A softly lit inner frame gives the glass enclosure a visible depth boundary.
+        val innerFrame = listOf(
+            project(-73f, -61f, -33f),
+            project(73f, -61f, -33f),
+            project(73f, 61f, -33f),
+            project(-73f, 61f, -33f),
+            project(-73f, -61f, 33f),
+            project(73f, -61f, 33f),
+            project(73f, 61f, 33f),
+            project(-73f, 61f, 33f),
         )
-        drawPath(
-            leftFace,
-            Brush.linearGradient(
-                listOf(Color(0xFFB7F1FF), Color(0xFF58B9F6), Color(0xFF2879F4)),
-                start = left,
-                end = bottom,
-            ),
+        val frameEdges = listOf(
+            0 to 1, 1 to 2, 2 to 3, 3 to 0,
+            4 to 5, 5 to 6, 6 to 7, 7 to 4,
+            0 to 4, 1 to 5, 2 to 6, 3 to 7,
         )
-        drawPath(
-            rightFace,
-            Brush.linearGradient(
-                listOf(Color(0xFF8ADFFF), Color(0xFF397FEC), Color(0xFF174DB8)),
-                start = right,
-                end = bottom,
+        frameEdges.forEachIndexed { index, (a, b) ->
+            val p1 = innerFrame[a].point
+            val p2 = innerFrame[b].point
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = if (index % 3 == 0) {
+                        listOf(Color(0xDFFFFFFF), Color(0xAA78D8F4))
+                    } else {
+                        listOf(Color(0x77FFFFFF), Color(0x667FC9F2))
+                    },
+                    start = p1,
+                    end = p2,
+                ),
+                start = p1,
+                end = p2,
+                strokeWidth = if (index % 3 == 0) 2.1f * unit else 1.15f * unit,
+            )
+        }
+
+        // The luminous blue core is a true projected cube, not a flat icon.
+        val cubeSize = 49f
+        val cubeDepth = 43f
+        val cube = listOf(
+            project(-cubeSize, -cubeSize, -cubeDepth),
+            project(cubeSize, -cubeSize, -cubeDepth),
+            project(cubeSize, cubeSize, -cubeDepth),
+            project(-cubeSize, cubeSize, -cubeDepth),
+            project(-cubeSize, -cubeSize, cubeDepth),
+            project(cubeSize, -cubeSize, cubeDepth),
+            project(cubeSize, cubeSize, cubeDepth),
+            project(-cubeSize, cubeSize, cubeDepth),
+        )
+        drawFaces(
+            cube,
+            listOf(
+                VaultFace(listOf(0, 1, 2, 3), listOf(Color(0xFFBFEFFF), Color(0xFF63BAF5), Color(0xFF2879F4))),
+                VaultFace(listOf(0, 4, 7, 3), listOf(Color(0xFFE9FCFF), Color(0xFF83DFFF), Color(0xFF2879F4))),
+                VaultFace(listOf(1, 5, 6, 2), listOf(Color(0xFF8CE4FF), Color(0xFF398CEC), Color(0xFF174DB8))),
+                VaultFace(listOf(0, 1, 5, 4), listOf(Color(0xFFF6FEFF), Color(0xFFB8EDFF), Color(0xFF63BAF5))),
+                VaultFace(listOf(4, 5, 6, 7), listOf(Color(0xFF65D5FF), Color(0xFF2879F4), Color(0xFF174DB8))),
             ),
+            edgeAlpha = 0.96f,
         )
 
-        val edgePath = Path().apply {
-            moveTo(top.x, top.y)
-            lineTo(right.x, right.y)
-            lineTo(rightBottom.x, rightBottom.y)
-            lineTo(bottom.x, bottom.y)
-            lineTo(leftBottom.x, leftBottom.y)
-            lineTo(left.x, left.y)
-            lineTo(top.x, top.y)
-            moveTo(left.x, left.y)
-            lineTo(front.x, front.y)
-            lineTo(right.x, right.y)
-            moveTo(front.x, front.y)
-            lineTo(bottom.x, bottom.y)
-        }
-        drawPath(edgePath, Color(0xBBFFFFFF), style = Stroke(width = 2.2f * scale))
+        // Specular edge highlights and a soft reflection anchor the cube in the glass volume.
+        val topHighlight = cube[0].point
+        val frontHighlight = cube[4].point
         drawLine(
-            color = Color(0x99FFFFFF),
-            start = Offset(cx - 65f * scale, cy + 88f * scale),
-            end = Offset(cx + 65f * scale, cy + 88f * scale),
-            strokeWidth = 1.5f * scale,
+            color = Color(0xFFFFFFFF),
+            start = topHighlight,
+            end = frontHighlight,
+            strokeWidth = 2.2f * unit,
         )
-        drawLine(
-            color = Color(0x5582CFFF),
-            start = Offset(cx - 52f * scale, cy + 93f * scale),
-            end = Offset(cx + 52f * scale, cy + 93f * scale),
-            strokeWidth = 3f * scale,
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x5572CFFF), Color.Transparent),
+            ),
+            topLeft = Offset(cx - 73f * unit, cy + 79f * unit),
+            size = Size(146f * unit, 18f * unit),
         )
+        drawCircle(Color(0x99FFFFFF), 2.0f * unit, Offset(cx - 86f * unit, cy - 55f * unit))
+        drawCircle(Color(0x7775DFFF), 1.6f * unit, Offset(cx + 89f * unit, cy + 27f * unit))
+        drawCircle(Color(0x66FFFFFF), 1.3f * unit, Offset(cx + 69f * unit, cy - 82f * unit))
     }
 }
 
