@@ -1,3 +1,29 @@
+# Superseding UI-only status — 4 December 2026
+
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Active branch:** `foliovault-full-ui-redesign-20261204`  
+**Current priority:** Complete all Owner + Recipient UI/UX implementation before any CI/build/test/APK action.
+
+## Source implementation committed
+- Owner and Recipient now use separate workspace navigation on phones and tablets. Owner sign-in is a distinct entry action; an authenticated Owner cannot switch out of the Owner workspace without signing out.
+- Owner chat notification deep links are gated behind Owner authentication and resume after sign-in.
+- Recipient Home dashboard shows assigned PDFs, unread updates, active device-bound sessions and recent documents, with Library/Notifications/Profile inner sections.
+- Owner Dashboard has improved PDF/folder identity cards, storage quota progress, centered sign-in, passphrase reveal, and live profile-avatar propagation.
+- The Owner's private photo / premium default avatar is consistent across the Owner shell, Recipient identity card, inbox and chat thread.
+- Light mode uses a pearl/cool-blue palette; Dark mode uses obsidian/graphite with warm gold. Vault 3D metalwork, keypad glass, shared cards, PDF preparation and reader toolbar were aligned with the visual direction.
+- Updated the execution ledger, source audit, master checklist, master handoff and Google AI Studio UI brief.
+
+## Not complete
+- Full visual comparison and screen-by-screen refinement against the two approved reference boards.
+- Final Owner/Recipient source pass for all folders, upload/progress, activity, profile, chat, reader, dialogs and all loading/empty/error states.
+- Responsive and accessibility source audit for compact phones, large text, landscape and tablets; physical visual acceptance remains Owner-run.
+- Point 1 is **in progress, not complete**. No pixel-equivalence, build, test or device acceptance is claimed.
+
+## Verification gate
+No CI, build, unit test, UI test, Android test, APK generation, merge, release or production operation has been run in this continuation. Keep all verification deferred until the entire UI/UX implementation is complete and the Owner explicitly authorizes the final A-to-Z phase.
+
+---
+
 # FolioVault — Current Status
 
 **Updated:** 1 December 2026, 20:03 Bangladesh time  
