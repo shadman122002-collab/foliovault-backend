@@ -214,7 +214,7 @@ class RecipientViewModel(
                             ),
                         )
                     }
-                    loadViewerPage(updatedBinding, 1)
+                    requestViewerPage(1)
                 }
             }
         }
