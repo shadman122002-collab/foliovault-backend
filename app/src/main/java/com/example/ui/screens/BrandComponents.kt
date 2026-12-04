@@ -160,7 +160,21 @@ fun FolioOwnerAvatar(
             bitmap = photo!!,
             contentDescription = "Shadman Sakib Sujat profile photo",
             contentScale = ContentScale.Crop,
-            modifier = modifier.size(size).clip(CircleShape),
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .border(
+                    1.5.dp,
+                    Brush.sweepGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.92f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.66f),
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f),
+                            Color.White.copy(alpha = 0.92f),
+                        ),
+                    ),
+                    CircleShape,
+                ),
         )
     } else {
         FolioRoyalOwnerAvatar(modifier = modifier, size = size)
@@ -237,6 +251,18 @@ fun FolioInitialsAvatar(
                 Brush.linearGradient(
                     avatarGradient,
                 ),
+            )
+            .border(
+                1.dp,
+                Brush.sweepGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.76f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.58f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f),
+                        Color.White.copy(alpha = 0.76f),
+                    ),
+                ),
+                CircleShape,
             )
             .semantics { contentDescription = "$displayName profile avatar" },
         contentAlignment = Alignment.Center,
