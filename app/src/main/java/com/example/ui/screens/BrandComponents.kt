@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import android.graphics.BitmapFactory
 import android.os.Build
 
@@ -435,6 +436,12 @@ fun FolioGlassPanel(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val panelPadding = when {
+        screenWidthDp < 360 -> 16.dp
+        screenWidthDp < 600 -> 18.dp
+        else -> 24.dp
+    }
     val isDarkGlass = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val glassHighlight = Color.White.copy(alpha = if (isDarkGlass) 0.13f else 0.26f)
     Surface(
@@ -502,7 +509,7 @@ fun FolioGlassPanel(
                 },
             )
             Column(
-                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(panelPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
