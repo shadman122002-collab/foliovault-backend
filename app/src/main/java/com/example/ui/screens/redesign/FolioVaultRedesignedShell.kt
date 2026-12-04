@@ -1637,10 +1637,10 @@ private fun OwnerOverviewScreen(
     val activeDevices = state.documents.sumOf { document ->
         document.boundDevices.count { !it.isRevoked }
     }
-    val isInitialLoading = state.isBusy && state.documents.isEmpty()
-    val documentCountText = if (isInitialLoading) "…" else state.documents.size.toString()
-    val enabledDocumentCountText = if (isInitialLoading) "…" else enabledDocuments.toString()
-    val activeBindingCountText = if (isInitialLoading) "…" else activeDevices.toString()
+    val documentDataUnavailable = state.documents.isEmpty() && (state.isBusy || state.errorBanner != null)
+    val documentCountText = if (documentDataUnavailable) "—" else state.documents.size.toString()
+    val enabledDocumentCountText = if (documentDataUnavailable) "—" else enabledDocuments.toString()
+    val activeBindingCountText = if (documentDataUnavailable) "—" else activeDevices.toString()
     Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
