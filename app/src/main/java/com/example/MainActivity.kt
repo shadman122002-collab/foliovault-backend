@@ -405,9 +405,10 @@ fun FolioVaultAppShell(
     notificationLaunch: NotificationLaunch? = null,
     onConsumeNotificationLaunch: () -> Unit = {},
 ) {
-    var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
-    var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isOwnerWorkspace by rememberSaveable { mutableStateOf(ownerState.isAuthenticated) }
+    var recipientDestination by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var ownerDestination by rememberSaveable { mutableStateOf(AppRoleTab.OWNER) }
+    val activeTab = if (isOwnerWorkspace) ownerDestination else recipientDestination
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -477,8 +478,7 @@ fun FolioVaultAppShell(
         when {
             launch.notificationType == "RENEWAL_REQUEST" -> {
                 isOwnerWorkspace = true
-                lastRoleTab = AppRoleTab.OWNER
-                activeTab = AppRoleTab.OWNER
+                ownerDestination = AppRoleTab.OWNER
                 if (!ownerState.isAuthenticated) return@LaunchedEffect
                 ownerViewModel.refreshOwnerNotifications()
                 ownerViewModel.refreshOwnerRenewalRequests()
@@ -497,20 +497,18 @@ fun FolioVaultAppShell(
                     // the Owner session has been authenticated.
                     pendingChatLaunch = threadLaunch
                     isOwnerWorkspace = true
-                    lastRoleTab = AppRoleTab.OWNER
-                    activeTab = AppRoleTab.OWNER
+                    ownerDestination = AppRoleTab.OWNER
                 } else {
                     pendingChatLaunch = threadLaunch
                     isOwnerWorkspace = ownerChat
-                    lastRoleTab = if (ownerChat) AppRoleTab.OWNER else AppRoleTab.RECIPIENT
-                    activeTab = AppRoleTab.CHAT
+                    if (ownerChat) ownerDestination = AppRoleTab.CHAT
+                    else recipientDestination = AppRoleTab.CHAT
                 }
                 onConsumeNotificationLaunch()
             }
             else -> {
                 isOwnerWorkspace = false
-                lastRoleTab = AppRoleTab.RECIPIENT
-                activeTab = AppRoleTab.RECIPIENT
+                recipientDestination = AppRoleTab.RECIPIENT
                 val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
                 val binding = bindings.firstOrNull { it.deviceId == launch.deviceId }
                     ?: bindings.firstOrNull { it.documentId == launch.relatedId }
@@ -543,16 +541,14 @@ fun FolioVaultAppShell(
     LaunchedEffect(ownerState.isAuthenticated) {
         if (ownerState.isAuthenticated) {
             isOwnerWorkspace = true
-            lastRoleTab = AppRoleTab.OWNER
-            activeTab = if (pendingChatLaunch?.isOwner == true) AppRoleTab.CHAT else AppRoleTab.OWNER
+            ownerDestination = if (pendingChatLaunch?.isOwner == true) AppRoleTab.CHAT else AppRoleTab.OWNER
         } else {
             // Owner session expiry/logout must drop cached chat text and cancel in-flight
             // Owner-only requests; Recipient threads remain independent.
             chatViewModel.clearOwnerChats()
             if (isOwnerWorkspace) {
                 isOwnerWorkspace = false
-                lastRoleTab = AppRoleTab.RECIPIENT
-                activeTab = AppRoleTab.RECIPIENT
+                recipientDestination = AppRoleTab.RECIPIENT
             }
         }
     }
@@ -564,7 +560,7 @@ fun FolioVaultAppShell(
         }
     }
 
-    LaunchedEffect(activeTab, lastRoleTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
+    LaunchedEffect(activeTab, isOwnerWorkspace, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
         if (recipientState.viewer.isOpen) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -574,15 +570,16 @@ fun FolioVaultAppShell(
                             ?.grants?.bindings.orEmpty()
                         chatViewModel.refreshRecipientChats(bindings)
                     }
-                    AppRoleTab.OWNER, AppRoleTab.CHAT -> {
-                        if (lastRoleTab == AppRoleTab.OWNER && ownerState.isAuthenticated) {
+                    AppRoleTab.OWNER -> Unit
+                    AppRoleTab.CHAT -> {
+                        if (isOwnerWorkspace && ownerState.isAuthenticated) {
                             val targets = ownerState.documents.flatMap { doc ->
                                 doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
                                     OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
                                 }
                             }
                             chatViewModel.refreshOwnerChats(ownerState.serverUrl, targets)
-                        } else if (lastRoleTab == AppRoleTab.RECIPIENT) {
+                        } else if (!isOwnerWorkspace) {
                             val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
                                 ?.grants?.bindings.orEmpty()
                             chatViewModel.refreshRecipientChats(bindings)
@@ -676,8 +673,7 @@ fun FolioVaultAppShell(
                                 TextButton(
                                     onClick = {
                                         isOwnerWorkspace = true
-                                        lastRoleTab = AppRoleTab.OWNER
-                                        activeTab = AppRoleTab.OWNER
+                                        ownerDestination = AppRoleTab.OWNER
                                     },
                                     modifier = Modifier.testTag("owner_signin_entry"),
                                 ) {
@@ -748,26 +744,26 @@ fun FolioVaultAppShell(
                                     label = "Dashboard", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.OWNER,
                                     icon = Icons.Outlined.AdminPanelSettings, testTag = "nav_owner_tab",
-                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                    onClick = { ownerDestination = AppRoleTab.OWNER },
                                 )
                                 FolioBottomNavItem(
                                     label = "Messages", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.CHAT,
                                     icon = Icons.Outlined.ChatBubbleOutline, testTag = "nav_chat_tab",
-                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.CHAT },
+                                    onClick = { ownerDestination = AppRoleTab.CHAT },
                                 )
                             } else {
                                 FolioBottomNavItem(
                                     label = "Home", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.RECIPIENT,
                                     icon = Icons.Outlined.Home, testTag = "nav_recipient_tab",
-                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                    onClick = { recipientDestination = AppRoleTab.RECIPIENT },
                                 )
                                 FolioBottomNavItem(
                                     label = "Messages", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.CHAT,
                                     icon = Icons.Outlined.ChatBubbleOutline, testTag = "nav_chat_tab",
-                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.CHAT },
+                                    onClick = { recipientDestination = AppRoleTab.CHAT },
                                 )
                             }
                         }
@@ -800,14 +796,14 @@ fun FolioVaultAppShell(
                             if (isOwnerWorkspace) {
                                 NavigationDrawerItem(
                                     selected = activeTab == AppRoleTab.OWNER,
-                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                    onClick = { ownerDestination = AppRoleTab.OWNER },
                                     icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
                                     label = { Text("Dashboard") },
                                     modifier = Modifier.testTag("rail_owner_tab"),
                                 )
                                 NavigationDrawerItem(
                                     selected = activeTab == AppRoleTab.CHAT,
-                                    onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.CHAT },
+                                    onClick = { ownerDestination = AppRoleTab.CHAT },
                                     icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
                                     label = { Text("Messages") },
                                     modifier = Modifier.testTag("rail_chat_tab"),
@@ -815,14 +811,14 @@ fun FolioVaultAppShell(
                             } else {
                                 NavigationDrawerItem(
                                     selected = activeTab == AppRoleTab.RECIPIENT,
-                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
+                                    onClick = { recipientDestination = AppRoleTab.RECIPIENT },
                                     icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
                                     label = { Text("Home") },
                                     modifier = Modifier.testTag("rail_recipient_tab"),
                                 )
                                 NavigationDrawerItem(
                                     selected = activeTab == AppRoleTab.CHAT,
-                                    onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.CHAT },
+                                    onClick = { recipientDestination = AppRoleTab.CHAT },
                                     icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
                                     label = { Text("Messages") },
                                     modifier = Modifier.testTag("rail_chat_tab"),
@@ -916,8 +912,7 @@ fun FolioVaultAppShell(
                                                         deviceId = notification.deviceId,
                                                         conversationId = notification.relatedId,
                                                     )
-                                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                                    activeTab = AppRoleTab.CHAT
+                                                    recipientDestination = AppRoleTab.CHAT
                                                 }
                                                 notification.notificationType in setOf(
                                                     "RENEWAL_REJECTED",
@@ -926,8 +921,7 @@ fun FolioVaultAppShell(
                                                     "ACCESS_EXPIRING_10M",
                                                     "ACCESS_EXPIRING_5M",
                                                 ) -> {
-                                                    lastRoleTab = AppRoleTab.RECIPIENT
-                                                    activeTab = AppRoleTab.RECIPIENT
+                                                    recipientDestination = AppRoleTab.RECIPIENT
                                                 }
                                                 binding != null -> recipientViewModel.openProtectedDocument(binding)
                                             }
@@ -984,8 +978,7 @@ fun FolioVaultAppShell(
                                         grantId = notification.recipientId,
                                         conversationId = notification.relatedId,
                                     )
-                                    lastRoleTab = AppRoleTab.OWNER
-                                    activeTab = AppRoleTab.CHAT
+                                    ownerDestination = AppRoleTab.CHAT
                                 }
                             },
                         )
@@ -998,10 +991,10 @@ fun FolioVaultAppShell(
                             }
                         }
                         ChatInboxScreen(
-                            isOwner = lastRoleTab == AppRoleTab.OWNER,
+                            isOwner = isOwnerWorkspace,
                             isOwnerAuthenticated = ownerState.isAuthenticated,
-                            recipientBindings = if (lastRoleTab == AppRoleTab.RECIPIENT) recipientBindings else emptyList(),
-                            ownerTargets = if (lastRoleTab == AppRoleTab.OWNER) ownerTargets else emptyList(),
+                            recipientBindings = if (!isOwnerWorkspace) recipientBindings else emptyList(),
+                            ownerTargets = if (isOwnerWorkspace) ownerTargets else emptyList(),
                             chatUiState = chatState,
                             initialThreadLaunch = pendingChatLaunch,
                             onConsumeInitialThreadLaunch = { pendingChatLaunch = null },
