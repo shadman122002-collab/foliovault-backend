@@ -290,7 +290,7 @@ private fun FolioVaultTopHeader(
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = "DEVICE-BOUND",
+                    text = if (selectedRole == VaultRole.RECIPIENT) "DEVICE-BOUND" else "OWNER SESSION",
                     style = MaterialTheme.typography.labelSmall,
                     color = FolioVaultPalette.InkSecondary,
                     fontWeight = FontWeight.SemiBold,
