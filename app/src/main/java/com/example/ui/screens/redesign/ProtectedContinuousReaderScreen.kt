@@ -43,6 +43,8 @@ fun ProtectedContinuousReaderScreen(
     onRetryPage: (Int) -> Unit,
 ) {
     BackHandler { onClose() }
+    // Keep scroll position while the protected page content is veiled in the background.
+    val listState = rememberLazyListState()
 
     if (viewer.isPrivacyVeilActive) {
         Box(
@@ -80,7 +82,6 @@ fun ProtectedContinuousReaderScreen(
         return
     }
 
-    val listState = rememberLazyListState()
     LaunchedEffect(listState, viewer.totalPages) {
         snapshotFlow { listState.firstVisibleItemIndex + 1 }
             .distinctUntilChanged()
