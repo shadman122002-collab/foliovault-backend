@@ -7,8 +7,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -163,7 +166,19 @@ fun ChatInboxScreen(
     ) {
         val wideThreadLayout = maxWidth >= 840.dp && threadIsOpen
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                            listOf(Color(0xFF1B2A43), MaterialTheme.colorScheme.background, Color(0xFF070C16))
+                        } else {
+                            listOf(Color(0xFFE6EEFF), MaterialTheme.colorScheme.background, Color(0xFFF9FAFE))
+                        },
+                        radius = 1150f,
+                    ),
+                )
+                .padding(horizontal = if (maxWidth < 390.dp) 10.dp else 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(if (wideThreadLayout) 18.dp else 0.dp),
         ) {
             if (wideThreadLayout) {
