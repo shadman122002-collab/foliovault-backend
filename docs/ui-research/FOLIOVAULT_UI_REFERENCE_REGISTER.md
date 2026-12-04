@@ -47,3 +47,15 @@ The old `ui/screens` and `ui/theme` files are not imported by the new `MainActiv
 ## Verification constraint
 
 No Gradle build, tests, lint, CI, APK build, or deployment may be run until every approved Owner and Recipient screen is implemented. Subsequent verification must be section-wise and then full CI, with the protected PDF reader and device security invariants included.
+
+
+## Latest UI interaction refinements
+
+- **Adaptive navigation:** compact windows use the floating bottom switcher; medium windows use an icon rail; expanded windows use the full side-navigation panel.
+- **Recipient library:** local search filters only the actual device-bound document title, recipient label, and activation reference.
+- **Owner library:** local search filters the actual server-returned title, recipient label, and private Owner note.
+- **Owner activation lifecycle:** document cards show the latest server-returned activation reference/status/expiry only. The one-time plaintext activation code is shown only in its issuance dialog and is never reconstructed from metadata.
+- **Protected reader:** pinch zoom can be reset to Fit page; document page stays matte.
+- **Access removal:** destructive local unlink actions always explain that server-side authorization remains until the Owner revokes it and require confirmation.
+- **Protected rendering:** `FLAG_SECURE` is applied synchronously from viewer state; lifecycle background/focus callbacks still veil and release the in-memory page bitmap.
+- **Atmosphere:** a restrained, procedural mist/mountain/lake vector backdrop provides nature-integrated depth without bundling unlicensed photographs.
