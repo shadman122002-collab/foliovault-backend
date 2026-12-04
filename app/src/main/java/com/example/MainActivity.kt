@@ -413,6 +413,16 @@ fun FolioVaultAppShell(
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
+    val appBarGlassColor by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.70f else 0.80f),
+        animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(260)),
+        label = "app-bar-theme-transition",
+    )
+    val bottomBarGlassColor by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.background.copy(alpha = if (darkTheme) 0.82f else 0.92f),
+        animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(260)),
+        label = "bottom-bar-theme-transition",
+    )
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     var previousFeedback by remember {
@@ -654,7 +664,7 @@ fun FolioVaultAppShell(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.70f else 0.80f),
+                    color = appBarGlassColor,
                     border = BorderStroke(
                         1.dp,
                         Brush.horizontalGradient(
@@ -732,7 +742,7 @@ fun FolioVaultAppShell(
             bottomBar = {
                 if (!useNavigationRail) {
                     Surface(
-                        color = MaterialTheme.colorScheme.background.copy(alpha = if (darkTheme) 0.82f else 0.92f),
+                        color = bottomBarGlassColor,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
