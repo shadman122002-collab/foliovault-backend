@@ -292,7 +292,7 @@ class RecipientViewModel(
                 is VaultResult.Failure -> {
                     if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
-                        cancelPageFetches()
+                        // Other in-flight requests will discard their result after checking the closed viewer.
                         purgeMemoryPageCache()
                         handleVaultFailure(binding, result)
                     } else {
@@ -391,7 +391,7 @@ class RecipientViewModel(
         _uiState.update {
             it.copy(viewer = it.viewer.copy(isPrivacyVeilActive = false))
         }
-        val binding = state.viewer.documentBinding ?: return
+        if (state.viewer.documentBinding == null) return
         if (state.viewer.pageBitmaps[state.viewer.currentPage] == null) {
             requestViewerPage(state.viewer.currentPage)
         }
