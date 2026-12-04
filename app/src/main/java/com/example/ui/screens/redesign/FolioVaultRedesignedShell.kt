@@ -118,12 +118,14 @@ fun FolioVaultRedesignedShell(
             selectedOwnerDocumentId = null
             ownerDestination = OwnerDestination.OVERVIEW.name
             hasShownOwnerReveal = false
+            if (revealRole == AppRoleTab.OWNER.name) revealRole = null
         }
     }
 
     LaunchedEffect(recipientState.screenState, recipientState.isAddingDocument) {
         if (recipientState.screenState !is RecipientScreenState.BoundVault) {
             hasShownRecipientReveal = false
+            if (revealRole == AppRoleTab.RECIPIENT.name) revealRole = null
         }
     }
 
@@ -195,9 +197,13 @@ fun FolioVaultRedesignedShell(
         return
     }
 
-    if (revealRole != null) {
+    val revealRoleToShow = revealRole ?: when (activeRole) {
+        AppRoleTab.OWNER -> if (ownerState.isAuthenticated && !hasShownOwnerReveal) AppRoleTab.OWNER.name else null
+        AppRoleTab.RECIPIENT -> if (recipientWorkspaceAuthorized && !hasShownRecipientReveal) AppRoleTab.RECIPIENT.name else null
+    }
+    if (revealRoleToShow != null) {
         VaultUnlockRevealScreen(
-            role = revealRole ?: "RECIPIENT",
+            role = revealRoleToShow,
             motionDisabled = motionDisabled,
         )
         return
