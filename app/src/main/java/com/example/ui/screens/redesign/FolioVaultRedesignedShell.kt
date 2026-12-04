@@ -382,8 +382,7 @@ fun FolioVaultRedesignedShell(
                                                     onAddDocument()
                                                 },
                                                 onOpenDocument = onOpenDocument,
-                                                onRenewToken,
-                                                onUnlinkDevice,
+                                                onUnlinkDevice = onUnlinkDevice,
                                                 onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
                                             )
                                         }
@@ -939,7 +938,6 @@ private fun RecipientLibraryScreen(
     state: RecipientUiState,
     onAddDocument: () -> Unit,
     onOpenDocument: (PersistedDeviceBinding) -> Unit,
-    onRenewToken: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onOpenDetails: (PersistedDeviceBinding) -> Unit,
 ) {
@@ -1015,7 +1013,6 @@ private fun RecipientLibraryScreen(
                         busy = state.isBusy,
                         onOpen = { onOpenDocument(binding) },
                         onOpenDetails = { onOpenDetails(binding) },
-                        onRenew = { onRenewToken(binding) },
                         onUnlink = { pendingUnlink = binding },
                     )
                 }
@@ -1049,7 +1046,6 @@ private fun RecipientGrantCard(
     busy: Boolean,
     onOpen: () -> Unit,
     onOpenDetails: () -> Unit,
-    onRenew: () -> Unit,
     onUnlink: () -> Unit,
 ) {
     FolioVaultGlassSurface(
@@ -1106,11 +1102,6 @@ private fun RecipientGrantCard(
                     Icon(Icons.Default.MenuBook, contentDescription = null)
                     Spacer(Modifier.width(5.dp))
                     Text("Read")
-                }
-                OutlinedButton(onClick = onRenew, enabled = !busy && accessIssue == null, shape = FolioVaultShape.capsule) {
-                    Icon(Icons.Default.Refresh, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Renew")
                 }
                 IconButton(onClick = onUnlink, enabled = !busy) {
                     Icon(Icons.Default.MoreHoriz, contentDescription = "More actions")
