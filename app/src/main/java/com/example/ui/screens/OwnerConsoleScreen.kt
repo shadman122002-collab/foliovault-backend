@@ -1761,7 +1761,7 @@ internal fun StorageInventoryCard(
     onDeleteOrphan: (String) -> Unit,
 ) {
     var showObjectDetails by remember { mutableStateOf(false) }
-    EditorialCard {
+    FolioGlassPanel {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
