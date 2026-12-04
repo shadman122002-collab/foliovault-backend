@@ -102,103 +102,123 @@ fun FolioVaultRedesignedShell(
     }
 
     FolioVaultAtmosphere {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                FolioVaultHeader(
-                    role = activeRole,
-                    onRoleChange = { activeRole = it },
-                )
-            },
-            bottomBar = {
-                val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
-                    !recipientState.isAddingDocument
-                val shouldShowNavigation = activeRole == AppRoleTab.OWNER && ownerState.isAuthenticated ||
-                    activeRole == AppRoleTab.RECIPIENT && recipientHasLibrary
-                if (shouldShowNavigation) {
-                    FolioVaultNavigation(
-                        role = activeRole,
-                        ownerDestination = ownerDestination,
-                        onOwnerDestination = { ownerDestination = it.name },
-                        onAddDocument = {
-                            if (activeRole == AppRoleTab.RECIPIENT) onAddDocument()
-                            else {
-                                pickedPdf = null
-                                pickError = null
-                                showUploadDialog = true
-                            }
-                        },
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wideLayout = maxWidth >= 720.dp
+            val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
+                !recipientState.isAddingDocument
+            val shouldShowNavigation =
+                (activeRole == AppRoleTab.OWNER && ownerState.isAuthenticated) ||
+                (activeRole == AppRoleTab.RECIPIENT && recipientHasLibrary)
+            val addAction = {
+                if (activeRole == AppRoleTab.RECIPIENT) onAddDocument()
+                else {
+                    pickedPdf = null
+                    pickError = null
+                    showUploadDialog = true
                 }
-            },
-        ) { padding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                when (activeRole) {
-                    AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
-                        RecipientScreenState.Bootstrapping -> LoadingPanel("Preparing your device vault")
-                        RecipientScreenState.NeedsActivation -> RecipientActivationScreen(
-                            state, onServerUrlChange, onActivationCodeChange, onActivate, null,
+            }
+
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                topBar = {
+                    FolioVaultHeader(
+                        role = activeRole,
+                        onRoleChange = { activeRole = it },
+                    )
+                },
+                bottomBar = {
+                    if (!wideLayout && shouldShowNavigation) {
+                        FolioVaultNavigation(
+                            role = activeRole,
+                            ownerDestination = ownerDestination,
+                            onOwnerDestination = { ownerDestination = it.name },
+                            onAddDocument = addAction,
                         )
-                        is RecipientScreenState.BoundVault -> {
-                            if (recipientState.isAddingDocument) {
-                                RecipientActivationScreen(
-                                    recipientState, onServerUrlChange, onActivationCodeChange,
-                                    onActivate, onCancelActivation,
-                                )
-                            } else {
-                                RecipientLibraryScreen(
-                                    recipientState, onAddDocument, onOpenDocument,
-                                    onRenewToken, onUnlinkDevice,
-                                )
-                            }
-                        }
-                        is RecipientScreenState.Revoked -> AccessStateScreen("Device access revoked", state.reason)
-                        is RecipientScreenState.Disabled -> AccessStateScreen("Document access disabled", state.reason)
                     }
-                    AppRoleTab.OWNER -> {
-                        if (!ownerState.isAuthenticated) {
-                            OwnerSignInScreen(
-                                ownerState, onOwnerServerUrlChange,
-                                onOwnerPassphraseChange, onOwnerSignIn,
-                            )
-                        } else when (OwnerDestination.valueOf(ownerDestination)) {
-                            OwnerDestination.OVERVIEW -> OwnerOverviewScreen(
-                                ownerState,
-                                { ownerDestination = OwnerDestination.DOCUMENTS.name },
-                                {
-                                    pickedPdf = null
-                                    pickError = null
-                                    showUploadDialog = true
-                                },
-                                onOwnerRefresh,
-                            )
-                            OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
-                                ownerState,
-                                onOwnerRefresh,
-                                {
-                                    pickedPdf = null
-                                    pickError = null
-                                    showUploadDialog = true
-                                },
-                                onGenerateCode,
-                                onToggleDocumentAccess,
-                            )
-                            OwnerDestination.DEVICES -> OwnerDevicesScreen(
-                                ownerState.documents, onRevokeDevice,
-                            )
-                            OwnerDestination.SECURITY -> OwnerSecurityScreen(
-                                ownerState, onRotateCredential,
-                                onRevokeAllSessions, onOwnerSignOut,
-                            )
-                            OwnerDestination.PROFILE -> OwnerProfileScreen(
-                                ownerState, onOwnerSignOut,
-                            )
+                },
+            ) { padding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    if (wideLayout && shouldShowNavigation) {
+                        FolioVaultSideNavigation(
+                            role = activeRole,
+                            ownerDestination = ownerDestination,
+                            onOwnerDestination = { ownerDestination = it.name },
+                            onAddDocument = addAction,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    ) {
+                        when (activeRole) {
+                            AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
+                                RecipientScreenState.Bootstrapping -> LoadingPanel("Preparing your device vault")
+                                RecipientScreenState.NeedsActivation -> RecipientActivationScreen(
+                                    state, onServerUrlChange, onActivationCodeChange, onActivate, null,
+                                )
+                                is RecipientScreenState.BoundVault -> {
+                                    if (recipientState.isAddingDocument) {
+                                        RecipientActivationScreen(
+                                            recipientState, onServerUrlChange, onActivationCodeChange,
+                                            onActivate, onCancelActivation,
+                                        )
+                                    } else {
+                                        RecipientLibraryScreen(
+                                            recipientState, onAddDocument, onOpenDocument,
+                                            onRenewToken, onUnlinkDevice,
+                                        )
+                                    }
+                                }
+                                is RecipientScreenState.Revoked -> AccessStateScreen("Device access revoked", state.reason)
+                                is RecipientScreenState.Disabled -> AccessStateScreen("Document access disabled", state.reason)
+                            }
+                            AppRoleTab.OWNER -> {
+                                if (!ownerState.isAuthenticated) {
+                                    OwnerSignInScreen(
+                                        ownerState, onOwnerServerUrlChange,
+                                        onOwnerPassphraseChange, onOwnerSignIn,
+                                    )
+                                } else when (OwnerDestination.valueOf(ownerDestination)) {
+                                    OwnerDestination.OVERVIEW -> OwnerOverviewScreen(
+                                        ownerState,
+                                        { ownerDestination = OwnerDestination.DOCUMENTS.name },
+                                        {
+                                            pickedPdf = null
+                                            pickError = null
+                                            showUploadDialog = true
+                                        },
+                                        onOwnerRefresh,
+                                    )
+                                    OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
+                                        ownerState,
+                                        onOwnerRefresh,
+                                        {
+                                            pickedPdf = null
+                                            pickError = null
+                                            showUploadDialog = true
+                                        },
+                                        onGenerateCode,
+                                        onToggleDocumentAccess,
+                                    )
+                                    OwnerDestination.DEVICES -> OwnerDevicesScreen(
+                                        ownerState.documents, onRevokeDevice,
+                                    )
+                                    OwnerDestination.SECURITY -> OwnerSecurityScreen(
+                                        ownerState, onRotateCredential,
+                                        onRevokeAllSessions, onOwnerSignOut,
+                                    )
+                                    OwnerDestination.PROFILE -> OwnerProfileScreen(
+                                        ownerState, onOwnerSignOut,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -232,6 +252,68 @@ fun FolioVaultRedesignedShell(
 
     ownerState.latestGeneratedCode?.let { code ->
         OwnerActivationCodeDialog(code.activationCode, code.expiresAt, onDismissGeneratedCode)
+    }
+}
+
+
+@Composable
+private fun FolioVaultSideNavigation(
+    role: AppRoleTab,
+    ownerDestination: String,
+    onOwnerDestination: (OwnerDestination) -> Unit,
+    onAddDocument: () -> Unit,
+) {
+    FolioVaultGlassSurface(
+        modifier = Modifier
+            .fillMaxHeight()
+            .padding(start = 10.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
+            .width(88.dp),
+        shape = FolioVaultShape.panel,
+        fill = Color(0xF5FFFFFF),
+        elevation = 8.dp,
+    ) {
+        NavigationRail(
+            containerColor = Color.Transparent,
+            header = {
+                Box(Modifier.padding(top = 12.dp)) {
+                    Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = FolioVaultPalette.CoreBlue)
+                }
+            },
+        ) {
+            if (role == AppRoleTab.RECIPIENT) {
+                NavigationRailItem(
+                    selected = true,
+                    onClick = {},
+                    icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                    label = { Text("Library") },
+                    alwaysShowLabel = true,
+                )
+                NavigationRailItem(
+                    selected = false,
+                    onClick = onAddDocument,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    label = { Text("Add access") },
+                    alwaysShowLabel = true,
+                )
+            } else {
+                OwnerDestination.values().forEach { destination ->
+                    val (label, icon) = when (destination) {
+                        OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
+                        OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
+                        OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
+                        OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
+                        OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
+                    }
+                    NavigationRailItem(
+                        selected = ownerDestination == destination.name,
+                        onClick = { onOwnerDestination(destination) },
+                        icon = { Icon(icon, contentDescription = null) },
+                        label = { Text(label) },
+                        alwaysShowLabel = true,
+                    )
+                }
+            }
+        }
     }
 }
 
