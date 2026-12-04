@@ -340,6 +340,7 @@ fun FolioVaultRedesignedShell(
                                 .widthIn(max = 1120.dp)
                                 .fillMaxWidth()
                                 .fillMaxHeight(),
+                            contentAlignment = Alignment.TopCenter,
                         ) {
                         when (activeRole) {
                             AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
