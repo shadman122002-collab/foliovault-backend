@@ -208,7 +208,7 @@ fun ActivationScreen(
             .testTag("full_screen_vault_experience"),
     ) {
         // Use a generous keypad on normal phones; constrain and scroll it only on short/narrow windows.
-        val compactVault = maxWidth < 360.dp || maxHeight < 520.dp
+        val compactVault = maxWidth < 600.dp || maxHeight < 520.dp
         val introProgress = vaultIntroProgress.value.coerceIn(0f, 1f)
         Vault3DScene(
             open = false,
@@ -258,8 +258,8 @@ fun ActivationScreen(
                 .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
                 .padding(horizontal = if (compactVault) 16.dp else 20.dp)
                 .widthIn(
-                    min = if (compactVault) 180.dp else 220.dp,
-                    max = if (compactVault) 220.dp else 250.dp,
+                    min = if (compactVault) 260.dp else 280.dp,
+                    max = if (compactVault) 360.dp else 340.dp,
                 )
                 .heightIn(max = maxHeight - 72.dp)
                 .graphicsLayer { rotationY = -4f; cameraDistance = 24f * density }
