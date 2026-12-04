@@ -156,3 +156,40 @@ This file is isolated from the rejected legacy theme and screens. No existing sc
 **Verification:** source file fetched back from GitHub after commit. No build or tests were run, as required.
 
 **Next gate:** the two approved visual reference boards are still needed to map screen composition and begin the screen-by-screen rebuild without inventing a replacement for the user's approved layouts.
+
+
+## 8. Repository ownership and active target confirmation
+
+The repository ownership change is explicitly acknowledged:
+
+- **Current canonical owner:** `shadman122001`
+- **Current canonical repository:** `shadman122001/foliovault-backend`
+- **Default branch:** `main`
+- **Former owner mentioned by the user:** `SH55052`
+- **Working rule:** all future FolioVault GitHub inspection and commits for this work target the canonical `shadman122001/foliovault-backend` repository. Do not write to, fall back to, or treat the former-owner namespace as the canonical target.
+
+Verified against GitHub repository metadata on 2026-12-04. The repository is private and active (not archived).
+
+## 9. Updated 3D-rendering compatibility decision
+
+The latest SceneView Android quick-start documents a current dependency baseline of compileSdk 37, AGP 9.4.0+, Kotlin 2.3+, JVM target 21 and JDK 21+. It also documents an older SceneView 4.18.0 option for projects on compileSdk 36 / AGP 8.x / Kotlin 2.2 / JVM 17.
+
+FolioVault currently uses compileSdk 36 (minor API 1), AGP 9.1.1, Kotlin 2.4.21, and Java target 11. The documented older compatibility route still requires JVM 17, while the current route requires JVM 21 and newer AGP/SDK. Therefore **neither documented route is compatible with the current project configuration as-is**.
+
+Decision:
+- Do not add SceneView to the app module now.
+- Do not introduce a build-toolchain upgrade as a side effect of UI redesign.
+- Keep genuine 3D as the visual target, and evaluate the two implementation approaches only after the reference boards are available:
+  1. a deliberately approved toolchain upgrade to the documented current SceneView baseline, with a separate compatibility and maintenance decision; or
+  2. a pre-rendered 3D scene/animation produced from a properly licensed asset, with Compose controlling states and transitions.
+- The pre-rendered approach is the lower integration-risk candidate for the present toolchain, but must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost before selection.
+
+Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
+
+## 10. Current active work state
+
+- Repository owner corrected and verified as `shadman122001`.
+- Canonical `main` branch is the only GitHub target for this project work.
+- Research and planning documents remain the only files changed by this research/planning phase.
+- Source UI implementation is ready to begin at the design-system / first-screen stage once the two user-approved reference boards are available in this workflow.
+- The previous UI remains fully rejected and is not a design source.
