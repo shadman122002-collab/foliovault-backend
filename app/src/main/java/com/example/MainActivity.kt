@@ -745,7 +745,7 @@ fun FolioVaultAppShell(
                         ) {
                             if (isOwnerWorkspace) {
                                 FolioBottomNavItem(
-                                    label = "Overview", modifier = Modifier.weight(1f),
+                                    label = "Dashboard", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.OWNER,
                                     icon = Icons.Outlined.AdminPanelSettings, testTag = "nav_owner_tab",
                                     onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
@@ -802,7 +802,7 @@ fun FolioVaultAppShell(
                                     selected = activeTab == AppRoleTab.OWNER,
                                     onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
                                     icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                                    label = { Text("Overview") },
+                                    label = { Text("Dashboard") },
                                     modifier = Modifier.testTag("rail_owner_tab"),
                                 )
                                 NavigationDrawerItem(
