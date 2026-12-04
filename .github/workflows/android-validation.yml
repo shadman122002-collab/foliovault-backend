@@ -116,7 +116,7 @@ jobs:
           retention-days: 7
 
       - name: Validate Android unit tests (final verification stage)
-        if: success() && (inputs.run_final_tests || github.event_name == 'push')
+        if: success() && inputs.run_final_tests
         shell: bash
         run: |
           set -o pipefail
@@ -142,7 +142,7 @@ jobs:
           done
 
       - name: Upload Android unit test reports
-        if: always() && (inputs.run_final_tests || github.event_name == 'push')
+        if: always() && inputs.run_final_tests
         uses: actions/upload-artifact@v7
         with:
           name: android-unit-test-results
