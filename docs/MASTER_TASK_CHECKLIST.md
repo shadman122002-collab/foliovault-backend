@@ -82,3 +82,20 @@ These failures must be diagnosed and addressed during the post-implementation ve
 - Current status: **Point 1 UI redesign in progress; not complete; not visually accepted; not ready for final APK delivery.**
 - Keep this checklist updated as implementation and verification evidence is produced.
 - Never claim visual equivalence, test success, or physical-device acceptance without direct evidence.
+
+## 2026-12-04 implementation checkpoint (no verification run)
+The following source changes have been committed on `foliovault-full-ui-redesign-20261204`; they are implementation evidence, not visual acceptance:
+- Mutually exclusive Owner and Recipient shell navigation, explicit Owner sign-in entry, Owner-only profile access, role-scoped chat collections, and authenticated Owner notification deep-link handling.
+- Recipient Home dashboard with assigned-document, unread-notification and active-session summaries, recent protected documents, and entry actions.
+- Owner Dashboard storage-usage progress, Owner PDF/folder card identity hierarchy, centered sign-in with passphrase visibility, and live profile-avatar propagation.
+- Consistent Owner profile avatar in Owner profile/header, Recipient identity card, inbox and chat-thread surfaces.
+- Dedicated pearl/cool-blue Light and obsidian/warm-gold Dark palettes, shared glass-card treatments, warm-gold 3D vault metalwork, and a matching keypad surface.
+- Shared liquid-glass styling applied to PDF preparation and protected-reader toolbar surfaces.
+
+Still not marked complete:
+- Full screen-by-screen comparison against both approved boards and refinement of every Owner/Recipient section.
+- Full responsive/large-text/orientation/accessibility source audit and visual acceptance.
+- Physical-device visual and interaction acceptance.
+- All section-wise and full validation gates (must remain untouched until the entire UI/UX implementation is finished and the user authorizes verification).
+
+**No CI, build, unit test, UI test, Android test, or APK operation was run for this checkpoint.** Overall Point 1 remains in progress, not complete.
