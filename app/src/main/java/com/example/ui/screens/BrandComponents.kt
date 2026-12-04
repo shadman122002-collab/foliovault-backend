@@ -698,6 +698,57 @@ fun PremiumWorkspaceHero(
                             ),
                         ),
                 )
+                val darkHero = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                Box(
+                    modifier = Modifier.matchParentSize().drawBehind {
+                        val wave = Path().apply {
+                            moveTo(size.width * 0.38f, size.height * 0.94f)
+                            cubicTo(
+                                size.width * 0.54f, size.height * 0.66f,
+                                size.width * 0.65f, size.height * 1.18f,
+                                size.width * 0.88f, size.height * 0.62f,
+                            )
+                            cubicTo(
+                                size.width * 0.98f, size.height * 0.34f,
+                                size.width * 1.04f, size.height * 0.38f,
+                                size.width * 1.08f, size.height * 0.48f,
+                            )
+                            lineTo(size.width * 1.08f, size.height * 1.08f)
+                            lineTo(size.width * 0.30f, size.height * 1.08f)
+                            close()
+                        }
+                        val liquidTint = if (darkHero) Color(0xFFE9BC78) else Color(0xFF8FB9F3)
+                        drawPath(
+                            path = wave,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    liquidTint.copy(alpha = if (darkHero) 0.14f else 0.18f),
+                                    Color.White.copy(alpha = if (darkHero) 0.035f else 0.30f),
+                                    Color.Transparent,
+                                ),
+                                start = Offset(size.width * 0.45f, size.height * 0.42f),
+                                end = Offset(size.width, size.height),
+                            ),
+                        )
+                        drawPath(
+                            path = wave,
+                            color = Color.White.copy(alpha = if (darkHero) 0.16f else 0.48f),
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    liquidTint.copy(alpha = if (darkHero) 0.20f else 0.18f),
+                                    Color.Transparent,
+                                ),
+                                center = Offset(size.width * 0.88f, size.height * 0.24f),
+                                radius = size.minDimension * 0.30f,
+                            ),
+                            radius = size.minDimension * 0.30f,
+                            center = Offset(size.width * 0.88f, size.height * 0.24f),
+                        )
+                    },
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
