@@ -650,8 +650,8 @@ fun FolioVaultAppShell(
                         ) {
                             FolioVaultWordmark(
                                 contextLabel = when (activeTab) {
-                                    AppRoleTab.RECIPIENT -> "LIBRARY  •  PRIVATE DOCUMENTS"
-                                    AppRoleTab.CHAT -> "PRIVATE  •  MESSAGES"
+                                    AppRoleTab.RECIPIENT -> if (isOwnerWorkspace) "OWNER  •  SIGN IN" else "LIBRARY  •  PRIVATE DOCUMENTS"
+                                    AppRoleTab.CHAT -> if (isOwnerWorkspace) "OWNER  •  MESSAGES" else "PRIVATE  •  MESSAGES"
                                     AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
                                 },
                                 modifier = Modifier.weight(1f),
@@ -660,6 +660,20 @@ fun FolioVaultAppShell(
                                 OwnerProfileHeaderAction(
                                     onClick = { isOwnerProfileExpanded = true },
                                 )
+                            }
+                            if (!isOwnerWorkspace) {
+                                TextButton(
+                                    onClick = {
+                                        isOwnerWorkspace = true
+                                        lastRoleTab = AppRoleTab.OWNER
+                                        activeTab = AppRoleTab.OWNER
+                                    },
+                                    modifier = Modifier.testTag("owner_signin_entry"),
+                                ) {
+                                    Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Owner")
+                                }
                             }
                             IconButton(
                                 onClick = { isThemeMenuExpanded = true },
@@ -674,18 +688,6 @@ fun FolioVaultAppShell(
                                 expanded = isThemeMenuExpanded,
                                 onDismissRequest = { isThemeMenuExpanded = false },
                             ) {
-                                if (!isOwnerWorkspace) {
-                                    DropdownMenuItem(
-                                        text = { Text("Owner sign in") },
-                                        onClick = {
-                                            isOwnerWorkspace = true
-                                            lastRoleTab = AppRoleTab.OWNER
-                                            activeTab = AppRoleTab.OWNER
-                                            isThemeMenuExpanded = false
-                                        },
-                                    )
-                                }
-                                HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text("System") },
                                     onClick = {
