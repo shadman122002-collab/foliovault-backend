@@ -609,6 +609,7 @@ private fun RecipientExperience(
                 actionLabel = "Remove local record",
                 onAction = { onUnlinkDevice(state.screenState.binding) },
                 modifier = modifier,
+                primaryActionDestructive = true,
             )
         }
 
@@ -621,6 +622,7 @@ private fun RecipientExperience(
                 secondaryActionLabel = "Remove locally",
                 onSecondaryAction = { onUnlinkDevice(state.screenState.binding) },
                 modifier = modifier,
+                secondaryActionDestructive = true,
             )
         }
 
@@ -629,6 +631,31 @@ private fun RecipientExperience(
                 Text("Your vault state is not available yet.", color = FolioVaultPalette.InkSecondary)
             }
         }
+    }
+
+    if (confirmRemoval) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text("Remove the local document record?") },
+            text = {
+                Text(
+                    "This only removes the saved binding from this device. The Owner's server-side authorization remains until the Owner revokes it.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        if (primaryActionDestructive) onAction() else onSecondaryAction?.invoke()
+                    },
+                ) {
+                    Text("Remove locally", color = FolioVaultPalette.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -1176,7 +1203,11 @@ private fun RestrictedRecipientState(
     modifier: Modifier = Modifier,
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
+    primaryActionDestructive: Boolean = false,
+    secondaryActionDestructive: Boolean = false,
 ) {
+    var confirmRemoval by rememberSaveable { mutableStateOf(false) }
+
     Box(
         modifier = modifier.padding(22.dp).testTag("revoked_state_card"),
         contentAlignment = Alignment.Center,
@@ -1199,7 +1230,9 @@ private fun RestrictedRecipientState(
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
                 Button(
-                    onClick = onAction,
+                    onClick = {
+                        if (primaryActionDestructive) confirmRemoval = true else onAction()
+                    },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = FolioVaultShape.control,
                 ) {
@@ -1207,7 +1240,9 @@ private fun RestrictedRecipientState(
                 }
                 if (secondaryActionLabel != null && onSecondaryAction != null) {
                     TextButton(
-                        onClick = onSecondaryAction,
+                        onClick = {
+                            if (secondaryActionDestructive) confirmRemoval = true else onSecondaryAction()
+                        },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Text(secondaryActionLabel, color = FolioVaultPalette.Danger)
