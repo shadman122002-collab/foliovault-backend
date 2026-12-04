@@ -235,3 +235,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Master problem checklist reconciliation
 - Prepended a superseding 4 December UI implementation checkpoint and remaining pre-verification work to `docs/master-problem-completion-checklist.md`, preserving all historical sections and deferred requirements.
 - Commit: `d97f1d7`.
+
+### Independent workspace navigation state
+- Replaced the shared `activeTab/lastRoleTab` model with separate saveable Owner and Recipient destinations. Each role now retains its own Dashboard/Home versus Messages selection; the active destination is derived from the authenticated workspace.
+- Owner session expiry returns to Recipient. Recipient notification deep links remain pending while an Owner session is authenticated and cannot switch the app out of the Owner workspace.
+- Commits: `ce9d4d7`, `2e9d033`.
+- No CI/build/test/APK was run.
