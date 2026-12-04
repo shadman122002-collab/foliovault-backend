@@ -999,12 +999,25 @@ fun OwnerConsoleScreen(
                     ) {
                         Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    visibleFolders.forEach { folder ->
+                    val folderGridColumns = if (selectedFolder == null) {
+                        when {
+                            maxWidth >= 1120.dp -> 4
+                            maxWidth >= 760.dp -> 3
+                            else -> 2
+                        }
+                    } else 1
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        visibleFolders.chunked(folderGridColumns).forEach { folderRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                folderRow.forEach { folder ->
                         val folderDocumentIds = folder.documents.map { it.documentId }.toSet()
                         val folderStorageFiles = uiState.storageInventory?.files.orEmpty().filter {
                             it.isRegistered && it.documentId != null && it.documentId in folderDocumentIds
                         }
-                        FolioGlassPanel {
+                        FolioGlassPanel(modifier = Modifier.weight(1f)) {
                             val disabledPdfCount = folder.documents.count { !it.isEnabled }
                             if (selectedFolder == null) {
                                 Row(
@@ -1155,6 +1168,9 @@ fun OwnerConsoleScreen(
                                     }
                                 }
                             }
+                            }
+                                }
+                                repeat(folderGridColumns - folderRow.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
