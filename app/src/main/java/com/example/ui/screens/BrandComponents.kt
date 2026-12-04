@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -478,12 +479,47 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
             Triple(Offset(size.width * 0.84f, size.height * 0.31f), shortest * 0.010f, 0.48f),
             Triple(Offset(size.width * 0.95f, size.height * 0.43f), shortest * 0.008f, 0.38f),
         )
+        // A pair of restrained liquid ribbons adds a refractive, water-like
+        // contour without a continuously running blur or particle animation.
+        val upperRibbon = Path().apply {
+            moveTo(size.width * 0.62f, size.height * 0.02f)
+            cubicTo(
+                size.width * 0.78f, size.height * 0.20f,
+                size.width * 0.70f, size.height * 0.34f,
+                size.width * 0.98f, size.height * 0.48f,
+            )
+        }
+        drawPath(
+            path = upperRibbon,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.02f),
+                    Color.White.copy(alpha = 0.26f),
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    Color.Transparent,
+                ),
+            ),
+            style = Stroke(width = (shortest * 0.012f).coerceAtLeast(1.2f)),
+        )
+        val lowerRibbon = Path().apply {
+            moveTo(size.width * 0.48f, size.height * 1.02f)
+            cubicTo(
+                size.width * 0.68f, size.height * 0.82f,
+                size.width * 0.80f, size.height * 0.92f,
+                size.width * 1.02f, size.height * 0.72f,
+            )
+        }
+        drawPath(
+            path = lowerRibbon,
+            color = Color.White.copy(alpha = 0.10f),
+            style = Stroke(width = (shortest * 0.006f).coerceAtLeast(0.8f)),
+        )
         drops.forEach { (center, radius, strength) ->
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = strength),
-                        Color.White.copy(alpha = strength * 0.20f),
+                        Color.White.copy(alpha = strength * 0.88f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = strength * 0.16f),
                         Color.Transparent,
                     ),
                     center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
@@ -493,13 +529,13 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
                 radius = radius,
             )
             drawCircle(
-                color = Color.White.copy(alpha = strength * 0.34f),
+                color = Color.White.copy(alpha = strength * 0.42f),
                 center = center,
                 radius = radius,
                 style = Stroke(width = (radius * 0.12f).coerceAtLeast(0.6f)),
             )
             drawCircle(
-                color = Color.White.copy(alpha = strength * 0.72f),
+                color = Color.White.copy(alpha = strength * 0.78f),
                 center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
                 radius = radius * 0.18f,
             )
