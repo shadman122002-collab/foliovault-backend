@@ -11,7 +11,9 @@ import java.io.ByteArrayOutputStream
  */
 class LocalOwnerAvatarStore(
     private val context: Context,
+    maxAvatarBytes: Int = DEFAULT_maxAvatarBytes,
 ) {
+    val maxAvatarBytes: Int = maxAvatarBytes.coerceIn(MIN_CONFIGURABLE_BYTES, MAX_CONFIGURABLE_BYTES)
     fun load(): Bitmap? = try {
         context.openFileInput(FILE_NAME).use { BitmapFactory.decodeStream(it) }
     } catch (_: Exception) {
@@ -24,7 +26,7 @@ class LocalOwnerAvatarStore(
         try {
             while (true) {
                 val encoded = encodeWithinLimit(candidate) ?: return false
-                if (encoded.size <= MAX_AVATAR_BYTES) {
+                if (encoded.size <= maxAvatarBytes) {
                     try {
                         val target = context.getFileStreamPath(FILE_NAME)
                         val temporary = context.getFileStreamPath(TEMP_FILE_NAME)
@@ -87,7 +89,7 @@ class LocalOwnerAvatarStore(
             val success = bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
             if (!success) return null
             val bytes = output.toByteArray()
-            if (bytes.size <= MAX_AVATAR_BYTES) return bytes
+            if (bytes.size <= maxAvatarBytes) return bytes
             bytes.fill(0)
             quality -= QUALITY_STEP
         }
@@ -97,7 +99,9 @@ class LocalOwnerAvatarStore(
     }
 
     companion object {
-        const val MAX_AVATAR_BYTES = 512 * 1024
+        const val DEFAULT_MAX_AVATAR_BYTES = 512 * 1024
+        private const val MIN_CONFIGURABLE_BYTES = 128 * 1024
+        private const val MAX_CONFIGURABLE_BYTES = 1024 * 1024
         private const val FILE_NAME = "foliovault_owner_avatar.jpg"
         private const val TEMP_FILE_NAME = "foliovault_owner_avatar.tmp"
         private const val BACKUP_FILE_NAME = "foliovault_owner_avatar.bak"
