@@ -894,7 +894,7 @@ private fun SecurityFootnote(title: String, body: String) {
 }
 
 @Composable
-private fun VaultCoreIllustration(modifier: Modifier = Modifier) {
+fun VaultCoreIllustration(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val cx = size.width * 0.52f
         val cy = size.height * 0.51f
