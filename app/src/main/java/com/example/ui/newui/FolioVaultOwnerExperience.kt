@@ -286,7 +286,7 @@ private fun OwnerSectionNavigation(
             ) {
                 Text(
                     text = label,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (selected == area) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (selected == area) FolioVaultPalette.CoreBlueDeep else FolioVaultPalette.InkSecondary,
