@@ -204,6 +204,7 @@ fun ChatInboxScreen(
                         modifier = Modifier.fillMaxWidth().testTag("chat_wide_sidebar_search"),
                         singleLine = true,
                         label = { Text("Search conversations") },
+                        shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     )
                     when {
@@ -296,6 +297,7 @@ fun ChatInboxScreen(
                 modifier = Modifier.fillMaxWidth().testTag("chat_inbox_search"),
                 singleLine = true,
                 label = { Text(if (isOwner) "Search recipient, document or message" else "Search document or message") },
+                shape = MaterialTheme.shapes.extraLarge,
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 trailingIcon = {
                     if (inboxSearch.isNotBlank()) {
