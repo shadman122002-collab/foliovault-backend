@@ -637,6 +637,8 @@ fun FolioVaultAppShell(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
+        val isFullScreenActivation = activeTab == AppRoleTab.RECIPIENT &&
+            (recipientState.screenState !is RecipientScreenState.BoundVault || recipientState.vaultRevealBinding != null)
 
         // Separate art direction for each appearance: pearl daylight in Light,
         // deep midnight atmosphere in Dark. Content remains on the same route.
@@ -745,7 +747,7 @@ fun FolioVaultAppShell(
                 }
             },
             bottomBar = {
-                if (!useNavigationRail) {
+                if (!useNavigationRail && !isFullScreenActivation) {
                     Surface(
                         color = bottomBarGlassColor,
                         border = BorderStroke(
@@ -860,7 +862,7 @@ fun FolioVaultAppShell(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                if (useNavigationRail) {
+                if (useNavigationRail && !isFullScreenActivation) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = if (darkTheme) 0.72f else 0.84f),
                         border = BorderStroke(
