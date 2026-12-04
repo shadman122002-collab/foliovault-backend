@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -219,6 +220,7 @@ fun ChatInboxScreen(
                                 status = conversationStatus(sidebarThread),
                                 unreadCount = unreadMessageCount(sidebarThread, isOwner = true),
                                 initials = initials(target.recipientLabel),
+                                selected = selectedThreadKey == target.grantId,
                                 onClick = {
                                     selectedThreadKey = target.grantId
                                     onRefreshOwnerChat(target.grantId, true)
@@ -241,6 +243,7 @@ fun ChatInboxScreen(
                                 unreadCount = unreadMessageCount(sidebarThread, isOwner = false),
                                 initials = "FV",
                                 isOwnerIdentity = true,
+                                selected = selectedThreadKey == binding.deviceId,
                                 actionLabel = requestActionLabel,
                                 onClick = {
                                     selectedThreadKey = binding.deviceId
@@ -338,6 +341,7 @@ fun ChatInboxScreen(
                             status = conversationStatus(thread),
                             unreadCount = unreadMessageCount(thread, isOwner = true),
                             initials = initials(target.recipientLabel),
+                                selected = selectedThreadKey == target.grantId,
                             onClick = {
                                 selectedThreadKey = target.grantId
                                 onRefreshOwnerChat(target.grantId, true)
@@ -363,6 +367,7 @@ fun ChatInboxScreen(
                             unreadCount = unreadMessageCount(thread, isOwner = false),
                             initials = "FV",
                             isOwnerIdentity = true,
+                            selected = selectedThreadKey == binding.deviceId,
                             actionLabel = requestActionLabel,
                             onClick = {
                                 selectedThreadKey = binding.deviceId
@@ -512,8 +517,15 @@ private fun ConversationListRow(
     initials: String,
     isOwnerIdentity: Boolean = false,
     actionLabel: String? = null,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val rowTint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.76f)
+            else MaterialTheme.colorScheme.surface.copy(alpha = 0.70f),
+        animationSpec = tween(durationMillis = folioMotionDurationMillis(200)),
+        label = "conversation-row-selection",
+    )
     val unreadDescription = if (unreadCount > 0) "$unreadCount unread message(s)" else "No unread messages"
     val statusColors = when (status.lowercase()) {
         "open" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
@@ -522,20 +534,20 @@ private fun ConversationListRow(
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+        color = rowTint,
         shape = MaterialTheme.shapes.extraLarge,
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
                 listOf(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.54f),
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.28f else 0.18f),
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.42f else 0.16f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f),
                 ),
             ),
         ),
         tonalElevation = 0.dp,
-        shadowElevation = 2.dp,
+        shadowElevation = if (selected) 6.dp else 2.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
