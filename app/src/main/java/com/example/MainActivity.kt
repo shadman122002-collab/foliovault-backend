@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -1080,12 +1082,16 @@ private fun FolioBottomNavItem(
         animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(180)),
         label = "bottom-navigation-content",
     )
+    val selectedScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.97f,
+        animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(220)),
+        label = "bottom-navigation-scale",
+    )
     Column(
         modifier = modifier
             .graphicsLayer {
-                val emphasis = if (selected) 1.0f else 0.96f
-                scaleX = emphasis
-                scaleY = emphasis
+                scaleX = selectedScale
+                scaleY = selectedScale
             }
             .clip(itemShape)
             .background(
@@ -1100,6 +1106,19 @@ private fun FolioBottomNavItem(
                 } else {
                     Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                 },
+            )
+            .then(
+                if (selected) Modifier.border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.46f),
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
+                        ),
+                    ),
+                    shape = itemShape,
+                ) else Modifier,
             )
             .clickable(
                 onClick = onClick,
