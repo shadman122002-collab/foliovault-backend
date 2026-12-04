@@ -824,7 +824,7 @@ fun FolioVaultAppShell(
                                     modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.OWNER && ownerSection == "overview",
                                     icon = Icons.Outlined.Home,
-                                    testTag = "nav_owner_overview_tab",
+                                    testTag = "nav_owner_tab",
                                     onClick = {
                                         isOwnerProfileExpanded = false
                                         activeTab = AppRoleTab.OWNER
