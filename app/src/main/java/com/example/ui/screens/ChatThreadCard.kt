@@ -441,7 +441,7 @@ fun ChatThreadCard(
                         },
                         enabled = !thread.isBusy && messageDraft.isNotBlank(),
                         modifier = Modifier.height(56.dp).testTag("chat_send_message_button"),
-                    ) { Text("Send") }
+                    ) { Text("Send Message") }
                 }
             }
 
