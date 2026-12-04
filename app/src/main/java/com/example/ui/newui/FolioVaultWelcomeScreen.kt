@@ -1,5 +1,7 @@
 package com.example.ui.newui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,14 +28,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.ui.designsystem.FolioVaultAtmosphere
 import com.example.ui.designsystem.FolioVaultGlassSurface
@@ -46,6 +51,20 @@ fun FolioVaultWelcomeScreen(
     onOwnerAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var sceneEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { sceneEntered = true }
+    val sceneScale = animateFloatAsState(
+        targetValue = if (sceneEntered) 1f else 0.76f,
+        animationSpec = tween(durationMillis = 1050),
+        label = "vault-camera-approach-scale",
+    )
+    val sceneRotation = animateFloatAsState(
+        targetValue = if (sceneEntered) 0f else -18f,
+        animationSpec = tween(durationMillis = 1050),
+        label = "vault-camera-approach-rotation",
+    )
+    val density = LocalDensity.current
+
     FolioVaultAtmosphere(modifier = modifier) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -120,7 +139,13 @@ fun FolioVaultWelcomeScreen(
                         VaultCoreIllustration(
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .size(286.dp),
+                                .size(286.dp)
+                                .graphicsLayer {
+                                    scaleX = sceneScale.value
+                                    scaleY = sceneScale.value
+                                    rotationY = sceneRotation.value
+                                    cameraDistance = 16f * density.density
+                                },
                         )
                         Surface(
                             color = Color(0xEFFFFFFF),
