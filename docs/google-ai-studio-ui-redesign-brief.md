@@ -1,3 +1,32 @@
+# Current UI handoff addendum — 4 December 2026
+
+This addendum supersedes any conflicting older navigation or theme direction below.
+
+## Authoritative visual references
+- `/FolioVault Design References/01-Full-App-Reference.png` is the cross-app visual target: cinematic black bank-vault onboarding with warm gold illumination; premium glass/liquid-glass dashboards; coordinated document library, profile, messenger and protected reader.
+- `/FolioVault Design References/02-Light-Mode-Reference.png` applies only to Light mode's white/light dashboard, reader, profile and messaging panels. Do not use its other panels to redefine the dark theme or onboarding.
+- The references are authoritative targets, not loose inspiration. Adapt only where Android form factors require it; preserve the product's actual feature and security boundaries.
+
+## Superseding role/navigation contract
+- Owner and Recipient are separate authenticated workspaces. Never display both roles in one dashboard or one global navigation graph.
+- Recipient shell: **Home** and **Messages**; Home contains inner Home, Library, Notifications and Profile sections.
+- Owner shell: **Dashboard** and **Messages**; Dashboard contains inner Dashboard, Library, Activity, Storage and Profile sections.
+- Owner sign-in is a distinct entry action from Recipient. Once Owner-authenticated, the app remains in the Owner workspace until sign-out; Owner session expiry returns to Recipient. Do not provide an in-dashboard Owner/Recipient switch.
+- Notification deep links must validate role/session. Owner chat links remain pending behind Owner authentication and resume only after successful sign-in.
+- This replaces the older instruction below that called for one global Recipient / Chats / Owner bottom navigation.
+
+## Theme direction
+- Dark: deliberately art-directed obsidian/graphite surfaces with warm gold/bronze illumination and restrained optical glass highlights.
+- Light: pearl/cool-blue glass surfaces with cobalt as the primary action accent and restrained warm secondary accents.
+- Keep each mode intentional rather than simple inversion. Shared semantic components must preserve contrast and readable opaque backing.
+
+## Current source implementation checkpoint
+- Role-isolated mobile/tablet navigation, Owner authentication-gated notification routing, Recipient Home dashboard, Owner Dashboard/storage visualization, refined Owner/Recipient PDF/folder cards, Owner profile avatar propagation across the app, premium light/dark palettes, warm-gold 3D vault metalwork, shared glass surfaces, PDF preparation card and reader-toolbar refinements have been committed to `foliovault-full-ui-redesign-20261204`.
+- This is not a final visual-acceptance declaration. Every Owner and Recipient screen still requires the remaining full source-level review and responsive/accessibility pass.
+- No CI, build, unit test, UI test, Android test or APK operation has been run in this continuation. Do not run any until the entire UI/UX implementation is complete and the Owner authorizes verification.
+
+---
+
 # FolioVault Android Premium UI Redesign Brief
 
 Status: implementation-ready design brief for the later Google AI Studio handoff. This brief preserves the existing backend/security contracts; it does not authorize changing API behavior.
