@@ -507,7 +507,8 @@ fun FolioGlassPanel(
  */
 @Composable
 private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
-    val liquidAccent = MaterialTheme.colorScheme.primary
+    val isMidnight = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val liquidAccent = if (isMidnight) Color(0xFFE8B66F) else Color(0xFF8AAFE8)
     Canvas(modifier = modifier) {
         val shortest = size.minDimension
         if (shortest < 1f) return@Canvas
@@ -516,6 +517,25 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
             Triple(Offset(size.width * 0.84f, size.height * 0.31f), shortest * 0.010f, 0.48f),
             Triple(Offset(size.width * 0.95f, size.height * 0.43f), shortest * 0.008f, 0.38f),
         )
+        if (isMidnight) {
+            val haloCenter = Offset(size.width * 0.88f, size.height * 0.20f)
+            val haloRadius = shortest * 0.22f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0x66E9B76F), Color(0x18D49A4D), Color.Transparent),
+                    haloCenter,
+                    haloRadius,
+                ),
+                center = haloCenter,
+                radius = haloRadius,
+            )
+            drawCircle(
+                color = Color(0x66F6D29B),
+                center = haloCenter,
+                radius = haloRadius * 0.62f,
+                style = Stroke(width = (shortest * 0.0028f).coerceAtLeast(0.8f)),
+            )
+        }
         // A pair of restrained liquid ribbons adds a refractive, water-like
         // contour without a continuously running blur or particle animation.
         val upperRibbon = Path().apply {
@@ -548,7 +568,7 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
         }
         drawPath(
             path = lowerRibbon,
-            color = Color.White.copy(alpha = 0.10f),
+            color = (if (isMidnight) liquidAccent else Color.White).copy(alpha = if (isMidnight) 0.16f else 0.10f),
             style = Stroke(width = (shortest * 0.006f).coerceAtLeast(0.8f)),
         )
         drops.forEach { (center, radius, strength) ->
@@ -556,7 +576,7 @@ private fun FolioWaterDropHighlights(modifier: Modifier = Modifier) {
                 brush = Brush.radialGradient(
                     colors = listOf(
                         Color.White.copy(alpha = strength * 0.88f),
-                        liquidAccent.copy(alpha = strength * 0.16f),
+                        liquidAccent.copy(alpha = strength * if (isMidnight) 0.26f else 0.16f),
                         Color.Transparent,
                     ),
                     center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
