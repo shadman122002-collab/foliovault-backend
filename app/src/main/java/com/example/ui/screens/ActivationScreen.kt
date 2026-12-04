@@ -66,11 +66,11 @@ import com.example.R
 import com.example.ui.viewmodel.RecipientUiState
 import kotlinx.coroutines.delay
 
-private val VaultNight = Color(0xFF07111D)
-private val VaultSteel = Color(0xFF26384D)
-private val VaultEdge = Color(0xFF9EB4CD)
-private val VaultDisplay = Color(0xFF071B20)
-private val VaultMint = Color(0xFF9DF2C6)
+private val VaultNight = Color(0xFF0B0A08)
+private val VaultSteel = Color(0xFF3A3021)
+private val VaultEdge = Color(0xFFD4B477)
+private val VaultDisplay = Color(0xFF171208)
+private val VaultMint = Color(0xFFF1D39A)
 
 @Composable
 fun ActivationScreen(
@@ -209,7 +209,7 @@ fun ActivationScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF050505), Color(0xFF17130C), Color(0xFF080706))))
             .testTag("full_screen_vault_experience"),
     ) {
         // Use a generous keypad on normal phones; constrain and scroll it only on short/narrow windows.
@@ -250,10 +250,10 @@ fun ActivationScreen(
                         modifier = Modifier.testTag("back_to_documents_button"),
                     ) { Text("Back", color = Color(0xFFEAF1FA)) }
                 } else {
-                    Text("SEALED", color = Color(0xFFB9CDE3), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Text("SEALED", color = Color(0xFFD8C8A8), fontSize = 10.sp, letterSpacing = 1.5.sp)
                 }
             }
-            Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFF91A7C2), fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFFB4A58A), fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
 
         LiquidGlassSurface(
@@ -277,11 +277,11 @@ fun ActivationScreen(
                     .padding(horizontal = 8.dp, vertical = 10.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text("VAULT ACCESS", color = Color(0xFF86B8E8), fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                Text("VAULT ACCESS", color = Color(0xFFE3BD79), fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                 Surface(
                     color = VaultDisplay,
                     shape = MaterialTheme.shapes.small,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF386A62)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF72552D)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -341,7 +341,7 @@ fun ActivationScreen(
                                 }.testTag("vault_activation_key_$key"),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
-                                Text(key, fontSize = 12.sp, color = Color(0xFFDCE7F5), maxLines = 1)
+                                Text(key, fontSize = 12.sp, color = Color(0xFFEAE1D1), maxLines = 1)
                             }
                         }
                     }
@@ -431,7 +431,7 @@ private fun VaultUnlockedReveal(
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))),
+            Brush.verticalGradient(listOf(Color(0xFF050505), Color(0xFF17130C), Color(0xFF080706))),
         ),
     ) {
         Vault3DScene(
@@ -463,7 +463,7 @@ private fun VaultUnlockedReveal(
         }
         Text(
             "DRAG TO INSPECT",
-            color = Color(0xFF6F89A8),
+            color = Color(0xFFB6A27F),
             fontSize = 9.sp,
             letterSpacing = 1.4.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 82.dp),
@@ -490,12 +490,12 @@ private fun VaultUnlockedReveal(
                 ) {
                     Text("VAULT UNLOCKED", color = VaultMint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(vaultLabel, color = Color(0xFFF4F7FC), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("DOCUMENT", color = Color(0xFF8EA7C2), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
-                    Text(binding.documentTitle, color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("The one-time access code was verified by the server.", color = Color(0xFFB8C8D9), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    HorizontalDivider(color = Color(0xFF52677E))
-                    Text("VAULT REFERENCE  •  $vaultReference", color = Color(0xFF9FC7F3), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("Assigned to  •  ${binding.recipientLabel}", color = Color(0xFFE2EAF4), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("DOCUMENT", color = Color(0xFFC5B28F), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp)
+                    Text(binding.documentTitle, color = Color(0xFFD2C6B0), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("The one-time access code was verified by the server.", color = Color(0xFFD2C6B0), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    HorizontalDivider(color = Color(0xFF65543A))
+                    Text("VAULT REFERENCE  •  $vaultReference", color = Color(0xFFF0D19B), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Assigned to  •  ${binding.recipientLabel}", color = Color(0xFFF0E8D9), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("Approved device  •  …${binding.deviceId.takeLast(6).uppercase()}", color = VaultMint, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("vault_reveal_enter_button")) {
                         Text("Enter vault")
