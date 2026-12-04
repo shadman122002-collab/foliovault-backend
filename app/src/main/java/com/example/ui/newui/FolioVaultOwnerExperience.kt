@@ -74,7 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class OwnerArea { OVERVIEW, DOCUMENTS, SECURITY }
+private enum class OwnerArea { OVERVIEW, DOCUMENTS, SECURITY, PROFILE }
 
 private const val MAX_OWNER_UPLOAD_BYTES = 20 * 1024 * 1024
 
@@ -146,6 +146,10 @@ fun OwnerExperience(
                 onRotateCredential = onRotateCredential,
                 onRevokeAllSessions = onRevokeAllSessions,
                 onSignOut = onSignOut,
+                modifier = Modifier.weight(1f),
+            )
+
+            OwnerArea.PROFILE -> OwnerProfileExperience(
                 modifier = Modifier.weight(1f),
             )
         }
@@ -274,6 +278,7 @@ private fun OwnerSectionNavigation(
                 OwnerArea.OVERVIEW -> "Overview"
                 OwnerArea.DOCUMENTS -> "Documents"
                 OwnerArea.SECURITY -> "Security"
+                OwnerArea.PROFILE -> "Profile"
             }
             Surface(
                 onClick = { onSelect(area) },
