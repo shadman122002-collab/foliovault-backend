@@ -552,6 +552,7 @@ fun FolioVaultAppShell(
         } else {
             // Owner session expiry/logout must drop cached chat text and cancel in-flight
             // Owner-only requests; Recipient threads remain independent.
+            if (pendingChatLaunch?.isOwner == true) pendingChatLaunch = null
             chatViewModel.clearOwnerChats()
             if (isOwnerWorkspace) {
                 isOwnerWorkspace = false
