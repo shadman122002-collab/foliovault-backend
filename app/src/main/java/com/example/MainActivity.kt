@@ -414,6 +414,7 @@ fun FolioVaultAppShell(
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var lastRoleTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var recipientSection by rememberSaveable { mutableStateOf("overview") }
+    var ownerSection by rememberSaveable { mutableStateOf("overview") }
     var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val appBarGlassColor by animateColorAsState(
@@ -907,8 +908,13 @@ fun FolioVaultAppShell(
                                 modifier = Modifier.testTag("rail_recipient_tab"),
                             )
                             NavigationDrawerItem(
-                                selected = activeTab == AppRoleTab.OWNER,
-                                onClick = { lastRoleTab = AppRoleTab.OWNER; activeTab = AppRoleTab.OWNER },
+                                selected = activeTab == AppRoleTab.OWNER && ownerSection != "profile",
+                                onClick = {
+                                    isOwnerProfileExpanded = false
+                                    lastRoleTab = AppRoleTab.OWNER
+                                    activeTab = AppRoleTab.OWNER
+                                    ownerSection = "overview"
+                                },
                                 icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
                                 label = { Text("Vault") },
                                 modifier = Modifier.testTag("rail_owner_tab"),
@@ -921,12 +927,15 @@ fun FolioVaultAppShell(
                                 modifier = Modifier.testTag("rail_chat_tab"),
                             )
                             NavigationDrawerItem(
-                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") || isOwnerProfileExpanded,
+                                selected = (activeTab == AppRoleTab.RECIPIENT && recipientSection == "profile") ||
+                                    (activeTab == AppRoleTab.OWNER && ownerSection == "profile") || isOwnerProfileExpanded,
                                 onClick = {
+                                    isOwnerProfileExpanded = false
                                     if (lastRoleTab == AppRoleTab.OWNER) {
                                         activeTab = AppRoleTab.OWNER
-                                        isOwnerProfileExpanded = true
+                                        ownerSection = "profile"
                                     } else {
+                                        lastRoleTab = AppRoleTab.RECIPIENT
                                         activeTab = AppRoleTab.RECIPIENT
                                         recipientSection = "profile"
                                     }
@@ -1053,6 +1062,8 @@ fun FolioVaultAppShell(
                         OwnerConsoleScreen(
                             uiState = ownerState,
                             externalRenewalRequestId = notificationLaunch?.takeIf { it.notificationType == "RENEWAL_REQUEST" }?.relatedId,
+                            externalSection = ownerSection,
+                            onWorkspaceSectionChange = { ownerSection = it },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,
