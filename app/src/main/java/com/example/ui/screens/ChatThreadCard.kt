@@ -113,7 +113,11 @@ fun ChatThreadCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                FolioInitialsAvatar(displayName = title, size = 42.dp)
+                if (isOwner) {
+                    FolioInitialsAvatar(displayName = title, size = 42.dp)
+                } else {
+                    FolioOwnerAvatar(size = 42.dp)
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         title,
