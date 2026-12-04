@@ -268,6 +268,20 @@ fun DocumentVaultScreen(
                         FolioGlassPanel {
                             Text("Your vault", style = MaterialTheme.typography.titleLarge)
                             Text("Documents shared specifically with this registered device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedTextField(
+                                value = recipientLibrarySearch,
+                                onValueChange = { recipientLibrarySearch = it.take(100) },
+                                modifier = Modifier.fillMaxWidth().testTag("recipient_home_search"),
+                                singleLine = true,
+                                label = { Text("Search your documents") },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    TextButton(
+                                        onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY },
+                                        enabled = recipientLibrarySearch.isNotBlank(),
+                                    ) { Text("Search") }
+                                },
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
