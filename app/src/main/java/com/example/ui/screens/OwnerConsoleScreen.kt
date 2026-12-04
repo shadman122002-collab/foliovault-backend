@@ -1849,7 +1849,7 @@ private fun OwnerSignInCard(
     onPassphraseChange: (String) -> Unit,
     onSignIn: () -> Unit,
 ) {
-    EditorialCard {
+    FolioGlassPanel {
         FolioVaultBrandMark(size = 58.dp)
         Spacer(Modifier.height(14.dp))
         SecurityStatusPill(
@@ -2358,10 +2358,20 @@ private fun OwnerMetricTile(
 ) {
     androidx.compose.material3.Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
         shape = MaterialTheme.shapes.medium,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-        tonalElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
+                ),
+            ),
+        ),
+        tonalElevation = 0.dp,
+        shadowElevation = 3.dp,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(7.dp),
