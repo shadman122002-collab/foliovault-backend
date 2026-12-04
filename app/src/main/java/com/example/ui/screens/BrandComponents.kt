@@ -193,7 +193,7 @@ fun FolioRoyalOwnerAvatar(
             .clip(CircleShape)
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF39465C), Color(0xFF172033), Color(0xFF090E18)),
+                    colors = listOf(Color(0xFF3A3021), Color(0xFF19140E), Color(0xFF090806)),
                 ),
             )
             .border(1.dp, Color(0xFFD9B56D).copy(alpha = 0.72f), CircleShape),
