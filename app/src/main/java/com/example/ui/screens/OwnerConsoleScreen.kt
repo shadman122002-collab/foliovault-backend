@@ -976,7 +976,7 @@ fun OwnerConsoleScreen(
                         val folderStorageFiles = uiState.storageInventory?.files.orEmpty().filter {
                             it.isRegistered && it.documentId != null && it.documentId in folderDocumentIds
                         }
-                        EditorialCard {
+                        FolioGlassPanel {
                             val disabledPdfCount = folder.documents.count { !it.isEnabled }
                             if (selectedFolder == null) {
                                 Text(folder.name, style = MaterialTheme.typography.titleMedium)
