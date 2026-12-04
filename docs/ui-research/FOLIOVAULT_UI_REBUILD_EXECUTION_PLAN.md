@@ -4,7 +4,7 @@
 **Target repository:** `shadman122001/foliovault-backend`  
 **Target branch:** `main` (planning documentation only)  
 **Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
-**Status:** Repository reconnaissance and implementation planning complete; source UI rebuild is waiting on the two approved visual reference boards.
+**Status:** Both approved visual reference boards were found in the user's Library and reviewed on 2026-12-04. Screen mapping is now grounded; the full Owner/Recipient presentation rebuild is active. No builds or tests have been run.
 
 ## 1. Governing decisions
 
@@ -78,7 +78,7 @@ These must not be made to look server-functional with dummy records. If the appr
 
 ## 4. Screen and flow work order
 
-The precise screen compositions are to be mapped from the two approved reference boards before implementation.
+Screen compositions are mapped from the retrieved boards. Board 1 supplies screen inventory, navigation intent and task relationships only. Board 2 supplies Light Mode material, tone and visual hierarchy only from its white/light panels; dark panels are excluded. The old-bank-vault imagery in the motion storyboard is not used as the vault design because the later approved blue-cube / lightweight-glass-vault direction takes precedence.
 
 1. **Design-system foundation:** type scale, spacing, semantic colors, surfaces G0–G4, elevation, border/reflection language, iconography, motion and accessibility tokens.
 2. **Vault onboarding and authorization:** full-screen blue geometric core, glass-vault architecture, camera approach / activation / reveal states, loading and failure states, and reduced-motion alternative.
@@ -89,12 +89,14 @@ The precise screen compositions are to be mapped from the two approved reference
 
 ## 5. Design and engineering gates
 
-### Gate A — reference-board review (required before source UI edits)
+### Gate A — reference-board review (completed 2026-12-04)
 
-- Board 1: authoritative master application structure and screen compositions.
-- Board 2: only its white/light sections define Light Mode; dark sections are excluded.
-- Create a screen-by-screen mapping from those boards to the researched material roles and current real product capabilities.
-- Record any mismatch between visual expectations and available API capabilities before implementation.
+- Retrieved and visually reviewed `01-Full-App-Reference.png`, `02-Light-Mode-Reference.png`, `FolioVault_UI_Reference_Pages.pdf`, and `FolioVault_UI_Reference_Atlas_12_Pages.pdf` from the user's Library.
+- Board 1 is authoritative for screen inventory, information hierarchy, navigation intent and relationships between tasks; its dark styling is not used.
+- Board 2 contributes only white/light app panels to the Light Mode design. Dark UI panels are ignored. Its opening-vault storyboard is motion/sequence reference only.
+- The user's later blue luminous cube and lightweight glass-vault approval overrides the storyboard's old mechanical bank-safe object styling.
+- Mobile layouts are derived from Board 1's phone compositions, with Board 2's Light Mode material language applied; wide/tablet compositions are taken from the Light panels in the Atlas.
+- A screen-to-capability map is recorded in section 11. No API capability may be invented to make a reference screen look complete.
 
 ### Gate B — rendering feasibility
 
@@ -117,22 +119,31 @@ Only after the entire UI redesign is complete:
 3. Run full CI at the end.
 4. Build an APK only after the required final verification and user-approved physical UI acceptance.
 
-## 6. Current blocker
+## 6. Current blockers and scope mismatches
 
-The two authoritative reference boards are not present in the repository files inspected on `main` and are not attached to this chat. Their exact compositions are a required design input because the user explicitly rejected the previous UI and required those boards to be the target.
+The reference-board blocker is resolved; both boards and the extracted reference atlases are available in the user's Library. They are not copied into the repository as duplicate assets.
 
-**Required input:** attach both boards in this chat or commit the original image files to `docs/ui-references/` in the repository. If they are uploaded only inside Google AI Studio, they are not available to this repository workflow.
+The remaining implementation constraints are capability mismatches, not missing design input:
 
-Until that input is available, repository reconnaissance and research can continue, but source UI implementation should not begin. This avoids inventing screen compositions or violating the zero-reuse rule.
+- The current checked-in Android API contract exposes Owner authentication, Owner document upload/list/access controls, activation-code generation, device revocation, Recipient activation/grants, token renewal, document metadata, and protected page-image retrieval.
+- The checked-in API does not expose folder CRUD, favourites, trash, cloud sync, shared-document discovery, messaging threads/messages, or a server-synchronized Owner profile endpoint. These must not be rendered as working product features or populated with sample records.
+- Owner avatar selection requested for the app is a local-device preference only unless a profile API is separately approved; it must not imply server synchronization.
+- Current Recipient viewer state carries one active page bitmap and a current-page index. The approved continuous-scroll reading experience must be reconciled with the existing page-loading contract before the reader screen is marked complete. Do not silently introduce Prev/Next or page-jump controls to disguise the gap.
+- No external social sign-in, signup, forgot-password flow, email/password Owner login, or persistent “remember me” control exists in the current Owner auth API. The Owner entry must use the actual passphrase-only contract; Recipient activation remains a separate one-time-code flow.
+
+Any new server capability requires separate product/API approval. No backend/schema/API change is part of this UI-only phase.
 
 ## 7. Verification status
 
 - Latest repository and `main` commit inspected.
 - Android source inventory inspected through GitHub.
-- Functional API surface inspected.
+- Functional API surface and both ViewModel state/action contracts inspected.
+- Both approved reference boards and the two extracted PDF atlases visually inspected, including the relevant PDF page images.
 - Official Android adaptive, accessibility, and Compose blur guidance reviewed.
 - SceneView Android rendering and compatibility guidance reviewed.
-- **No source UI files changed.**
+- The new isolated Light Glass design-system foundation was fetched back from GitHub and inspected.
+- No legacy screen layout or old screen implementation was used as a design reference.
+- No screen implementation has yet been changed in this phase beyond the separate foundation commit recorded below.
 - **No Gradle build, tests, lint, CI, APK, or deployment run.**
 
 
@@ -158,7 +169,7 @@ This file is isolated from the rejected legacy theme and screens. No existing sc
 **Next gate:** the two approved visual reference boards are still needed to map screen composition and begin the screen-by-screen rebuild without inventing a replacement for the user's approved layouts.
 
 
-## 8. Repository ownership and active target confirmation
+## 9. Repository ownership and active target confirmation
 
 The repository ownership change is explicitly acknowledged:
 
@@ -170,7 +181,7 @@ The repository ownership change is explicitly acknowledged:
 
 Verified against GitHub repository metadata on 2026-12-04. The repository is private and active (not archived).
 
-## 9. Updated 3D-rendering compatibility decision
+## 10. Updated 3D-rendering compatibility decision
 
 The latest SceneView Android quick-start documents a current dependency baseline of compileSdk 37, AGP 9.4.0+, Kotlin 2.3+, JVM target 21 and JDK 21+. It also documents an older SceneView 4.18.0 option for projects on compileSdk 36 / AGP 8.x / Kotlin 2.2 / JVM 17.
 
@@ -186,10 +197,51 @@ Decision:
 
 Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
 
-## 10. Current active work state
+## 12. Current active work state
 
 - Repository owner corrected and verified as `shadman122001`.
 - Canonical `main` branch is the only GitHub target for this project work.
-- Research and planning documents remain the only files changed by this research/planning phase.
-- Source UI implementation is ready to begin at the design-system / first-screen stage once the two user-approved reference boards are available in this workflow.
+- The design-system foundation commit is present; no screen has yet been rebuilt.
+- Both approved boards are located and reviewed; screen implementation is no longer blocked by missing references.
+- Next implementation work is the presentation shell and screen-by-screen Owner/Recipient rebuild in the order below.
 - The previous UI remains fully rejected and is not a design source.
+
+
+## 11. Reference-board reconciliation and screen-to-capability map
+
+### Reference sources and permitted use
+
+- `01-Full-App-Reference.png` — use for mobile/wide screen inventory, navigation intent, and task grouping only. Its dark visual theme is not used.
+- `02-Light-Mode-Reference.png` — use only the clearly white/light panels for Light Mode materials, density, color relationships and visual hierarchy. Ignore dark panels.
+- `FolioVault_UI_Reference_Pages.pdf` — the cover explicitly separates the vault storyboard from the app boards and says only the white/light panels (labelled 14–17) define Light Mode.
+- `FolioVault_UI_Reference_Atlas_12_Pages.pdf` — use its light-labelled wide/tablet panels (09–12) for responsive structure and Light Mode treatment.
+- The storyboard's mechanical dark safe is only a camera/motion sequence reference. The product vault is the later-approved luminous blue geometric cube/core framed by a lightweight translucent glass architecture.
+
+### Screen map
+
+| Order | Screen / flow | Authoritative structure | Real current-state contract | Treatment |
+|---|---|---|---|---|
+| 1 | Brand reveal / vault welcome | Board 1 vault-entry composition and storyboard progression | App-local introduction only; never signal authentication success | G0 atmosphere, new blue cube + glass architecture, restrained G1 controls |
+| 2 | Owner sign-in | Board 1 sign-in hierarchy, adapted to Light Mode | Owner passphrase only; server URL may remain an advanced connection setting | G3 readable form surface; no social sign-in, email/password, signup, forgot-password, or remember-me fiction |
+| 3 | Recipient activation | Separate recipient entry flow | HTTPS server URL + one-time activation code; Keystore-backed device key is created by existing logic | Light G1 authentication surface over calm G0; clear single-use-code explanation |
+| 4 | Recipient library / home | Board 1 mobile library/home hierarchy; Light material language from Board 2 | Real locally bound grants, server metadata, access issues and token state only | G3 document rows/cards; no invented folders, favourites, shared, recent, trash or sync meter |
+| 5 | Recipient document details | Derived from document row and supported actions | Title, recipient label, note, page count, file size, access state, renew token, open, unlink local binding | G3 metadata and explicit security status; unlink text must say server authorization is unchanged |
+| 6 | Protected PDF reader | Board 2 light reader material hierarchy and wide/tablet pane split | Server-rendered watermarked page bitmaps only; current ViewModel holds one active page bitmap/index | G4 matte page canvas; restrained G1/G2 chrome; privacy veil and FLAG_SECURE remain mandatory |
+| 7 | Owner dashboard | Board 2 light dashboard hierarchy | Actual documents from Owner list; service status only from health endpoint | Quiet G0 background and G3 summary/content areas; never invent storage capacity or aggregate sync state |
+| 8 | Owner document library/detail | Board 1 list/detail intent adapted to available Owner metadata | Real upload list, activation status, enabled status, bound devices and labels | G3 content, clear enabled/disabled/revoked states |
+| 9 | Owner upload | Derived from the real Owner upload contract | PDF bytes chosen through system picker; title, recipient label, owner note; truthful busy/success/error feedback | G3 form surface; no fake byte progress or fake upload result |
+| 10 | Activation-code issue/display | Derived from Owner document actions | Real single-use code and expiry returned by server; expose only while the real result is active and allow safe copy/share of code | Focused G1/G2 reveal over G3 detail; avoid storing or logging the code |
+| 11 | Bound-device management | Board 1 security/device detail intent | Actual bound-device IDs/labels, key security level, last seen/revocation state; Owner revoke action | G3 security list and explicit irreversible-action confirmation |
+| 12 | Owner security/session settings | Board 1 profile/settings hierarchy adapted to real actions | Credential rotation, revoke all sessions, local sign-out, credential version/session expiry | G3 readable settings; no fake notification/appearance/cloud settings |
+| 13 | Profile shell | Board 2 light profile hierarchy | Local Owner profile image preference only if implemented locally; identity remains server Owner identity and must not change auth | G3 profile surface; no claim of cloud synchronization |
+| 14 | Messaging / inbox | Board 1 and Board 2 messaging panels | No messaging API/models/actions in the current checked-in Android API | Exclude from operational navigation until API approval; no fake threads, contacts, presence, or message bubbles |
+
+### Cross-screen rules
+
+- Rebuild the navigation shell and all presentation components from zero; this map does not authorize reuse of old screen code or visuals.
+- Phone UI follows Board 1's mobile interaction intent while adopting Board 2's light palette/material treatment. At medium/expanded widths, use the Board 2 light dashboard/reader/profile/messaging compositions as responsive references without copying desktop chrome literally.
+- Keep one coherent Owner/Recipient role boundary. Owner controls must not appear in Recipient mode, and Owner auth/session state must not leak into Recipient presentation state.
+- All lists, counts, labels, status banners and enabled states must come from current ViewModel/API state. Empty states must remain genuinely empty.
+- The document reader cannot expose PDF bytes, keys, original file download, export or unprotected share.
+- Authentication or vault-unlock animation is presentation only; the app may reveal authorized workspace data only after its existing authentication/activation call succeeds.
+- Do not add a dependency or change toolchain as an incidental part of visual implementation.
