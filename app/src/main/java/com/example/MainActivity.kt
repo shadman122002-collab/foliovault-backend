@@ -541,8 +541,8 @@ fun FolioVaultAppShell(
         }
     }
 
-    LaunchedEffect(activeTab, isOwnerWorkspace) {
-        if (!isOwnerWorkspace || activeTab != AppRoleTab.OWNER) isOwnerProfileExpanded = false
+    LaunchedEffect(isOwnerWorkspace, ownerState.isAuthenticated) {
+        if (!isOwnerWorkspace || !ownerState.isAuthenticated) isOwnerProfileExpanded = false
     }
 
     LaunchedEffect(ownerState.isAuthenticated) {
@@ -609,7 +609,7 @@ fun FolioVaultAppShell(
         )
     }
 
-    if (isOwnerProfileExpanded && activeTab == AppRoleTab.OWNER) {
+    if (isOwnerProfileExpanded && isOwnerWorkspace && ownerState.isAuthenticated) {
         OwnerProfileDialog(
             isAuthenticated = ownerState.isAuthenticated,
             onDismiss = { isOwnerProfileExpanded = false },
