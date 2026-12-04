@@ -260,7 +260,8 @@ fun ProtectedPageViewerScreen(
                     ),
                 ),
             ),
-            shadowElevation = 6.dp,
+            shadowElevation = 10.dp,
+            tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
