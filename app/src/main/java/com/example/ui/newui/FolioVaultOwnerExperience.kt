@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Key
@@ -52,8 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -313,9 +317,7 @@ private fun OwnerOverviewScreen(
         item {
             OwnerHeroCard(
                 documentCount = state.documents.size,
-                onUpload = { },
                 expanded = expanded,
-                onUploadRequest = { },
             )
         }
         item {
@@ -346,10 +348,7 @@ private fun OwnerOverviewScreen(
         if (state.statusBanner != null) item { OwnerInlineMessage(state.statusBanner, isError = false) }
         if (state.documents.isEmpty()) {
             item {
-                OwnerEmptyDocumentsCard(
-                    busy = state.isBusy,
-                    onUploadPdf = onUploadPdf,
-                )
+                OwnerEmptyDocumentsCard()
             }
         } else {
             items(state.documents.take(4), key = { it.documentId }) { document ->
@@ -413,7 +412,7 @@ private fun OwnerDocumentsScreen(
         if (state.errorBanner != null) item { OwnerInlineMessage(state.errorBanner, isError = true) }
         if (state.statusBanner != null) item { OwnerInlineMessage(state.statusBanner, isError = false) }
         if (state.documents.isEmpty()) {
-            item { OwnerEmptyDocumentsCard(busy = state.isBusy, onUploadPdf = onUploadPdf) }
+            item { OwnerEmptyDocumentsCard() }
         } else {
             items(state.documents, key = { it.documentId }) { document ->
                 OwnerDocumentCard(
@@ -436,9 +435,7 @@ private fun OwnerDocumentsScreen(
 @Composable
 private fun OwnerHeroCard(
     documentCount: Int,
-    onUpload: () -> Unit,
     expanded: Boolean,
-    onUploadRequest: () -> Unit,
 ) {
     FolioVaultGlassSurface(
         modifier = Modifier
@@ -469,15 +466,6 @@ private fun OwnerHeroCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
                 )
-                Button(
-                    onClick = onUploadRequest,
-                    shape = FolioVaultShape.capsule,
-                    modifier = Modifier.testTag("owner_upload_pdf_button"),
-                ) {
-                    Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text("Upload a PDF")
-                }
             }
         }
     }
@@ -637,10 +625,7 @@ private fun OwnerDocumentCard(
 }
 
 @Composable
-private fun OwnerEmptyDocumentsCard(
-    busy: Boolean,
-    onUploadPdf: (ByteArray, String, String, String, String) -> Unit,
-) {
+private fun OwnerEmptyDocumentsCard() {
     FolioVaultGlassSurface(
         modifier = Modifier.fillMaxWidth(),
         fill = androidx.compose.ui.graphics.Color(0xF5FFFFFF),
@@ -653,8 +638,7 @@ private fun OwnerEmptyDocumentsCard(
         ) {
             Icon(Icons.Outlined.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlue, modifier = Modifier.size(32.dp))
             Text("Your document library is empty", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("Upload a PDF to create its independent encrypted record.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-            OwnerUploadPanel(busy = busy, onUploadPdf = onUploadPdf)
+            Text("Use the upload panel below to create the first encrypted document record.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
         }
     }
 }
@@ -947,7 +931,7 @@ private fun OwnerSecurityScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Session controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Revoking all Owner sessions signs out other active sessions for this Owner credential.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+                    Text("Revoking all Owner sessions invalidates every active Owner session, including this one.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                     OutlinedButton(
                         onClick = { confirmRevokeSessions = true },
                         enabled = !state.isBusy,
