@@ -1,6 +1,11 @@
 package com.example.ui.screens.redesign
 
 import android.provider.OpenableColumns
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -22,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,6 +76,7 @@ fun FolioVaultRedesignedShell(
     protectedViewer: @Composable () -> Unit,
 ) {
     var activeRole by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var hasEnteredVault by rememberSaveable { mutableStateOf(false) }
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
     var showUploadDialog by rememberSaveable { mutableStateOf(false) }
     var pickedPdf by remember { mutableStateOf<PickedPdf?>(null) }
@@ -100,6 +107,20 @@ fun FolioVaultRedesignedShell(
 
     if (recipientState.viewer.isOpen) {
         protectedViewer()
+        return
+    }
+
+    if (!hasEnteredVault) {
+        VaultWelcomeScreen(
+            onEnterRecipient = {
+                activeRole = AppRoleTab.RECIPIENT
+                hasEnteredVault = true
+            },
+            onEnterOwner = {
+                activeRole = AppRoleTab.OWNER
+                hasEnteredVault = true
+            },
+        )
         return
     }
 
@@ -315,6 +336,101 @@ private fun FolioVaultSideNavigation(
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun VaultWelcomeScreen(
+    onEnterRecipient: () -> Unit,
+    onEnterOwner: () -> Unit,
+) {
+    val transition = rememberInfiniteTransition(label = "vault-presence")
+    val rotationY by transition.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6800),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "vault-rotation",
+    )
+    val scale by transition.animateFloat(
+        initialValue = 0.975f,
+        targetValue = 1.025f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "vault-breath",
+    )
+
+    FolioVaultAtmosphere {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 26.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.weight(0.3f))
+            VaultCoreGraphic(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .graphicsLayer {
+                        this.rotationY = rotationY
+                        this.scaleX = scale
+                        this.scaleY = scale
+                        cameraDistance = 18f * density
+                    },
+            )
+            Text(
+                "FolioVault",
+                style = MaterialTheme.typography.displaySmall,
+                color = FolioVaultPalette.Ink,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "A quieter space for protected documents.",
+                style = MaterialTheme.typography.titleMedium,
+                color = FolioVaultPalette.InkSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(15.dp))
+            Text(
+                "Choose how you access the vault. Documents appear only after the server confirms your authorization.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioVaultPalette.InkMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(28.dp))
+            Button(
+                onClick = onEnterRecipient,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = FolioVaultShape.capsule,
+            ) {
+                Icon(Icons.Default.MenuBook, contentDescription = null)
+                Spacer(Modifier.width(9.dp))
+                Text("Enter as Recipient")
+            }
+            OutlinedButton(
+                onClick = onEnterOwner,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp),
+                shape = FolioVaultShape.capsule,
+            ) {
+                Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
+                Spacer(Modifier.width(9.dp))
+                Text("Owner access")
+            }
+            Spacer(Modifier.weight(0.35f))
+            Text(
+                "DEVICE-BOUND ACCESS  ·  SERVER-VERIFIED",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+            )
         }
     }
 }
