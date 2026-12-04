@@ -289,7 +289,7 @@ fun DocumentVaultScreen(
                             ) {
                                 SecurityStatusPill(label = "Device-bound access", tone = PillTone.COBALT, icon = Icons.Outlined.Shield)
                                 SecurityStatusPill(
-                                    label = if (screen.grants.activeTokenDeviceIds.isNotEmpty()) "${screen.grants.activeTokenDeviceIds.size} active session(s)" else "Session on open",
+                                    label = if (screen.grants.activeTokenDeviceIds.isNotEmpty()) "${screen.grants.activeTokenDeviceIds.size} active session(s)" else "No active token",
                                     tone = if (screen.grants.activeTokenDeviceIds.isNotEmpty()) PillTone.EMERALD else PillTone.AMBER,
                                 )
                             }
