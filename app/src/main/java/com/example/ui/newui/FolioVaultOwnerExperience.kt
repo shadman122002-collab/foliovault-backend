@@ -904,7 +904,7 @@ private fun OwnerSecurityScreen(
                         onClick = {
                             when {
                                 currentPassphrase.isBlank() -> localError = "Enter the current passphrase."
-                                newPassphrase.length < 12 -> localError = "Use at least 12 characters for the new passphrase."
+                                newPassphrase.length < 14 -> localError = "Use at least 14 characters for the new passphrase."
                                 newPassphrase != confirmPassphrase -> localError = "The new passphrases do not match."
                                 else -> {
                                     onRotateCredential(currentPassphrase, newPassphrase)
