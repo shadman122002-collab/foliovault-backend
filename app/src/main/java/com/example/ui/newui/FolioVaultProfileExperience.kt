@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -120,6 +121,11 @@ fun OwnerProfileExperience(
     val previewCrop = remember(pendingBitmap, cropZoom, cropX, cropY) {
         pendingBitmap?.let { createAvatarCrop(it, cropZoom, cropX, cropY, 480) }
     }
+    DisposableEffect(previewCrop) {
+        onDispose {
+            if (previewCrop != null && !previewCrop.isRecycled) previewCrop.recycle()
+        }
+    }
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -156,9 +162,12 @@ fun OwnerProfileExperience(
                     if (savedAvatar != null) {
                         OutlinedButton(
                             onClick = {
-                                avatarFile.delete()
-                                avatarVersion++
-                                errorMessage = null
+                                if (avatarFile.exists() && !avatarFile.delete()) {
+                                    errorMessage = "The local profile image could not be removed."
+                                } else {
+                                    avatarVersion++
+                                    errorMessage = null
+                                }
                             },
                             enabled = !isSaving,
                         ) { Text("Remove") }
@@ -432,7 +441,14 @@ private fun createAvatarCrop(
     val maxTop = (source.height - cropSide).coerceAtLeast(0)
     val left = (maxLeft * centerX.coerceIn(0f, 1f)).toInt().coerceIn(0, maxLeft)
     val top = (maxTop * centerY.coerceIn(0f, 1f)).toInt().coerceIn(0, maxTop)
-    val cropped = Bitmap.createBitmap(source, left, top, cropSide, cropSide)
+    val cropped = if (
+        left == 0 && top == 0 &&
+        cropSide == source.width && cropSide == source.height
+    ) {
+        source.copy(source.config ?: Bitmap.Config.ARGB_8888, false)
+    } else {
+        Bitmap.createBitmap(source, left, top, cropSide, cropSide)
+    }
     if (cropped.width <= previewSize) return cropped
     val scaled = Bitmap.createScaledBitmap(cropped, previewSize, previewSize, true)
     if (scaled !== cropped) cropped.recycle()
