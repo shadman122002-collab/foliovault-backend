@@ -519,17 +519,24 @@ fun OwnerConsoleScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier.fillMaxSize(),
     ) {
+        val horizontalInset = when {
+            maxWidth < 360.dp -> 14.dp
+            maxWidth < 600.dp -> 18.dp
+            maxWidth < 840.dp -> 28.dp
+            else -> 36.dp
+        }
+        val verticalInset = if (maxHeight < 700.dp) 12.dp else 20.dp
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (maxWidth < 390.dp) 13.dp else 18.dp),
             modifier = Modifier
                 .widthIn(max = 1240.dp)
                 .fillMaxWidth()
                 .verticalScroll(ownerWorkspaceScrollState)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = horizontalInset, vertical = verticalInset),
         ) {
             if (!uiState.isAuthenticated) {
                 OwnerSignInCard(
