@@ -985,8 +985,8 @@ fun FolioVaultAppShell(
                         ChatInboxScreen(
                             isOwner = lastRoleTab == AppRoleTab.OWNER,
                             isOwnerAuthenticated = ownerState.isAuthenticated,
-                            recipientBindings = recipientBindings,
-                            ownerTargets = ownerTargets,
+                            recipientBindings = if (lastRoleTab == AppRoleTab.RECIPIENT) recipientBindings else emptyList(),
+                            ownerTargets = if (lastRoleTab == AppRoleTab.OWNER) ownerTargets else emptyList(),
                             chatUiState = chatState,
                             initialThreadLaunch = pendingChatLaunch,
                             onConsumeInitialThreadLaunch = { pendingChatLaunch = null },
