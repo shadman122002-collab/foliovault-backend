@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.MoreVert
@@ -90,6 +91,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.CancellationException
@@ -1850,6 +1852,7 @@ private fun OwnerSignInCard(
     onPassphraseChange: (String) -> Unit,
     onSignIn: () -> Unit,
 ) {
+    var revealPassphrase by rememberSaveable { mutableStateOf(false) }
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -1891,7 +1894,15 @@ private fun OwnerSignInCard(
             onValueChange = onPassphraseChange,
             label = { Text(stringResource(R.string.owner_passphrase_label)) },
             leadingIcon = { Icon(Icons.Outlined.Password, contentDescription = null) },
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { revealPassphrase = !revealPassphrase }) {
+                    Icon(
+                        imageVector = if (revealPassphrase) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = if (revealPassphrase) "Hide Owner passphrase" else "Show Owner passphrase",
+                    )
+                }
+            },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
