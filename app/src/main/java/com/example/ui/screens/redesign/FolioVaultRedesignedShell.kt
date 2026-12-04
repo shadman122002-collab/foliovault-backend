@@ -1,6 +1,7 @@
 package com.example.ui.screens.redesign
 
 import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.animation.core.RepeatMode
@@ -93,9 +94,9 @@ fun FolioVaultRedesignedShell(
                 )?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }?.takeIf { it.isNotBlank() } ?: "document.pdf"
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes.isNullOrEmpty()) {
-                    pickError = "The selected PDF could not be read."
+                val bytes = readOwnerPdfBounded(context, uri)
+                if (bytes == null) {
+                    pickError = "Choose a valid PDF no larger than 20 MB."
                 } else {
                     pickedPdf?.bytes?.fill(0)
                     pickedPdf = PickedPdf(name, bytes)
@@ -1450,5 +1451,45 @@ private fun formatSessionExpiry(epochSeconds: Long): String {
         ).format(Date(epochSeconds * 1000L))
     } catch (_: Exception) {
         "Not available"
+    }
+}
+
+
+private const val MAX_OWNER_PDF_BYTES = 20 * 1024 * 1024
+
+private fun readOwnerPdfBounded(context: android.content.Context, uri: android.net.Uri): ByteArray? {
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_OWNER_PDF_BYTES) {
+                    output.toByteArray().fill(0)
+                    return null
+                }
+                output.write(buffer, 0, count)
+            }
+            buffer.fill(0)
+            val bytes = output.toByteArray()
+            if (
+                bytes.size < 5 ||
+                bytes[0] != 0x25.toByte() ||
+                bytes[1] != 0x50.toByte() ||
+                bytes[2] != 0x44.toByte() ||
+                bytes[3] != 0x46.toByte() ||
+                bytes[4] != 0x2D.toByte()
+            ) {
+                bytes.fill(0)
+                null
+            } else {
+                bytes
+            }
+        }
+    } catch (_: Exception) {
+        null
     }
 }
