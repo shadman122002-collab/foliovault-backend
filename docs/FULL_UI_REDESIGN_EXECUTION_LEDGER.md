@@ -223,3 +223,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Google AI Studio handoff reconciliation
 - Added a superseding 4 December addendum to `docs/google-ai-studio-ui-redesign-brief.md` with the authoritative two-board usage rules, separate Owner/Recipient navigation contract, current theme direction and no-test gate.
 - Commit: `90e18b8`.
+
+### Current status and Owner handoff documents
+- Prepended the 4 December UI-only state to `docs/ui-first-current-status.md` and a superseding Owner handoff to `docs/owner-handoff-summary-ui-first.md`, correcting stale branch/navigation/profile-photo instructions without deleting historical notes.
+- Commits: `4c45077`, `c8b62f8`.
