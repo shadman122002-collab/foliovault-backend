@@ -2435,7 +2435,9 @@ private fun OwnerDocumentCard(
         ) {
             Text(
                 text = doc.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             SecurityStatusPill(
