@@ -140,26 +140,36 @@ fun ProtectedContinuousReaderScreen(
             }
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        BoxWithConstraints(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            itemsIndexed(
-                items = (1..viewer.totalPages.coerceAtLeast(1)).toList(),
-                key = { _, page -> page },
-            ) { _, page ->
-                ProtectedReaderPage(
-                    pageNumber = page,
-                    totalPages = viewer.totalPages,
-                    bitmap = viewer.pageBitmaps[page],
-                    loading = page in viewer.loadingPages,
-                    error = viewer.pageErrors[page],
-                    onRequest = { onRequestPage(page) },
-                    onRetry = { onRetryPage(page) },
+            val expandedReader = maxWidth >= 960.dp
+            if (expandedReader) {
+                Row(Modifier.fillMaxSize()) {
+                    ProtectedPageList(
+                        listState = listState,
+                        viewer = viewer,
+                        onRequestPage = onRequestPage,
+                        onRetryPage = onRetryPage,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    ReaderInfoPanel(
+                        documentTitle = documentTitle,
+                        currentPage = viewer.currentPage,
+                        totalPages = viewer.totalPages,
+                        modifier = Modifier
+                            .width(286.dp)
+                            .fillMaxHeight()
+                            .padding(end = 18.dp, top = 16.dp, bottom = 16.dp),
+                    )
+                }
+            } else {
+                ProtectedPageList(
+                    listState = listState,
+                    viewer = viewer,
+                    onRequestPage = onRequestPage,
+                    onRetryPage = onRetryPage,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -272,5 +282,101 @@ private fun ProtectedReaderPage(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ProtectedPageList(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    viewer: ViewerState,
+    onRequestPage: (Int) -> Unit,
+    onRetryPage: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        itemsIndexed(
+            items = (1..viewer.totalPages.coerceAtLeast(1)).toList(),
+            key = { _, page -> page },
+        ) { _, page ->
+            ProtectedReaderPage(
+                pageNumber = page,
+                totalPages = viewer.totalPages,
+                bitmap = viewer.pageBitmaps[page],
+                loading = page in viewer.loadingPages,
+                error = viewer.pageErrors[page],
+                onRequest = { onRequestPage(page) },
+                onRetry = { onRetryPage(page) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderInfoPanel(
+    documentTitle: String,
+    currentPage: Int,
+    totalPages: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(start = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.panel,
+            fill = Color(0xF7FFFFFF),
+            elevation = 3.dp,
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("DOCUMENT", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                Spacer(Modifier.height(8.dp))
+                Text(documentTitle, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(14.dp))
+                Text("Reading progress", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "Page $currentPage of $totalPages",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+        }
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("PROTECTED SESSION", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                Spacer(Modifier.height(10.dp))
+                ReaderSecurityFact("Server-rendered page images")
+                ReaderSecurityFact("Watermarked document content")
+                ReaderSecurityFact("Device-bound access")
+                ReaderSecurityFact("No original PDF stored here")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderSecurityFact(label: String) {
+    Row(
+        modifier = Modifier.padding(vertical = 5.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            Icons.Default.Security,
+            contentDescription = null,
+            tint = FolioVaultPalette.Success,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
     }
 }
