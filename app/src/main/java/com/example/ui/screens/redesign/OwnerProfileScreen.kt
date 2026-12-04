@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -225,23 +226,23 @@ fun OwnerProfileScreen(
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(12.dp))
-                    val baseScale = max(viewportSizePx / source.width, viewportSizePx / source.height)
-                    val maxX = max(0f, (source.width * baseScale * zoom - viewportSizePx) / 2f)
-                    val maxY = max(0f, (source.height * baseScale * zoom - viewportSizePx) / 2f)
+                    val currentZoom by rememberUpdatedState(zoom)
+                    val currentOffsetX by rememberUpdatedState(offsetX)
+                    val currentOffsetY by rememberUpdatedState(offsetY)
                     Box(
                         modifier = Modifier
                             .size(CROP_VIEWPORT_DP.dp)
                             .clip(CircleShape)
                             .background(FolioVaultPalette.Mist)
-                            .pointerInput(source, zoom, maxX, maxY) {
+                            .pointerInput(source) {
                                 detectTransformGestures { _, pan, zoomChange, _ ->
-                                    val nextZoom = (zoom * zoomChange).coerceIn(1f, 3f)
+                                    val nextZoom = (currentZoom * zoomChange).coerceIn(1f, 3f)
                                     val nextScale = max(viewportSizePx / source.width, viewportSizePx / source.height) * nextZoom
                                     val limitX = max(0f, (source.width * nextScale - viewportSizePx) / 2f)
                                     val limitY = max(0f, (source.height * nextScale - viewportSizePx) / 2f)
                                     zoom = nextZoom
-                                    offsetX = (offsetX + pan.x).coerceIn(-limitX, limitX)
-                                    offsetY = (offsetY + pan.y).coerceIn(-limitY, limitY)
+                                    offsetX = (currentOffsetX + pan.x).coerceIn(-limitX, limitX)
+                                    offsetY = (currentOffsetY + pan.y).coerceIn(-limitY, limitY)
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -283,8 +284,11 @@ fun OwnerProfileScreen(
                     onClick = {
                         scope.launch {
                             isSaving = true
+                            val zoomAtSave = zoom
+                            val offsetXAtSave = offsetX
+                            val offsetYAtSave = offsetY
                             val cropped = withContext(Dispatchers.IO) {
-                                renderSquareCrop(source, zoom, offsetX, offsetY, viewportSizePx)
+                                renderSquareCrop(source, zoomAtSave, offsetXAtSave, offsetYAtSave, viewportSizePx)
                             }
                             val success = withContext(Dispatchers.IO) { store.save(cropped) }
                             if (!cropped.isRecycled) cropped.recycle()
