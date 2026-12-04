@@ -5,46 +5,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,17 +18,11 @@ import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
-import com.example.ui.screens.ActivationScreen
-import com.example.ui.screens.DocumentVaultScreen
-import com.example.ui.screens.OwnerConsoleScreen
-import com.example.ui.screens.ProtectedPageViewerScreen
-import com.example.ui.theme.FolioVaultTheme
-import com.example.ui.theme.HairlineBorder
+import com.example.ui.designsystem.FolioVaultLightTheme
+import com.example.ui.newui.FolioVaultExperience
+import com.example.ui.newui.FolioVaultSecureViewer
 import com.example.ui.viewmodel.OwnerViewModel
-import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
-
-enum class AppRoleTab { RECIPIENT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
@@ -82,14 +40,19 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            FolioVaultTheme {
-                val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
-                val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
+            FolioVaultLightTheme {
+                val recipientViewModel: RecipientViewModel = viewModel {
+                    RecipientViewModel(repository)
+                }
+                val ownerViewModel: OwnerViewModel = viewModel {
+                    OwnerViewModel(repository)
+                }
 
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
 
-                // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
+                // FLAG_SECURE is enforced only while the protected reader is active.
+                // It is never exposed as a user preference or toggle.
                 LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
                     if (recipientState.shouldEnforceFlagSecure) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -98,21 +61,31 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Veil and release RAM bitmaps immediately on backgrounding or focus loss
+                // The current reader must be veiled and its memory-only bitmap released
+                // whenever the activity leaves the foreground or loses window focus.
                 val lifecycleOwner = LocalLifecycleOwner.current
                 DisposableEffect(lifecycleOwner) {
-                    onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
-                    onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
+                    onFocusLostCallback = {
+                        recipientViewModel.onViewerPausedOrBackgrounded()
+                    }
+                    onFocusGainedCallback = {
+                        recipientViewModel.onViewerResumed()
+                    }
 
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
                             Lifecycle.Event.ON_PAUSE,
-                            Lifecycle.Event.ON_STOP -> recipientViewModel.onViewerPausedOrBackgrounded()
-                            Lifecycle.Event.ON_RESUME -> recipientViewModel.onViewerResumed()
+                            Lifecycle.Event.ON_STOP -> {
+                                recipientViewModel.onViewerPausedOrBackgrounded()
+                            }
+                            Lifecycle.Event.ON_RESUME -> {
+                                recipientViewModel.onViewerResumed()
+                            }
                             else -> Unit
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)
+
                     onDispose {
                         lifecycleOwner.lifecycle.removeObserver(observer)
                         onFocusLostCallback = null
@@ -120,197 +93,53 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                FolioVaultAppShell(
-                    recipientState = recipientState,
-                    ownerState = ownerState,
-                    recipientViewModel = recipientViewModel,
-                    ownerViewModel = ownerViewModel,
-                )
+                if (recipientState.viewer.isOpen) {
+                    val binding = recipientState.viewer.documentBinding
+                    FolioVaultSecureViewer(
+                        documentTitle = binding?.documentTitle ?: "Protected document",
+                        activationRef = binding?.activationRef.orEmpty(),
+                        viewer = recipientState.viewer,
+                        onNavigatePage = recipientViewModel::navigateToPage,
+                        onRetryPage = recipientViewModel::retryCurrentPage,
+                        onClose = recipientViewModel::closeProtectedViewer,
+                        modifier = Modifier,
+                    )
+                } else {
+                    FolioVaultExperience(
+                        recipientState = recipientState,
+                        ownerState = ownerState,
+                        onRecipientServerUrlChange = recipientViewModel::updateServerUrl,
+                        onActivationCodeChange = recipientViewModel::updateActivationCode,
+                        onActivate = recipientViewModel::activateDevice,
+                        onCancelAddingDocument = recipientViewModel::cancelAddingDocument,
+                        onAddDocument = recipientViewModel::addAnotherDocument,
+                        onOpenDocument = recipientViewModel::openProtectedDocument,
+                        onRenewToken = recipientViewModel::renewTokenManually,
+                        onUnlinkDevice = recipientViewModel::unlinkDevice,
+                        onOwnerServerUrlChange = ownerViewModel::updateServerUrl,
+                        onOwnerPassphraseChange = ownerViewModel::updatePassphrase,
+                        onOwnerSignIn = ownerViewModel::signIn,
+                        onOwnerRefresh = ownerViewModel::refreshDocuments,
+                        onOwnerUploadPdf = ownerViewModel::uploadPdf,
+                        onOwnerGenerateCode = ownerViewModel::generateActivationCode,
+                        onOwnerDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
+                        onOwnerToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
+                        onOwnerRevokeDevice = ownerViewModel::revokeDevice,
+                        onOwnerRotateCredential = ownerViewModel::rotateCredential,
+                        onOwnerRevokeAllSessions = ownerViewModel::revokeAllSessions,
+                        onOwnerSignOut = ownerViewModel::signOut,
+                    )
+                }
             }
         }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) {
-            onFocusLostCallback?.invoke()
-        } else {
+        if (hasFocus) {
             onFocusGainedCallback?.invoke()
-        }
-    }
-}
-
-@Composable
-fun FolioVaultAppShell(
-    recipientState: com.example.ui.viewmodel.RecipientUiState,
-    ownerState: com.example.ui.viewmodel.OwnerUiState,
-    recipientViewModel: RecipientViewModel,
-    ownerViewModel: OwnerViewModel,
-) {
-    var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
-
-    // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
-    if (recipientState.viewer.isOpen) {
-        val bound = recipientState.viewer.documentBinding
-        ProtectedPageViewerScreen(
-            documentTitle = bound?.documentTitle ?: "Protected Document",
-            activationRef = bound?.activationRef ?: "",
-            viewer = recipientState.viewer,
-            onNavigatePage = recipientViewModel::navigateToPage,
-            onRetryPage = recipientViewModel::retryCurrentPage,
-            onClose = recipientViewModel::closeProtectedViewer,
-        )
-        return
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 600.dp
-
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = if (activeTab == AppRoleTab.RECIPIENT) "Reader" else "Owner",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        HorizontalDivider(color = HairlineBorder)
-                    }
-                }
-            },
-            bottomBar = {
-                if (!useNavigationRail) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.RECIPIENT) {
-                                        Icons.AutoMirrored.Filled.MenuBook
-                                    } else {
-                                        Icons.AutoMirrored.Outlined.MenuBook
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
-                            modifier = Modifier.testTag("nav_recipient_tab"),
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.OWNER) {
-                                        Icons.Filled.AdminPanelSettings
-                                    } else {
-                                        Icons.Outlined.AdminPanelSettings
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_owner)) },
-                            modifier = Modifier.testTag("nav_owner_tab"),
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                if (useNavigationRail) {
-                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
-                            icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
-                            modifier = Modifier.testTag("rail_recipient_tab"),
-                        )
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
-                            icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_owner)) },
-                            modifier = Modifier.testTag("rail_owner_tab"),
-                        )
-                    }
-                }
-
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    if (activeTab == AppRoleTab.RECIPIENT) {
-                        when (recipientState.screenState) {
-                            RecipientScreenState.Bootstrapping -> {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    CircularProgressIndicator()
-                                }
-                            }
-                            RecipientScreenState.NeedsActivation -> {
-                                ActivationScreen(
-                                    uiState = recipientState,
-                                    onServerUrlChange = recipientViewModel::updateServerUrl,
-                                    onActivationCodeChange = recipientViewModel::updateActivationCode,
-                                    onActivateClick = recipientViewModel::activateDevice,
-                                )
-                            }
-                            else -> {
-                                if (recipientState.isAddingDocument) {
-                                    ActivationScreen(
-                                        uiState = recipientState,
-                                        onServerUrlChange = recipientViewModel::updateServerUrl,
-                                        onActivationCodeChange = recipientViewModel::updateActivationCode,
-                                        onActivateClick = recipientViewModel::activateDevice,
-                                        onBackToVault = recipientViewModel::cancelAddingDocument,
-                                    )
-                                } else {
-                                    DocumentVaultScreen(
-                                        uiState = recipientState,
-                                        onOpenDocument = recipientViewModel::openProtectedDocument,
-                                        onRenewToken = recipientViewModel::renewTokenManually,
-                                        onUnlinkDevice = recipientViewModel::unlinkDevice,
-                                        onAddDocument = recipientViewModel::addAnotherDocument,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        OwnerConsoleScreen(
-                            uiState = ownerState,
-                            onServerUrlChange = ownerViewModel::updateServerUrl,
-                            onPassphraseChange = ownerViewModel::updatePassphrase,
-                            onSignIn = ownerViewModel::signIn,
-                            onRefresh = ownerViewModel::refreshDocuments,
-                            onUploadPdf = ownerViewModel::uploadPdf,
-                            onGenerateCode = ownerViewModel::generateActivationCode,
-                            onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
-                            onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
-                            onRevokeDevice = ownerViewModel::revokeDevice,
-                            onRotateCredential = ownerViewModel::rotateCredential,
-                            onRevokeAllSessions = ownerViewModel::revokeAllSessions,
-                            onSignOut = ownerViewModel::signOut,
-                        )
-                    }
-                }
-            }
+        } else {
+            onFocusLostCallback?.invoke()
         }
     }
 }
