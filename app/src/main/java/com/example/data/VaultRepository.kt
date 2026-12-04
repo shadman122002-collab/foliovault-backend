@@ -566,6 +566,17 @@ class VaultRepository(
         safeApiCall { buildApi(normalizedUrl).ownerRevokeDevice("Bearer $token", deviceId) }
     }
 
+    suspend fun checkServiceHealth(serverUrl: String): VaultResult<HealthDto> =
+        withContext(Dispatchers.IO) {
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure(
+                    "INVALID_URL",
+                    it.message ?: "Invalid server URL.",
+                )
+            }
+            safeApiCall { buildApi(normalizedUrl).health() }
+        }
+
     private suspend fun ensureValidRecipientToken(binding: PersistedDeviceBinding): VaultResult<Unit> {
         if (hasValidRecipientTokenInMemory(binding)) return VaultResult.Success(Unit)
         return when (val res = renewAccessToken(binding)) {
