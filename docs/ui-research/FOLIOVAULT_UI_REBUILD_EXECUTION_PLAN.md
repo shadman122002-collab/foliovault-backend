@@ -4,7 +4,7 @@
 **Target repository:** `shadman122001/foliovault-backend`  
 **Target branch:** `main` (planning documentation only)  
 **Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
-**Status:** Both approved visual reference boards were found in the user's Library and reviewed on 2026-12-04. Screen mapping is now grounded; the full Owner/Recipient presentation rebuild is active. No builds or tests have been run.
+**Status:** Both approved visual reference boards were found in the user's Library and reviewed on 2026-12-04. New Light Glass design system, animated vault-entry shell, Owner/Recipient workspace screens, continuous protected reader, local Owner profile/avatar, and live service-health presentation are committed on `main`. The redesign remains in progress. No builds or tests have been run.
 
 ## 1. Governing decisions
 
@@ -66,7 +66,7 @@ Do not rewrite these layers merely to make the UI easier to draw. If a presentat
 - Enable / disable document access.
 - Revoke a bound device.
 - Rotate Owner credentials and revoke all Owner sessions.
-- Storage health check is present on the backend.
+- Existing public health endpoint returns service status and storage-backend identifier; the Android app now reads and displays those live fields.
 
 ### Capabilities not currently exposed by the inspected API
 
@@ -128,7 +128,7 @@ The remaining implementation constraints are capability mismatches, not missing 
 - The current checked-in Android API contract exposes Owner authentication, Owner document upload/list/access controls, activation-code generation, device revocation, Recipient activation/grants, token renewal, document metadata, and protected page-image retrieval.
 - The checked-in API does not expose folder CRUD, favourites, trash, cloud sync, shared-document discovery, messaging threads/messages, or a server-synchronized Owner profile endpoint. These must not be rendered as working product features or populated with sample records.
 - Owner avatar selection requested for the app is a local-device preference only unless a profile API is separately approved; it must not imply server synchronization.
-- Current Recipient viewer state carries one active page bitmap and a current-page index. The approved continuous-scroll reading experience must be reconciled with the existing page-loading contract before the reader screen is marked complete. Do not silently introduce Prev/Next or page-jump controls to disguise the gap.
+- The Recipient ViewModel presentation contract has been extended to request individual server-rendered pages lazily, track per-page loading/errors, and retain a three-page in-memory cache. The new reader uses a continuous vertical list and has no Prev/Next or page-jump controls. It remains pending runtime verification after the entire UI is complete.
 - No external social sign-in, signup, forgot-password flow, email/password Owner login, or persistent “remember me” control exists in the current Owner auth API. The Owner entry must use the actual passphrase-only contract; Recipient activation remains a separate one-time-code flow.
 
 Any new server capability requires separate product/API approval. No backend/schema/API change is part of this UI-only phase.
@@ -143,13 +143,14 @@ Any new server capability requires separate product/API approval. No backend/sch
 - SceneView Android rendering and compatibility guidance reviewed.
 - The new isolated Light Glass design-system foundation was fetched back from GitHub and inspected.
 - No legacy screen layout or old screen implementation was used as a design reference.
-- No screen implementation has yet been changed in this phase beyond the separate foundation commit recorded below.
+- New presentation code is now committed: Light Glass tokens/theme/surfaces, animated vault-entry shell, Owner/Recipient screens and navigation, continuous protected reader, local avatar storage/crop, and Owner service-health display. Source-level review has been performed only; no Gradle build or test has been run.
 - **No Gradle build, tests, lint, CI, APK, or deployment run.**
 
 
-## 8. Implementation started — design foundation commit
+## 8. Implementation started — new Light Glass foundation and screen system
 
-**Commit:** `dd2001036994f4f23c510045cd1740fd4aded142`
+**Foundation commit:** `d2e922beb65b2a74a8ffce2988eb61132b63eee1`  
+**Latest UI milestone commits:** `2f17bfce2874ad7d426946c139e5d065c5f566a9`, `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8`, `eb13a2d70e1256d24e8b825323690bbc3a1d3a89`, `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482`, and `8e86acdb7df4f6cb64c38bbec6e3b09d8447c13f`.
 
 Added a new isolated source file:
 
@@ -160,13 +161,29 @@ It introduces:
 - Semantic success, warning, danger and focus colors.
 - A shared spacing scale, shape scale and elevation scale.
 - `FolioVaultGlassSurface`: a bounded translucent/tinted surface with a restrained edge highlight and elevation. It intentionally does not misrepresent Compose surface blur as backdrop blur.
-- `FolioVaultAtmosphere`: a calm gradient base for the new screen system.
+- `FolioVaultAtmosphere`: a calm mist/blue gradient with subtle mountain-and-water silhouettes.
+ 
+This design system is isolated from the rejected legacy theme. The new code is now active from `MainActivity`; existing lifecycle hooks and `FLAG_SECURE` enforcement remain connected.
 
-This file is isolated from the rejected legacy theme and screens. No existing screen, navigation, ViewModel, API, security, Gradle or backend file was changed.
+### Implemented presentation milestones
 
-**Verification:** source file fetched back from GitHub after commit. No build or tests were run, as required.
+- **Vault entry:** full-screen welcome/role-selection state with a gently animated blue-cube/glass-vault illustration. Choosing Owner or Recipient only selects the access path; actual workspace entry remains behind existing server authorization.
+- **Recipient:** separate one-time activation, multi-grant library, actual grant metadata/status, renew/read/local-unlink actions, and explicit local-unlink warning.
+- **Owner:** passphrase-only sign-in, live document overview, PDF upload, single-use activation-code display, enable/disable controls, bound-device revocation, credential/session controls, and profile.
+- **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, and no Prev/Next controls.
+- **Profile:** device-private compressed portrait with selectable image, drag/zoom crop, and configurable 128 KB–1 MB cap (512 KB default). It does not synchronize or participate in Owner authorization.
+- **Service health:** Owner overview calls the existing `/api/v1/health` endpoint and displays actual service status and storage-backend name. No capacity or usage values are fabricated.
+- **Adaptive navigation:** bottom navigation on compact widths and navigation rail at wide widths.
 
-**Next gate:** the two approved visual reference boards are still needed to map screen composition and begin the screen-by-screen rebuild without inventing a replacement for the user's approved layouts.
+### Deliberate limits / not yet complete
+
+- The cube is currently a Compose-drawn, perspective/isometric vector with subtle motion; it is **not yet a photoreal realtime 3D scene or final pre-rendered cinematic asset**. SceneView remains excluded under the verified toolchain-compatibility decision.
+- Full screen-by-screen visual refinement, small-screen/large-text accessibility review, error/empty/loading states review, and responsive detail compositions remain in progress.
+- Messaging/folders/sync remain absent from operational navigation because the current Android API has no supporting contracts.
+
+**Source review:** changed files have been fetched back from GitHub; basic text-level balance and old-loader reference scans were performed. This is not a Kotlin compile check. No build, tests, lint or CI have been run, as required.
+
+**Next gate:** finish the complete Owner/Recipient presentation and review every state before any verification begins.
 
 
 ## 9. Repository ownership and active target confirmation
@@ -201,9 +218,10 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 
 - Repository owner corrected and verified as `shadman122001`.
 - Canonical `main` branch is the only GitHub target for this project work.
-- The design-system foundation commit is present; no screen has yet been rebuilt.
-- Both approved boards are located and reviewed; screen implementation is no longer blocked by missing references.
-- Next implementation work is the presentation shell and screen-by-screen Owner/Recipient rebuild in the order below.
+- The Light Glass design system and first full Owner/Recipient screen set are committed and wired into `MainActivity`.
+- The vault-entry welcome, continuous protected reader, local Owner avatar/crop, service-health card, and adaptive navigation have been added.
+- The continuous reader's memory/lifecycle flow has received source-level fixes; it still requires later runtime verification after all screens are finished.
+- Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
 - The previous UI remains fully rejected and is not a design source.
 
 
@@ -226,7 +244,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 | 3 | Recipient activation | Separate recipient entry flow | HTTPS server URL + one-time activation code; Keystore-backed device key is created by existing logic | Light G1 authentication surface over calm G0; clear single-use-code explanation |
 | 4 | Recipient library / home | Board 1 mobile library/home hierarchy; Light material language from Board 2 | Real locally bound grants, server metadata, access issues and token state only | G3 document rows/cards; no invented folders, favourites, shared, recent, trash or sync meter |
 | 5 | Recipient document details | Derived from document row and supported actions | Title, recipient label, note, page count, file size, access state, renew token, open, unlink local binding | G3 metadata and explicit security status; unlink text must say server authorization is unchanged |
-| 6 | Protected PDF reader | Board 2 light reader material hierarchy and wide/tablet pane split | Server-rendered watermarked page bitmaps only; current ViewModel holds one active page bitmap/index | G4 matte page canvas; restrained G1/G2 chrome; privacy veil and FLAG_SECURE remain mandatory |
+| 6 | Protected PDF reader | Board 2 light reader material hierarchy and wide/tablet pane split | Server-rendered watermarked page bitmaps only; lazy per-page UI state with a three-page in-memory cache | G4 matte page canvas; continuous vertical reading; privacy veil and FLAG_SECURE remain mandatory |
 | 7 | Owner dashboard | Board 2 light dashboard hierarchy | Actual documents from Owner list; service status only from health endpoint | Quiet G0 background and G3 summary/content areas; never invent storage capacity or aggregate sync state |
 | 8 | Owner document library/detail | Board 1 list/detail intent adapted to available Owner metadata | Real upload list, activation status, enabled status, bound devices and labels | G3 content, clear enabled/disabled/revoked states |
 | 9 | Owner upload | Derived from the real Owner upload contract | PDF bytes chosen through system picker; title, recipient label, owner note; truthful busy/success/error feedback | G3 form surface; no fake byte progress or fake upload result |
