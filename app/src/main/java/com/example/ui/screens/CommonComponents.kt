@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -118,12 +119,21 @@ fun EditorialCard(
                 Box(
                     modifier = Modifier.matchParentSize().background(
                         Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
-                            ),
+                            colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                                listOf(
+                                    Color(0xD90D1728),
+                                    Color(0x66384F70),
+                                    Color(0x55202D42),
+                                    Color(0xE60B1422),
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xF7FFFFFF),
+                                    Color(0x66DDEBFF),
+                                    Color(0x66E8EEF8),
+                                    Color(0xEAFBFCFF),
+                                )
+                            },
                         ),
                     ),
                 )
