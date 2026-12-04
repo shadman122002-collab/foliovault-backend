@@ -2427,7 +2427,7 @@ private fun OwnerDocumentCard(
     var pendingCaptureResetGrantId by remember { mutableStateOf<String?>(null) }
     var newRecipientLabel by remember { mutableStateOf("") }
     var showRecipientAccess by remember(doc.documentId) { mutableStateOf(false) }
-    EditorialCard {
+    FolioGlassPanel {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
