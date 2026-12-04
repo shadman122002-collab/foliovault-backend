@@ -59,6 +59,7 @@ import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -650,7 +651,7 @@ fun FolioVaultAppShell(
                         ) {
                             FolioVaultWordmark(
                                 contextLabel = when (activeTab) {
-                                    AppRoleTab.RECIPIENT -> if (isOwnerWorkspace) "OWNER  •  SIGN IN" else "LIBRARY  •  PRIVATE DOCUMENTS"
+                                    AppRoleTab.RECIPIENT -> if (isOwnerWorkspace) "OWNER  •  SIGN IN" else "PRIVATE VAULT  •  RECIPIENT"
                                     AppRoleTab.CHAT -> if (isOwnerWorkspace) "OWNER  •  MESSAGES" else "PRIVATE  •  MESSAGES"
                                     AppRoleTab.OWNER -> "OWNER  •  VAULT WORKSPACE"
                                 },
@@ -747,9 +748,9 @@ fun FolioVaultAppShell(
                                 )
                             } else {
                                 FolioBottomNavItem(
-                                    label = "Library", modifier = Modifier.weight(1f),
+                                    label = "Home", modifier = Modifier.weight(1f),
                                     selected = activeTab == AppRoleTab.RECIPIENT,
-                                    icon = Icons.AutoMirrored.Outlined.MenuBook, testTag = "nav_recipient_tab",
+                                    icon = Icons.Outlined.Home, testTag = "nav_recipient_tab",
                                     onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
                                 )
                                 FolioBottomNavItem(
@@ -805,8 +806,8 @@ fun FolioVaultAppShell(
                                 NavigationDrawerItem(
                                     selected = activeTab == AppRoleTab.RECIPIENT,
                                     onClick = { lastRoleTab = AppRoleTab.RECIPIENT; activeTab = AppRoleTab.RECIPIENT },
-                                    icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                                    label = { Text("Library") },
+                                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                                    label = { Text("Home") },
                                     modifier = Modifier.testTag("rail_recipient_tab"),
                                 )
                                 NavigationDrawerItem(
