@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.OwnerDocumentItemDto
 import com.example.ui.designsystem.FolioVaultGlassSurface
 import com.example.ui.designsystem.FolioVaultPalette
+import com.example.ui.designsystem.FolioVaultMonoFont
 import com.example.ui.designsystem.FolioVaultShape
 import com.example.ui.viewmodel.OwnerUiState
 import java.io.ByteArrayOutputStream
@@ -809,7 +810,7 @@ private fun GeneratedCodeDialog(
                     Text(
                         generated.activationCode,
                         modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FolioVaultMonoFont),
                         fontWeight = FontWeight.Bold,
                         color = FolioVaultPalette.CoreBlueDeep,
                     )
