@@ -1110,7 +1110,7 @@ private fun RecipientDocumentDetailsScreen(
                 }
                 if (binding.ownerNote.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
-                    Text("Owner note", style = MaterialTheme.typography.labelLarge)
+                    Text("Shared note", style = MaterialTheme.typography.labelLarge)
                     Text(binding.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -1241,7 +1241,7 @@ private fun OwnerDocumentDetailsScreen(
                 DetailValueRow("Document ID", document.documentId)
                 if (document.ownerNote.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
-                    Text("Private Owner note", style = MaterialTheme.typography.labelLarge)
+                    Text("Note shared with recipient", style = MaterialTheme.typography.labelLarge)
                     Text(document.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
                 }
                 Spacer(Modifier.height(14.dp))
@@ -2130,7 +2130,7 @@ private fun OwnerUploadDialog(
                 }
                 OutlinedTextField(title, { title = it }, label = { Text("Document title") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy)
                 OutlinedTextField(recipient, { recipient = it }, label = { Text("Recipient label") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy)
-                OutlinedTextField(note, { note = it }, label = { Text("Private Owner note (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, enabled = !busy)
+                OutlinedTextField(note, { note = it }, label = { Text("Note shared with recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, enabled = !busy)
                 pickerError?.let { InlineNotice(it, true) }
                 if (busy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
