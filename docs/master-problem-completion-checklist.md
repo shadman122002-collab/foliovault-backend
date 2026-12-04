@@ -1,3 +1,25 @@
+# Superseding current UI checkpoint — 4 December 2026
+
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Active branch:** `foliovault-full-ui-redesign-20261204`  
+**Active priority:** finish all Owner + Recipient UI/UX implementation before verification. Preserve all Section 1–12 and deferred backlog requirements below.
+
+## Implemented in this UI continuation
+- Mutually exclusive Owner/Recipient workspace navigation for phone and tablet. Owner sign-in is a separate entry action; Owner stays in the authenticated workspace until sign-out/session expiry.
+- Owner chat notification deep links are gated behind Owner authentication and resume after sign-in.
+- Recipient Home dashboard with assigned PDF, unread notification and active-session summaries, recent protected documents and quick access to Library/activation.
+- Owner Dashboard navigation, storage quota progress, improved Owner PDF/folder cards, centered Owner sign-in with passphrase visibility, and consistent live Owner photo/default avatar across app identity and messaging.
+- Distinct pearl/cool-blue Light and obsidian/warm-gold Dark palettes, warm-gold procedural 3D vault geometry, shared liquid-glass treatments, PDF preparation card and protected-reader toolbar refinements.
+- Reconciled the execution ledger, source audit, master checklist, master handoff, current status, UI-first plan, Owner handoff and Google AI Studio design brief.
+
+## Remaining before any verification
+- Complete the full source-level comparison and refinement of every Owner and Recipient section, including all folders, upload/progress, activity, storage, profile, inbox/thread, reader and every loading/empty/error/revoked/disabled state.
+- Finish compact phone, regular phone, tablet, landscape, large-text, keyboard/IME, semantics, contrast, touch-target and reduced-motion source review.
+- Owner visual/device acceptance remains separate and cannot be claimed by code changes.
+- **No CI, build, unit test, UI test, Android test or APK operation has been run in this continuation.** Keep every verification gate deferred until the complete UI/UX implementation is finished and the Owner explicitly authorizes final A-to-Z verification.
+
+---
+
 # Current execution checkpoint — 2 December 2026
 
 **Superseding Owner priority (2 December 2026):** Complete the six foundational workstreams before returning to minor UI refinements: (1) full premium Owner/Recipient UI/UX redesign and information architecture; (2) full-screen 3D Vault onboarding with server-authorized unlock; (3) complete protected PDF preparation/reader/performance/recovery; (4) core backend, folder/document assignment, staging integration and device-bound authorization; (5) reliability and security; (6) remaining responsive UI, accessibility and physical-device acceptance. Work sequentially within these workstreams and preserve every existing Section 1–12 requirement below. The previously proposed small UI refinement batch is explicitly deferred until all six workstreams are complete. Do not remove checklist items to reduce counts. Complete implementation/configuration/documentation first; do not run tests, audits, migration validation or CI test stages until the final A-to-Z phase. AI chat, expanded moderation, violation handling and banning remain OFF/DEFERRED but must stay listed.
