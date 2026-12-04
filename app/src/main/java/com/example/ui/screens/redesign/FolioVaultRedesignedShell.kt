@@ -1467,36 +1467,44 @@ private const val MAX_OWNER_PDF_BYTES = 20 * 1024 * 1024
 private fun readOwnerPdfBounded(context: android.content.Context, uri: android.net.Uri): ByteArray? {
     return try {
         context.contentResolver.openInputStream(uri)?.use { input ->
-            val output = ByteArrayOutputStream()
+            val output = ZeroingByteArrayOutputStream()
             val buffer = ByteArray(8 * 1024)
-            var total = 0
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > MAX_OWNER_PDF_BYTES) {
-                    output.toByteArray().fill(0)
-                    return null
+            try {
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_OWNER_PDF_BYTES) return null
+                    output.write(buffer, 0, count)
                 }
-                output.write(buffer, 0, count)
-            }
-            buffer.fill(0)
-            val bytes = output.toByteArray()
-            if (
-                bytes.size < 5 ||
-                bytes[0] != 0x25.toByte() ||
-                bytes[1] != 0x50.toByte() ||
-                bytes[2] != 0x44.toByte() ||
-                bytes[3] != 0x46.toByte() ||
-                bytes[4] != 0x2D.toByte()
-            ) {
-                bytes.fill(0)
-                null
-            } else {
-                bytes
+
+                val bytes = output.toByteArray()
+                val isPdf = bytes.size >= 5 &&
+                    bytes[0] == 0x25.toByte() &&
+                    bytes[1] == 0x50.toByte() &&
+                    bytes[2] == 0x44.toByte() &&
+                    bytes[3] == 0x46.toByte() &&
+                    bytes[4] == 0x2D.toByte()
+                if (!isPdf) {
+                    bytes.fill(0)
+                    null
+                } else {
+                    bytes
+                }
+            } finally {
+                buffer.fill(0)
+                output.wipe()
             }
         }
     } catch (_: Exception) {
         null
+    }
+}
+
+private class ZeroingByteArrayOutputStream : ByteArrayOutputStream() {
+    fun wipe() {
+        buf.fill(0)
+        reset()
     }
 }
