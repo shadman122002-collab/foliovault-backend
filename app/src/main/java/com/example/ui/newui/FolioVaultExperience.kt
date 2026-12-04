@@ -571,14 +571,14 @@ private fun ActivationExperience(
                     VaultCoreIllustration(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .size(205.dp)
+                            .size(142.dp)
                             .padding(end = 10.dp),
                     )
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .widthIn(max = 245.dp)
-                            .padding(22.dp),
+                            .widthIn(max = 166.dp)
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Text(
@@ -709,14 +709,14 @@ private fun RecipientVaultOverview(
                     VaultCoreIllustration(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .size(if (expanded) 240.dp else 190.dp)
+                            .size(if (expanded) 240.dp else 136.dp)
                             .padding(end = 10.dp),
                     )
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .widthIn(max = if (expanded) 380.dp else 230.dp)
-                            .padding(if (expanded) 28.dp else 20.dp),
+                            .widthIn(max = if (expanded) 380.dp else 154.dp)
+                            .padding(if (expanded) 28.dp else 14.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Text("YOUR VAULT IS READY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = FolioVaultPalette.CoreBlue)
@@ -960,6 +960,34 @@ fun VaultCoreIllustration(modifier: Modifier = Modifier) {
             center = Offset(cx, cy),
             style = Stroke(width = u * 0.025f),
         )
+
+        // Lightweight translucent architecture around the luminous cube core.
+        val frameTop = Offset(cx, cy - u * 1.52f)
+        val frameLeft = Offset(cx - u * 1.28f, cy - u * 0.73f)
+        val frameRight = Offset(cx + u * 1.28f, cy - u * 0.73f)
+        val frameBottom = Offset(cx, cy + u * 1.48f)
+        val frame = Path().apply {
+            moveTo(frameTop.x, frameTop.y)
+            lineTo(frameRight.x, frameRight.y)
+            lineTo(frameBottom.x, frameBottom.y)
+            lineTo(frameLeft.x, frameLeft.y)
+            close()
+        }
+        drawPath(frame, Color(0x1BFFFFFF))
+        drawPath(frame, Color(0x9CC8ECFF), style = Stroke(width = u * 0.035f))
+        drawLine(Color(0x8CC8ECFF), frameTop, Offset(cx, cy - u * 0.18f), strokeWidth = u * 0.025f)
+        drawLine(Color(0x8CC8ECFF), frameLeft, Offset(cx - u * 0.25f, cy + u * 0.08f), strokeWidth = u * 0.025f)
+        drawLine(Color(0x8CC8ECFF), frameRight, Offset(cx + u * 0.25f, cy + u * 0.08f), strokeWidth = u * 0.025f)
+
+        val plinth = Path().apply {
+            moveTo(cx - u * 1.02f, cy + u * 0.78f)
+            lineTo(cx, cy + u * 1.08f)
+            lineTo(cx + u * 1.02f, cy + u * 0.78f)
+            lineTo(cx, cy + u * 0.48f)
+            close()
+        }
+        drawPath(plinth, Brush.linearGradient(listOf(Color(0x99FFFFFF), Color(0x2286C7F2))))
+        drawPath(plinth, Color(0x8CC8ECFF), style = Stroke(width = u * 0.025f))
 
         val top = Offset(cx, cy - u)
         val left = Offset(cx - u * 0.88f, cy - u * 0.48f)
