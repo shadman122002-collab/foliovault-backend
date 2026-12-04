@@ -98,6 +98,25 @@ fun ActivationScreen(
     val code = uiState.activationCodeInput
     val revealBinding = uiState.vaultRevealBinding
     val vaultIntroProgress = remember { Animatable(0f) }
+    val welcomeProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(showWelcome) {
+        if (showWelcome) {
+            val animationsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+            welcomeProgress.snapTo(0f)
+            if (animationsEnabled) {
+                delay(180)
+                welcomeProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 1_650, easing = FastOutSlowInEasing),
+                )
+            } else {
+                welcomeProgress.snapTo(1f)
+            }
+        } else {
+            welcomeProgress.snapTo(0f)
+        }
+    }
 
     LaunchedEffect(vaultStage) {
         if (vaultStage) {
@@ -148,10 +167,24 @@ fun ActivationScreen(
                     open = false,
                     displayStatus = VaultDisplayStatus.SEALED,
                     interactive = false,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val approach = 0.82f + welcomeProgress.value * 0.18f
+                            scaleX = approach
+                            scaleY = approach
+                            alpha = welcomeProgress.value
+                        },
                 )
             } else {
-                PearlVaultBackdrop(modifier = Modifier.fillMaxSize())
+                PearlVaultBackdrop(
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        val approach = 0.82f + welcomeProgress.value * 0.18f
+                        scaleX = approach
+                        scaleY = approach
+                        alpha = welcomeProgress.value
+                    },
+                )
             }
             FolioGlassPanel(
                 modifier = Modifier
