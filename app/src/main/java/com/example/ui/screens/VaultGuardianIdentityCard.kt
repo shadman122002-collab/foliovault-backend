@@ -30,7 +30,7 @@ fun VaultGuardianIdentityCard(
     showPresence: Boolean = true,
     compact: Boolean = false,
 ) {
-    EditorialCard {
+    FolioGlassPanel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
