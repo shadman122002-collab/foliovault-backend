@@ -1850,7 +1850,19 @@ private fun OwnerSecurityScreen(
 ) {
     var currentPassphrase by remember { mutableStateOf("") }
     var newPassphrase by remember { mutableStateOf("") }
+    var confirmNewPassphrase by remember { mutableStateOf("") }
+    var previousCredentialVersion by remember { mutableIntStateOf(state.credentialVersion) }
     var confirmRevoke by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.credentialVersion) {
+        if (state.credentialVersion != previousCredentialVersion) {
+            currentPassphrase = ""
+            newPassphrase = ""
+            confirmNewPassphrase = ""
+            previousCredentialVersion = state.credentialVersion
+        }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
         Text("Security & sessions", style = MaterialTheme.typography.headlineMedium)
         Text("Manage the Owner credential and active sessions.", color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 15.dp))
@@ -1862,12 +1874,38 @@ private fun OwnerSecurityScreen(
                 Text("Use at least 14 characters. Rotation revokes prior Owner sessions.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                 OutlinedTextField(currentPassphrase, { currentPassphrase = it }, label = { Text("Current passphrase") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true, enabled = !state.isBusy)
                 OutlinedTextField(newPassphrase, { newPassphrase = it }, label = { Text("New passphrase (14+ characters)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 9.dp), singleLine = true, enabled = !state.isBusy)
+                OutlinedTextField(
+                    value = confirmNewPassphrase,
+                    onValueChange = { confirmNewPassphrase = it },
+                    label = { Text("Confirm new passphrase") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                    singleLine = true,
+                    enabled = !state.isBusy,
+                    isError = confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase,
+                )
+                if (confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase) {
+                    Text(
+                        "The new passphrases do not match.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.Danger,
+                    )
+                }
                 Button(
-                    onClick = { onRotateCredential(currentPassphrase, newPassphrase); currentPassphrase = ""; newPassphrase = "" },
-                    enabled = !state.isBusy && currentPassphrase.isNotBlank() && newPassphrase.length >= 14,
+                    onClick = { onRotateCredential(currentPassphrase, newPassphrase) },
+                    enabled = !state.isBusy &&
+                        currentPassphrase.isNotBlank() &&
+                        newPassphrase.length >= 14 &&
+                        newPassphrase == confirmNewPassphrase,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
                     shape = FolioVaultShape.capsule,
-                ) { Text("Rotate credential") }
+                ) {
+                    if (state.isBusy) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(if (state.isBusy) "Rotating credential…" else "Rotate credential")
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -1912,7 +1950,12 @@ private fun OwnerUploadDialog(
         onDismissRequest = onDismiss,
         title = { Text("Upload protected PDF") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text("The original PDF is sent to the vault service for protected processing. The recipient receives protected rendered pages, not the source file.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                 OutlinedButton(onClick = onChoosePdf, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
                     Icon(Icons.Default.UploadFile, contentDescription = null)
