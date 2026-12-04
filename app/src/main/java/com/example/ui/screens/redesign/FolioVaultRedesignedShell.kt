@@ -109,19 +109,25 @@ fun FolioVaultRedesignedShell(
                 )
             },
             bottomBar = {
-                FolioVaultNavigation(
-                    role = activeRole,
-                    ownerDestination = ownerDestination,
-                    onOwnerDestination = { ownerDestination = it.name },
-                    onAddDocument = {
-                        if (activeRole == AppRoleTab.RECIPIENT) onAddDocument()
-                        else {
-                            pickedPdf = null
-                            pickError = null
-                            showUploadDialog = true
-                        }
-                    },
-                )
+                val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
+                    !recipientState.isAddingDocument
+                val shouldShowNavigation = activeRole == AppRoleTab.OWNER && ownerState.isAuthenticated ||
+                    activeRole == AppRoleTab.RECIPIENT && recipientHasLibrary
+                if (shouldShowNavigation) {
+                    FolioVaultNavigation(
+                        role = activeRole,
+                        ownerDestination = ownerDestination,
+                        onOwnerDestination = { ownerDestination = it.name },
+                        onAddDocument = {
+                            if (activeRole == AppRoleTab.RECIPIENT) onAddDocument()
+                            else {
+                                pickedPdf = null
+                                pickError = null
+                                showUploadDialog = true
+                            }
+                        },
+                    )
+                }
             },
         ) { padding ->
             Box(
