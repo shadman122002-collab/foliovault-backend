@@ -123,6 +123,15 @@ fun FolioVaultRedesignedShell(
             ownerDestination = OwnerDestination.OVERVIEW.name
             hasShownOwnerReveal = false
             if (revealRole == AppRoleTab.OWNER.name) revealRole = null
+            if (showUploadDialog && !uploadResultPending) {
+                showUploadDialog = false
+                pickedPdf?.bytes?.fill(0)
+                pickedPdf = null
+                uploadBufferTransferred = false
+                uploadFeedback = null
+                pickError = null
+                uploadingPdfName = null
+            }
         }
     }
 
