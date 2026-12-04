@@ -231,3 +231,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### UI-first plan reconciliation
 - Prepended a superseding 4 December execution plan to `docs/ui-first-product-implementation-plan.md` with the current role-separated architecture, implementation order and strict no-verification gate.
 - Commit: `2ff64bf`.
+
+### Master problem checklist reconciliation
+- Prepended a superseding 4 December UI implementation checkpoint and remaining pre-verification work to `docs/master-problem-completion-checklist.md`, preserving all historical sections and deferred requirements.
+- Commit: `d97f1d7`.
