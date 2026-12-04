@@ -250,10 +250,11 @@ class RecipientViewModel(
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
         if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        if (activeFetchJob?.isActive == true) return
         _uiState.update {
             it.copy(viewer = it.viewer.copy(pageErrors = it.viewer.pageErrors - pageNumber))
         }
-        loadViewerPage(binding, pageNumber, makeCurrent = false, forceRetry = true)
+        loadViewerPage(binding, pageNumber, makeCurrent = false)
     }
 
     fun navigateToPage(pageNumber: Int) {
@@ -282,7 +283,6 @@ class RecipientViewModel(
         binding: PersistedDeviceBinding,
         pageNumber: Int,
         makeCurrent: Boolean,
-        forceRetry: Boolean = false,
     ) {
         val key = cacheKey(binding, pageNumber)
         val cached = memoryPageCache[key]
@@ -294,19 +294,17 @@ class RecipientViewModel(
                         currentPage = if (makeCurrent) pageNumber else state.viewer.currentPage,
                         currentBitmap = if (makeCurrent) cached else state.viewer.cachedPages[state.viewer.currentPage],
                         cachedPages = pages,
-                        loadingPage = null,
-                        isLoadingPage = false,
+                        loadingPage = if (state.viewer.loadingPage == pageNumber) null else state.viewer.loadingPage,
+                        isLoadingPage = state.viewer.loadingPage != null && state.viewer.loadingPage != pageNumber,
                         pageErrors = state.viewer.pageErrors - pageNumber,
-                        pageError = if (makeCurrent) null else state.viewer.pageError,
+                        pageError = state.viewer.pageErrors[if (makeCurrent) pageNumber else state.viewer.currentPage],
                     ),
                 )
             }
             return
         }
 
-        if (!forceRetry && activeFetchJob?.isActive == true) return
-        if (activeFetchJob?.isActive == true) activeFetchJob?.cancel()
- activeFetchJob = null
+        if (activeFetchJob?.isActive == true) return
 
         val fetchJob = viewModelScope.launch {
             _uiState.update { state ->
