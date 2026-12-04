@@ -158,3 +158,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Warmed the procedural 3D vault's surrounding architecture, door, keypad, hinges and fasteners to match the approved cinematic reference more closely.
 - Commits: `385ec0d`, `769f3b1`, `5fc6e49`, `e631956`.
 - No tests, builds, CI, or APK work has been run.
+
+### Library card hierarchy pass
+- Owner PDF cards now lead with a document identity tile, a clearer title/metadata hierarchy and the Owner note where present.
+- Owner and Recipient folder cards now use a consistent folder identity treatment instead of plain text-only folder names.
+- Commits: `4736e2b`, `30c03eb`, `1169f47`.
+- No CI/build/test/APK was run.
