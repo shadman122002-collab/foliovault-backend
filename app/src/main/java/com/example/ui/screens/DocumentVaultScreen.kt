@@ -179,6 +179,7 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
 }
 
 private enum class RecipientWorkspaceSection(val title: String) {
+    OVERVIEW("Home"),
     LIBRARY("Library"),
     ACTIVITY("Notifications"),
     PROFILE("Profile"),
@@ -207,7 +208,7 @@ fun DocumentVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
-    var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.LIBRARY) }
+    var recipientWorkspaceSection by rememberSaveable { mutableStateOf(RecipientWorkspaceSection.OVERVIEW) }
     var openedRecipientFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientLibrarySearch by rememberSaveable { mutableStateOf("") }
     val recipientWorkspaceScrollState = rememberScrollState()
@@ -258,16 +259,19 @@ fun DocumentVaultScreen(
                     PremiumWorkspaceHero(
                         kicker = "PRIVATE RECIPIENT WORKSPACE",
                         title = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "Your vault at a glance"
                             RecipientWorkspaceSection.LIBRARY -> "Your documents"
                             RecipientWorkspaceSection.ACTIVITY -> "Notifications"
                             RecipientWorkspaceSection.PROFILE -> "Recipient profile"
                         },
                         subtitle = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "Your private documents, recent activity and device-bound access in one place."
                             RecipientWorkspaceSection.LIBRARY -> "A private library for PDFs shared with this registered device."
                             RecipientWorkspaceSection.ACTIVITY -> "Updates about your document access and Owner actions."
                             RecipientWorkspaceSection.PROFILE -> "Device-bound identity and the documents assigned to this installation."
                         },
                         statusLabel = when (recipientWorkspaceSection) {
+                            RecipientWorkspaceSection.OVERVIEW -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} protected document(s)"
                             RecipientWorkspaceSection.LIBRARY -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} assigned PDF(s)"
                             RecipientWorkspaceSection.ACTIVITY -> "${uiState.notifications.count { !it.isRead }} unread"
                             RecipientWorkspaceSection.PROFILE -> "${screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size} device binding(s)"
@@ -282,6 +286,130 @@ fun DocumentVaultScreen(
                         tabTagPrefix = "recipient_section",
                         onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
                     )
+                    if (recipientWorkspaceSection == RecipientWorkspaceSection.OVERVIEW) {
+                        val dashboardBindings = screen.grants.bindings.distinctBy { "\${it.deviceId}:\${it.activationRef}" }
+                        FolioGlassPanel {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.84f),
+                                    shape = MaterialTheme.shapes.large,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.FolderOpen,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(16.dp).size(30.dp),
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Total documents", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        dashboardBindings.size.toString(),
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text("Assigned to this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                SecurityStatusPill(label = "Private", tone = PillTone.EMERALD, icon = Icons.Outlined.Shield)
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY },
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                ) {
+                                    Icon(Icons.Outlined.FolderOpen, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("My Library", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.ACTIVITY },
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                ) {
+                                    Icon(Icons.Outlined.Notifications, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Activity", maxLines = 1)
+                                }
+                            }
+                            Button(
+                                onClick = onAddDocument,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("recipient_dashboard_add_document"),
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Add another document")
+                            }
+                        }
+                        if (dashboardBindings.isEmpty()) {
+                            FolioGlassPanel {
+                                Text("Your private library is ready", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Documents shared by the Owner will appear here after this device is authorized.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Recent documents", style = MaterialTheme.typography.titleLarge)
+                                TextButton(onClick = { recipientWorkspaceSection = RecipientWorkspaceSection.LIBRARY }) {
+                                    Text("See all")
+                                }
+                            }
+                            dashboardBindings.take(4).forEach { binding ->
+                                FolioGlassPanel {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f),
+                                            shape = MaterialTheme.shapes.medium,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Description,
+                                                contentDescription = "PDF document",
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(10.dp).size(22.dp),
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                binding.documentTitle,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                "\${binding.pageCount} pages • \${binding.recipientLabel}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onOpenDocument(binding) },
+                                            enabled = !uiState.isBusy,
+                                            modifier = Modifier.testTag("recipient_dashboard_open_\${binding.activationRef}"),
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "Open \${binding.documentTitle}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.LIBRARY) {
                     val libraryQuery = recipientLibrarySearch.trim().lowercase()
                     OutlinedTextField(
