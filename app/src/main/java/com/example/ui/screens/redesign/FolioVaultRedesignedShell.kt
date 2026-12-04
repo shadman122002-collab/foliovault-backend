@@ -2244,8 +2244,14 @@ private fun OwnerUploadDialog(
 private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember(code) { mutableStateOf(false) }
+    val dismissDialog = {
+        if (copied && clipboard.getText()?.text == code) {
+            clipboard.setText(AnnotatedString(""))
+        }
+        onDismiss()
+    }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismissDialog,
         title = { Text("One-time activation code") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -2288,7 +2294,7 @@ private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = dismissDialog) { Text("Done") } },
     )
 }
 
