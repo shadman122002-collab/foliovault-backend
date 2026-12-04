@@ -1216,6 +1216,14 @@ private fun RecipientDocumentDetailsScreen(
                 DetailValueRow("Public-key fingerprint", binding.keyFingerprint)
                 DetailValueRow("Token status", if (tokenActive) "Active in memory" else "Renewal required")
                 DetailValueRow("Token expiry", formatSessionExpiry(tokenExpiresAtEpochSec))
+                if (!tokenActive && accessIssue == null) {
+                    Text(
+                        "The access token is kept in memory only. Reading a page or choosing Renew will request a fresh token using this device's cryptographic proof.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
             }
         }
         if (accessIssue != null) {
