@@ -11,7 +11,7 @@ import java.io.ByteArrayOutputStream
  */
 class LocalOwnerAvatarStore(
     private val context: Context,
-    maxAvatarBytes: Int = DEFAULT_maxAvatarBytes,
+    maxAvatarBytes: Int = DEFAULT_MAX_AVATAR_BYTES,
 ) {
     val maxAvatarBytes: Int = maxAvatarBytes.coerceIn(MIN_CONFIGURABLE_BYTES, MAX_CONFIGURABLE_BYTES)
     fun load(): Bitmap? = try {
