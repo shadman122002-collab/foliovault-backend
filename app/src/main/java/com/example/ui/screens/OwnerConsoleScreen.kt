@@ -1174,6 +1174,7 @@ fun OwnerConsoleScreen(
                             }
                         }
                     }
+                    }
                     if (selectedFolder == null && uiState.folders.isNotEmpty()) {
                         val folderedDocumentIds = uiState.folders.flatMap { it.documents }.map { it.documentId }.toSet()
                         val unfiledDocuments = uiState.documents.filter { it.documentId !in folderedDocumentIds }
