@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-04  
 **Target repository:** `shadman122001/foliovault-backend`  
-**Target branch:** `main` (planning documentation only)  
-**Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
-**Status:** Repository reconnaissance and implementation planning complete; source UI rebuild is waiting on the two approved visual reference boards.
+**Target branch:** `feat/light-glass-ui-rebuild` (isolated source changes; `main` remains unchanged)  
+**Source baseline:** `c0646bb5fcffa5a996912dc4ae7d2c5d5e9b2c98`  
+**Status:** UI source implementation is in progress on the feature branch. Reference boards were found in the user's Library and inspected.
 
 ## 1. Governing decisions
 
@@ -78,7 +78,7 @@ These must not be made to look server-functional with dummy records. If the appr
 
 ## 4. Screen and flow work order
 
-The precise screen compositions are to be mapped from the two approved reference boards before implementation.
+The reference boards were located in the user's Library and mapped before the first screen implementation. The actual application compositions are rebuilt independently; rejected screen layouts are not copied.
 
 1. **Design-system foundation:** type scale, spacing, semantic colors, surfaces G0–G4, elevation, border/reflection language, iconography, motion and accessibility tokens.
 2. **Vault onboarding and authorization:** full-screen blue geometric core, glass-vault architecture, camera approach / activation / reveal states, loading and failure states, and reduced-motion alternative.
@@ -89,12 +89,13 @@ The precise screen compositions are to be mapped from the two approved reference
 
 ## 5. Design and engineering gates
 
-### Gate A — reference-board review (required before source UI edits)
+### Gate A — reference-board review (completed)
 
-- Board 1: authoritative master application structure and screen compositions.
-- Board 2: only its white/light sections define Light Mode; dark sections are excluded.
-- Create a screen-by-screen mapping from those boards to the researched material roles and current real product capabilities.
-- Record any mismatch between visual expectations and available API capabilities before implementation.
+- `01-Full-App-Reference.png`: master app structure and screen inventory. Its dark visual styling is excluded; it is used only to understand broad screen relationships and navigation concepts.
+- `02-Light-Mode-Reference.png`: only its white/light interface panels define Light Mode. Dark panels are excluded.
+- `FolioVault_UI_Reference_Pages.pdf`: light-mode panel 14 (dashboard), panel 15 (PDF reader), panel 16 (profile/settings), and panel 17 (messaging) are the detailed Light Mode references.
+- The approved blue luminous cube / lightweight glass-vault direction overrides the old black/metal bank-safe imagery in the storyboard.
+- API capability gaps are recorded before building any corresponding UI.
 
 ### Gate B — rendering feasibility
 
@@ -117,24 +118,45 @@ Only after the entire UI redesign is complete:
 3. Run full CI at the end.
 4. Build an APK only after the required final verification and user-approved physical UI acceptance.
 
-## 6. Current blocker
+## 6. Reference-board availability and screen mapping
 
-The two authoritative reference boards are not present in the repository files inspected on `main` and are not attached to this chat. Their exact compositions are a required design input because the user explicitly rejected the previous UI and required those boards to be the target.
+The approved boards were found in the user's Library on 2026-12-04 and inspected directly:
 
-**Required input:** attach both boards in this chat or commit the original image files to `docs/ui-references/` in the repository. If they are uploaded only inside Google AI Studio, they are not available to this repository workflow.
+- `01-Full-App-Reference.png` — master structure / screen inventory.
+- `02-Light-Mode-Reference.png` — only the white/light panels govern Light Mode.
+- `FolioVault_UI_Reference_Pages.pdf` — panels 14–17 are the detailed Light Mode screens: dashboard, PDF reader, profile/settings, and messaging.
 
-Until that input is available, repository reconnaissance and research can continue, but source UI implementation should not begin. This avoids inventing screen compositions or violating the zero-reuse rule.
+The assets are available to this workflow through the user's Library. A repository reference register is being added so future implementation work has stable provenance. The original image binaries have not yet been copied into the Git repository; the source filenames are not to be represented as committed assets.
 
-## 7. Verification status
+### Screen mapping
 
-- Latest repository and `main` commit inspected.
-- Android source inventory inspected through GitHub.
-- Functional API surface inspected.
-- Official Android adaptive, accessibility, and Compose blur guidance reviewed.
-- SceneView Android rendering and compatibility guidance reviewed.
-- **No source UI files changed.**
-- **No Gradle build, tests, lint, CI, APK, or deployment run.**
+| New FolioVault area | Reference usage | Functional constraint |
+|---|---|---|
+| First-entry welcome / activation | Master app screen sequence for entry intent; approved blue cube / lightweight glass-vault concept for the signature scene | One-time activation code and HTTPS endpoint only; no fabricated sign-in methods |
+| Recipient vault / documents | Master app's mobile home and library organization as structural context; Light Mode panel 14 for pearl materials, hierarchy and visual density | Show only actual device-bound grants returned by the app; no invented folders, cloud sync or sample documents |
+| Owner overview / documents | Light Mode panel 14 as material and hierarchy reference | Metrics are computed from actual Owner document and device records |
+| Protected PDF reader | Light Mode panel 15 | Matte PDF page, readable controls; no share/download/print/export or user-toggleable FLAG_SECURE |
+| Owner profile / settings | Light Mode panel 16 | Profile image remains device-local unless a future approved profile API is added; Owner authorization identity is immutable |
+| Messaging | Light Mode panel 17 as a future visual reference only | Not implemented as a live feature because the inspected current API does not expose message or thread operations |
+| Folders / organization | Master library imagery as structural context only | No fake folder CRUD; a real folder API and data model would be required |
 
+### Visual exclusions
+
+- All dark-mode colors, glass treatments, and compositions are excluded from the new Light Mode implementation.
+- Old heavy black/iron bank-safe imagery is rejected.
+- The internet image previously approved by the user is a style reference, not a production asset with an assumed license.
+
+## 7. Implementation and verification status
+
+- Canonical owner verified: `shadman122001`; all source writes are on `feat/light-glass-ui-rebuild`.
+- New Light Glass theme is added and selected by `MainActivity`.
+- New welcome / activation / Recipient document-vault experience is added.
+- New Owner overview, document management, PDF upload, activation-code, device-revocation, security and profile screens are added.
+- New protected reader is connected while preserving the existing privacy veil and `FLAG_SECURE` lifecycle wiring.
+- Owner profile photo is local-only, stored under private app storage, cropped before save, compressed to a 512 KB maximum, and does not alter Owner authorization.
+- Folder CRUD, messaging, and synchronized profile data remain blocked by the currently inspected API surface; no fake data or live actions are shown for them.
+- Source files are being reviewed statically against the reference mapping and existing API/ViewModel contracts.
+- **No Gradle build, unit test, Robolectric test, UI test, Android Lint, CI, APK build, or deployment has been run.** These remain prohibited until the full Owner and Recipient redesign is complete.
 
 ## 8. Implementation started — design foundation commit
 
@@ -155,7 +177,7 @@ This file is isolated from the rejected legacy theme and screens. No existing sc
 
 **Verification:** source file fetched back from GitHub after commit. No build or tests were run, as required.
 
-**Next gate:** the two approved visual reference boards are still needed to map screen composition and begin the screen-by-screen rebuild without inventing a replacement for the user's approved layouts.
+**Next gate:** continue screen-by-screen implementation and static review using the Library reference mapping above. Do not start verification builds until every Owner and Recipient area is complete.
 
 
 ## 8. Repository ownership and active target confirmation
@@ -191,5 +213,6 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - Repository owner corrected and verified as `shadman122001`.
 - Canonical `main` branch is the only GitHub target for this project work.
 - Research and planning documents remain the only files changed by this research/planning phase.
-- Source UI implementation is ready to begin at the design-system / first-screen stage once the two user-approved reference boards are available in this workflow.
+- Reference boards are available through the user's Library; see section 6 for exact filenames and mapping.
+- Source UI implementation is underway on `feat/light-glass-ui-rebuild`.
 - The previous UI remains fully rejected and is not a design source.
