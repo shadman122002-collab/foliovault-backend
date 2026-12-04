@@ -327,8 +327,11 @@ fun FolioVaultRedesignedShell(
                                         } else {
                                             RecipientLibraryScreen(
                                                 recipientState,
-                                                onAddDocument,
-                                                onOpenDocument,
+                                                onAddDocument = {
+                                                    hasShownRecipientReveal = false
+                                                    onAddDocument()
+                                                },
+                                                onOpenDocument = onOpenDocument,
                                                 onRenewToken,
                                                 onUnlinkDevice,
                                                 onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
