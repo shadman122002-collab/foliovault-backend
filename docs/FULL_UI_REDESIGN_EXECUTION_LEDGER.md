@@ -253,3 +253,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Owner sign-out/session expiry also clears any pending Owner chat deep link so a stale notification cannot reopen an old thread after a later sign-in. Commit: `a6f578a`.
 
 - Preserved Owner chat refresh/unread-state freshness while the Owner is on Dashboard as well as Messages, without mixing Recipient thread data. Commit: `6d72b48`.
+
+- Recipient Home labels a missing active token as “No active token” rather than implying an automatic session start. Commit: `75315a1`.
