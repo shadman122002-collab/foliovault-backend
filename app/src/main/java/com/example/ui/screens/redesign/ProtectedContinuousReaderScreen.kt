@@ -1,0 +1,274 @@
+package com.example.ui.screens.redesign
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.ui.designsystem.FolioVaultGlassSurface
+import com.example.ui.designsystem.FolioVaultPalette
+import com.example.ui.designsystem.FolioVaultShape
+import com.example.ui.viewmodel.ViewerState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
+
+@Composable
+fun ProtectedContinuousReaderScreen(
+    documentTitle: String,
+    viewer: ViewerState,
+    onClose: () -> Unit,
+    onRequestPage: (Int) -> Unit,
+    onPageVisible: (Int) -> Unit,
+    onRetryPage: (Int) -> Unit,
+) {
+    BackHandler { onClose() }
+
+    if (viewer.isPrivacyVeilActive) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(FolioVaultPalette.Atmosphere),
+            contentAlignment = Alignment.Center,
+        ) {
+            FolioVaultGlassSurface(
+                modifier = Modifier.fillMaxWidth().padding(28.dp),
+                shape = FolioVaultShape.panel,
+                fill = Color(0xF4FFFFFF),
+                elevation = 8.dp,
+            ) {
+                Column(
+                    modifier = Modifier.padding(26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = FolioVaultPalette.CoreBlueDeep,
+                        modifier = Modifier.size(38.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("Protected content hidden", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "The page will be requested again when the app is active.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState, viewer.totalPages) {
+        kotlinx.coroutines.flow.snapshotFlow { listState.firstVisibleItemIndex + 1 }
+            .distinctUntilChanged()
+            .collect { page ->
+                if (page in 1..viewer.totalPages) {
+                    onPageVisible(page)
+                    onRequestPage(page)
+                    if (page < viewer.totalPages) onRequestPage(page + 1)
+                }
+            }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FolioVaultPalette.Atmosphere),
+    ) {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp),
+            fill = Color(0xF5FFFFFF),
+            elevation = 7.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Lock, contentDescription = "Close protected document")
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        documentTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Security,
+                            contentDescription = null,
+                            tint = FolioVaultPalette.Success,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Protected · watermarked · device-bound",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            itemsIndexed(
+                items = (1..viewer.totalPages.coerceAtLeast(1)).toList(),
+                key = { _, page -> page },
+            ) { _, page ->
+                ProtectedReaderPage(
+                    pageNumber = page,
+                    totalPages = viewer.totalPages,
+                    bitmap = viewer.pageBitmaps[page],
+                    loading = page in viewer.loadingPages,
+                    error = viewer.pageErrors[page],
+                    onRequest = { onRequestPage(page) },
+                    onRetry = { onRetryPage(page) },
+                )
+            }
+        }
+
+        FolioVaultGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            shape = FolioVaultShape.capsule,
+            fill = Color(0xF5FFFFFF),
+            elevation = 6.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Protected reading session",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+                Text(
+                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = FolioVaultPalette.CoreBlueDeep,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProtectedReaderPage(
+    pageNumber: Int,
+    totalPages: Int,
+    bitmap: android.graphics.Bitmap?,
+    loading: Boolean,
+    error: String?,
+    onRequest: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    LaunchedEffect(pageNumber, bitmap, loading, error) {
+        if (bitmap == null && !loading && error == null) onRequest()
+    }
+
+    FolioVaultGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        fill = Color(0xF7FFFFFF),
+        elevation = 4.dp,
+    ) {
+        when {
+            bitmap != null && !bitmap.isRecycled -> {
+                Image(
+                    bitmap = remember(bitmap) { bitmap.asImageBitmap() },
+                    contentDescription = "Protected PDF page $pageNumber of $totalPages",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
+                        .clip(RoundedCornerShape(14.dp)),
+                )
+            }
+            error != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.72f)
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = FolioVaultPalette.Danger)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Page $pageNumber could not be loaded", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                    OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 10.dp)) {
+                        Text("Retry this page")
+                    }
+                }
+            }
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.72f)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(26.dp),
+                        color = FolioVaultPalette.CoreBlue,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.height(9.dp))
+                    Text(
+                        if (loading) "Rendering protected page $pageNumber…" else "Loading page $pageNumber…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
