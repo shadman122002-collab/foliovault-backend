@@ -476,3 +476,93 @@ The internet imagery shown in the design discussion is an **approved visual refe
 ### Acceptance check
 
 The resulting vault should immediately read as a **lightweight futuristic digital glass vault with a blue geometric core and real 3D depth**. If it reads as a traditional heavy black safe, the design is incorrect.
+
+
+---
+
+## 16. Repository-aware implementation research (2026-12-04)
+
+This section records a fresh inspection of the current `main` branch at commit `113434384ee078ff95e33bf9a8d4f25c973f33d9`. It supplements the visual research with implementation constraints; it does not authorize changing the backend, security model, or Gradle toolchain.
+
+### 16.1 Verified Android project baseline
+
+The repository currently contains a native Kotlin / Jetpack Compose Android module.
+
+| Area | Current repository evidence | Consequence for redesign |
+|---|---|---|
+| Android module | `app/`; Compose enabled | Rebuild the presentation layer in Compose; no framework migration is needed. |
+| Package / application identity | Namespace `com.example`; application ID `com.aistudio.foliovault.x7m4k9` | Do not casually rename either during visual redesign; identity and update compatibility are separate from screen styling. |
+| SDK | minSdk 24; compile SDK 36, minor API 1; target SDK 36 | New rendering dependencies must be checked against this exact baseline. |
+| Build toolchain | AGP 9.1.1; Kotlin 2.4.21; Java source/target 11 | Do not silently raise AGP, SDK, Kotlin, or JVM target to satisfy a visual effect. |
+| Compose libraries | Compose BOM 2024.09.00, Material 3, Navigation Compose; Coil Compose 2.7.0 | Re-check actual artifact compatibility before adding newer adaptive or rendering libraries. |
+| Existing UI entry points | `MainActivity.kt`, `ActivationScreen.kt`, `DocumentVaultScreen.kt`, `OwnerConsoleScreen.kt`, `ProtectedPageViewerScreen.kt`, `CommonComponents.kt`, and `ui/theme/*` | These are presentation code and are not a visual foundation under the zero-reuse decision. |
+| Existing state / logic | `OwnerViewModel.kt`, `RecipientViewModel.kt`, `VaultRepository.kt`, `FolioVaultApi.kt`, `ApiModels.kt`, and `security/*` | Preserve and adapt through explicit interfaces; do not replace business or security behavior with UI mock state. |
+
+### 16.2 3D vault rendering feasibility
+
+The current SceneView documentation describes a maintained, stable Android Jetpack Compose integration using Filament and standard glTF/GLB models, under Apache-2.0. This makes it a technically relevant candidate for a genuine 3D blue-cube / glass-vault scene.
+
+However, the current SceneView Android quick-start requirements list compileSdk 37, AGP 9.4.0+, and JVM target 21. The FolioVault repository currently uses compileSdk 36 (minor API 1), AGP 9.1.1, and Java target 11. Therefore:
+
+- Do **not** add the current SceneView artifact directly to the app module under the present toolchain.
+- Do **not** upgrade the Android build toolchain as an incidental design change.
+- During the implementation-design gate, compare a deliberate toolchain upgrade against a pre-rendered, properly licensed 3D sequence and a lightweight native Compose treatment.
+- The chosen option must preserve the approved cube's real spatial depth and lightweight glass architecture, while supporting a reduced-motion path and avoiding continuous rendering when the vault is not visible.
+
+Primary source: [SceneView Android documentation and compatibility requirements](https://github.com/SceneView/sceneview).
+
+### 16.3 Glass rendering constraint in Jetpack Compose
+
+Android's Compose blur documentation explicitly distinguishes surface/layer blur from backdrop blur: `Modifier.blur` blurs the content drawn by the composable itself, not arbitrary pixels behind that composable.
+
+Implementation consequence:
+
+- Do not describe a `Modifier.blur` layer as true backdrop blur.
+- Do not build a fragile screenshot-copying or repeated off-screen blur pipeline simply to imitate a system material.
+- Prefer a tinted translucent surface, gradient tint, controlled edge highlight, and subtle shadow as the default glass construction.
+- If a real backdrop effect is later required, isolate it to a small number of bounded surfaces and verify API support, GPU cost, clipping, scrolling behavior, and fallback behavior before adoption.
+
+Primary source: [Android Developers — Blurring in Compose](https://developer.android.com/develop/ui/compose/graphics/blur/overview).
+
+### 16.4 Adaptive composition and accessibility constraints
+
+Android's adaptive-app guidance bases layout decisions on the app window's available dimensions and window size classes, not a hard-coded device category. The Compose Material 3 Adaptive library documents navigation changes and list-detail / supporting-pane patterns for larger windows.
+
+Implementation consequence:
+
+- Compact windows: focused single-pane flows and reachable primary navigation.
+- Medium windows: use available width deliberately; do not simply stretch phone cards.
+- Expanded windows: use a meaningful list-detail or supporting-pane composition where the task benefits from it.
+- Re-evaluate layout when the app window changes, including fold/unfold, rotation, split-screen, and desktop windowing.
+- Custom interactive controls must maintain at least 48dp touch targets; text scaling, semantics, focus, and contrast remain part of acceptance.
+
+Primary sources:
+- [Android Developers — Build adaptive apps](https://developer.android.com/develop/ui/compose/build-adaptive-apps)
+- [Android Developers — Adaptive navigation](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation)
+- [Android Developers — Accessibility in Jetpack Compose](https://developer.android.com/codelabs/jetpack-compose-accessibility)
+
+### 16.5 Product/API boundary discovered in the current repository
+
+The current Android API interface and FastAPI routes cover health, recipient activation, challenge/token exchange, document metadata/page access, Owner authentication/session controls, Owner PDF upload/listing, activation-code issuance, document enable/disable, device revocation, and an Owner storage check.
+
+The inspected API surface does **not** currently expose folder CRUD, chat threads/messages, inbox operations, or a synchronized Owner profile-image endpoint. Those capabilities must not be represented as live server-backed features or filled with invented data. Any future implementation must either:
+1. remain explicitly local-only and communicate that limitation, or
+2. wait for separately approved backend/API work.
+
+This redesign must not silently expand backend scope.
+
+### 16.6 Non-negotiable functional invariants for the presentation rebuild
+
+The visual layer may be replaced, but the following existing behavior remains authoritative:
+
+- Owner session token and Recipient access tokens remain memory-only; do not persist them in UI state, saved state, logs, or screenshots.
+- Recipient device bindings remain encrypted at rest using the Android Keystore-backed binding store.
+- Per-request proof-of-possession signing and device-bound authorization remain in the repository/security layer.
+- The server remains the authority for activation, document access, device revocation, and Owner session validity.
+- The protected PDF viewer continues to use server-rendered watermarked page images; no PDF bytes, decryption keys, client-side PDF renderer, or temporary PDF files are introduced on Android.
+- `FLAG_SECURE` remains enforced while the protected viewer is active and is not exposed as a user-toggleable preference.
+- On backgrounding or focus loss, the viewer must veil and release the in-memory page bitmap as the existing lifecycle/state contract requires.
+- No UI may claim that removing a local binding revokes the server-side device authorization.
+
+These are functional and security invariants, not visual components to reuse.
+
