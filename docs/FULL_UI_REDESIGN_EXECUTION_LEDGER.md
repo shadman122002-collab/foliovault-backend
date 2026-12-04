@@ -241,3 +241,5 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Owner session expiry returns to Recipient. Recipient notification deep links remain pending while an Owner session is authenticated and cannot switch the app out of the Owner workspace.
 - Commits: `ce9d4d7`, `2e9d033`.
 - No CI/build/test/APK was run.
+
+- Recipient chat deep links are also deferred while Owner is authenticated (not just non-chat Recipient notifications), preventing every cross-role notification path from bypassing the workspace boundary. Commits: `3b5dba6`, `461b1a1`.
