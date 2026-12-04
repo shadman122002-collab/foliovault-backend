@@ -553,12 +553,17 @@ fun OwnerConsoleScreen(
                 .padding(horizontal = horizontalInset, vertical = verticalInset),
         ) {
             if (!uiState.isAuthenticated) {
-                OwnerSignInCard(
-                    uiState = effectiveUiState,
-                    onServerUrlChange = onServerUrlChange,
-                    onPassphraseChange = onPassphraseChange,
-                    onSignIn = onSignIn,
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OwnerSignInCard(
+                        uiState = effectiveUiState,
+                        onServerUrlChange = onServerUrlChange,
+                        onPassphraseChange = onPassphraseChange,
+                        onSignIn = onSignIn,
+                    )
+                }
             } else {
                 OwnerDashboardHeader(
                     uiState = effectiveUiState,
@@ -631,10 +636,17 @@ fun OwnerConsoleScreen(
                     }
                 }
                 if (ownerWorkspaceSection == OwnerWorkspaceSection.PROFILE) {
-                    OwnerProfileCard(
-                        uiState = effectiveUiState,
-                        onOpenSecurityDialog = { showSecurityDialog = true },
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+                            OwnerProfileCard(
+                                uiState = effectiveUiState,
+                                onOpenSecurityDialog = { showSecurityDialog = true },
+                            )
+                        }
+                    }
                 }
 
                 if (isResolvingPickerMetadata) {
