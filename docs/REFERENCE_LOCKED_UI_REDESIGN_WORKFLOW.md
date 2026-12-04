@@ -132,3 +132,25 @@ The UI phase is complete only when:
 - No required screen, state, navigation path or responsive layout is left as old UI or a placeholder.
 
 **User's instruction takes precedence:** finish the entire UI first; only then test each UI section separately, repair defects, and finally run full CI.
+
+## 9. Implementation ledger — 2026-12-04
+
+**Active implementation branch:** `foliovault-reference-liquid-glass-ui-20261204`
+
+**Reference assets committed:** `docs/reference-assets/foliovault-dark-reference.jpg` and `docs/reference-assets/foliovault-light-reference.jpg`.
+
+### Implemented foundation and screen refinements
+- Established separate Pearl Liquid Glass and Midnight Cinematic Glass Material palettes, shared typography, rounded geometry and low-cost water-drop/specular surface treatments.
+- Added shared liquid-glass workspace panels and responsive hero surfaces; hero art now has distinct pearl-blue versus midnight-amber liquid-wave treatments.
+- Refined selected workspace tabs and bottom navigation with animated selection, translucent lens highlights and restrained edge sheen.
+- Added responsive spacing and smooth content reflow to shared panels and Owner/Recipient workspaces.
+- Continued Owner and Recipient dashboard/library/profile surface alignment, including document identity tiles and centered profile compositions on wider layouts.
+- Improved the phone-first vault keypad composition so common phone widths use a centered, wider access panel while tablets retain a side-oriented composition.
+- Added smooth PDF preparation progress transitions and a pearl/midnight glass treatment to the protected-reader control surface.
+- Preserved the existing device-bound identity, server-authorized unlock and protected-reader flow while applying visual changes.
+
+### Explicitly not complete
+This ledger is not a completion declaration. Full screen-by-screen implementation, detailed visual matching, all Owner/Recipient interaction states, folder/file-manager polish, upload states, chat/profile/settings refinements, and phone/tablet portrait/landscape review remain part of Phase A. No UI acceptance or test result is claimed here.
+
+### Validation hold
+No CI, Android unit test, instrumentation test, or APK verification has been run for this branch during Phase A. Continue implementation and code inspection only. Section-wise CI/UI tests remain deferred until every Phase A screen and responsive state is complete, exactly as specified in Sections 6–8.
