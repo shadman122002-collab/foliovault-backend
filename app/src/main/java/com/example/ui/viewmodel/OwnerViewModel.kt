@@ -158,7 +158,7 @@ class OwnerViewModel(
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
-                                statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                                statusBanner = "Prepared '${res.data.title}' for protected access (${res.data.pageCount} pages).",
                             )
                         }
                         refreshDocuments()
