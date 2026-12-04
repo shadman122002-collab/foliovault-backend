@@ -249,6 +249,7 @@ fun ProtectedPageViewerScreen(
     ) {
         Surface(
             color = readerSurface.copy(alpha = 0.98f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
