@@ -53,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,6 +115,12 @@ fun FolioVaultExperience(
         mutableStateOf(if (ownerState.isAuthenticated) VaultRole.OWNER else VaultRole.RECIPIENT)
     }
     var welcomeDismissed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (ownerState.isAuthenticated) {
+            selectedRole = VaultRole.OWNER
+        }
+    }
 
     val showWelcome = !welcomeDismissed &&
         recipientState.screenState is RecipientScreenState.NeedsActivation &&
