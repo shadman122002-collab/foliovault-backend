@@ -150,6 +150,7 @@ Any new server capability requires separate product/API approval. No backend/sch
 ## 8. Implementation started — new Light Glass foundation and screen system
 
 **Foundation commit:** `d2e922beb65b2a74a8ffce2988eb61132b63eee1`  
+**Latest recorded source milestone:** `14dca49b3e3cf287734bc4a3e5c39f9c47704d9d` (projected 3D cube and glass vault)  
 **Representative implementation commits:** `c883852e053046db3ab4c62d2a92a003f4afe4df` (new workspace shell), `65d2d1ab9b9b550a8abde8eb43603f9cbad9c986` (application wiring), `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8` (continuous reader), `eb13a2d70e1256d24e8b825323690bbc3a1d3a89` (local profile), and `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482` (live health card).
 
 Added a new isolated source file:
@@ -177,7 +178,7 @@ This design system is isolated from the rejected legacy theme. The new code is n
 
 ### Deliberate limits / not yet complete
 
-- The cube is currently a Compose-drawn, perspective/isometric vector with subtle motion; it is **not yet a photoreal realtime 3D scene or final pre-rendered cinematic asset**. SceneView remains excluded under the verified toolchain-compatibility decision.
+- The cube and glass enclosure are currently rendered by Compose Canvas from rotating 3D vertices with perspective projection, depth-sorted translucent faces, and subtle motion. This is genuine projected vector geometry, but **not a physically based 3D engine scene or photoreal final cinematic asset**. SceneView remains excluded under the verified toolchain-compatibility decision.
 - Full screen-by-screen visual refinement, small-screen/large-text accessibility review, error/empty/loading states review, and responsive detail compositions remain in progress.
 - Messaging/folders/sync remain absent from operational navigation because the current Android API has no supporting contracts.
 
