@@ -290,7 +290,7 @@ fun DocumentVaultScreen(
                         onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
                     )
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.OVERVIEW) {
-                        val dashboardBindings = screen.grants.bindings.distinctBy { "\${it.deviceId}:\${it.activationRef}" }
+                        val dashboardBindings = screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }
                         FolioGlassPanel {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -396,7 +396,7 @@ fun DocumentVaultScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
-                                                "\${binding.pageCount} pages • \${binding.recipientLabel}",
+                                                "${binding.pageCount} pages • ${binding.recipientLabel}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -404,9 +404,9 @@ fun DocumentVaultScreen(
                                         IconButton(
                                             onClick = { onOpenDocument(binding) },
                                             enabled = !uiState.isBusy,
-                                            modifier = Modifier.testTag("recipient_dashboard_open_\${binding.activationRef}"),
+                                            modifier = Modifier.testTag("recipient_dashboard_open_${binding.activationRef}"),
                                         ) {
-                                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Open \${binding.documentTitle}")
+                                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Open ${binding.documentTitle}")
                                         }
                                     }
                                 }
