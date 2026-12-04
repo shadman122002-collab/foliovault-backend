@@ -796,8 +796,10 @@ private fun BoundDocumentCard(
         Spacer(Modifier.height(14.dp))
         Text(
             text = binding.documentTitle,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(6.dp))
         Text(
