@@ -2067,7 +2067,7 @@ private fun OwnerOverviewCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Workspace overview", style = MaterialTheme.typography.titleLarge)
+                Text("Workspace overview", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "Live figures from your document and storage records",
                     style = MaterialTheme.typography.bodySmall,
@@ -2207,7 +2207,7 @@ private fun OwnerOverviewCard(
                         Text(
                             document.title,
                             style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
