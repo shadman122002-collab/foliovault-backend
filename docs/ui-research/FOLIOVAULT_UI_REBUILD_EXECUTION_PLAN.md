@@ -4,7 +4,7 @@
 **Target repository:** `shadman122001/foliovault-backend`  
 **Target branch:** `main` (approved UI source and planning documentation only)  
 **Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
-**Status:** Both approved reference boards were found in the user's Library and reviewed on 2026-12-04. The new Light Glass theme, vault-entry shell, supported Owner/Recipient screens, continuous protected reader, local Owner profile/avatar, upload guards, live service health, adaptive navigation, reduced-motion handling, and synchronous protected-window flag are committed on `main`. Source-only review is ongoing. The redesign remains in progress. No builds or tests have been run.
+**Status:** Both approved reference boards were reviewed on 2026-12-04. The Light Glass theme, projected blue-cube vault, authorization-gated reveal, supported Owner/Recipient workspaces, searchable libraries, dedicated document detail flows, continuous protected reader, local Owner profile/avatar, upload guards, live service health, adaptive navigation, reduced-motion handling, and synchronous protected-window flag are committed on `main`. Source-only review is ongoing. The redesign remains in progress. No builds or tests have been run.
 
 ## 1. Governing decisions
 
@@ -150,7 +150,7 @@ Any new server capability requires separate product/API approval. No backend/sch
 ## 8. Implementation started — new Light Glass foundation and screen system
 
 **Foundation commit:** `d2e922beb65b2a74a8ffce2988eb61132b63eee1`  
-**Latest recorded source milestones:** `14dca49b3e3cf287734bc4a3e5c39f9c47704d9d` (projected 3D cube and glass vault), `5cf9e3035131bf16e1c25cf9443dbff3c7f70266` (shared window-width classes), and `8ff3141083c058dbdec2c7235f43edc1eca3bfcb` (reader adopts shared breakpoints)  
+**Latest recorded source milestones:** `14dca49b3e3cf287734bc4a3e5c39f9c47704d9d` (projected 3D cube and glass vault), `727fbe26d3b6417c67c36c5a9d750d6bf2281d52` (Owner/Recipient document detail flows), `6f9c4d31804154e653eecba59b47feaf7f4203dd` (local library search), `9a0017b1b607d14dc5b2a13889cfa8683b9c0414` (authorization reveal), `5e80ffa96b3371740c2eb2115761e74b9bbc55a8` (reveal animation and authorization copy), and `7ae9a79aaa5e2767207867a3a9625eb499bdbb98` (document/page request identity)  
 **Representative implementation commits:** `c883852e053046db3ab4c62d2a92a003f4afe4df` (new workspace shell), `65d2d1ab9b9b550a8abde8eb43603f9cbad9c986` (application wiring), `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8` (continuous reader), `eb13a2d70e1256d24e8b825323690bbc3a1d3a89` (local profile), and `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482` (live health card).
 
 Added a new isolated source file:
@@ -168,13 +168,13 @@ This design system is isolated from the rejected legacy theme. The new code is n
 
 ### Implemented presentation milestones
 
-- **Vault entry:** full-screen welcome/role-selection state with a gently animated blue-cube/glass-vault illustration. The entry motion respects Android's disabled animator scale. Choosing Owner or Recipient only selects the access path; actual workspace entry remains behind existing server authorization.
+- **Vault entry:** full-screen welcome/role-selection state with a gently animated blue-cube/glass-vault illustration, followed by a projected-cube reveal after the selected Owner session authenticates or Recipient device grant becomes available. The welcome click itself never authorizes or reveals data; the reveal is gated by existing ViewModel authorization state and respects Android's disabled animator scale. Recipient copy distinguishes a locally saved grant from server validation on each protected page request.
 - **Recipient:** separate one-time activation, searchable multi-grant library, dedicated grant detail page with real key/token metadata, renew/read/local-unlink actions, and explicit local-unlink warning.
-- **Owner:** passphrase-only sign-in, live document overview, searchable document library, dedicated document detail page with creation metadata, activation state and bound devices, PDF upload, single-use activation-code display, confirmed enable/disable controls, bound-device revocation, credential/session controls, and profile. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
-- **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. `FLAG_SECURE` is now applied through a synchronous Compose side effect before the next protected frame is drawn.
+- **Owner:** passphrase-only sign-in, live document overview, searchable document library, dedicated document detail page with creation metadata, activation state and bound devices, PDF upload, single-use activation-code display, confirmed enable/disable controls, bound-device revocation, credential/session controls, and profile. Sign-out clears the selected detail route. Selected PDFs are size-bounded at 20 MiB, validated using the PDF signature near the file header, and temporary selection buffers are wiped; upload ownership transfers to the existing repository, which wipes the source byte array on completion.
+- **Reader:** continuous vertical list of server-rendered protected pages, lazy per-page requests, next-page prefetch, retry state, three-page in-memory cache, preserved scroll position during background privacy veil, wide-screen information/security pane, and no Prev/Next controls. In-flight requests are keyed by document and page to prevent collisions when changing PDFs. `FLAG_SECURE` is applied through a synchronous Compose side effect before the next protected frame is drawn.
 - **Profile:** a premium custom default portrait and optional device-private compressed portrait with image selection, drag/zoom crop, and a persisted user-adjustable 128 KB–1 MB cap (512 KB default). Local avatar files are atomically replaced and interrupted saves can recover from the backup file. It does not synchronize or participate in Owner authorization.
 - **Service health:** Owner overview calls the existing `/api/v1/health` endpoint and displays actual service status and storage-backend name. No capacity or usage values are fabricated.
-- **Library interactions:** local search across title, recipient label and notes in both libraries; details routes retain the underlying server record as the only source of displayed fields. No remote search or unsupported folder behavior is implied.
+- **Library interactions:** local search across title, recipient label and notes in both libraries; dedicated Owner and Recipient detail routes; confirmation before disabling access or revoking a device; details routes retain the underlying server record as the only source of displayed fields. No remote search or unsupported folder behavior is implied.
 - **Adaptive navigation:** shared compact / medium / expanded window-width classification, bottom navigation on compact and medium windows, navigation rail on expanded windows, plus constrained wide workspace content and a split reader pane on expanded windows.
 
 ### Deliberate limits / not yet complete
@@ -183,7 +183,7 @@ This design system is isolated from the rejected legacy theme. The new code is n
 - Full screen-by-screen visual refinement, small-screen/large-text accessibility review, error/empty/loading states review, and responsive detail compositions remain in progress.
 - Messaging/folders/sync remain absent from operational navigation because the current Android API has no supporting contracts.
 
-**Source review:** changed files have been fetched back from GitHub. The UI source continues to receive text-level delimiter, conflict-marker and legacy-loader scans; details/search changes have not received a Kotlin compile check. No build, tests, lint or CI have been run, as required.
+**Source review:** changed files have been fetched back from GitHub. Text-level scans of the current UI/reader/profile/ViewModel files show balanced braces and parentheses, no conflict markers, no stale single-page loader references and no TODO/FIXME markers. This does not validate Kotlin types, Compose overloads or runtime behavior. No build, tests, lint or CI have been run, as required.
 
 **Next gate:** finish the complete Owner/Recipient presentation and review every state before any verification begins.
 
@@ -222,8 +222,8 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - Canonical `main` branch is the only GitHub target for this project work.
 - The Light Glass design system and first full Owner/Recipient screen set are committed and wired into `MainActivity`.
 - The vault-entry welcome, continuous protected reader, local Owner avatar/crop, service-health card, and adaptive navigation have been added.
-- The continuous reader's memory/lifecycle flow, PDF upload-buffer ownership, local avatar storage recovery, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
-- Recipient and Owner document detail screens, searchable libraries, and sign-out navigation cleanup have now been committed. Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
+- The continuous reader's memory/lifecycle flow and per-document fetch identity, PDF upload-buffer ownership, local avatar storage recovery, authorization-reveal gating, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
+- Recipient and Owner document detail screens, searchable libraries, authorization-gated reveal, and sign-out navigation cleanup have now been committed. Remaining work is full visual refinement and completion of every approved supported screen/state, followed by the user-authorized section-wise verification phase.
 - The previous UI remains fully rejected and is not a design source.
 
 
