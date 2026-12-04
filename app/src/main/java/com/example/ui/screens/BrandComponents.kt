@@ -533,11 +533,31 @@ fun FolioGlassPanel(
                     listOf(
                         Offset(size.width * 0.90f, size.height * 0.12f) to radius,
                         Offset(size.width * 0.82f, size.height * 0.28f) to radius * 0.52f,
+                        Offset(size.width * 0.16f, size.height * 0.84f) to radius * 0.30f,
                     ).forEach { (center, dropRadius) ->
                         drawCircle(
-                            brush = Brush.radialGradient(listOf(highlight, Color.Transparent), center, dropRadius),
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = if (isDarkGlass) 0.16f else 0.24f),
+                                    highlight.copy(alpha = 0.62f),
+                                    Color.Transparent,
+                                ),
+                                center = center,
+                                radius = dropRadius,
+                            ),
                             radius = dropRadius,
                             center = center,
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = if (isDarkGlass) 0.18f else 0.30f),
+                            radius = dropRadius * 0.82f,
+                            center = center,
+                            style = Stroke(width = 0.7.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = if (isDarkGlass) 0.30f else 0.42f),
+                            radius = dropRadius * 0.12f,
+                            center = Offset(center.x - dropRadius * 0.28f, center.y - dropRadius * 0.30f),
                         )
                     }
                     drawLine(
