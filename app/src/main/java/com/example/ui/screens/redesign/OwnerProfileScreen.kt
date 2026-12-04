@@ -7,8 +7,10 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -28,7 +30,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.example.ui.designsystem.FolioVaultGlassSurface
 import com.example.ui.designsystem.FolioVaultPalette
 import com.example.ui.designsystem.FolioVaultShape
@@ -65,7 +73,22 @@ fun OwnerProfileScreen(
     var isSaving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var avatarLimitKb by remember { mutableIntStateOf(store.maxAvatarBytes / 1024) }
+    val latestSavedAvatar by rememberUpdatedState(savedAvatar)
+    val latestSelectedImage by rememberUpdatedState(selectedImage)
+    val latestIsSaving by rememberUpdatedState(isSaving)
     val viewportSizePx = with(density) { CROP_VIEWPORT_DP.dp.toPx() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            latestSavedAvatar?.takeIf { !it.isRecycled }?.recycle()
+            if (!latestIsSaving) {
+                latestSelectedImage
+                    ?.takeIf { it !== latestSavedAvatar && !it.isRecycled }
+                    ?.recycle()
+            }
+        }
+    }
 
     LaunchedEffect(store) {
         savedAvatar = withContext(Dispatchers.IO) { store.load() }
@@ -133,12 +156,7 @@ fun OwnerProfileScreen(
                             modifier = Modifier.fillMaxSize().clip(CircleShape),
                         )
                     } else {
-                        Icon(
-                            Icons.Default.AccountCircle,
-                            contentDescription = "Default Owner avatar",
-                            tint = Color.White,
-                            modifier = Modifier.size(72.dp),
-                        )
+                        PremiumDefaultOwnerAvatar(Modifier.size(88.dp))
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -179,12 +197,33 @@ fun OwnerProfileScreen(
                     }
                 }
                 Text(
-                    "Photo is stored privately on this device only. Maximum saved size: ${store.maxAvatarBytes / 1024} KB. It does not change or synchronize your Owner authentication identity.",
+                    "Photo is stored privately on this device only. It does not change or synchronize your Owner authentication identity.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 14.dp),
                 )
+                Spacer(Modifier.height(16.dp))
+                Text("Local avatar size limit", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "$avatarLimitKb KB · applies to the next saved photo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+                Slider(
+                    value = avatarLimitKb.toFloat(),
+                    onValueChange = { value ->
+                        avatarLimitKb = value.roundToInt()
+                        store.updateMaxAvatarBytes(avatarLimitKb * 1024)
+                    },
+                    valueRange = 128f..1024f,
+                    steps = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("128 KB", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                    Text("1 MB", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                }
                 message?.let {
                     Text(it, color = FolioVaultPalette.Success, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
@@ -287,26 +326,36 @@ fun OwnerProfileScreen(
                     onClick = {
                         scope.launch {
                             isSaving = true
-                            val zoomAtSave = zoom
-                            val offsetXAtSave = offsetX
-                            val offsetYAtSave = offsetY
-                            val cropped = withContext(Dispatchers.IO) {
-                                renderSquareCrop(source, zoomAtSave, offsetXAtSave, offsetYAtSave, viewportSizePx)
-                            }
-                            val success = withContext(Dispatchers.IO) { store.save(cropped) }
-                            if (!cropped.isRecycled) cropped.recycle()
-                            if (success) {
-                                val loaded = withContext(Dispatchers.IO) { store.load() }
-                                savedAvatar?.takeIf { !it.isRecycled }?.recycle()
-                                savedAvatar = loaded
-                                message = "Profile photo saved on this device."
-                                error = null
+                            var cropped: Bitmap? = null
+                            try {
+                                val zoomAtSave = zoom
+                                val offsetXAtSave = offsetX
+                                val offsetYAtSave = offsetY
+                                cropped = withContext(Dispatchers.IO) {
+                                    renderSquareCrop(source, zoomAtSave, offsetXAtSave, offsetYAtSave, viewportSizePx)
+                                }
+                                val success = withContext(Dispatchers.IO) { store.save(cropped) }
+                                if (success) {
+                                    val loaded = withContext(Dispatchers.IO) { store.load() }
+                                    savedAvatar?.takeIf { !it.isRecycled }?.recycle()
+                                    savedAvatar = loaded
+                                    message = "Profile photo saved on this device."
+                                    error = null
+                                    selectedImage = null
+                                    if (!source.isRecycled) source.recycle()
+                                } else {
+                                    error = "The photo could not be compressed below ${store.maxAvatarBytes / 1024} KB. Choose a smaller image."
+                                }
+                            } catch (cancelled: CancellationException) {
                                 selectedImage = null
                                 if (!source.isRecycled) source.recycle()
-                            } else {
-                                error = "The photo could not be compressed below ${store.maxAvatarBytes / 1024} KB. Choose a smaller image."
+                                throw cancelled
+                            } catch (_: Exception) {
+                                error = "The profile photo could not be saved. Please try again."
+                            } finally {
+                                cropped?.takeIf { !it.isRecycled }?.recycle()
+                                isSaving = false
                             }
-                            isSaving = false
                         }
                     },
                 ) { Text(if (isSaving) "Saving…" else "Save photo") }
@@ -321,6 +370,82 @@ fun OwnerProfileScreen(
                 ) { Text("Cancel") }
             },
         )
+    }
+}
+
+
+@Composable
+private fun PremiumDefaultOwnerAvatar(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 100f
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+
+        drawCircle(
+            color = Color(0x99FFFFFF),
+            radius = 44f * unit,
+            center = Offset(cx, cy),
+        )
+        drawCircle(
+            color = Color(0x55FFFFFF),
+            radius = 39f * unit,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.3f * unit),
+        )
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFF315F9D), Color(0xFF173A70)),
+                start = Offset(cx - 35f * unit, cy + 10f * unit),
+                end = Offset(cx + 35f * unit, cy + 43f * unit),
+            ),
+            topLeft = Offset(cx - 34f * unit, cy + 9f * unit),
+            size = Size(68f * unit, 38f * unit),
+            cornerRadius = CornerRadius(23f * unit, 23f * unit),
+        )
+        drawRoundRect(
+            color = Color(0xFF9EDDF5),
+            topLeft = Offset(cx - 7f * unit, cy + 3f * unit),
+            size = Size(14f * unit, 18f * unit),
+            cornerRadius = CornerRadius(6f * unit, 6f * unit),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFF6FCFF), Color(0xFFB9D9EA), Color(0xFF6F9DBE)),
+                start = Offset(cx - 16f * unit, cy - 28f * unit),
+                end = Offset(cx + 16f * unit, cy + 4f * unit),
+            ),
+            topLeft = Offset(cx - 16f * unit, cy - 31f * unit),
+            size = Size(32f * unit, 39f * unit),
+        )
+
+        val crown = Path().apply {
+            moveTo(cx - 18f * unit, cy - 34f * unit)
+            lineTo(cx - 21f * unit, cy - 49f * unit)
+            lineTo(cx - 9f * unit, cy - 41f * unit)
+            lineTo(cx, cy - 53f * unit)
+            lineTo(cx + 9f * unit, cy - 41f * unit)
+            lineTo(cx + 21f * unit, cy - 49f * unit)
+            lineTo(cx + 18f * unit, cy - 34f * unit)
+            close()
+        }
+        drawPath(
+            crown,
+            Brush.linearGradient(
+                listOf(Color(0xFFFFF1B9), Color(0xFFD59B36), Color(0xFFFFD978)),
+                start = Offset(cx - 18f * unit, cy - 53f * unit),
+                end = Offset(cx + 18f * unit, cy - 34f * unit),
+            ),
+        )
+        drawLine(
+            color = Color(0xFFFFF5D6),
+            start = Offset(cx - 18f * unit, cy - 34f * unit),
+            end = Offset(cx + 18f * unit, cy - 34f * unit),
+            strokeWidth = 2f * unit,
+        )
+        drawCircle(Color(0xFFFFE7A1), 2.5f * unit, Offset(cx, cy - 53f * unit))
+        drawCircle(Color(0xFFFFE7A1), 2f * unit, Offset(cx - 21f * unit, cy - 49f * unit))
+        drawCircle(Color(0xFFFFE7A1), 2f * unit, Offset(cx + 21f * unit, cy - 49f * unit))
     }
 }
 
