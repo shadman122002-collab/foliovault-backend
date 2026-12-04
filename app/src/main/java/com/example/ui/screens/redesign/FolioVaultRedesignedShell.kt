@@ -847,6 +847,13 @@ private fun OwnerOverviewScreen(
         }
         state.errorBanner?.let { InlineNotice(it, true) }
         state.statusBanner?.let { InlineNotice(it, false) }
+        OwnerServiceHealthCard(
+            health = state.serviceHealth,
+            loading = state.isHealthBusy,
+            error = state.healthError,
+            onRefresh = onRefresh,
+        )
+        Spacer(Modifier.height(12.dp))
         FolioVaultGlassSurface(
             Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
@@ -890,6 +897,62 @@ private fun OwnerOverviewScreen(
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(state.documents.take(4), key = { it.documentId }) { doc -> OwnerDocumentRow(doc) }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun OwnerServiceHealthCard(
+    health: com.example.data.HealthDto?,
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+) {
+    FolioVaultGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.card,
+        fill = Color(0xF7FFFFFF),
+        elevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(if (health?.status.equals("ok", ignoreCase = true)) FolioVaultPalette.SuccessSurface else FolioVaultPalette.Mist),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Default.CloudDone,
+                    contentDescription = null,
+                    tint = if (health?.status.equals("ok", ignoreCase = true)) FolioVaultPalette.Success else FolioVaultPalette.CoreBlueDeep,
+                )
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Vault service", style = MaterialTheme.typography.labelLarge)
+                when {
+                    loading -> Text("Checking service status…", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+                    error != null -> Text(error, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.Danger, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    health != null -> {
+                        Text(
+                            "Status: ${health.status} · Storage: ${health.storageBackend}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioVaultPalette.InkSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    else -> Text("No health check result yet", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+                }
+            }
+            IconButton(onClick = onRefresh, enabled = !loading) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh service health")
             }
         }
     }
