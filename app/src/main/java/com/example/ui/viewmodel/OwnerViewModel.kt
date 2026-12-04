@@ -313,6 +313,8 @@ class OwnerViewModel(
                 isBusy = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
                 documents = if (sessionExpired) emptyList() else it.documents,
+                latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
+                sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
                 errorBanner = failure.message,
             )
         }
