@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -244,7 +245,20 @@ fun ProtectedPageViewerScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(readerBackground)
+            .background(
+                if (isBedtimeMode) {
+                    Brush.linearGradient(listOf(readerBackground, readerBackground))
+                } else {
+                    Brush.radialGradient(
+                        colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                            listOf(Color(0xFF1A2941), readerBackground, Color(0xFF070C16))
+                        } else {
+                            listOf(Color(0xFFE7EEFC), readerBackground, Color(0xFFF9FAFE))
+                        },
+                        radius = 1450f,
+                    )
+                },
+            )
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
