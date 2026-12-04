@@ -726,6 +726,13 @@ private fun RecipientLibraryScreen(
 ) {
     val grants = (state.screenState as RecipientScreenState.BoundVault).grants
     var pendingUnlink by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val visibleBindings = grants.bindings.filter { binding ->
+        searchQuery.isBlank() ||
+            binding.documentTitle.contains(searchQuery, ignoreCase = true) ||
+            binding.recipientLabel.contains(searchQuery, ignoreCase = true) ||
+            binding.ownerNote.contains(searchQuery, ignoreCase = true)
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
@@ -752,11 +759,35 @@ private fun RecipientLibraryScreen(
                 onAddDocument,
             )
         } else {
-            LazyColumn(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(grants.bindings, key = { it.deviceId }) { binding ->
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                placeholder = { Text("Search documents, recipients or notes") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = FolioVaultShape.capsule,
+            )
+            if (visibleBindings.isEmpty()) {
+                EmptyStateCard(
+                    "No matching documents",
+                    "Try another title, recipient label or note.",
+                    null,
+                    {},
+                )
+            } else {
+                LazyColumn(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                items(visibleBindings, key = { it.deviceId }) { binding ->
                     RecipientGrantCard(
                         binding = binding,
                         accessIssue = grants.accessIssues[binding.deviceId],
@@ -767,6 +798,7 @@ private fun RecipientLibraryScreen(
                         onRenew = { onRenewToken(binding) },
                         onUnlink = { pendingUnlink = binding },
                     )
+                }
                 }
             }
         }
@@ -1448,6 +1480,13 @@ private fun OwnerDocumentsScreen(
     onToggleDocumentAccess: (String, Boolean) -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val visibleDocuments = state.documents.filter { document ->
+        searchQuery.isBlank() ||
+            document.title.contains(searchQuery, ignoreCase = true) ||
+            document.recipientLabel.contains(searchQuery, ignoreCase = true) ||
+            document.ownerNote.contains(searchQuery, ignoreCase = true)
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
@@ -1470,17 +1509,42 @@ private fun OwnerDocumentsScreen(
         if (state.documents.isEmpty()) {
             EmptyStateCard("Nothing in the vault", "Your uploaded PDF records will appear here.", "Upload a PDF", onUpload)
         } else {
-            LazyColumn(
-                Modifier.weight(1f).padding(top = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(state.documents, key = { it.documentId }) { doc ->
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 4.dp),
+                placeholder = { Text("Search documents, recipients or notes") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = FolioVaultShape.capsule,
+            )
+            if (visibleDocuments.isEmpty()) {
+                EmptyStateCard(
+                    "No matching documents",
+                    "Try another title, recipient label or note.",
+                    null,
+                    {},
+                )
+            } else {
+                LazyColumn(
+                    Modifier.weight(1f).padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                items(visibleDocuments, key = { it.documentId }) { doc ->
                     OwnerDocumentManagementCard(
                         doc, state.isBusy,
                         { onGenerateCode(doc.documentId) },
                         { onToggleDocumentAccess(doc.documentId, it) },
                         { onOpenDocument(doc) },
                     )
+                }
                 }
             }
         }
