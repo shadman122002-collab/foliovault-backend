@@ -1631,6 +1631,10 @@ private fun OwnerOverviewScreen(
     onRefresh: () -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
+    val enabledDocuments = state.documents.count { it.isEnabled }
+    val activeDevices = state.documents.sumOf { document ->
+        document.boundDevices.count { !it.isRevoked }
+    }
     Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
@@ -1674,6 +1678,23 @@ private fun OwnerOverviewScreen(
                 }
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OwnerOverviewMetric(
+                label = "Enabled documents",
+                value = enabledDocuments.toString(),
+                icon = Icons.Default.CheckCircle,
+                modifier = Modifier.weight(1f),
+            )
+            OwnerOverviewMetric(
+                label = "Active devices",
+                value = activeDevices.toString(),
+                icon = Icons.Default.Devices,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Button(onClick = onUpload, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp), shape = FolioVaultShape.capsule) {
             Icon(Icons.Default.UploadFile, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -1704,6 +1725,45 @@ private fun OwnerOverviewScreen(
     }
 }
 
+
+
+@Composable
+private fun OwnerOverviewMetric(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    FolioVaultGlassSurface(
+        modifier = modifier,
+        shape = FolioVaultShape.card,
+        fill = Color(0xF7FFFFFF),
+        elevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = FolioVaultPalette.CoreBlue,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(value, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun OwnerServiceHealthCard(
