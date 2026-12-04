@@ -461,8 +461,19 @@ private fun MessageLine(
                 bottomEnd = if (isMine) 5.dp else 18.dp,
                 bottomStart = if (isMine) 18.dp else 5.dp,
             ),
-            color = if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 1.dp,
+            color = (if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                .copy(alpha = 0.82f),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isMine) 0.10f else 0.16f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isMine) 0.24f else 0.12f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+                    ),
+                ),
+            ),
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
