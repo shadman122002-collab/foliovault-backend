@@ -387,8 +387,18 @@ fun FolioGlassPanel(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.70f),
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.46f),
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                ),
+            ),
+        ),
         tonalElevation = 0.dp,
         shadowElevation = 3.dp,
     ) {
@@ -399,9 +409,10 @@ fun FolioGlassPanel(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                             ),
                         ),
                     ),
