@@ -39,7 +39,7 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 
-private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, SECURITY }
+private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, SECURITY, PROFILE }
 private data class PickedPdf(val name: String, val bytes: ByteArray)
 
 @Composable
@@ -196,6 +196,9 @@ fun FolioVaultRedesignedShell(
                                 ownerState, onRotateCredential,
                                 onRevokeAllSessions, onOwnerSignOut,
                             )
+                            OwnerDestination.PROFILE -> OwnerProfileScreen(
+                                ownerState, onOwnerSignOut,
+                            )
                         }
                     }
                 }
@@ -316,6 +319,7 @@ private fun FolioVaultNavigation(
                         OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
                         OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
                         OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
+                        OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
                     }
                     NavigationBarItem(
                         selected = ownerDestination == destination.name,
