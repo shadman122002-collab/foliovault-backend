@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-04  
 **Target repository:** `shadman122001/foliovault-backend`  
-**Target branch:** `main` (planning documentation only)  
+**Target branch:** `main` (approved UI source and planning documentation only)  
 **Source baseline:** `113434384ee078ff95e33bf9a8d4f25c973f33d9`  
 **Status:** Both approved visual reference boards were found in the user's Library and reviewed on 2026-12-04. New Light Glass design system, animated vault-entry shell, Owner/Recipient workspace screens, continuous protected reader, local Owner profile/avatar, and live service-health presentation are committed on `main`. The redesign remains in progress. No builds or tests have been run.
 
@@ -150,7 +150,7 @@ Any new server capability requires separate product/API approval. No backend/sch
 ## 8. Implementation started — new Light Glass foundation and screen system
 
 **Foundation commit:** `d2e922beb65b2a74a8ffce2988eb61132b63eee1`  
-**Latest UI milestone commits:** `2f17bfce2874ad7d426946c139e5d065c5f566a9`, `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8`, `eb13a2d70e1256d24e8b825323690bbc3a1d3a89`, `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482`, and `8e86acdb7df4f6cb64c38bbec6e3b09d8447c13f`.
+**Representative implementation commits:** `c883852e053046db3ab4c62d2a92a003f4afe4df` (new workspace shell), `65d2d1ab9b9b550a8abde8eb43603f9cbad9c986` (application wiring), `7d3d98e2c0abb84269f5debf7a3f3b53aa19d1e8` (continuous reader), `eb13a2d70e1256d24e8b825323690bbc3a1d3a89` (local profile), and `2c27d399d3f3a8937ea1c9cb9e1c44c7b2787482` (live health card).
 
 Added a new isolated source file:
 
