@@ -98,6 +98,8 @@ fun EditorialCard(
             maxWidth < 600.dp -> 20.dp
             else -> 24.dp
         }
+        val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val liquidGlintAlpha = if (isDarkSurface) 0.18f else 0.30f
         Surface(
             color = containerColor ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
             shape = MaterialTheme.shapes.extraLarge,
@@ -119,7 +121,7 @@ fun EditorialCard(
                 Box(
                     modifier = Modifier.matchParentSize().background(
                         Brush.linearGradient(
-                            colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                            colors = if (isDarkSurface) {
                                 listOf(
                                     Color(0xD90D1728),
                                     Color(0x66384F70),
@@ -146,7 +148,7 @@ fun EditorialCard(
                 Box(
                     modifier = Modifier.matchParentSize().drawBehind {
                         val radius = size.minDimension.coerceAtLeast(1f)
-                        val glint = Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.18f else 0.30f)
+                        val glint = Color.White.copy(alpha = liquidGlintAlpha)
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(glint, Color.Transparent),
