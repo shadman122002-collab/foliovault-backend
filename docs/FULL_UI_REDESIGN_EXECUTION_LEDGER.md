@@ -1,0 +1,110 @@
+# FolioVault — Full UI Redesign Execution Ledger
+
+**Updated:** 4 December 2026 (Bangladesh time)  
+**Repository:** `shadman122001/foliovault-backend`  
+**Working branch:** `foliovault-full-ui-redesign-20261204`  
+**Base checkpoint:** `foliovault-reference-redesign-work12-20261204`  
+**Status:** IN PROGRESS — UI redesign is not complete; no verification is claimed.
+
+## Non-negotiable execution gates
+
+- Do not run CI, GitHub Actions, builds, unit tests, UI tests, Android tests, audits, or migration validation during this UI implementation phase.
+- Do not trigger workflows indirectly through commits. The working branch must remain excluded from automatic validation triggers where possible; never manually dispatch or rerun a workflow.
+- Finish the entire Owner and Recipient UI redesign before any verification phase.
+- Do not merge, release, deploy, or produce an APK during this phase.
+- Every meaningful implementation checkpoint must be committed to this branch and recorded here before moving on.
+- Never mark a task complete based only on code intent; mark implementation separately from later visual/device acceptance.
+
+## Canonical visual references (ChatGPT Library)
+
+Folder: `/FolioVault Design References/`
+
+1. `01-Full-App-Reference.png` — authoritative full-app reference for the overall visual language, composition, component quality, navigation, surfaces, and all app sections.
+2. `02-Light-Mode-Reference.png` — applies only to White/Light Mode portions. It does not replace the first image's app-wide structure or dark-mode direction.
+
+Do not substitute web-search images, generated placeholders, or unrelated stock imagery for these canonical references. Reuse the exact Library assets.
+
+## Product and role architecture decisions
+
+- One installed app supports two mutually exclusive authenticated workspaces: **Owner** or **Recipient**.
+- A session renders only the workspace authorized for that session. Never place Owner and Recipient dashboards, navigation destinations, or role controls together in one workspace.
+- Remove the current global three-way Recipient / Chats / Owner role-tab model. Chat belongs inside the authenticated role's workspace and must use that role's permitted conversations and actions.
+- Owner and Recipient have separate navigation, screen hierarchy, dashboard information architecture, and role-specific actions. Shared components may be reused internally, but not as a combined role dashboard.
+- A role transition is permitted only through the explicit, authorized authentication/role flow. Do not add an arbitrary in-dashboard role switch.
+- Preserve server authorization, one-grant/one-approved-device binding, protected PDF behavior, FLAG_SECURE, and existing backend contracts.
+
+## Visual system
+
+- Dark mode: cinematic black vault atmosphere, warm restrained golden illumination, premium macOS-inspired glass/liquid-glass surfaces, realistic but restrained water-drop/glass details, depth, reflections, and polished motion.
+- Light mode: use the white/light-mode portions of reference image 02 as the target; do not merely invert the dark palette.
+- Both themes must be intentionally art-directed and independently legible.
+- Responsive behavior: compact phones, larger phones, tablets, and landscape; accessible semantics, scalable text, keyboard/IME and system insets.
+- Do not add decorative complexity that harms clarity, performance, or accessibility.
+
+## Full redesign scope — all must be addressed
+
+### A. Entry and onboarding
+- [ ] Full-screen premium vault onboarding and activation.
+- [ ] Server-authorized unlock only; activation success is the sole path to reveal the assigned vault.
+- [ ] High-fidelity vault visual treatment aligned with reference; do not misrepresent Compose-drawn artwork as photorealistic 3D.
+- [ ] Loading, invalid code, expired/reused code, network failure, retry, and success states.
+
+### B. Role isolation and navigation
+- [ ] Remove combined Recipient / Chats / Owner global navigation.
+- [ ] Owner-only authenticated shell and navigation.
+- [ ] Recipient-only authenticated shell and navigation.
+- [ ] Chat inbox/thread nested in the correct role workspace.
+- [ ] Notification deep links route only into the currently authorized role's relevant screen; never expose the other role's shell.
+- [ ] Logout/session expiry clears role-specific cached state and returns to the correct entry flow.
+
+### C. Owner workspace
+- [ ] Premium Owner dashboard and information hierarchy.
+- [ ] Documents/PDF library and folder management.
+- [ ] Upload flow with truthful byte progress and clear processing/ready/failure states.
+- [ ] Recipient/grant/device access management and renewal approvals.
+- [ ] Activity/access history and storage inventory.
+- [ ] Owner profile, identity, session/security settings.
+- [ ] Premium default avatar/portrait; optional personal image with configurable small size cap, explicit crop/position adjustment, efficient compression/private storage. Profile photo must never change Owner authorization identity.
+- [ ] Owner chat inbox and threads with requests, unread/read state, moderation and existing controls.
+- [ ] All empty/loading/error/offline/disabled/revoked/expired/recovery states.
+
+### D. Recipient workspace
+- [ ] Premium Recipient home/library and folder hierarchy.
+- [ ] Document access state and clear unavailable/expired/renewal messaging.
+- [ ] Notifications and access renewal request flow.
+- [ ] Recipient chat inbox and threads, scoped to the active recipient/device/grant.
+- [ ] Full-document server preparation gate before Reader opens.
+- [ ] Protected PDF Reader: continuous reading, page-scoped zoom, reliable long-document handling, reading break, clear retry/failure/recovery states; no editing tools.
+- [ ] All empty/loading/error/offline/disabled/revoked/expired/recovery states.
+
+### E. Shared quality
+- [ ] Independent dark and light design implementations matching their references.
+- [ ] Phone/tablet/landscape responsive layouts.
+- [ ] Typography, spacing, iconography, surfaces, motion, hierarchy and accessibility consistency.
+- [ ] Keyboard/IME, edge-to-edge, system bars, screen reader semantics, large text and touch targets.
+- [ ] Preserve all existing backend/API/security invariants; no client-side authorization shortcuts.
+
+## Initial source inspection finding
+
+At base checkpoint `foliovault-reference-redesign-work12-20261204`, `app/src/main/java/com/example/MainActivity.kt` still declares `AppRoleTab { RECIPIENT, CHAT, OWNER }` and `FolioVaultAppShell` initializes a global `activeTab` across those three destinations. This conflicts with the Owner's explicit mutually exclusive workspace requirement. Treat this as an open architecture defect, not completed UI work.
+
+The same source contains existing protected-viewer, PDF-preparation, notification, FLAG_SECURE, session and repository wiring. Refactor around these existing contracts rather than deleting security behavior.
+
+## Execution sequence
+
+1. Establish role/session routing and separate Owner/Recipient shells.
+2. Complete Owner navigation and every Owner screen/state.
+3. Complete Recipient navigation and every Recipient screen/state.
+4. Complete onboarding/vault reveal and protected Reader presentation.
+5. Complete both theme systems and responsive/accessibility polish.
+6. Perform a source-only completeness review (no build/test/CI).
+7. Only after every UI item is implemented, obtain Owner authorization for the later section-wise verification phase.
+
+## Checkpoint log
+
+### 4 December 2026 — baseline recorded
+- Created this dedicated working branch from `foliovault-reference-redesign-work12-20261204`.
+- Confirmed the two canonical design references exist in ChatGPT Library at `/FolioVault Design References/`.
+- Confirmed the current app shell still combines Recipient, Chats and Owner as global tabs; redesign must correct this.
+- No CI, build, unit test, UI test, Android test, audit, migration validation, APK, merge, or deployment was run or initiated.
+- Next implementation task: refactor the global shell into role-isolated Owner and Recipient shells while preserving notification routing, PDF preparation/reader, FLAG_SECURE and session boundaries.
