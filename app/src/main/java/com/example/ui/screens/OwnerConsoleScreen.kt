@@ -1871,7 +1871,7 @@ private fun OwnerSignInCard(
     onPassphraseChange: (String) -> Unit,
     onSignIn: () -> Unit,
 ) {
-    FolioGlassPanel {
+    FolioGlassPanel(modifier = Modifier.widthIn(max = 560.dp)) {
         FolioVaultBrandMark(size = 58.dp)
         Spacer(Modifier.height(14.dp))
         SecurityStatusPill(
