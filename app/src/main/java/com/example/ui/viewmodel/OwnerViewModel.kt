@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.HealthDto
@@ -141,26 +142,39 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (
-                val res = repository.ownerUploadPdf(
-                    serverUrl = serverUrl,
-                    pdfBytes = pdfBytes,
-                    fileName = fileName,
-                    title = title,
-                    recipientLabel = recipientLabel,
-                    ownerNote = ownerNote,
-                )
-            ) {
-                is VaultResult.Failure -> handleOwnerFailure(res)
-                is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
-                        )
+            try {
+                when (
+                    val res = repository.ownerUploadPdf(
+                        serverUrl = serverUrl,
+                        pdfBytes = pdfBytes,
+                        fileName = fileName,
+                        title = title,
+                        recipientLabel = recipientLabel,
+                        ownerNote = ownerNote,
+                    )
+                ) {
+                    is VaultResult.Failure -> handleOwnerFailure(res)
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                statusBanner = "Encrypted '${res.data.title}' (${res.data.pageCount} pages) to cloud storage.",
+                            )
+                        }
+                        refreshDocuments()
                     }
-                    refreshDocuments()
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "The PDF upload could not be completed.",
+                    )
+                }
+            } finally {
+                pdfBytes.fill(0)
             }
         }
     }
