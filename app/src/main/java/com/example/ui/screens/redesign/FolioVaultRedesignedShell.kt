@@ -1210,6 +1210,7 @@ private fun RecipientDocumentDetailsScreen(
         ) {
             Column(Modifier.padding(18.dp)) {
                 Text("Device security", style = MaterialTheme.typography.titleMedium)
+                DetailValueRow("Device ID", binding.deviceId)
                 DetailValueRow("Key security level", binding.keySecurityLevel)
                 DetailValueRow("Public-key fingerprint", binding.keyFingerprint)
                 DetailValueRow("Token status", if (tokenActive) "Active in memory" else "Renewal required")
