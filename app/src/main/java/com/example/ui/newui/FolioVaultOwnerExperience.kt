@@ -178,14 +178,28 @@ private fun OwnerAccessScreen(
                 fill = androidx.compose.ui.graphics.Color(0xEAF5FAFF),
                 elevation = 9.dp,
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    VaultOwnerIllustration()
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val narrow = maxWidth < 340.dp
+                    VaultOwnerIllustration(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(if (narrow) 124.dp else 148.dp)
+                            .height(148.dp),
+                    )
                     Column(
-                        modifier = Modifier.align(Alignment.CenterStart).padding(22.dp),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .widthIn(max = if (narrow) 156.dp else 176.dp)
+                            .padding(if (narrow) 12.dp else 18.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Text("OWNER AUTHORITY", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CoreBlue, fontWeight = FontWeight.Bold)
-                        Text("Your vault,\nyour decisions.", style = MaterialTheme.typography.headlineMedium, color = FolioVaultPalette.Ink, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Your vault,\nyour decisions.",
+                            style = if (narrow) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                            color = FolioVaultPalette.Ink,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                         Text("Sign in to manage document access.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                     }
                 }
