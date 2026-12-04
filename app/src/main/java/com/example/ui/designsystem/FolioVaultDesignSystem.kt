@@ -1,6 +1,7 @@
 package com.example.ui.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -231,6 +234,48 @@ fun FolioVaultAtmosphere(
                     ),
                 ),
             ),
-        content = content,
-    )
+    ) {
+        // Quiet mist-and-water silhouettes: atmospheric only, never behind dense text.
+        Canvas(Modifier.fillMaxSize()) {
+            val distantRidge = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, size.height * 0.70f)
+                lineTo(size.width * 0.17f, size.height * 0.57f)
+                lineTo(size.width * 0.31f, size.height * 0.66f)
+                lineTo(size.width * 0.52f, size.height * 0.49f)
+                lineTo(size.width * 0.68f, size.height * 0.65f)
+                lineTo(size.width * 0.84f, size.height * 0.54f)
+                lineTo(size.width, size.height * 0.68f)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(distantRidge, Color(0x105C91B8))
+
+            val nearRidge = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, size.height * 0.79f)
+                lineTo(size.width * 0.21f, size.height * 0.69f)
+                lineTo(size.width * 0.42f, size.height * 0.78f)
+                lineTo(size.width * 0.66f, size.height * 0.67f)
+                lineTo(size.width * 0.82f, size.height * 0.76f)
+                lineTo(size.width, size.height * 0.70f)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(nearRidge, Color(0x0DFFFFFF))
+
+            drawOval(
+                color = Color(0x10FFFFFF),
+                topLeft = Offset(size.width * 0.08f, size.height * 0.73f),
+                size = Size(size.width * 0.82f, size.height * 0.10f),
+            )
+            drawLine(
+                color = Color(0x1AFFFFFF),
+                start = Offset(size.width * 0.08f, size.height * 0.84f),
+                end = Offset(size.width * 0.94f, size.height * 0.84f),
+                strokeWidth = 1.dp.toPx(),
+            )
+        }
+        content()
+    }
 }
