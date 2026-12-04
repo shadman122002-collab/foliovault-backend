@@ -35,14 +35,16 @@ class OwnerViewModel(
     init {
         viewModelScope.launch {
             val savedUrl = repository.loadSavedServerUrl()
+            val hasActiveOwnerSession = repository.ownerSessionToken() != null
             _uiState.update {
                 it.copy(
                     serverUrl = savedUrl,
-                    isAuthenticated = repository.ownerSessionToken() != null,
+                    isAuthenticated = hasActiveOwnerSession,
                     credentialVersion = repository.ownerCredentialVersion(),
                     sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
                 )
             }
+            if (hasActiveOwnerSession) refreshDocuments()
         }
     }
 
