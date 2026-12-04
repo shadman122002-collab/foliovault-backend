@@ -1635,6 +1635,10 @@ private fun OwnerOverviewScreen(
     val activeDevices = state.documents.sumOf { document ->
         document.boundDevices.count { !it.isRevoked }
     }
+    val isInitialLoading = state.isBusy && state.documents.isEmpty()
+    val documentCountText = if (isInitialLoading) "…" else state.documents.size.toString()
+    val enabledDocumentCountText = if (isInitialLoading) "…" else enabledDocuments.toString()
+    val activeBindingCountText = if (isInitialLoading) "…" else activeDevices.toString()
     Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
@@ -1667,7 +1671,7 @@ private fun OwnerOverviewScreen(
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Protected documents", color = FolioVaultPalette.InkSecondary)
-                    Text(state.documents.size.toString(), style = MaterialTheme.typography.displaySmall)
+                    Text(documentCountText, style = MaterialTheme.typography.displaySmall)
                     Text("Current records from your vault", color = FolioVaultPalette.InkSecondary)
                 }
                 Box(
@@ -1684,13 +1688,13 @@ private fun OwnerOverviewScreen(
         ) {
             OwnerOverviewMetric(
                 label = "Enabled documents",
-                value = enabledDocuments.toString(),
+                value = enabledDocumentCountText,
                 icon = Icons.Default.CheckCircle,
                 modifier = Modifier.weight(1f),
             )
             OwnerOverviewMetric(
                 label = "Active bindings",
-                value = activeDevices.toString(),
+                value = activeBindingCountText,
                 icon = Icons.Default.Devices,
                 modifier = Modifier.weight(1f),
             )
@@ -1708,7 +1712,14 @@ private fun OwnerOverviewScreen(
             Text("Recent documents", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenDocuments) { Text("View all") }
         }
-        if (state.documents.isEmpty()) {
+        if (state.documents.isEmpty() && state.isBusy) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingPanel("Loading your protected documents")
+            }
+        } else if (state.documents.isEmpty()) {
             EmptyStateCard(
                 "No documents yet",
                 "Upload a PDF to create your first protected document grant.",
@@ -1844,7 +1855,10 @@ private fun OwnerDocumentsScreen(
         ) {
             Column {
                 Text("Documents", style = MaterialTheme.typography.headlineMedium)
-                Text("${state.documents.size} stored record(s)", color = FolioVaultPalette.InkSecondary)
+                Text(
+                    if (state.isBusy && state.documents.isEmpty()) "Loading documents…" else "${state.documents.size} stored record(s)",
+                    color = FolioVaultPalette.InkSecondary,
+                )
             }
             IconButton(onClick = onRefresh, enabled = !state.isBusy) { Icon(Icons.Default.Refresh, contentDescription = "Refresh documents") }
         }
@@ -1855,7 +1869,14 @@ private fun OwnerDocumentsScreen(
             Spacer(Modifier.width(7.dp))
             Text("Add PDF")
         }
-        if (state.documents.isEmpty()) {
+        if (state.documents.isEmpty() && state.isBusy) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingPanel("Loading documents")
+            }
+        } else if (state.documents.isEmpty()) {
             EmptyStateCard("Nothing in the vault", "Your uploaded PDF records will appear here.", "Upload a PDF", onUpload)
         } else {
             OutlinedTextField(
@@ -2044,7 +2065,14 @@ private fun OwnerDevicesScreen(
     Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
         Text("Bound devices", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 20.dp))
         Text("Review cryptographic device bindings attached to your documents.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
-        if (devices.isEmpty()) {
+        if (devices.isEmpty() && busy) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingPanel("Loading bound devices")
+            }
+        } else if (devices.isEmpty()) {
             EmptyStateCard("No bound devices", "Devices appear here after a recipient activates a document.", null, {})
         } else {
             OutlinedTextField(
