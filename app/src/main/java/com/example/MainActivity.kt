@@ -58,7 +58,8 @@ import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
-import com.example.ui.theme.FolioVaultTheme
+import com.example.ui.screens.redesign.FolioVaultRedesignedShell
+import com.example.ui.designsystem.FolioVaultLightGlassTheme
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            FolioVaultTheme {
+            FolioVaultLightGlassTheme {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
 
@@ -147,170 +148,43 @@ fun FolioVaultAppShell(
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
 ) {
-    var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
-
-    // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
-    if (recipientState.viewer.isOpen) {
-        val bound = recipientState.viewer.documentBinding
-        ProtectedPageViewerScreen(
-            documentTitle = bound?.documentTitle ?: "Protected Document",
-            activationRef = bound?.activationRef ?: "",
-            viewer = recipientState.viewer,
-            onNavigatePage = recipientViewModel::navigateToPage,
-            onRetryPage = recipientViewModel::retryCurrentPage,
-            onClose = recipientViewModel::closeProtectedViewer,
-        )
-        return
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 600.dp
-
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = if (activeTab == AppRoleTab.RECIPIENT) "Reader" else "Owner",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        HorizontalDivider(color = HairlineBorder)
-                    }
-                }
-            },
-            bottomBar = {
-                if (!useNavigationRail) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.RECIPIENT) {
-                                        Icons.AutoMirrored.Filled.MenuBook
-                                    } else {
-                                        Icons.AutoMirrored.Outlined.MenuBook
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
-                            modifier = Modifier.testTag("nav_recipient_tab"),
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == AppRoleTab.OWNER) {
-                                        Icons.Filled.AdminPanelSettings
-                                    } else {
-                                        Icons.Outlined.AdminPanelSettings
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(R.string.mode_owner)) },
-                            modifier = Modifier.testTag("nav_owner_tab"),
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                if (useNavigationRail) {
-                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.RECIPIENT,
-                            onClick = { activeTab = AppRoleTab.RECIPIENT },
-                            icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_recipient)) },
-                            modifier = Modifier.testTag("rail_recipient_tab"),
-                        )
-                        NavigationRailItem(
-                            selected = activeTab == AppRoleTab.OWNER,
-                            onClick = { activeTab = AppRoleTab.OWNER },
-                            icon = { Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null) },
-                            label = { Text(stringResource(R.string.mode_owner)) },
-                            modifier = Modifier.testTag("rail_owner_tab"),
-                        )
-                    }
-                }
-
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    if (activeTab == AppRoleTab.RECIPIENT) {
-                        when (recipientState.screenState) {
-                            RecipientScreenState.Bootstrapping -> {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    CircularProgressIndicator()
-                                }
-                            }
-                            RecipientScreenState.NeedsActivation -> {
-                                ActivationScreen(
-                                    uiState = recipientState,
-                                    onServerUrlChange = recipientViewModel::updateServerUrl,
-                                    onActivationCodeChange = recipientViewModel::updateActivationCode,
-                                    onActivateClick = recipientViewModel::activateDevice,
-                                )
-                            }
-                            else -> {
-                                if (recipientState.isAddingDocument) {
-                                    ActivationScreen(
-                                        uiState = recipientState,
-                                        onServerUrlChange = recipientViewModel::updateServerUrl,
-                                        onActivationCodeChange = recipientViewModel::updateActivationCode,
-                                        onActivateClick = recipientViewModel::activateDevice,
-                                        onBackToVault = recipientViewModel::cancelAddingDocument,
-                                    )
-                                } else {
-                                    DocumentVaultScreen(
-                                        uiState = recipientState,
-                                        onOpenDocument = recipientViewModel::openProtectedDocument,
-                                        onRenewToken = recipientViewModel::renewTokenManually,
-                                        onUnlinkDevice = recipientViewModel::unlinkDevice,
-                                        onAddDocument = recipientViewModel::addAnotherDocument,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        OwnerConsoleScreen(
-                            uiState = ownerState,
-                            onServerUrlChange = ownerViewModel::updateServerUrl,
-                            onPassphraseChange = ownerViewModel::updatePassphrase,
-                            onSignIn = ownerViewModel::signIn,
-                            onRefresh = ownerViewModel::refreshDocuments,
-                            onUploadPdf = ownerViewModel::uploadPdf,
-                            onGenerateCode = ownerViewModel::generateActivationCode,
-                            onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
-                            onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
-                            onRevokeDevice = ownerViewModel::revokeDevice,
-                            onRotateCredential = ownerViewModel::rotateCredential,
-                            onRevokeAllSessions = ownerViewModel::revokeAllSessions,
-                            onSignOut = ownerViewModel::signOut,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    FolioVaultRedesignedShell(
+        recipientState = recipientState,
+        ownerState = ownerState,
+        onServerUrlChange = recipientViewModel::updateServerUrl,
+        onActivationCodeChange = recipientViewModel::updateActivationCode,
+        onActivate = recipientViewModel::activateDevice,
+        onCancelActivation = if (recipientState.isAddingDocument) {
+            recipientViewModel::cancelAddingDocument
+        } else {
+            null
+        },
+        onAddDocument = recipientViewModel::addAnotherDocument,
+        onRenewToken = recipientViewModel::renewTokenManually,
+        onOpenDocument = recipientViewModel::openProtectedDocument,
+        onUnlinkDevice = recipientViewModel::unlinkDevice,
+        onOwnerServerUrlChange = ownerViewModel::updateServerUrl,
+        onOwnerPassphraseChange = ownerViewModel::updatePassphrase,
+        onOwnerSignIn = ownerViewModel::signIn,
+        onOwnerRefresh = ownerViewModel::refreshDocuments,
+        onOwnerUpload = ownerViewModel::uploadPdf,
+        onGenerateCode = ownerViewModel::generateActivationCode,
+        onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
+        onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
+        onRevokeDevice = ownerViewModel::revokeDevice,
+        onRotateCredential = ownerViewModel::rotateCredential,
+        onRevokeAllSessions = ownerViewModel::revokeAllSessions,
+        onOwnerSignOut = ownerViewModel::signOut,
+        protectedViewer = {
+            val binding = recipientState.viewer.documentBinding
+            ProtectedPageViewerScreen(
+                documentTitle = binding?.documentTitle ?: "Protected document",
+                activationRef = binding?.activationRef.orEmpty(),
+                viewer = recipientState.viewer,
+                onNavigatePage = recipientViewModel::navigateToPage,
+                onRetryPage = recipientViewModel::retryCurrentPage,
+                onClose = recipientViewModel::closeProtectedViewer,
+            )
+        },
+    )
 }
