@@ -908,6 +908,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth().testTag("owner_folder_search"),
                         singleLine = true,
                         label = { Text("Search folders or PDFs") },
+                        shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (ownerLibrarySearch.isNotBlank()) {
@@ -1178,6 +1179,7 @@ fun OwnerConsoleScreen(
                         modifier = Modifier.fillMaxWidth().testTag("owner_document_search"),
                         singleLine = true,
                         label = { Text("Search PDFs or recipients") },
+                        shape = MaterialTheme.shapes.extraLarge,
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (ownerLibrarySearch.isNotBlank()) {
