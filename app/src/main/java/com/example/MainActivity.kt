@@ -1172,7 +1172,7 @@ private fun FolioBottomNavItem(
                         0.8.dp,
                         Brush.linearGradient(
                             listOf(
-                                Color.White.copy(alpha = if (darkTheme) 0.34f else 0.76f),
+                                Color.White.copy(alpha = 0.48f),
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f),
                             ),
