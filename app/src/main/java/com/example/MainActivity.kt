@@ -810,6 +810,7 @@ fun FolioVaultAppShell(
                                 modifier = Modifier.weight(1f),
                                 selected = activeTab == AppRoleTab.OWNER,
                                 icon = if (activeTab == AppRoleTab.OWNER) Icons.Filled.AdminPanelSettings else Icons.Outlined.AdminPanelSettings,
+                                emphasized = true,
                                 testTag = "nav_owner_tab",
                                 onClick = {
                                     isOwnerProfileExpanded = false
@@ -1165,10 +1166,13 @@ private fun FolioBottomNavItem(
     modifier: Modifier = Modifier,
     selected: Boolean,
     icon: ImageVector,
+    emphasized: Boolean = false,
     testTag: String,
     onClick: () -> Unit,
 ) {
     val itemShape = RoundedCornerShape(20.dp)
+    val lensWidth = if (emphasized) 48.dp else 42.dp
+    val lensHeight = if (emphasized) 40.dp else 32.dp
     val containerColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f) else Color.Transparent,
         animationSpec = tween(durationMillis = com.example.ui.screens.folioMotionDurationMillis(180)),
@@ -1231,7 +1235,7 @@ private fun FolioBottomNavItem(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 42.dp, height = 32.dp)
+                .size(width = lensWidth, height = lensHeight)
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     if (selected) {
@@ -1265,7 +1269,7 @@ private fun FolioBottomNavItem(
                 imageVector = icon,
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(if (emphasized) 26.dp else 22.dp),
             )
         }
         Text(
