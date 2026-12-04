@@ -1,3 +1,21 @@
+# Superseding Owner handoff — 4 December 2026
+
+This checkpoint supersedes conflicting older branch, navigation, visual, and profile-photo instructions below.
+
+- Canonical repository: `shadman122001/foliovault-backend`
+- Active branch: `foliovault-full-ui-redesign-20261204`
+- Current task: complete the entire premium Owner + Recipient UI/UX redesign before any CI/build/test/APK operation.
+- The two approved Library boards are authoritative. The first is the whole-app target; the second applies only to Light mode's white/light interface sections.
+- Owner and Recipient are mutually exclusive workspaces. Recipient shell: Home + Messages, with inner Home/Library/Notifications/Profile. Owner shell: Dashboard + Messages, with inner Dashboard/Library/Activity/Storage/Profile. Owner sign-in is a separate entry action; no in-dashboard switch out of an authenticated Owner workspace. Owner sign-out/expiry returns to Recipient.
+- Owner chat notifications must remain behind Owner authentication and resume after successful sign-in.
+- Light mode: pearl/cool-blue glass; Dark mode: obsidian/graphite with warm gold. The vault onboarding is a full-screen procedural 3D bank vault with warm golden illumination; shared glass effects remain selective and readable.
+- Owner may choose a personal profile photo under a small configurable cap, explicit crop/position adjustment and compressed private local storage. The photo is cosmetic only and never changes the fixed Owner identity/authorization. This supersedes the older “no profile photo upload” note below.
+- Current code commits include role-isolated navigation, Recipient Home, Owner Dashboard/storage refinements, shared Owner avatar across app/chat, premium theme palettes, warm 3D vault geometry, library card hierarchy, preparation/reader glass surfaces and updated docs.
+- Point 1 is still **in progress**; the complete source-level screen pass and visual/accessibility/responsive acceptance debt remain.
+- **No CI, build, unit test, UI test, Android test, APK generation, merge, release or production action has been run in this continuation.** Do not run verification until the full UI/UX implementation is complete and the Owner explicitly authorizes it.
+
+---
+
 # FolioVault — Owner Handoff Summary (2026-12-01)
 
 This file preserves the Owner's current priorities and execution order for future ChatGPT conversations. Treat it as the current project handoff unless the Owner changes the order.
