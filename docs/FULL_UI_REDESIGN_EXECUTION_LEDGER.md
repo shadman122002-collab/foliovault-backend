@@ -169,3 +169,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Recolored the reusable LiquidGlassSurface from cool blue glass to graphite with restrained warm-gold speculars, matching the onboarding vault while retaining readable opaque backing.
 - Commit: `068ba34`.
 - No CI/build/test/APK was run.
+
+### Owner dashboard naming pass
+- Renamed the Owner's primary Overview destination to Dashboard in the inner section navigation and mobile/tablet shell navigation.
+- Commits: `f623ec1`, `a812d27`.
