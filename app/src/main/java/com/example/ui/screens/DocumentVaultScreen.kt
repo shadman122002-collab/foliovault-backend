@@ -403,7 +403,7 @@ fun DocumentVaultScreen(
                             Text("No PDFs in this folder match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         visibleRecipientFolders.forEach { folder ->
-                            EditorialCard {
+                            FolioGlassPanel {
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
