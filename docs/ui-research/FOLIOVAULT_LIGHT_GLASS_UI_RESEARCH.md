@@ -1,0 +1,439 @@
+# FolioVault — Selective Deep Research & UI Design Decisions
+
+**Document type:** Research-to-decision brief  
+**Research date:** 2026-12-04  
+**Scope:** Android client visual identity, interaction design, natural-background treatment, digital-vault concept, glass/material selection, readability, and rendering performance.  
+**Status:** Research and design decisions only. No UI implementation is included in this document.
+
+---
+
+## 1. Executive decision
+
+FolioVault should be designed as a **premium Light Glass document environment with a calm natural atmosphere and a distinctly digital vault identity**. Its visual character should feel precise, quiet, secure, spatial, and comfortable for repeated use—not like an imitation of macOS, Windows, or a conventional bank safe.
+
+The central design rule is:
+
+> **Use glass to define functional layers; use calm, stable surfaces to protect content readability.**
+
+“Full Glass” describes the application's coherent visual language, not a rule that every pixel or every content container must be transparent. The app should use a deliberate material hierarchy:
+
+1. **Strong / full frosted glass:** floating navigation, persistent control layers, vault authentication surfaces, and high-level floating actions.
+2. **Medium frosted acrylic:** transient menus, contextual controls, popovers, compact tool palettes, and carefully bounded sheets.
+3. **Lightly translucent / tinted surfaces:** selected dashboard summaries and small supportive panels where the background is calm and content density is low.
+4. **Opaque or near-opaque content surfaces:** document lists, file metadata, message bodies, settings forms, upload details, and other information-dense areas.
+5. **No glass over the PDF page itself:** keep the document as the primary reading surface; only the reader chrome may use glass.
+
+Glass surfaces must not be stacked indiscriminately. A glass control layer should sit above a readable content layer, not compete with another glass layer.
+
+The vault must be a **digital architectural object**: luminous, precise, translucent, and contemporary. It must not resemble an old black iron bank safe, a heavy industrial strongbox, or a retro vault with a large wheel, exposed gears, rivets, rust, and thick mechanical doors. Its visual metaphor should be a secure digital chamber or light-formed portal, built from layered pearl/opal glass, satin ceramic or pale titanium details, controlled cobalt/ice-blue light, and restrained warm illumination during successful authorization.
+
+---
+
+## 2. Research question and method
+
+This research does not ask only “what does macOS/Windows look like?” It asks:
+
+- Which visual materials actually help FolioVault communicate structure, focus, and security?
+- Where does transparency improve spatial hierarchy, and where does it reduce legibility?
+- How should natural photography be selected, subdued, cropped, and paired with glass?
+- Which screens deserve a strong glass treatment, which need only restrained blur, and which should remain visually calm and opaque?
+- How can the same visual identity remain comfortable on phones, foldables, and tablets?
+- How can a cinematic digital vault feel premium without looking like an old physical safe?
+- Which effects are worth their rendering cost on a range of Android devices?
+
+### Evidence categories
+
+- **Primary platform guidance:** Apple HIG / WWDC, Microsoft Fluent 2, KDE HIG, GNOME HIG, System76 COSMIC, Android Developers, and W3C WCAG.
+- **Research evidence:** selected HCI and visual-legibility studies surfaced through SciSpace. These studies inform hypotheses but are not treated as universal laws or as direct proof of a single ideal glass opacity.
+- **FolioVault design interpretation:** decisions below are the synthesis of platform guidance, research findings, the document-vault task model, the approved reference-board hierarchy, and the explicit Light-Mode-only requirement.
+
+No claim is made that any one operating system uses the exact FolioVault solution proposed here.
+
+---
+
+## 3. Selective operating-system research matrix
+
+| Reference system | Verified design characteristics | What FolioVault should adapt | What FolioVault should not copy |
+|---|---|---|---|
+| **Apple macOS / Liquid Glass** | Apple distinguishes a functional Liquid Glass layer from the content layer. Its guidance places Liquid Glass around navigation and controls, advises against putting it across the content layer, and warns against stacking glass-on-glass. The WWDC material distinguishes more adaptive Regular material from very transparent Clear material, which needs extra care for legibility. | Treat navigation and floating controls as a distinct spatial layer; let content remain visually stable beneath; use localized translucency and maintain legibility as content moves underneath controls. | Do not apply high-transparency glass to every panel, table, document, or text block. Do not stack several highly transparent surfaces. Do not copy Apple's exact visual language or controls. |
+| **Windows 11 / Fluent 2** | Fluent defines Solid, Acrylic, Mica, and Smoke for different purposes. Acrylic is a semi-transparent frosted material used for transient light-dismiss surfaces such as menus and flyouts. Mica is an opaque, background-tinted base material. Elevation, light direction, and shadow softness help communicate depth and hierarchy. | Use an Acrylic-like treatment for transient menus and popovers; use a Mica-like tinted base for durable sections and dense content; establish one consistent light direction and restrained depth cues. | Do not use a transparent treatment where an opaque base is more appropriate. Do not mimic Windows chrome or turn Android into a desktop window manager. |
+| **KDE Plasma / KDE HIG** | KDE emphasizes targeted design decisions, user workflows, hierarchy, and appropriate grouping. Its layout guidance uses position and spacing to communicate importance and workflow; related items should be grouped consistently. | Group actions by task; keep the most frequent actions easy to reach; use spacing to make the hierarchy visible rather than putting every control in a card. | Do not reproduce desktop panels or expose every customization option on mobile. Avoid feature density that competes with the document task. |
+| **System76 COSMIC** | System76 describes modular panels, applets, theming, launcher, app library, keyboard shortcuts, and flexible/pinned workspaces. Its stated goals include performance, efficiency, personalization, and readability. | Borrow modularity and coherent theming for tablet workspace layouts and optional preferences; keep personalization subordinate to predictable default behavior. | Do not recreate COSMIC's desktop workspaces or introduce a large customization surface that users must configure before they can read or manage documents. |
+| **GNOME HIG** | GNOME guidance recommends views with a clear subject, digestible content, simple navigation, and generally shallow hierarchies. It cautions against combining multiple navigation types in non-standard ways. | Keep one clear task focus per screen; prefer predictable top-level navigation plus simple folder browsing; avoid deep settings and action nesting. | Do not make the interface sparse at the cost of discoverability. Do not replicate GNOME's exact desktop navigation. |
+| **Android / Jetpack Compose** | Android window size classes are based on the app window's available space, not a device-name test. Adaptive layouts may switch between one-pane and list-detail/pane patterns. Compose provides adaptive scaffolds and performance guidance; animation work should avoid unnecessary composition/layout work. | Use compact/medium/expanded window classes, fold posture and available window dimensions; create phone, unfolded, and tablet compositions that reflow or reveal panes. Use Compose's drawing/performance guidance when implementing effects. | Do not use `isTablet` as the main layout rule. Do not stretch a phone composition to fill a tablet. Do not animate every surface continuously. |
+
+### Research interpretation
+
+The useful common principle is not “make everything transparent.” It is **give each layer a clear job**. Apple contributes the strongest functional-layer/content-layer separation; Fluent provides a practical distinction between transient frosted material and durable opaque base surfaces; KDE and GNOME reinforce task focus and grouping; COSMIC contributes modularity and workspace thinking; Android provides the actual adaptive and implementation model.
+
+---
+
+## 4. Glass and blur: FolioVault material-selection system
+
+### 4.1 Material roles
+
+| FolioVault material | Visual behavior | Appropriate use | Avoid |
+|---|---|---|---|
+| **G0 — Atmospheric base** | Real photographic scene with a quiet tonal veil; no text placed directly on a busy photograph. | Login/onboarding backdrop, selected dashboard background zones, subtle app identity moments. | Moving/video wallpaper, high-detail scenery under small labels, frequent background changes. |
+| **G1 — Signature full glass** | Clearly visible frosted/translucent material with a stable tint, subtle edge highlight, restrained internal reflection, and sufficient opacity for controls. | Primary floating navigation, compact persistent control rail, main vault authentication layer, global quick-action surface. | Dense lists, paragraphs, PDF page, multiple nested glass cards. |
+| **G2 — Soft acrylic** | Medium frost and controlled background separation; lighter than G1 but not crystal-clear. | Context menus, popovers, transient tool palettes, short-lived action sheets, small contextual overlays. | Long-lived information panels that need stable reading; large surfaces over highly detailed backgrounds without enough tint. |
+| **G3 — Tinted solid / Mica-like** | Mostly opaque, background-aware neutral tint; glass-like edge language can remain, but the content itself is stable. | Library lists, file metadata, settings sections, upload forms, conversation body, document details, status and error panels. | Calling this surface “glass” and then adding another blur layer over it. |
+| **G4 — Reading canvas** | Matte, calm, low-glare surface around the actual rendered document. The PDF page remains visually faithful and unobstructed. | PDF reader page area and long-form reading. | Backdrop blur, translucent text overlays, decorative reflections over document text. |
+
+### 4.2 When to use full glass
+
+Use **G1 signature full glass** when the surface is a functional layer that floats above content and users need to understand that it contains controls:
+
+- primary navigation layer;
+- compact floating navigation/quick-action cluster;
+- the authentication surface in the digital-vault scene;
+- a small group of high-priority reader controls when they float above the page;
+- a focused, temporary command surface.
+
+Full glass should be bounded. It should not turn the complete dashboard or library into a giant blur panel.
+
+### 4.3 When to use light blur
+
+Use **G2 soft acrylic** where the surface is temporary and benefits from context remaining visible beneath it:
+
+- contextual menus;
+- popovers;
+- transient selection/action toolbars;
+- compact bottom sheets;
+- short-lived notifications or confirmations that do not contain dense information.
+
+For a dense dialog or a form that users must read carefully, prefer a more opaque G3 base plus a subtle background dimming layer. A modal must not become hard to read merely to look more transparent.
+
+### 4.4 When not to blur
+
+Do not blur:
+
+- the PDF page or its text;
+- dense library rows and file metadata;
+- conversation messages;
+- text entry fields and their labels;
+- settings descriptions;
+- security warnings, error details, or confirmation copy;
+- repeated components in a scrolling list.
+
+These surfaces should use stable contrast and controlled color. A subtle transparent rim or ambient background can preserve the glass identity without compromising content.
+
+### 4.5 Adaptive opacity rule
+
+Do not assign one transparency value to every glass surface. Determine the surface tint/opacity from the **complexity and luminance of what sits behind it**:
+
+- busy photograph, high texture, bright highlights, or mixed tones → stronger tint / higher opacity / more frost;
+- calm fog, low-detail sky, or smooth neutral area → lighter tint may be acceptable;
+- dense text/control area → prefer opaque or near-opaque material;
+- user-selected image or unknown background → default to the safer higher-opacity state.
+
+The final alpha and blur radii are not fixed in this research document. They must be calibrated in actual screen compositions and checked in bright and dim display conditions. Contrast must be measured on the composite result, not inferred from the foreground color alone.
+
+### 4.6 Do not confuse layer blur with backdrop blur
+
+Android Compose's documented `Modifier.blur` blurs the content drawn **inside the composable's own layer**; it does not automatically blur whatever is behind that composable. Therefore the implementation must not assume that placing `Modifier.blur` on a card produces a true backdrop-frosted-glass panel.
+
+Implementation options to evaluate later:
+
+1. Pre-blurred/static background variants for stable scenes, with a tinted foreground layer.
+2. A deliberately bounded, hardware-supported backdrop/render effect where supported and benchmarked.
+3. A translucent tinted surface with edge and lighting treatment when live backdrop blur is too expensive or unsupported.
+
+Prefer one restrained blur layer over repeated per-row blur. Never make the whole scrolling content tree re-render with a live blur on every frame without measured justification.
+
+---
+
+## 5. Natural photography and atmospheric backgrounds
+
+### 5.1 Visual direction
+
+The selected environments should feel like one curated world rather than an unrelated gallery of wallpapers:
+
+- misty forest with soft morning light;
+- distant mountain layers with fog and cloud depth;
+- quiet lake/water atmosphere with restrained reflections;
+- subtle light passing through trees or glass;
+- occasional close-up surface detail (condensation or droplets) only as a small material accent.
+
+Favor photographs with broad calm regions, controlled contrast, and enough negative space for interface composition. The background is an atmosphere, not the content.
+
+### 5.2 Scene-to-screen mapping
+
+- **Vault welcome / introduction:** the most cinematic natural scene; strong tonal veil behind the digital-vault geometry.
+- **Owner / Recipient dashboard:** a quieter, less detailed derivative of the same palette. Keep dashboard data and actions on stable G3 surfaces.
+- **Library / folders:** scenery should recede substantially. Use neutral tinted surfaces for filenames, metadata, and file rows.
+- **Messaging:** reduce image detail to nearly imperceptible atmosphere or remove it from the conversation canvas. Message content must remain calm and scannable.
+- **PDF reader:** no detailed nature photograph behind the reading page. Keep the page and its surround low-distraction; preserve the optional lamp as a local reading feature only.
+
+### 5.3 Asset selection and provenance
+
+Use authentic photographs, not AI-generated scenery, for the natural-background asset collection. For each asset keep a small manifest with:
+
+- asset filename and checksum;
+- original source URL and creator;
+- license name and URL as verified on the download date;
+- download date;
+- edits/crops and intended screens;
+- whether any identifiable people, logos, artwork, or property rights may require additional permission.
+
+Unsplash and Pexels publish broad free-use licenses, but the license does not remove every third-party rights issue for depicted people, logos, brands, or artwork. Record the actual image page and rights check for each selected asset. Do not assume a stock-site-wide statement is sufficient for every individual image.
+
+---
+
+## 6. Digital vault concept — not a traditional physical safe
+
+### 6.1 Identity decision
+
+FolioVault's vault should be interpreted as a **secure digital chamber / luminous portal**, not as a literal old bank safe.
+
+**Approved visual vocabulary:**
+
+- pearl, opal, or ice-glass architectural planes;
+- pale ceramic or satin titanium structural accents;
+- precise geometric segmentation;
+- controlled cobalt/ice-blue data lines;
+- soft white volumetric light;
+- a limited warm champagne/gold signal for successful authorization or a brief reveal;
+- a thin, floating base/plinth that visually grounds the vault without becoming a heavy block;
+- precise light seams and layered optical panels.
+
+**Explicitly reject:**
+
+- full-screen black or charcoal industrial vault body;
+- rusty iron, distressed metal, or aged stone;
+- oversized bank-vault wheel/combination dial;
+- exposed gears, chains, thick riveted plates, or exaggerated hinges;
+- military/industrial bunker styling;
+- generic dark sci-fi tunnel or neon overload.
+
+### 6.2 Spatial composition
+
+The vault can be built as a few clear spatial planes:
+
+1. **Atmosphere plane:** quiet natural depth, mist, and a controlled light source.
+2. **Outer architecture:** pale translucent frame or portal with a refined silhouette.
+3. **Security aperture:** layered segmented glass/ceramic panels or an iris-like geometric aperture.
+4. **Authorization core:** a focused light ring or precise data lattice that reacts only to real authentication state.
+5. **Grounding plane:** a slim pale-glass/ceramic plinth or subtle light reflection beneath the structure.
+
+### 6.3 Unlock motion
+
+The unlock sequence should feel digital and precise rather than mechanically antique:
+
+- the camera approaches a distant luminous structure;
+- the aperture resolves into layered geometric segments;
+- server-authorized authentication triggers a restrained light pulse and alignment sequence;
+- panels separate or slide with controlled depth, revealing the actual authorized workspace;
+- real folder/document labels appear only after the corresponding authorized data is available.
+
+A visual pulse or panel animation must never imply successful authentication before the existing authorization process returns success. No fake folders or documents may be shown as server content.
+
+### 6.4 Vault experience acceptance tests for design review
+
+- At first glance it reads as a digital vault, not an old-fashioned safe.
+- Its silhouette remains understandable at phone size and landscape orientation.
+- The interface's authentication controls are visually separate from scenery.
+- The vault's bottom/base feels refined and visually grounded, not bulky or black.
+- Motion remains understandable when reduced-motion settings are active.
+- The visual reveal never suggests that content has been authorized before the real application state confirms it.
+
+---
+
+## 7. FolioVault-specific screen material map
+
+| Screen / area | Primary material decision | Secondary treatment | Reason |
+|---|---|---|---|
+| Launch / brand introduction | G0 atmosphere + restrained G1 glass identity controls | Subtle depth and limited camera motion | Establishes the new visual world without overwhelming startup. |
+| Digital vault / authentication | G1 full glass for the authentication/control layer | Stronger tint on complex backgrounds; pale luminous vault architecture | Makes controls legible and clearly interactive while preserving the digital-vault environment. |
+| Owner dashboard | G3 stable content regions; G1 navigation only | A quiet natural background at low visual intensity | Dashboard is for quick decisions and status scanning, not visual spectacle. |
+| Recipient dashboard | G3 stable document/status surfaces; G1 navigation only | Subtle atmosphere at the perimeter | Helps the recipient find and resume reading quickly. |
+| Library / folders | G3 file/folder content surfaces | G2 only for contextual menus and selection actions | Repeated names and metadata require predictable legibility. |
+| Search | G3 clear field and result surfaces | Small G2 suggestions/popover surface | Search is task-focused; results must remain stable and easy to compare. |
+| Upload | G3 form and progress surface | G2 transient file-picker context or compact action sheet | Upload details and errors must be easy to understand. |
+| Access grants / shared documents | G3 rows, status, and security details | G2 for row-level actions | Security state must not be hidden behind transparency. |
+| Messaging inbox / conversation | G3 message area and message bubbles | G1/G2 compact composer or contextual action layer | Message scanning and reading are more important than background imagery. |
+| Profile / avatar editing | G3 form and identity details | G2 crop/position controls or modal tools | Image editing controls need precise, predictable interaction. |
+| Settings / security | G3 stable sections and controls | G2 for short-lived pickers/menus only | Settings and security descriptions require clarity. |
+| PDF reader | G4 document canvas; G1/G2 reader chrome only | Local warm lamp illumination, only when enabled | Protects sustained reading comfort and keeps document content dominant. |
+
+---
+
+## 8. Comfort, accessibility, and information hierarchy
+
+### Typography
+
+- Use a restrained type system with clear roles for screen title, section heading, body, metadata, and helper text.
+- Prefer regular, medium, and semibold weights for reading and controls; do not use thin/light weights for small body copy or metadata.
+- Keep one primary type family and a consistent hierarchy.
+- Support system font scaling without clipping, truncation, or overlapping controls.
+- Do not use decorative 3D text for information users must read.
+
+### Contrast and glass
+
+- Use WCAG 2.2 contrast thresholds as a minimum reference for text and non-text interface cues: 4.5:1 for normal text, 3:1 for large text, and 3:1 for essential graphical controls/boundaries where applicable.
+- Measure contrast after the background image, tint, blur, reflection, and edge treatment have been composited.
+- Important actions, security state, errors, and selection must not be represented by color alone.
+- Keep visible focus states and semantics for TalkBack and keyboard/pointer use.
+
+### Touch and ergonomics
+
+- Keep interactive Android touch targets at least 48 × 48 dp where practical; maintain enough separation to avoid accidental activation.
+- On phones, prioritize thumb-reachable primary navigation and predictable back behavior.
+- On tablets, keep persistent navigation visible where it supports orientation; use pointer/keyboard affordances without removing touch behavior.
+- Keep a clear primary action on each view; secondary actions should be grouped and revealed contextually.
+
+### Navigation and complexity
+
+- Preserve separate Owner and Recipient workspaces and their state boundaries.
+- Use a small set of top-level destinations, then simple hierarchical browsing within Library/Folders.
+- Use breadcrumbs or a clear parent indicator for deeper folder paths instead of hiding the user's location.
+- Avoid redundant bottom navigation + drawer + tabs + floating nav all competing at once.
+- Keep each view centered on one purpose and show only relevant actions for that task.
+
+---
+
+## 9. Responsive composition decisions
+
+Use Android Window Size Classes based on the **available app window**, not device model or an `isTablet` Boolean.
+
+- **Compact:** single-pane view; compact bottom navigation or a compact floating navigation pattern; one primary task per screen.
+- **Medium:** allow a wider content composition, but keep one pane when height or width does not support a useful split. Do not force two panes just because a foldable is open.
+- **Expanded and larger:** use a navigation rail/sidebar and list-detail layouts where they provide real value (for example, inbox + thread, library + document details, folder list + selected content).
+- **Foldable posture changes:** preserve selection and navigation state while reflowing between one and two panes; account for hinge/folding features and available window dimensions.
+- **Landscape / compact height:** simplify or collapse secondary chrome; avoid a two-pane design when the window height is too constrained.
+
+Responsive behavior should change information arrangement, not merely increase card width or stretch phone components.
+
+---
+
+## 10. Motion and rendering-performance decisions
+
+### Motion
+
+- Every motion must communicate a change of state, direction, depth, or focus.
+- Use restrained feedback for taps, selections, popovers, and screen transitions.
+- Reserve larger cinematic motion for the digital-vault introduction and unlock, and keep that sequence skippable or reduced when the system asks for less motion.
+- Avoid perpetual floating particles, animated scenery, continuous background parallax, or decorative blur pulsation.
+- Provide an immediate, understandable reduced-motion path with no loss of meaning or function.
+
+### Compose/rendering
+
+- Prefer draw-phase/layer transformations for frequently animated properties when appropriate; avoid changing layout on every animation frame unnecessarily.
+- Avoid expensive calculations in composable bodies, unstable lazy-list items, and unnecessary recompositions.
+- Bound blur to the surfaces that genuinely need it. Do not apply live blur to every row, document thumbnail, or entire scrolling region.
+- Cache static image resources responsibly; keep different preprocessed background treatments if needed rather than recomputing heavy blur continuously.
+- Use WebP or vector resources where appropriate and minimize startup image count and size.
+- Benchmark on lower-end Android hardware before approving large-area blur, shaders, parallax, or complex layered effects.
+
+### Important implementation note
+
+The research phase defines material roles; it does not authorize changing protected-PDF handling, adding disk cache, or moving document bytes/keys to the client. All existing protected-document and security architecture boundaries remain unchanged.
+
+---
+
+## 11. Research evidence and its limits
+
+Selected HCI / visual-legibility research surfaced through SciSpace:
+
+1. **Effects of the Icon Brightness, App Folder Opacity, and Complexity of Mobile Wallpaper on the Search of Thumbnail Icons** (2023). A study with 23 participants reported that wallpaper complexity and folder opacity interacted: more opaque folder surfaces helped icon search on complex wallpapers, while too much opacity could reduce aesthetics on simple wallpapers. This supports a context-sensitive opacity hypothesis, not a universal opacity percentage.
+   - https://scispace.com/papers/effects-of-the-icon-brightness-app-folder-opacity-and-2x2f8j5e
+
+2. **Effects of visual complexity on user search behavior and satisfaction: an eye-tracking study of mobile news apps** (2021). An eye-tracking study with 34 participants reported that higher quantity complexity increased revisits, fixations, and saccades, and was associated with lower satisfaction. The app category and sample size limit direct generalization to FolioVault, but the result supports reducing unnecessary decorative density.
+   - https://scispace.com/papers/effects-of-visual-complexity-on-user-search-behavior-and-437a2nlbxq
+
+3. **Influence of the Background and Picture Features of the Mobile APP Interface on the Consumer Search Efficiency**. A 52-participant mobile navigation study reported higher search efficiency with simpler images and light backgrounds. The task was e-commerce product finding, so this is supporting evidence for calm backgrounds, not a direct PDF-vault usability result.
+   - https://scispace.com/papers/influence-of-the-background-and-picture-features-of-the-85uaamg8s8rw
+
+4. **Visual Treatment for Improving Text Recognition on Transparent Display** (2016). This work compared contrast, outline, blur, glow, and shadow in a transparent-display setting. It reported that text on a dim background was more legible than on a bright background and that outline treatment improved recognition in its test conditions. A transparent display is not the same as a phone UI; use this only as additional reason to test legibility over changing backgrounds.
+   - https://scispace.com/papers/visual-treatment-for-improving-text-recognition-on-36xh5b3pf4
+
+5. **Legibility of Light and Ultra-Light Fonts: Eyetracking Study** (2016). A preliminary study reported lower legibility for light/ultra-light fonts than regular/bold weights across tested contrast and polarity conditions. This reinforces avoiding thin weights for small interface copy.
+   - https://scispace.com/papers/legibility-of-light-and-ultra-light-fonts-eyetracking-study-1kyg018z0j
+
+These studies are not evidence that “glassmorphism is always usable.” Their value is narrower: background complexity, opacity, type weight, and information density affect visual search and legibility. FolioVault should verify the proposed treatment with its own real screens and representative devices.
+
+---
+
+## 12. Asset licensing policy for future natural-scene assets
+
+Potential sources to evaluate include Unsplash and Pexels, subject to checking the exact photo page and relevant license at download time.
+
+- Unsplash License: https://unsplash.com/license
+- Unsplash guidance on depicted people/brands/other rights: https://help.unsplash.com/en/articles/2646379-what-if-there-s-a-brand-or-identifiable-person-that-i-download
+- Pexels License: https://www.pexels.com/legal-pages/license/
+
+Do not ship an image solely because a platform says images are generally free for commercial use. Verify the exact image, any visible logos/brands/people/artworks, and restrictions. Save creator, source, license, date, and any required attribution in the asset manifest.
+
+---
+
+## 13. Design decisions to carry into the new UI work
+
+These decisions are normative for the next design stage:
+
+1. **Light Mode only** for this redesign.
+2. **Zero reuse of previous visual implementation:** previous screens, compositions, styling, component appearance, and navigation layout are not a design foundation. Preserve only necessary non-visual logic and security/API contracts.
+3. **Glass has a hierarchy:** G1 functional full glass, G2 transient acrylic, G3 stable tinted content surfaces, G4 calm PDF reading canvas.
+4. **No blanket blur:** choose blur by task, background complexity, readability, and device capability.
+5. **No glass-on-glass stacks** as a routine pattern.
+6. **Natural photography remains subordinate** to navigation, document titles, controls, and reading content.
+7. **Digital vault only:** pearl/opal/glass architecture, pale structural materials, luminous segmented aperture; reject traditional black/iron bank-safe styling.
+8. **No fake server content:** actual folders and documents appear only from real authorized state.
+9. **Phone/foldable/tablet are distinct compositions** selected by available window size and posture.
+10. **Performance and comfort outrank decorative effects.**
+11. **Keep screen purposes obvious:** a calm, well-organized interface with clear action priority and readable content.
+12. **Research and design records remain separate from implementation:** this file records decisions; implementation should reference it rather than alter the research findings retroactively without a new decision note.
+
+---
+
+## 14. Required review before UI implementation
+
+The design stage should produce and review these artifacts before any source implementation:
+
+- Light Glass token sheet: color roles, typography, spacing, elevation, border, material roles G0–G4, motion tokens.
+- Background treatment sheet: each authentic photo, focal crop per window class, overlay/tint variant, license record, and text-safe regions.
+- Digital-vault visual sheet: front/side/three-quarter silhouette, base/plinth, material palette, aperture behavior, authorization state mapping, reduced-motion alternative.
+- Screen material map: every Owner and Recipient screen with its G0–G4 selection and rationale.
+- Adaptive composition sheet: compact, medium, expanded, foldable posture, landscape, and large-text examples.
+- Accessibility review matrix: contrast on composited surfaces, touch targets, text scaling, focus, semantics, reduced motion.
+- Performance budget: asset sizes, blur boundaries, layered-surface count, animation scope, and lower-end device validation plan.
+
+Only after these decisions are reviewed against the two approved reference boards should the full client UI rebuild begin.
+
+---
+
+## 15. Primary references
+
+### Apple
+- [Human Interface Guidelines — Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
+- [WWDC25 — Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)
+- [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
+- [Human Interface Guidelines — Typography](https://developer.apple.com/design/human-interface-guidelines/typography)
+
+### Microsoft Fluent 2
+- [Fluent 2 — Material](https://fluent2.microsoft.design/material)
+- [Fluent 2 — Elevation](https://fluent2.microsoft.design/elevation)
+- [Fluent 2 — Typography](https://fluent2.microsoft.design/typography)
+- [Microsoft Learn — Materials in Windows apps](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/materials)
+
+### KDE, COSMIC, and GNOME
+- [KDE Human Interface Guidelines](https://develop.kde.org/hig/)
+- [KDE — Layout and navigation](https://develop.kde.org/hig/layout_and_nav/)
+- [System76 COSMIC](https://system76.com/cosmic)
+- [GNOME Human Interface Guidelines](https://developer.gnome.org/hig/)
+- [GNOME — Guidelines](https://developer.gnome.org/hig/guidelines.html)
+- [GNOME — Navigation](https://developer.gnome.org/hig/guidelines/navigation.html)
+
+### Android and accessibility
+- [Android — Use window size classes](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes)
+- [Android — Get started with adaptive apps](https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps)
+- [Android Compose — Blurring in Compose](https://developer.android.com/develop/ui/compose/graphics/blur/overview)
+- [Android Compose — Performance](https://developer.android.com/develop/ui/compose/performance)
+- [Android Compose — Animation quick guide](https://developer.android.com/develop/ui/compose/animation/quick-guide)
+- [Android — Touch target size](https://support.google.com/accessibility/android/answer/7101858)
+- [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+---
+
+**End of research brief.**  
+**Implementation status:** Not started by this research task.  
+**Backend/source changes:** None.
