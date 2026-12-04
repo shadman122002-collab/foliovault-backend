@@ -364,6 +364,18 @@ private fun ReaderInfoPanel(
                     style = MaterialTheme.typography.bodyMedium,
                     color = FolioVaultPalette.InkSecondary,
                 )
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = (
+                        currentPage.toFloat() / totalPages.coerceAtLeast(1).toFloat()
+                    ).coerceIn(0f, 1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(FolioVaultShape.capsule),
+                    color = FolioVaultPalette.CoreBlue,
+                    trackColor = FolioVaultPalette.Mist,
+                )
             }
         }
         FolioVaultGlassSurface(
