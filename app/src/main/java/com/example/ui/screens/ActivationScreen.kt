@@ -5,6 +5,11 @@ import android.os.Build
 import java.net.URI
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -201,34 +206,53 @@ fun ActivationScreen(
         return
     }
 
+    val darkVaultArtDirection = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val vaultPrimaryText = if (darkVaultArtDirection) Color(0xFFF3F7FC) else Color(0xFF18243A)
+    val vaultMutedText = if (darkVaultArtDirection) Color(0xFF91A7C2) else Color(0xFF63738B)
+    val vaultAccentText = if (darkVaultArtDirection) Color(0xFF86B8E8) else Color(0xFF315FAD)
+    val vaultDisplaySurface = if (darkVaultArtDirection) VaultDisplay else Color(0xFFEAF1FC)
+    val vaultDisplayText = if (darkVaultArtDirection) VaultMint else Color(0xFF245B75)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))))
+            .background(
+                Brush.verticalGradient(
+                    if (darkVaultArtDirection) {
+                        listOf(Color(0xFF020711), Color(0xFF0B1727), Color(0xFF030811))
+                    } else {
+                        listOf(Color(0xFFF8FAFF), Color(0xFFE7EFFB), Color(0xFFDDE8F7))
+                    },
+                ),
+            )
             .testTag("full_screen_vault_experience"),
     ) {
-        // Use a generous keypad on normal phones; constrain and scroll it only on short/narrow windows.
+        // Phone layouts use a centered access composition; tablets retain a spacious side panel.
         val compactVault = maxWidth < 600.dp || maxHeight < 520.dp
         val introProgress = vaultIntroProgress.value.coerceIn(0f, 1f)
-        Vault3DScene(
-            open = false,
-            displayStatus = when {
-                uiState.errorBanner != null -> VaultDisplayStatus.ERROR
-                uiState.isBusy -> VaultDisplayStatus.VERIFYING
-                code.isNotBlank() -> VaultDisplayStatus.ENTERING
-                else -> VaultDisplayStatus.SEALED
-            },
-            interactive = false,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val cinematicScale = 0.22f + introProgress * 0.78f
-                    scaleX = cinematicScale
-                    scaleY = cinematicScale
-                    alpha = introProgress
-                }
-                .testTag("full_screen_vault_door"),
-        )
+        val vaultSceneModifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val cinematicScale = 0.22f + introProgress * 0.78f
+                scaleX = cinematicScale
+                scaleY = cinematicScale
+                alpha = introProgress
+            }
+            .testTag("full_screen_vault_door")
+        if (darkVaultArtDirection) {
+            Vault3DScene(
+                open = false,
+                displayStatus = when {
+                    uiState.errorBanner != null -> VaultDisplayStatus.ERROR
+                    uiState.isBusy -> VaultDisplayStatus.VERIFYING
+                    code.isNotBlank() -> VaultDisplayStatus.ENTERING
+                    else -> VaultDisplayStatus.SEALED
+                },
+                interactive = false,
+                modifier = vaultSceneModifier,
+            )
+        } else {
+            PearlVaultBackdrop(modifier = vaultSceneModifier)
+        }
 
         if (introProgress >= 0.999f) {
         Column(
@@ -236,23 +260,23 @@ fun ActivationScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("FOLIOVAULT", color = Color(0xFFF3F7FC), fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 2.2.sp)
+                Text("FOLIOVAULT", color = vaultPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 2.2.sp)
                 Spacer(Modifier.weight(1f))
                 if (onBackToVault != null) {
                     OutlinedButton(
                         onClick = onBackToVault,
                         enabled = !uiState.isBusy,
                         modifier = Modifier.testTag("back_to_documents_button"),
-                    ) { Text("Back", color = Color(0xFFEAF1FA)) }
+                    ) { Text("Back", color = vaultPrimaryText) }
                 } else {
-                    Text("SEALED", color = Color(0xFFB9CDE3), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Text("SEALED", color = vaultMutedText, fontSize = 10.sp, letterSpacing = 1.5.sp)
                 }
             }
-            Text("PRIVATE ACCESS • DEVICE-BOUND", color = Color(0xFF91A7C2), fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("PRIVATE ACCESS • DEVICE-BOUND", color = vaultMutedText, fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
 
         LiquidGlassSurface(
-            baseColor = VaultNight.copy(alpha = 0.86f),
+            baseColor = if (darkVaultArtDirection) VaultNight.copy(alpha = 0.86f) else Color(0xEFFFFFFF),
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .align(if (compactVault) Alignment.Center else Alignment.CenterEnd)
@@ -272,17 +296,17 @@ fun ActivationScreen(
                     .padding(horizontal = 8.dp, vertical = 10.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text("VAULT ACCESS", color = Color(0xFF86B8E8), fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                Text("VAULT ACCESS", color = vaultAccentText, fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                 Surface(
-                    color = VaultDisplay,
+                    color = vaultDisplaySurface,
                     shape = MaterialTheme.shapes.small,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF386A62)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (darkVaultArtDirection) Color(0xFF386A62) else Color(0xFFB7CBE7)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             if (uiState.isBusy) "VERIFYING…" else if (code.isBlank()) "ENTER ACCESS CODE" else "CODE • ${code.count { it.isLetterOrDigit() }}",
-                            color = VaultMint,
+                            color = vaultDisplayText,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -292,9 +316,9 @@ fun ActivationScreen(
                             onValueChange = { value ->
                                 onActivationCodeChange(formatVaultActivationCode(value))
                             },
-                            label = { Text("Activation code", color = VaultMint) },
-                            placeholder = { Text("••••••", color = VaultMint.copy(alpha = 0.6f)) },
-                            supportingText = { Text("12 characters • letters and 2–9", color = VaultMint.copy(alpha = 0.75f)) },
+                            label = { Text("Activation code", color = vaultDisplayText) },
+                            placeholder = { Text("••••••", color = vaultDisplayText.copy(alpha = 0.55f)) },
+                            supportingText = { Text("12 characters • letters and 2–9", color = vaultDisplayText.copy(alpha = 0.72f)) },
                             textStyle = MaterialTheme.typography.titleSmall.copy(color = VaultMint, letterSpacing = 1.4.sp),
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
@@ -336,7 +360,7 @@ fun ActivationScreen(
                                 }.testTag("vault_activation_key_$key"),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) {
-                                Text(key, fontSize = 12.sp, color = Color(0xFFDCE7F5), maxLines = 1)
+                                Text(key, fontSize = 12.sp, color = if (darkVaultArtDirection) Color(0xFFDCE7F5) else Color(0xFF233B5B), maxLines = 1)
                             }
                         }
                     }
@@ -379,7 +403,7 @@ fun ActivationScreen(
                     ) { Text("⌫", fontSize = 9.sp) }
                 }
                 if (uiState.errorBanner != null) {
-                    Text(uiState.errorBanner, color = Color(0xFFFFB9B9), fontSize = 9.sp)
+                    Text(uiState.errorBanner, color = MaterialTheme.colorScheme.error, fontSize = 9.sp)
                 }
                 if (uiState.statusBanner != null) {
                     Text(uiState.statusBanner, color = VaultMint, fontSize = 9.sp)
