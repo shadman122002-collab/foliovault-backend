@@ -1,0 +1,91 @@
+package com.example.ui.profile
+
+import android.content.Context
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+
+/**
+ * Stores the optional Owner portrait only in the app-private files directory.
+ * The portrait is cosmetic and never participates in Owner authentication.
+ */
+class LocalOwnerAvatarStore(
+    private val context: Context,
+) {
+    fun load(): Bitmap? = try {
+        context.openFileInput(FILE_NAME).use { Bitmap.decodeStream(it) }
+    } catch (_: Exception) {
+        null
+    }
+
+    fun save(croppedBitmap: Bitmap): Boolean {
+        var candidate = croppedBitmap
+        var ownsCandidate = false
+        try {
+            while (true) {
+                val encoded = encodeWithinLimit(candidate) ?: return false
+                if (encoded.size <= MAX_AVATAR_BYTES) {
+                    try {
+                        context.openFileOutput(FILE_NAME, Context.MODE_PRIVATE).use { output ->
+                            output.write(encoded)
+                            output.flush()
+                        }
+                        return true
+                    } finally {
+                        encoded.fill(0)
+                    }
+                }
+                encoded.fill(0)
+                if (candidate.width <= MIN_EDGE_PX || candidate.height <= MIN_EDGE_PX) return false
+                val smaller = Bitmap.createScaledBitmap(
+                    candidate,
+                    (candidate.width * 0.8f).toInt().coerceAtLeast(MIN_EDGE_PX),
+                    (candidate.height * 0.8f).toInt().coerceAtLeast(MIN_EDGE_PX),
+                    true,
+                )
+                if (ownsCandidate && candidate !== croppedBitmap && !candidate.isRecycled) {
+                    candidate.recycle()
+                }
+                candidate = smaller
+                ownsCandidate = true
+            }
+        } catch (_: Exception) {
+            return false
+        } finally {
+            if (ownsCandidate && candidate !== croppedBitmap && !candidate.isRecycled) {
+                candidate.recycle()
+            }
+        }
+    }
+
+    fun delete() {
+        try {
+            context.deleteFile(FILE_NAME)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun encodeWithinLimit(bitmap: Bitmap): ByteArray? {
+        var quality = START_QUALITY
+        while (quality >= MIN_QUALITY) {
+            val output = ByteArrayOutputStream()
+            val success = bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+            if (!success) return null
+            val bytes = output.toByteArray()
+            if (bytes.size <= MAX_AVATAR_BYTES) return bytes
+            bytes.fill(0)
+            quality -= QUALITY_STEP
+        }
+        val output = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, MIN_QUALITY, output)) return null
+        return output.toByteArray()
+    }
+
+    companion object {
+        const val MAX_AVATAR_BYTES = 512 * 1024
+        private const val FILE_NAME = "foliovault_owner_avatar.jpg"
+        private const val START_QUALITY = 88
+        private const val MIN_QUALITY = 60
+        private const val QUALITY_STEP = 7
+        private const val MIN_EDGE_PX = 128
+    }
+}
