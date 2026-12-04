@@ -173,3 +173,8 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 ### Owner dashboard naming pass
 - Renamed the Owner's primary Overview destination to Dashboard in the inner section navigation and mobile/tablet shell navigation.
 - Commits: `f623ec1`, `a812d27`.
+
+### Owner sign-in usability refinement
+- Added an explicit accessible passphrase visibility control to the centered Owner sign-in card.
+- Commit: `6e2491d`.
+- No CI/build/test/APK was run.
