@@ -318,13 +318,13 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         GLES20.glUseProgram(program)
 
         // A deep architectural wall and floor give the vault a physical room scale.
-        drawCube(identity(), 0f, 0f, -1.28f, 6.6f, 6.2f, 0.48f, floatArrayOf(0.035f, 0.055f, 0.082f))
-        val wallRib = floatArrayOf(0.075f, 0.105f, 0.15f)
+        drawCube(identity(), 0f, 0f, -1.28f, 6.6f, 6.2f, 0.48f, floatArrayOf(0.035f, 0.032f, 0.027f))
+        val wallRib = floatArrayOf(0.095f, 0.082f, 0.064f)
         drawCube(identity(), -2.48f, 0f, -0.78f, 0.16f, 5.7f, 0.24f, wallRib)
         drawCube(identity(), 2.48f, 0f, -0.78f, 0.16f, 5.7f, 0.24f, wallRib)
         drawCube(identity(), 0f, 2.62f, -0.78f, 5.1f, 0.16f, 0.24f, wallRib)
         drawCube(identity(), 0f, -2.62f, -0.78f, 5.1f, 0.16f, 0.24f, wallRib)
-        drawCube(identity(), 0f, -2.55f, 0.18f, 6.4f, 0.22f, 2.6f, floatArrayOf(0.055f, 0.075f, 0.105f))
+        drawCube(identity(), 0f, -2.55f, 0.18f, 6.4f, 0.22f, 2.6f, floatArrayOf(0.055f, 0.048f, 0.038f))
         for (seam in -2..2) {
             drawCube(
                 identity(),
@@ -334,13 +334,13 @@ private class VaultRenderer : GLSurfaceView.Renderer {
                 0.018f,
                 0.015f,
                 2.2f,
-                floatArrayOf(0.12f, 0.16f, 0.21f),
+                floatArrayOf(0.16f, 0.13f, 0.09f),
             )
         }
 
         // Dark recessed chamber behind the door. A restrained amber core becomes visible
         // only as the armored leaf rotates away, giving the opening a warm interior glow.
-        drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.025f, 0.045f, 0.075f))
+        drawCube(identity(), 0f, 0f, -0.62f, 3.35f, 4.55f, 0.55f, floatArrayOf(0.035f, 0.027f, 0.018f))
         val interiorIntensity = openFraction.coerceIn(0f, 1f)
         drawCube(
             identity(),
@@ -357,8 +357,8 @@ private class VaultRenderer : GLSurfaceView.Renderer {
             ),
         )
 
-        val frameColor = floatArrayOf(0.34f, 0.43f, 0.55f)
-        val frameDark = floatArrayOf(0.10f, 0.16f, 0.24f)
+        val frameColor = floatArrayOf(0.38f, 0.31f, 0.20f)
+        val frameDark = floatArrayOf(0.09f, 0.075f, 0.055f)
         // Deep steel surround and four structural beams.
         drawCube(identity(), -1.78f, 0f, -0.05f, 0.32f, 4.82f, 0.72f, frameColor)
         drawCube(identity(), 1.78f, 0f, -0.05f, 0.32f, 4.82f, 0.72f, frameColor)
@@ -373,11 +373,11 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         Matrix.translateM(doorModel, 0, -doorWidth / 2f, 0f, 0f)
         Matrix.rotateM(doorModel, 0, openFraction.coerceIn(0f, 1f) * 95f, 0f, 1f, 0f)
         Matrix.translateM(doorModel, 0, doorWidth / 2f, 0f, 0f)
-        drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.105f, 0.115f, 0.145f))
+        drawCube(doorModel, 0f, 0f, 0f, doorWidth, 4.18f, 0.42f, floatArrayOf(0.095f, 0.083f, 0.065f))
 
         // Recessed door panels, raised bevels and central steel wheel.
-        drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.22f, 0.225f, 0.24f))
-        drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.075f, 0.085f, 0.11f))
+        drawCube(doorModel, 0f, 0f, 0.225f, 2.94f, 3.94f, 0.055f, floatArrayOf(0.25f, 0.21f, 0.15f))
+        drawCube(doorModel, 0f, 0f, 0.265f, 2.72f, 3.72f, 0.045f, floatArrayOf(0.065f, 0.055f, 0.043f))
         // Raised edge rails catch the key light and define the armored door's thickness.
         val bevelColor = floatArrayOf(0.62f, 0.47f, 0.27f)
         drawCube(doorModel, 0f, 1.98f, 0.29f, 3.02f, 0.075f, 0.085f, bevelColor)
@@ -387,7 +387,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
         for (row in -1..1) {
             for (col in -1..1) {
                 if (row == 0 && col == 0) continue
-                drawCube(doorModel, col * 0.82f, row * 1.08f, 0.30f, 0.64f, 0.82f, 0.055f, floatArrayOf(0.22f, 0.31f, 0.43f))
+                drawCube(doorModel, col * 0.82f, row * 1.08f, 0.30f, 0.64f, 0.82f, 0.055f, floatArrayOf(0.15f, 0.12f, 0.085f))
             }
         }
 
@@ -420,15 +420,15 @@ private class VaultRenderer : GLSurfaceView.Renderer {
                 0.075f,
                 0.075f,
                 0.07f,
-                floatArrayOf(0.55f, 0.66f, 0.78f),
+                floatArrayOf(0.60f, 0.48f, 0.29f),
             )
         }
 
         // A recessed electronic access module is physically mounted on the door leaf.
         // Compose's server-gated keypad is aligned over this plate in ActivationScreen.
-        drawCube(doorModel, 1.08f, 0.68f, 0.34f, 0.90f, 1.62f, 0.11f, floatArrayOf(0.10f, 0.16f, 0.24f))
-        drawCube(doorModel, 1.08f, 1.30f, 0.405f, 0.72f, 0.40f, 0.045f, floatArrayOf(0.34f, 0.43f, 0.54f))
-        drawCube(doorModel, 1.08f, 1.30f, 0.435f, 0.62f, 0.30f, 0.025f, floatArrayOf(0.015f, 0.055f, 0.075f))
+        drawCube(doorModel, 1.08f, 0.68f, 0.34f, 0.90f, 1.62f, 0.11f, floatArrayOf(0.09f, 0.075f, 0.055f))
+        drawCube(doorModel, 1.08f, 1.30f, 0.405f, 0.72f, 0.40f, 0.045f, floatArrayOf(0.42f, 0.32f, 0.18f))
+        drawCube(doorModel, 1.08f, 1.30f, 0.435f, 0.62f, 0.30f, 0.025f, floatArrayOf(0.025f, 0.018f, 0.01f))
         // The physical display changes state, but never renders or retains the access code.
         val displayColor = when (displayStatus) {
             VaultDisplayStatus.SEALED -> sealedDisplayColor
@@ -456,7 +456,7 @@ private class VaultRenderer : GLSurfaceView.Renderer {
                 val keyColor = when {
                     row == 3 && column == 2 -> floatArrayOf(0.18f, 0.52f, 0.42f)
                     row == 3 && column == 0 -> floatArrayOf(0.48f, 0.32f, 0.20f)
-                    else -> floatArrayOf(0.42f, 0.52f, 0.64f)
+                    else -> floatArrayOf(0.48f, 0.39f, 0.25f)
                 }
                 drawCube(
                     doorModel,
@@ -473,16 +473,16 @@ private class VaultRenderer : GLSurfaceView.Renderer {
 
         // Hinges remain anchored to the frame while the door leaf swings away.
         for (y in listOf(-1.42f, 0f, 1.42f)) {
-            drawCube(identity(), -1.72f, y, 0.34f, 0.18f, 0.46f, 0.30f, floatArrayOf(0.66f, 0.75f, 0.85f))
-            drawCube(identity(), -1.72f, y, 0.34f, 0.22f, 0.13f, 0.34f, floatArrayOf(0.25f, 0.35f, 0.48f))
-            drawCylinder(identity(), -1.72f, y, 0.42f, hingeCylinder, floatArrayOf(0.72f, 0.80f, 0.88f))
+            drawCube(identity(), -1.72f, y, 0.34f, 0.18f, 0.46f, 0.30f, floatArrayOf(0.62f, 0.49f, 0.30f))
+            drawCube(identity(), -1.72f, y, 0.34f, 0.22f, 0.13f, 0.34f, floatArrayOf(0.31f, 0.24f, 0.14f))
+            drawCylinder(identity(), -1.72f, y, 0.42f, hingeCylinder, floatArrayOf(0.72f, 0.58f, 0.36f))
         }
 
         // Visible armored bolts around the frame perimeter.
         for (i in 0 until 7) {
             val y = -1.72f + i * 0.57f
-            drawCube(identity(), -1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.78f, 0.85f, 0.92f))
-            drawCube(identity(), 1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.78f, 0.85f, 0.92f))
+            drawCube(identity(), -1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.75f, 0.62f, 0.40f))
+            drawCube(identity(), 1.77f, y, 0.36f, 0.10f, 0.12f, 0.10f, floatArrayOf(0.75f, 0.62f, 0.40f))
         }
     }
 
