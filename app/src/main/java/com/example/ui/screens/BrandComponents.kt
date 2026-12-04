@@ -13,6 +13,7 @@ import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -509,7 +510,10 @@ fun FolioGlassPanel(
                 },
             )
             Column(
-                modifier = Modifier.fillMaxWidth().padding(panelPadding),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(tween(durationMillis = folioMotionDurationMillis(220)))
+                    .padding(panelPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
