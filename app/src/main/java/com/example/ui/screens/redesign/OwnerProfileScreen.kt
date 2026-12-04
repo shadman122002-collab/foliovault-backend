@@ -245,7 +245,11 @@ fun OwnerProfileScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = FolioVaultPalette.InkSecondary,
                 )
-                TextButton(onClick = onSignOut, modifier = Modifier.align(Alignment.End)) {
+                TextButton(
+                    onClick = onSignOut,
+                    modifier = Modifier.align(Alignment.End),
+                    enabled = !state.isBusy && !isSaving,
+                ) {
                     Text("Sign out")
                 }
             }
