@@ -178,3 +178,7 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added an explicit accessible passphrase visibility control to the centered Owner sign-in card.
 - Commit: `6e2491d`.
 - No CI/build/test/APK was run.
+
+### Shared Owner identity consistency
+- Recipient-facing verified Owner identity surfaces now reuse the actual private Owner profile photo when present, falling back to the same premium gold medallion avatar used in the Owner workspace.
+- Commit: `8d3ec20`.
