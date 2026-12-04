@@ -2503,7 +2503,7 @@ private fun OwnerDocumentCard(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Recipient: ${doc.recipientLabel} • ${doc.pageCount} page(s)",
+            text = "Recipient: ${doc.recipientLabel}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
