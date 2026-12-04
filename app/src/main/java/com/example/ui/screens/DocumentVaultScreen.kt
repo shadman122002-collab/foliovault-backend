@@ -208,6 +208,8 @@ fun DocumentVaultScreen(
     onReportRecipientChat: (PersistedDeviceBinding, String, String) -> Unit = { _, _, _ -> },
     initialFolderId: String? = null,
     onInitialFolderOpened: () -> Unit = {},
+    externalSection: String? = null,
+    onWorkspaceSectionChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingUnlinkBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
@@ -218,6 +220,17 @@ fun DocumentVaultScreen(
 
     LaunchedEffect(recipientWorkspaceSection, initialFolderId) {
         recipientWorkspaceScrollState.scrollTo(0)
+    }
+
+    LaunchedEffect(externalSection) {
+        val requested = RecipientWorkspaceSection.values().firstOrNull {
+            it.name.equals(externalSection, ignoreCase = true)
+        }
+        if (requested != null) recipientWorkspaceSection = requested
+    }
+
+    LaunchedEffect(recipientWorkspaceSection) {
+        onWorkspaceSectionChange(recipientWorkspaceSection.name.lowercase())
     }
 
     LaunchedEffect(initialFolderId) {
@@ -281,14 +294,16 @@ fun DocumentVaultScreen(
                         },
                         statusTone = PillTone.COBALT,
                     )
-                    FolioWorkspaceTabs(
-                        labels = RecipientWorkspaceSection.values().map { it.title },
-                        tabIds = RecipientWorkspaceSection.values().map { it.name.lowercase() },
-                        selectedIndex = recipientWorkspaceSection.ordinal,
-                        navigationTag = "recipient_workspace_navigation",
-                        tabTagPrefix = "recipient_section",
-                        onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
-                    )
+                    if (maxWidth >= 600.dp) {
+                        FolioWorkspaceTabs(
+                            labels = RecipientWorkspaceSection.values().map { it.title },
+                            tabIds = RecipientWorkspaceSection.values().map { it.name.lowercase() },
+                            selectedIndex = recipientWorkspaceSection.ordinal,
+                            navigationTag = "recipient_workspace_navigation",
+                            tabTagPrefix = "recipient_section",
+                            onSelect = { index -> recipientWorkspaceSection = RecipientWorkspaceSection.values()[index] },
+                        )
+                    }
                     if (recipientWorkspaceSection == RecipientWorkspaceSection.OVERVIEW) {
                         val dashboardBindings = screen.grants.bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }
                         FolioGlassPanel {
