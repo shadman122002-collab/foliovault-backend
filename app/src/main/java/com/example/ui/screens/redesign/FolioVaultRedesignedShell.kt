@@ -2244,6 +2244,13 @@ private fun OwnerUploadDialog(
 private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember(code) { mutableStateOf(false) }
+    DisposableEffect(code, clipboard) {
+        onDispose {
+            if (clipboard.getText()?.text == code) {
+                clipboard.setText(AnnotatedString(""))
+            }
+        }
+    }
     val dismissDialog = {
         if (copied && clipboard.getText()?.text == code) {
             clipboard.setText(AnnotatedString(""))
