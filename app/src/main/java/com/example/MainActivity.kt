@@ -670,7 +670,8 @@ fun FolioVaultAppShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
-                Surface(
+                if (!isFullScreenActivation) {
+                    Surface(
                     color = appBarGlassColor,
                     border = BorderStroke(
                         1.dp,
@@ -744,6 +745,7 @@ fun FolioVaultAppShell(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         OfflineConnectionBanner(isInternetAvailable = isInternetAvailable)
                     }
+                }
                 }
             },
             bottomBar = {
