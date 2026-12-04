@@ -319,8 +319,7 @@ class RecipientViewModel(
                     ),
                 )
             }
-            try {
-                when (val res = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
+            when (val res = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
                     is VaultResult.Failure -> {
                         if (res.code == "DEVICE_REVOKED" || res.code == "DOCUMENT_DISABLED") {
                             _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
@@ -362,7 +361,6 @@ class RecipientViewModel(
                         }
                     }
                 }
-            }
         }
         activeFetchJob = fetchJob
     }
