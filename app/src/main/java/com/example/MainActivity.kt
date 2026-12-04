@@ -507,6 +507,9 @@ fun FolioVaultAppShell(
                 onConsumeNotificationLaunch()
             }
             else -> {
+                // Do not let a Recipient notification switch an authenticated Owner
+                // out of the Owner workspace. Leave it pending until Owner sign-out.
+                if (ownerState.isAuthenticated) return@LaunchedEffect
                 isOwnerWorkspace = false
                 recipientDestination = AppRoleTab.RECIPIENT
                 val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
