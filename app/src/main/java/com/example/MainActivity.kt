@@ -99,8 +99,9 @@ class MainActivity : ComponentActivity() {
                         documentTitle = binding?.documentTitle ?: "Protected document",
                         activationRef = binding?.activationRef.orEmpty(),
                         viewer = recipientState.viewer,
-                        onNavigatePage = recipientViewModel::navigateToPage,
-                        onRetryPage = recipientViewModel::retryCurrentPage,
+                        onVisiblePageChange = recipientViewModel::setVisiblePage,
+                        onRequestPage = recipientViewModel::requestPage,
+                        onRetryPage = recipientViewModel::retryPage,
                         onClose = recipientViewModel::closeProtectedViewer,
                         modifier = Modifier,
                     )
