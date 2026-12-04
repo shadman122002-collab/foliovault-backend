@@ -183,3 +183,5 @@ The Owner and Recipient experiences are distinct workspaces inside one installed
 - Commit `9c20732230958415af23c58f96dea45757b5358e`: preserved the existing Owner navigation test tags while keeping the role-specific layout.
 - Tablet navigation now renders only the selected role's Home/Overview and Library destinations; shared Chat and Profile remain scoped to the selected role.
 - Source-only implementation. No CI, unit/UI/Android tests, build, or APK workflow was run. Continue Point 1 implementation; this is not a completion or acceptance declaration.
+
+- Follow-up commit `901852bf0d50501e7eaa5190a7d03f4dd042cb6c`: workspace switch control now names its destination explicitly ("Switch to Owner" / "Switch to Recipient"). Source review confirms Owner authentication checks and Recipient protected-document/device-binding call paths remain present. This was a source inspection only, not a runtime or test result.
