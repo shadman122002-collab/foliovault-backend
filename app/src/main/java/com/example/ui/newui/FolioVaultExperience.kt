@@ -784,7 +784,7 @@ private fun RecipientVaultOverview(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var documentQuery by rememberSaveable { mutableStateOf("") }
+    var documentQuery by remember { mutableStateOf("") }
     val filteredBindings = remember(grants.bindings, documentQuery) {
         val query = documentQuery.trim()
         if (query.isEmpty()) {
