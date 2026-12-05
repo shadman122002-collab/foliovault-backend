@@ -500,3 +500,11 @@ The Recipient navigation now includes a Profile destination. Because the current
 - No Recipient name, avatar, email, account identifier, remote profile sync, last-access timestamp or other unavailable identity field is fabricated.
 
 **Source verification:** the updated `FolioVaultAppRoot.kt` was fetched back from `main`; the enum, route, icon and screen declaration were present. This is source read-back only. It is not a compile, UI render or runtime acceptance claim.
+
+## 16. Owner avatar and 3D viewport accessibility update — 2026-12-05
+
+- The Owner default avatar treatment in OwnerProfileV2.kt was changed from a crystal-only mark to an abstract premium bust/medallion illustration in the Light Glass palette. It is a generic illustration, not a real-person likeness. The user-selected portrait, crop, compression, configurable size-cap and private-file persistence flow remains unchanged.
+- FolioVault3DPortalV2.kt attaches a TalkBack content description to the SceneView and exposes coarse state descriptions for closed, mechanical unlock, door opening and open. These are stage-based rather than frame-based to avoid repeated announcements during animation.
+- Static source cleanup removed unused imports and the unused Reader Lamp current-page parameter; the Lamp cable, shade/body, bulb and page-light field remain driven by one travel-progress state.
+- Read-back confirmed the updated Root, 3D portal and Owner profile source, Recipient navigation/profile route, MainActivity to ui.v2 wiring, FLAG_SECURE and lifecycle/window-focus privacy-veil hooks.
+- No build, test, lint, CI, emulator/device render, TalkBack run, APK or deployment was performed. Runtime and visual acceptance remain pending after the complete UI redesign.
