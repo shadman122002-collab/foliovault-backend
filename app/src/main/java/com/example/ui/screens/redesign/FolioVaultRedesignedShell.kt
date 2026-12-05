@@ -1680,6 +1680,11 @@ private fun RecipientHomeScreen(
     val needsAttention = bindings.count { it.deviceId in grants.accessIssues }
     val quickAccess = bindings.take(3)
 
+    val statusNotices: @Composable () -> Unit = {
+        state.errorBanner?.let { InlineNotice(it, true) }
+        state.statusBanner?.let { InlineNotice(it, false) }
+    }
+
     val introCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -1847,6 +1852,7 @@ private fun RecipientHomeScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(13.dp),
                     ) {
+                        statusNotices()
                         introCard()
                         metricsRow()
                         trustNote()
@@ -1901,6 +1907,7 @@ private fun RecipientHomeScreen(
                     contentPadding = PaddingValues(top = 16.dp, bottom = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item(key = "recipient-home-status") { statusNotices() }
                     item(key = "recipient-home-intro") { introCard() }
                     item(key = "recipient-home-metrics") { metricsRow() }
                     item(key = "recipient-home-trust") { trustNote() }
