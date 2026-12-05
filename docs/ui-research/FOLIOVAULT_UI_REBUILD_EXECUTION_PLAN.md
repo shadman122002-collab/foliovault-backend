@@ -171,7 +171,7 @@ It introduces:
 - `FolioVaultGlassSurface`: a bounded translucent/tinted surface with a restrained edge highlight and elevation. It intentionally does not misrepresent Compose surface blur as backdrop blur.
 - `FolioVaultAtmosphere`: a calm mist/blue gradient with subtle mountain-and-water silhouettes.
  
-This design system is isolated from the rejected legacy theme. The new code is now active from `MainActivity`; existing lifecycle hooks and `FLAG_SECURE` enforcement remain connected.
+At that historical stage this design-system file was active from `MainActivity`. It was later removed during the UI reset; the active presentation now uses `ui/v2/FolioVaultTheme.kt` and `FolioVaultAppRoot.kt`. The current Activity's lifecycle hooks and `FLAG_SECURE` enforcement are described in the current source map.
 
 ### Implemented presentation milestones
 
