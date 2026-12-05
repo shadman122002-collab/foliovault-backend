@@ -453,10 +453,24 @@ fun FolioVaultAppShell(
 
     LaunchedEffect(chatState.recipientThreads, chatState.ownerThreads, isOwnerWorkspace) {
         if (previousChatFeedbackRole != isOwnerWorkspace) {
-            // Do not replay or surface the other workspace's cached chat feedback
-            // when the user explicitly changes authenticated workspaces.
-            previousChatFeedback = emptyMap()
+            // Establish a fresh baseline when changing workspaces. Cached feedback
+            // from the newly active role is not replayed as a new snackbar event.
+            val baseline = buildMap {
+                if (isOwnerWorkspace) {
+                    chatState.ownerThreads.forEach { (key, thread) ->
+                        thread.status?.let { put("owner:$key:status", it) }
+                        thread.error?.let { put("owner:$key:error", it) }
+                    }
+                } else {
+                    chatState.recipientThreads.forEach { (key, thread) ->
+                        thread.status?.let { put("recipient:$key:status", it) }
+                        thread.error?.let { put("recipient:$key:error", it) }
+                    }
+                }
+            }
+            previousChatFeedback = baseline
             previousChatFeedbackRole = isOwnerWorkspace
+            return@LaunchedEffect
         }
         val current = buildMap {
             if (isOwnerWorkspace) {
