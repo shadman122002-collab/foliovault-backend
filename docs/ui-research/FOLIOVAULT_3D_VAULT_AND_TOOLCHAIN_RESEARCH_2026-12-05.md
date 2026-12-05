@@ -109,3 +109,22 @@ The 3D work does not change the protected PDF architecture:
 This work is **source-level only**. GitHub file read-back confirms the current source text and version pins. No Gradle sync, dependency resolution, compilation, lint, unit test, UI test, Android test, CI, emulator render, screenshot, APK, deployment, GPU profiling, accessibility/TalkBack test or physical-device acceptance has been run.
 
 The next eventual verification phase must check, in order, Gradle sync/dependency resolution and compile, SceneView API linkage, portal renders on a real API 24+ device/emulator, alpha composition, camera touch, open/close animation, reduced-motion behaviour, 16 KB native alignment, and mid/low-tier GPU performance. The user has explicitly prohibited running verification before the complete Owner/Recipient UI redesign is finished, so none of those checks is run now.
+## 8. Source-level API and resource-lifecycle audit — 2026-12-05
+
+Exact SceneView 4.79.0 source was inspected for the following signatures used by FolioVault:
+
+- SceneView composable: TextureSurface, alpha-capable isOpaque=false, engine/camera-node and camera-manipulator parameters.
+- rememberEngine, rememberCameraNode(engine) and rememberCameraManipulator(orbitHomePosition, targetPosition, inertia).
+- SceneScope composables: Node, LightNode, CubeNode, SphereNode, CylinderNode, TorusNode and LineNode; argument names were compared against app source.
+- SceneView math Color is a Float4 alias. Point light colors are supplied as explicit RGBA values.
+- MaterialLoader PBR createColorInstance(color, metallic, roughness, reflectance) and createUnlitColorInstance APIs are used by the portal material helpers.
+- Each helper disposes its owned native MaterialInstance with MaterialLoader.destroyMaterialInstance through Compose DisposableEffect. This follows the library's sample helper pattern and prevents forgotten instances when the portal composition leaves the tree.
+- SceneView's documented node lifecycle detaches/destroys scene nodes on composition removal. The renderer uses the library's default render-on-demand behavior; animation/state changes request frames through node updates.
+
+Static source review confirmed these names and call shapes against the v4.79.0 source tag. It did not compile the project or prove runtime render output. No native resource profiling, repeated navigation/reopen test or performance measurement has been run.
+
+Additional evidence:
+- SceneView Nodes reference: https://sceneview.github.io/docs/nodes/
+- SceneView Architecture / resource lifecycle: https://sceneview.github.io/docs/architecture/
+- SceneView 4.79 MaterialLoader: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/loaders/MaterialLoader.kt
+- SceneView 4.79 CameraNode: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/node/CameraNode.kt
