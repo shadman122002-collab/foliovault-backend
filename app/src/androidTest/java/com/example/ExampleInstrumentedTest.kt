@@ -2,10 +2,12 @@ package com.example
 
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +40,23 @@ class FolioVaultStartupInstrumentedTest {
 
         composeRule.activityRule.scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
-            assertEquals("Owner passphrase route must engage the protected-window flag", WindowManager.LayoutParams.FLAG_SECURE, secureFlag)
+            assertEquals("An empty Owner form does not yet contain sensitive credential input", 0, secureFlag)
+        }
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("test-only-passphrase")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.activityRule.scenario.result.resultCode == android.app.Activity.RESULT_CANCELED ||
+                run {
+                    var secured = false
+                    composeRule.activityRule.scenario.onActivity { activity ->
+                        secured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+                    }
+                    secured
+                }
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
+            assertEquals("Sensitive Owner passphrase input must engage FLAG_SECURE", WindowManager.LayoutParams.FLAG_SECURE, secureFlag)
         }
     }
 
