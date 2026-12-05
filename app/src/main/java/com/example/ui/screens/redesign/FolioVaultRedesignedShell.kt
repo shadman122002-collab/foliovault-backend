@@ -2137,7 +2137,9 @@ private fun OwnerDevicesScreen(
     onRevokeDevice: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
-    val devices = documents.flatMap { doc -> doc.boundDevices.map { dev -> doc to dev } }
+    val devices = documents.flatMap { document ->
+        document.boundDevices.map { device -> document to device }
+    }
     var pendingDevice by remember { mutableStateOf<Pair<String, String>?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val visibleDevices = devices.filter { (document, device) ->
@@ -2147,107 +2149,164 @@ private fun OwnerDevicesScreen(
             device.keySecurityLevel.contains(searchQuery, ignoreCase = true) ||
             document.title.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text("Bound devices", style = MaterialTheme.typography.headlineMedium)
-            IconButton(onClick = onRefresh, enabled = !busy) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh bound devices")
+
+    LazyColumn(
+        modifier = Modifier
+            .widthIn(max = 960.dp)
+            .fillMaxSize()
+            .padding(horizontal = 18.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "devices-header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Bound devices", style = MaterialTheme.typography.headlineMedium)
+                IconButton(onClick = onRefresh, enabled = !busy) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh bound devices")
+                }
             }
         }
-        Text("Review cryptographic device bindings attached to your documents.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
-        if (devices.isEmpty() && (loadingDocuments || !documentsLoaded)) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingPanel("Loading bound devices")
-            }
-        } else if (devices.isEmpty() && error != null) {
-            EmptyStateCard(
-                "Device information unavailable",
-                "The vault could not return the document and device list. Check the connection and retry.",
-                "Retry",
-                onRefresh,
+        item(key = "devices-description") {
+            Text(
+                "Review cryptographic device bindings attached to your documents.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioVaultPalette.InkSecondary,
             )
-        } else if (devices.isEmpty()) {
-            EmptyStateCard("No bound devices", "Devices appear here after a recipient activates a document.", null, {})
-        } else {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                label = { Text("Search devices") },
-                placeholder = { Text("Device, document or key fingerprint") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear device search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = FolioVaultShape.capsule,
-            )
-            if (visibleDevices.isEmpty()) {
-                EmptyStateCard("No matching devices", "Try another device label, document title or key fingerprint.", null, {})
-            } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(visibleDevices, key = { "${it.first.documentId}:${it.second.deviceId}" }) { (doc, device) ->
-                    FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF)) {
-                        Column(Modifier.padding(17.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.CoreBlue)
-                                Spacer(Modifier.width(9.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(device.deviceLabel, style = MaterialTheme.typography.titleMedium)
-                                    Text(doc.title, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-                                }
-                                StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text("Key security: ${device.keySecurityLevel}", style = MaterialTheme.typography.labelMedium)
-                            Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
-                            Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                            Text("Bound: ${formatServerTimestamp(device.createdAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                            Text("Last seen: ${formatServerTimestamp(device.lastSeenAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                            device.revokedAt?.let { revokedAt ->
-                                Text("Revoked: ${formatServerTimestamp(revokedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
-                            }
-                            if (!device.isRevoked) {
-                                TextButton(
-                                    onClick = { pendingDevice = device.deviceId to device.deviceLabel },
-                                    enabled = !busy,
-                                    modifier = Modifier.align(Alignment.End),
-                                ) {
-                                    Text("Revoke device", color = FolioVaultPalette.Danger)
-                                }
-                            }
-                        }
+        }
+
+        when {
+            loadingDocuments || !documentsLoaded -> {
+                item(key = "devices-loading") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LoadingPanel("Loading bound devices")
                     }
                 }
+            }
+            devices.isEmpty() && error != null -> {
+                item(key = "devices-unavailable") {
+                    EmptyStateCard(
+                        "Device information unavailable",
+                        "The vault could not return the document and device list. Check the connection and retry.",
+                        "Retry",
+                        onRefresh,
+                    )
+                }
+            }
+            devices.isEmpty() -> {
+                item(key = "devices-empty") {
+                    EmptyStateCard(
+                        "No bound devices",
+                        "Devices appear here after a recipient activates a document.",
+                        null,
+                        {},
+                    )
+                }
+            }
+            else -> {
+                item(key = "devices-search") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Search devices") },
+                        placeholder = { Text("Device, document or key fingerprint") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotBlank()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear device search")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = FolioVaultShape.capsule,
+                    )
+                }
+                if (visibleDevices.isEmpty()) {
+                    item(key = "devices-no-match") {
+                        EmptyStateCard(
+                            "No matching devices",
+                            "Try another device label, document title or key fingerprint.",
+                            null,
+                            {},
+                        )
+                    }
+                } else {
+                    items(
+                        visibleDevices,
+                        key = { "${it.first.documentId}:${it.second.deviceId}" },
+                    ) { (document, device) ->
+                        FolioVaultGlassSurface(
+                            Modifier.fillMaxWidth(),
+                            shape = FolioVaultShape.card,
+                            fill = Color(0xF7FFFFFF),
+                        ) {
+                            Column(Modifier.padding(17.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.CoreBlue)
+                                    Spacer(Modifier.width(9.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(device.deviceLabel, style = MaterialTheme.typography.titleMedium)
+                                        Text(document.title, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+                                    }
+                                    StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text("Key security: ${device.keySecurityLevel}", style = MaterialTheme.typography.labelMedium)
+                                Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+                                Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                                Text("Bound: ${formatServerTimestamp(device.createdAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                                Text("Last seen: ${formatServerTimestamp(device.lastSeenAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                                device.revokedAt?.let { revokedAt ->
+                                    Text("Revoked: ${formatServerTimestamp(revokedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
+                                }
+                                if (!device.isRevoked) {
+                                    TextButton(
+                                        onClick = { pendingDevice = device.deviceId to device.deviceLabel },
+                                        enabled = !busy,
+                                        modifier = Modifier.align(Alignment.End),
+                                    ) {
+                                        Text("Revoke device", color = FolioVaultPalette.Danger)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+
     pendingDevice?.let { (deviceId, label) ->
         AlertDialog(
-            onDismissRequest = { pendingDevice = null },
+            onDismissRequest = { if (!busy) pendingDevice = null },
             title = { Text("Revoke device access?") },
-            text = { Text("The server will revoke the device binding for $label. This cannot be undone here.") },
+            text = {
+                Text("The server will revoke the device binding for $label. This cannot be undone here.")
+            },
             confirmButton = {
                 TextButton(
-                    onClick = { pendingDevice = null; onRevokeDevice(deviceId) },
+                    onClick = {
+                        pendingDevice = null
+                        onRevokeDevice(deviceId)
+                    },
                     enabled = !busy,
                 ) {
                     Text("Revoke", color = FolioVaultPalette.Danger)
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingDevice = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { pendingDevice = null }, enabled = !busy) {
+                    Text("Cancel")
+                }
+            },
         )
     }
 }
