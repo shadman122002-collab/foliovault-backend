@@ -258,6 +258,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - **Vault reveal refinement (2026-12-05):** the blue-cube vault now opens two projected front-glass panels outward during the authorization-gated reveal animation. The movement is driven by the existing reveal progress only; it does not grant access or replace server authorization. Reduced-motion mode opens directly to the final reveal state.
 - **Accessibility token refinement (2026-12-05):** the shared interface primary blue and muted text tokens were darkened to meet WCAG AA contrast against their intended primary/button and mist-surface backgrounds. The brighter blue remains in the projected vault-core artwork, preserving the signature cube treatment.
 - **Owner credential keyboard flow (2026-12-05):** the credential-rotation form now moves through current and new passphrase fields with Next, and the confirmation field can request rotation with Done only when the existing 14-character/match/busy validation permits it.
+- **Recipient role-exit secret cleanup (2026-12-05):** the application shell now always invokes the activation-state clearing action when switching out of Recipient mode, covering both first-time activation and Add Access. This clears an unfinished one-time code and releases `FLAG_SECURE` only when no other protected content/code remains.
 
 These are source-level UI changes only and remain pending the later authorized section-wise verification gate.
 
