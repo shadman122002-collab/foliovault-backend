@@ -127,6 +127,7 @@ import java.util.Date
 import java.util.Locale
 import com.example.ui.viewmodel.ViewerState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
