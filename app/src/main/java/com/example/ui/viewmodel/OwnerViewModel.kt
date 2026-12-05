@@ -74,7 +74,7 @@ class OwnerViewModel(
     }
 
     fun updatePassphrase(value: String) {
-        _uiState.update { it.copy(passphraseInput = value, errorBanner = null) }
+        _uiState.update { it.copy(passphraseInput = value.take(256), errorBanner = null) }
     }
 
     fun signIn() {
