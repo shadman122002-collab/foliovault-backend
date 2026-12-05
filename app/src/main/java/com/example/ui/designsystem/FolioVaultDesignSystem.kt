@@ -39,7 +39,7 @@ object FolioVaultPalette {
 
     val Ink = Color(0xFF17283B)
     val InkSecondary = Color(0xFF52677C)
-    val InkMuted = Color(0xFF74879A)
+    val InkMuted = Color(0xFF5D7082)
 
     val CoreBlue = Color(0xFF2879F4)
     val CoreBlueDeep = Color(0xFF174DB8)
