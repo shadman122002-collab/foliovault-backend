@@ -513,16 +513,16 @@ fun FolioVaultRedesignedShell(
                                             }
                                             Box(Modifier.weight(1.06f).fillMaxHeight()) {
                                                 OwnerDocumentDetailsScreen(
-                                            document = selectedDocument,
-                                            busy = ownerState.isBusy,
-                                            actionError = ownerState.errorBanner?.takeIf { it != ownerState.documentsLoadError },
-                                            listLoadError = ownerState.documentsLoadError,
-                                            statusMessage = ownerState.statusBanner,
-                                            onBack = { selectedOwnerDocumentId = null },
-                                            onIssueCode = { onGenerateCode(selectedDocument.documentId) },
-                                            onToggleAccess = { onToggleDocumentAccess(selectedDocument.documentId, it) },
-                                            onRevokeDevice = onRevokeDevice,
-                                        )
+                                                    document = selectedDocument,
+                                                    busy = ownerState.isBusy,
+                                                    actionError = ownerState.errorBanner?.takeIf { it != ownerState.documentsLoadError },
+                                                    listLoadError = ownerState.documentsLoadError,
+                                                    statusMessage = ownerState.statusBanner,
+                                                    onBack = { selectedOwnerDocumentId = null },
+                                                    onIssueCode = { onGenerateCode(selectedDocument.documentId) },
+                                                    onToggleAccess = { onToggleDocumentAccess(selectedDocument.documentId, it) },
+                                                    onRevokeDevice = onRevokeDevice,
+                                                )
                                             }
                                         }
                                     } else if (selectedDocument != null) {
