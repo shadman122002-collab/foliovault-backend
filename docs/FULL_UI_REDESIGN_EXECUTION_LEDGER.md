@@ -363,3 +363,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Malformed or unsupported image decoding now resolves to the profile's normal validation error state instead of allowing a preview-decoding exception to escape the picker coroutine. Rejected image bytes are still cleared.
 - Source commit: `79e90dda53eb78b1b29fa60bd53fd324a492b766`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner profile pending-image cleanup — 5 December 2026
+- Added disposal cleanup for an unsaved avatar selection. If the Owner profile screen exits while the crop dialog is still open, the pending image byte buffer is zeroed rather than being left in memory until garbage collection.
+- Source commit: `4100eca8f2e5e9b58fee2ddc75cdbfdad8b456b0`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
