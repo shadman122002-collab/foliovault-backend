@@ -133,10 +133,10 @@ internal fun FolioVault3DPortalV2(
         )
         val warmHardware = rememberPbrMaterialInstanceV2(
             materialLoader = materialLoader,
-            color = Color(0xFFD6B782),
-            metallic = 0.86f,
-            roughness = 0.23f,
-            reflectance = 0.72f,
+            color = Color(0xFFD4A8B9),
+            metallic = 0.84f,
+            roughness = 0.20f,
+            reflectance = 0.80f,
         )
         val glassDoor = rememberPbrMaterialInstanceV2(
             materialLoader = materialLoader,
@@ -176,6 +176,14 @@ internal fun FolioVault3DPortalV2(
         val circuit = rememberUnlitMaterialInstanceV2(
             materialLoader = materialLoader,
             color = Color(0xFF9AEAF4),
+        )
+        val coreBandHalo = rememberUnlitMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0x3347CBEA),
+        )
+        val coreBand = rememberUnlitMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0x9954DDF4),
         )
 
         // Soft blue/cool and warm point lights create readable specular separation on the PBR surfaces.
@@ -248,6 +256,18 @@ internal fun FolioVault3DPortalV2(
 
         // The core sits behind the door so the closed state reveals only hints of its light.
         Node(position = Position(0f, 0.02f, -0.42f)) {
+            // A translucent cyan light band crosses the core and reaches the inner rails,
+            // matching the approved blue-system-core reference without hiding its facets.
+            CubeNode(
+                size = Size(2.44f, 0.18f, 0.026f),
+                position = Position(0f, 0.02f, 0.75f),
+                materialInstance = coreBandHalo,
+            )
+            CubeNode(
+                size = Size(2.44f, 0.058f, 0.038f),
+                position = Position(0f, 0.02f, 0.775f),
+                materialInstance = coreBand,
+            )
             CubeNode(
                 size = Size(0.90f, 0.90f, 0.90f),
                 rotation = Rotation(30f, 34f, 8f),
