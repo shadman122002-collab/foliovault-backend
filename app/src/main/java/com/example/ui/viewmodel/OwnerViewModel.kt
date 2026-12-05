@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import com.example.data.ChatConversationItemDto
-import com.example.data.ChatMessageItemDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.HealthDto
