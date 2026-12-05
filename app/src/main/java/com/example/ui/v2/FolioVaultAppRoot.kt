@@ -848,41 +848,62 @@ private fun <T> AreaBottomBarV2(
     selected: T,
     onSelect: (T) -> Unit,
 ) where T : Enum<T> {
-    Surface(color = Color.White.copy(alpha = 0.96f), tonalElevation = 5.dp) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                Color.White.copy(alpha = 0.86f),
+                RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+            ),
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        color = Color(0xFFFDFCF9).copy(alpha = 0.92f),
+        tonalElevation = 3.dp,
+        shadowElevation = 4.dp,
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
-                val label = when (item) {
+                val fullLabel = when (item) {
                     is OwnerArea -> item.label
                     is RecipientArea -> item.label
                     else -> item.name
                 }
+                val label = when (item) {
+                    OwnerArea.OVERVIEW -> "Home"
+                    OwnerArea.DOCUMENTS -> "Docs"
+                    OwnerArea.MESSAGES -> "Chat"
+                    RecipientArea.MESSAGES -> "Chat"
+                    else -> fullLabel
+                }
                 val active = item == selected
                 Column(
                     modifier = Modifier
-                        .width(72.dp)
-                        .heightIn(min = 50.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (active) FolioVaultPalette.Ice.copy(alpha = 0.78f) else Color.Transparent)
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(
+                            if (active) FolioVaultPalette.Ice.copy(alpha = 0.82f)
+                            else Color.Transparent,
+                        )
                         .selectable(
                             selected = active,
                             role = Role.Tab,
                             onClick = { onSelect(item) },
                         )
-                        .padding(horizontal = 4.dp, vertical = 5.dp),
+                        .padding(horizontal = 1.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Icon(
                         imageVector = areaIconV2(item),
-                        contentDescription = label,
-                        modifier = Modifier.size(20.dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp),
                         tint = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
                     )
                     Text(
