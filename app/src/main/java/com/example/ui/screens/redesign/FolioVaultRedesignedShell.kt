@@ -42,6 +42,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -815,6 +817,7 @@ private fun FolioVaultSidebarItem(
                 role = androidx.compose.ui.semantics.Role.Button,
                 onClick = onClick,
             )
+            .semantics { this.selected = selected }
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1309,7 +1312,10 @@ private fun RoleChoice(
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.clip(CircleShape).background(if (selected) Color.White else Color.Transparent),
+        modifier = Modifier
+            .semantics { this.selected = selected }
+            .clip(CircleShape)
+            .background(if (selected) Color.White else Color.Transparent),
         colors = ButtonDefaults.textButtonColors(
             contentColor = if (selected) FolioVaultPalette.CoreBlueDeep else FolioVaultPalette.InkSecondary,
         ),
