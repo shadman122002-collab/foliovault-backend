@@ -738,6 +738,7 @@ private fun RecipientUnavailableGrantV2(
     busy: Boolean,
     onRemove: () -> Unit,
 ) {
+    var confirmRemove by remember(binding.deviceId) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.Center,
@@ -752,11 +753,40 @@ private fun RecipientUnavailableGrantV2(
                     color = FolioVaultPalette.InkMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                OutlinedButton(onClick = onRemove, enabled = !busy) {
+                OutlinedButton(
+                    onClick = { confirmRemove = true },
+                    enabled = !busy,
+                ) {
                     Text("Remove local grant")
                 }
             }
         }
+    }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmRemove = false },
+            title = { Text("Remove local grant?") },
+            text = {
+                Text(
+                    "This removes the encrypted device-binding record and its in-memory token from this device only. It does not restore access or change the Owner's server-side decision.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        confirmRemove = false
+                        onRemove()
+                    },
+                ) { Text("Remove locally") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = { confirmRemove = false },
+                ) { Text("Cancel") }
+            },
+        )
     }
 }
 
