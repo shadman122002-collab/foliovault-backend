@@ -171,3 +171,81 @@ data class ApiErrorDetailDto(
     val code: String = "UNKNOWN_ERROR",
     val message: String = "Request failed.",
 )
+
+
+@JsonClass(generateAdapter = true)
+data class ChatMessagePreviewDto(
+    val id: String,
+    @Json(name = "sender_role") val senderRole: String,
+    @Json(name = "sender_label") val senderLabel: String,
+    val body: String,
+    @Json(name = "moderation_status") val moderationStatus: String,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatRequestItemDto(
+    val id: String,
+    @Json(name = "conversation_id") val conversationId: String,
+    @Json(name = "sender_role") val senderRole: String,
+    val status: String,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "initial_message") val initialMessage: ChatMessagePreviewDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatConversationItemDto(
+    val id: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    val status: String,
+    @Json(name = "last_message") val lastMessage: ChatMessagePreviewDto? = null,
+    @Json(name = "unread_count") val unreadCount: Int = 0,
+    @Json(name = "updated_at") val updatedAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatMessageItemDto(
+    val id: String,
+    @Json(name = "sender_role") val senderRole: String,
+    @Json(name = "sender_label") val senderLabel: String,
+    val body: String,
+    @Json(name = "moderation_status") val moderationStatus: String,
+    @Json(name = "moderation_reason") val moderationReason: String? = null,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "read_at") val readAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatRequestCreateDto(
+    @Json(name = "initial_message") val initialMessage: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatMessageCreateDto(
+    val body: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatPresenceDto(
+    @Json(name = "owner_online") val ownerOnline: Boolean,
+    @Json(name = "recipient_online") val recipientOnline: Boolean,
+    @Json(name = "owner_last_active_at") val ownerLastActiveAt: String? = null,
+    @Json(name = "recipient_last_active_at") val recipientLastActiveAt: String? = null,
+    @Json(name = "online_window_seconds") val onlineWindowSeconds: Int = 120,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatInboxResponseDto(
+    val conversations: List<ChatConversationItemDto>,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatTimelineResponseDto(
+    @Json(name = "conversation_id") val conversationId: String,
+    @Json(name = "request_status") val requestStatus: String? = null,
+    val messages: List<ChatMessageItemDto>,
+    val requests: List<ChatRequestItemDto>,
+    val presence: ChatPresenceDto,
+)
