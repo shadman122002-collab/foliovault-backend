@@ -155,10 +155,22 @@ fun FolioVaultAppRoot(
     BackHandler(enabled = entry != "welcome" || recipientState.viewer.isOpen) {
         when {
             recipientState.viewer.isOpen -> recipientViewModel.closeProtectedViewer()
-            entry != "welcome" -> {
-                if (entry == "recipient") recipientViewModel.clearChatState()
+            entry == "owner" && selectedOwnerDocumentId != null -> {
+                selectedOwnerDocumentId = null
+            }
+            entry == "owner" -> {
+                ownerViewModel.updatePassphrase("")
+                ownerViewModel.setSensitiveCredentialInputPresent(false)
+                ownerViewModel.dismissGeneratedCode()
                 entry = "welcome"
             }
+            entry == "recipient" -> {
+                recipientViewModel.updateActivationCode("")
+                recipientViewModel.cancelAddingDocument()
+                recipientViewModel.clearChatState()
+                entry = "welcome"
+            }
+            else -> entry = "welcome"
         }
     }
 
@@ -333,6 +345,9 @@ private fun OwnerWorkspaceV2(
 ) {
     val area = OwnerArea.values().firstOrNull { it.name == selectedArea } ?: OwnerArea.OVERVIEW
     var showSessionRevokeConfirmation by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = selectedDocumentId != null || area != OwnerArea.OVERVIEW) {
+        if (selectedDocumentId != null) onDocumentSelect(null) else onAreaChange(OwnerArea.OVERVIEW)
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val mediumOrLarger = maxWidth >= 600.dp
@@ -429,6 +444,7 @@ private fun RecipientWorkspaceV2(
     onBack: () -> Unit,
 ) {
     val area = RecipientArea.values().firstOrNull { it.name == selectedArea } ?: RecipientArea.HOME
+    BackHandler(enabled = area != RecipientArea.HOME) { onAreaChange(RecipientArea.HOME) }
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
     val bindings = grants?.bindings.orEmpty()
     val selected = bindings.firstOrNull { it.deviceId == selectedDeviceId } ?: bindings.firstOrNull()
@@ -903,6 +919,7 @@ private fun OwnerDocumentsV2(
             it.recipientLabel.contains(query, ignoreCase = true) ||
             it.ownerNote.contains(query, ignoreCase = true)
     }
+    BackHandler(enabled = selected != null) { onDocumentSelect(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val splitPane = maxWidth >= 720.dp
@@ -1316,6 +1333,7 @@ private fun OwnerMessagesV2(
     foldInfo: FolioFoldInfo?,
 ) {
     val timeline = state.selectedChatTimeline
+    BackHandler(enabled = timeline != null) { viewModel.clearSelectedChat() }
     LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1727,6 +1745,10 @@ private fun RecipientMessagesV2(
     var target by remember(selected?.deviceId) { mutableStateOf(selected) }
     val timeline = state.chatTimeline?.takeIf {
         state.chatBindingDeviceId == target?.deviceId
+    }
+    BackHandler(enabled = target != null) {
+        target = null
+        viewModel.clearChatState()
     }
     LaunchedEffect(target?.deviceId) {
         target?.let(viewModel::loadChatTimeline)
