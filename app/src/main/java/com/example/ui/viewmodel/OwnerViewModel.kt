@@ -95,6 +95,10 @@ class OwnerViewModel(
                             isBusy = false,
                             passphraseInput = "",
                             isAuthenticated = true,
+                            hasLoadedDocuments = false,
+                            isLoadingDocuments = false,
+                            documentsLoadError = null,
+                            documents = emptyList(),
                             credentialVersion = res.data,
                             sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
                             statusBanner = "Authenticated (Credential v${res.data}).",
@@ -317,7 +321,11 @@ class OwnerViewModel(
                             isBusy = false,
                             isAuthenticated = false,
                             documents = emptyList(),
+                            hasLoadedDocuments = false,
+                            isLoadingDocuments = false,
+                            documentsLoadError = null,
                             latestGeneratedCode = null,
+                            sessionExpiresAtEpoch = 0L,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
                     }
@@ -332,9 +340,14 @@ class OwnerViewModel(
             repository.ownerLogout(serverUrl)
             _uiState.update {
                 it.copy(
+                    isBusy = false,
                     isAuthenticated = false,
                     documents = emptyList(),
+                    hasLoadedDocuments = false,
+                    isLoadingDocuments = false,
+                    documentsLoadError = null,
                     latestGeneratedCode = null,
+                    sessionExpiresAtEpoch = 0L,
                     statusBanner = "Signed out of Owner Console.",
                 )
             }
