@@ -360,3 +360,8 @@ Recent commits:
 - OwnerUploadDialogV2 dismisses only when `busy == false`; document access and device revoke confirmations already had the same guard.
 - Read-back SHAs: Root `d515acd89620b66b20a49dcf908069d3e81e9342`; OwnerViewModel `062ffae65c8c2f557bf675196c37f9296a8052cd`.
 - No compile, build, lint, test, CI, emulator or device validation was run.
+## 24. Owner cached-record refresh state — 2026-12-05
+
+- Added progress panels for cached-record refresh in Overview, Documents list/detail, Bound Devices and chat's device-choice section.
+- Initial loading still uses the empty-cache loading panel. Cached refresh uses a distinct “Refreshing…” message and leaves old records visible. Failed refresh displays the stale-record warning.
+- Commit `a6b8caddefa8b0539787fee4e8750765c7ecb6fd`; GitHub read-back confirmed all five refresh strings in the active Root file.
