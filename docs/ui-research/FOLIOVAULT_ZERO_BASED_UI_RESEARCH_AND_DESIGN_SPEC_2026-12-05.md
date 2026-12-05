@@ -717,3 +717,6 @@ Folded/non-separating windows use the normal width-based compact fallback. Table
 
 - Owner document, health, activation-code, access-enable/disable, device-revoke, credential-rotation, session-revoke and device-policy operations expose exception states without leaving the UI busy.
 - Recipient local bootstrap and unlink distinguish encrypted-local-storage failure from server authorization; local unlink does not imply server revoke.
+## 40. Owner credential visibility state — 2026-12-05
+
+- Passphrase visibility toggles reset to hidden when the Security screen leaves composition and whenever the Owner credential version/authentication state changes. Credential strings and sensitive-input state are cleared at the same time.
