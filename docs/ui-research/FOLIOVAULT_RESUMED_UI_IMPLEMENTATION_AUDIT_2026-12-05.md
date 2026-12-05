@@ -395,3 +395,8 @@ Recent commits:
 - Parent selection is synchronized to the resolved current result. The split-pane list, selected-tab semantics, details pane and selected Read/Renew/Unlink actions use that same binding.
 - If the filter yields zero grants while the full local grant list is non-empty, the list shows “No matching grants” and detail content is cleared.
 - Commit `6ae169d7dfba23a4c027a69c8d947de7c65b980f`; Root read-back SHA `3b6a90f9ba11dc52d9ed20a89ad19e0d47ad71f1`.
+## 31. Owner portrait busy-operation guard — 2026-12-05
+
+- Added a non-dismissible `Saving portrait` AlertDialog while the Owner profile performs picker decoding, private-store size-limit re-encoding or local deletion. This blocks parent header/back interactions that could otherwise dispose the screen while a bitmap is in use.
+- The square crop dialog is already modal and remains visible while crop/save is busy; the new guard appears only when busy and crop/delete confirmation are not active.
+- Commit `39a0b6d5cc6d2edd398fa15cf7b9461c08310844`; read-back SHA `53cf9d07a7c8784365e6edc5c78e0fb62dadbe3b`.
