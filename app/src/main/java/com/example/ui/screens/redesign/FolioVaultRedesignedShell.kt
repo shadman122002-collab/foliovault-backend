@@ -1071,34 +1071,65 @@ private fun RecipientActivationScreen(
         BackHandler(onBack = onBack)
     }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier
-            .widthIn(max = 600.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        VaultCoreGraphic(Modifier.fillMaxWidth().height(215.dp))
-        Text("Enter your secure vault", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(7.dp))
-        Text(
-            "Use the one-time activation code shared by the document owner. This device will be bound to that document grant.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = FolioVaultPalette.InkSecondary,
-        )
-        Spacer(Modifier.height(18.dp))
+
+    val activationIntroduction: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            VaultCoreGraphic(Modifier.fillMaxWidth().height(280.dp))
+            Text(
+                "Enter your secure vault",
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(9.dp))
+            Text(
+                "Use the one-time activation code shared by the document owner. This device will be bound to that document grant.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioVaultPalette.InkSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(13.dp))
+            Text(
+                "ONE-TIME CODE  ·  DEVICE-BOUND ACCESS",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+
+    val activationForm: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
-            fill = Color(0xF4FFFFFF),
-            elevation = 5.dp,
+            fill = Color(0xF7FFFFFF),
+            elevation = 6.dp,
         ) {
             Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFE7F0FF)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Key, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Activate document access", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Enter the code supplied by the Owner.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = state.activationCodeInput,
                     onValueChange = onCodeChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     label = { Text("One-time activation code") },
                     placeholder = { Text("XXXX-XXXX-XXXX") },
                     singleLine = true,
@@ -1114,7 +1145,15 @@ private fun RecipientActivationScreen(
                         },
                     ),
                 )
-                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                TextButton(
+                    onClick = { showAdvanced = !showAdvanced },
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Icon(
+                        if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.Tune,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(if (showAdvanced) "Hide connection settings" else "Connection settings")
                 }
                 if (showAdvanced) {
@@ -1131,13 +1170,18 @@ private fun RecipientActivationScreen(
                         ),
                     )
                 }
-                state.errorBanner?.let { InlineNotice(it, true) }
-                state.statusBanner?.let { InlineNotice(it, false) }
-                Spacer(Modifier.height(12.dp))
+                state.errorBanner?.let {
+                    Spacer(Modifier.height(8.dp))
+                    InlineNotice(it, true)
+                }
+                state.statusBanner?.let {
+                    Spacer(Modifier.height(8.dp))
+                    InlineNotice(it, false)
+                }
                 Button(
                     onClick = onActivate,
                     enabled = !state.isBusy && state.activationCodeInput.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     if (state.isBusy) {
@@ -1151,9 +1195,48 @@ private fun RecipientActivationScreen(
                     }
                 }
                 if (onBack != null) {
-                    TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    TextButton(
+                        onClick = onBack,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+                        enabled = !state.isBusy,
+                    ) {
                         Text("Back to library")
                     }
+                }
+            }
+        }
+    }
+
+    Column(
+        Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 840.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(0.92f)) {
+                        activationIntroduction()
+                    }
+                    Box(Modifier.weight(1.08f)) {
+                        activationForm()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    activationIntroduction()
+                    activationForm()
                 }
             }
         }
