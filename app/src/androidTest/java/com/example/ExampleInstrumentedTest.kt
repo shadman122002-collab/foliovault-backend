@@ -2,9 +2,10 @@ package com.example
 
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -21,6 +22,23 @@ class FolioVaultStartupInstrumentedTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private fun waitForSecureWindow(expected: Boolean) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            var actual = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                actual = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+            }
+            actual == expected
+        }
+    }
+
+    private fun assertSecureWindow(expected: Boolean) {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val actual = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+            assertEquals("FLAG_SECURE state mismatch", expected, actual)
+        }
+    }
+
     @Test
     fun welcomeWorkspaceRendersAndSensitiveWindowFlagStartsCleared() {
         composeRule.onNodeWithText("Choose your workspace").assertIsDisplayed()
@@ -36,38 +54,21 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.onNodeWithText("Owner workspace").performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Owner Admin Passphrase").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Owner workspace").assertIsDisplayed()
         composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
         composeRule.onNodeWithText("Owner Admin Passphrase").assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_passphrase_input").assertIsDisplayed()
 
-        composeRule.activityRule.scenario.onActivity { activity ->
-            val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
-            assertEquals("An empty Owner form does not yet contain sensitive credential input", 0, secureFlag)
-        }
+        assertSecureWindow(false)
+        composeRule.onNodeWithTag("owner_passphrase_input").performTextInput("test-only-passphrase")
+        waitForSecureWindow(true)
+        assertSecureWindow(true)
 
-        composeRule.onNode(hasSetTextAction()).performTextInput("test-only-passphrase")
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            var secured = false
-            composeRule.activityRule.scenario.onActivity { activity ->
-                secured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
-            }
-            secured
-        }
-        composeRule.activityRule.scenario.onActivity { activity ->
-            val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
-            assertEquals("Sensitive Owner passphrase input must engage FLAG_SECURE", WindowManager.LayoutParams.FLAG_SECURE, secureFlag)
-        }
-
-        composeRule.onNode(hasSetTextAction()).performTextClearance()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            var unsecured = false
-            composeRule.activityRule.scenario.onActivity { activity ->
-                unsecured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0
-            }
-            unsecured
-        }
+        composeRule.onNodeWithTag("owner_passphrase_input").performTextClearance()
+        waitForSecureWindow(false)
+        assertSecureWindow(false)
     }
 
     @Test
@@ -81,5 +82,15 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.onNodeWithText("Add a protected document").assertIsDisplayed()
         composeRule.onNodeWithText("One-time activation code").assertIsDisplayed()
         composeRule.onNodeWithText("Activate this device").assertIsDisplayed()
+        composeRule.onNodeWithTag("recipient_activation_code_input").assertIsDisplayed()
+
+        assertSecureWindow(false)
+        composeRule.onNodeWithTag("recipient_activation_code_input").performTextInput("TEST-CODE-1234")
+        waitForSecureWindow(true)
+        assertSecureWindow(true)
+
+        composeRule.onNodeWithTag("recipient_activation_code_input").performTextClearance()
+        waitForSecureWindow(false)
+        assertSecureWindow(false)
     }
 }
