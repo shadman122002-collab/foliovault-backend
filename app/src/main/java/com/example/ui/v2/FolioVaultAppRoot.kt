@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -818,7 +819,8 @@ private fun <T> AreaSidebarV2(
         modifier = Modifier
             .width(if (compact) 112.dp else 184.dp)
             .fillMaxHeight()
-            .padding(start = 14.dp, bottom = 16.dp),
+            .padding(start = 14.dp, bottom = 16.dp)
+            .selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         items.forEach { item ->
@@ -887,7 +889,8 @@ private fun <T> AreaBottomBarV2(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 5.dp),
+                .padding(horizontal = 4.dp, vertical = 5.dp)
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
