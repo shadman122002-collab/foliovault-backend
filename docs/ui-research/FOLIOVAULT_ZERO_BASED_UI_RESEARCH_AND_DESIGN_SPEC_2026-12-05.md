@@ -712,3 +712,8 @@ The uploaded source specifies an unfolded Foldable two-pane experience and a com
 Folded/non-separating windows use the normal width-based compact fallback. Tablet windows without a separating vertical hinge keep the existing adaptive sidebar and internal split panes.
 
 **Remaining limits:** absolute horizontal hinge coordinates are collected but tabletop top/bottom positioning is not yet implemented; current horizontal-fold spacing is a fallback only. Dialogs and some system windows may still span the book hinge. Source read-back/static scans do not prove compilation or physical behavior. Detailed implementation record: `FOLIOVAULT_FOLDABLE_BOOK_POSTURE_AND_READER_UPDATE_2026-12-05.md`.
+
+## 39. Remaining async ViewModel failure states — 2026-12-05
+
+- Owner document, health, activation-code, access-enable/disable, device-revoke, credential-rotation, session-revoke and device-policy operations expose exception states without leaving the UI busy.
+- Recipient local bootstrap and unlink distinguish encrypted-local-storage failure from server authorization; local unlink does not imply server revoke.
