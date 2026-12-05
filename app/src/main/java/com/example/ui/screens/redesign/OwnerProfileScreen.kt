@@ -362,6 +362,7 @@ fun OwnerProfileScreen(
                                 val zoomAtSave = zoom
                                 val offsetXAtSave = offsetX
                                 val offsetYAtSave = offsetY
+                                error = null
                                 cropped = withContext(Dispatchers.IO) {
                                     renderSquareCrop(source, zoomAtSave, offsetXAtSave, offsetYAtSave, viewportSizePx)
                                 }
