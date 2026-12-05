@@ -3837,10 +3837,11 @@ private fun OwnerCredentialRotationCard(
     onToggleConfirmVisibility: () -> Unit,
     onRequestRotation: () -> Unit,
 ) {
-    val canRotate = !state.isBusy &&
-        currentPassphrase.isNotBlank() &&
-        newPassphrase.length >= 14 &&
+    val currentCredentialValid = currentPassphrase.length in 8..256
+    val newCredentialValid = newPassphrase.length in 14..256 &&
+        newPassphrase != currentPassphrase &&
         newPassphrase == confirmNewPassphrase
+    val canRotate = !state.isBusy && currentCredentialValid && newCredentialValid
 
     FolioVaultGlassSurface(
         Modifier.fillMaxWidth(),
@@ -3942,6 +3943,30 @@ private fun OwnerCredentialRotationCard(
                     }
                 },
             )
+            if (currentPassphrase.isNotEmpty() && currentPassphrase.length < 8) {
+                Text(
+                    "Current passphrase must contain at least 8 characters.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.Danger,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
+            if (newPassphrase.length > 256) {
+                Text(
+                    "New passphrase exceeds the 256-character server limit.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.Danger,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
+            if (newPassphrase.isNotEmpty() && newPassphrase == currentPassphrase) {
+                Text(
+                    "New passphrase must differ from the current passphrase.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.Danger,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
             if (confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase) {
                 Text(
                     "The new passphrases do not match.",
