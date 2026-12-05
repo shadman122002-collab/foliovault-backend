@@ -33,7 +33,7 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.onNodeWithText("Owner workspace").performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Unlock Owner access").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Owner Admin Passphrase").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Owner workspace").assertIsDisplayed()
         composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
