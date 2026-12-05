@@ -250,6 +250,16 @@ private fun saveCroppedOwnerAvatar(
     }
 }
 
+private fun releaseFolderReadPermission(context: android.content.Context, treeUri: Uri?) {
+    if (treeUri == null) return
+    runCatching {
+        context.contentResolver.releasePersistableUriPermission(
+            treeUri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+    }
+}
+
 private data class FolderPdfSelection(
     val rootName: String,
     val files: List<FolderPdfItem>,
@@ -393,7 +403,11 @@ fun OwnerConsoleScreen(
     var pendingPdfNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingPdfTitles by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingFolderImportName by remember { mutableStateOf<String?>(null) }
+    var pendingFolderTreeUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFolderSkippedCount by remember { mutableStateOf(0) }
+    DisposableEffect(context) {
+        onDispose { releaseFolderReadPermission(context, pendingFolderTreeUri) }
+    }
     val latestUiState by rememberUpdatedState(uiState)
     var isResolvingPickerMetadata by remember { mutableStateOf(false) }
     var batchUploadProgress by remember { mutableStateOf<Float?>(null) }
@@ -451,6 +465,8 @@ fun OwnerConsoleScreen(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { treeUri ->
         if (treeUri != null) {
+            releaseFolderReadPermission(context, pendingFolderTreeUri)
+            pendingFolderTreeUri = treeUri
             pickerMetadataJob?.cancel()
             isResolvingPickerMetadata = true
             localPickerError = null
@@ -471,6 +487,8 @@ fun OwnerConsoleScreen(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
+                    releaseFolderReadPermission(context, pendingFolderTreeUri)
+                    pendingFolderTreeUri = null
                     localPickerError = error.message ?: "Unable to read PDFs from the selected folder."
                 } finally {
                     if (pickerMetadataJob === currentCoroutineContext()[Job]) {
@@ -590,6 +608,8 @@ fun OwnerConsoleScreen(
                         pendingPdfNames = emptyList()
                         pendingPdfTitles = emptyList()
                         pendingFolderImportName = null
+                        releaseFolderReadPermission(context, pendingFolderTreeUri)
+                        pendingFolderTreeUri = null
                         pendingFolderSkippedCount = 0
                         localPickerError = null
                         localPickerStatus = null
@@ -1241,11 +1261,14 @@ fun OwnerConsoleScreen(
         val folderImportName = pendingFolderImportName
         val folderTitles = pendingPdfTitles.toList()
         val selectedFileNames = pendingPdfNames.toList()
+        val folderTreeUri = pendingFolderTreeUri
         val folderSkippedCount = pendingFolderSkippedCount
         UploadPdfMetadataDialog(
             fileNames = if (folderImportName != null) folderTitles else pendingPdfNames,
             folderImportName = folderImportName,
             onDismiss = {
+                releaseFolderReadPermission(context, pendingFolderTreeUri)
+                pendingFolderTreeUri = null
                 pendingPdfUris = null
                 pendingPdfNames = emptyList()
                 pendingPdfTitles = emptyList()
@@ -1253,6 +1276,7 @@ fun OwnerConsoleScreen(
                 pendingFolderSkippedCount = 0
             },
             onConfirm = { title, recipientLabel, ownerNote ->
+                pendingFolderTreeUri = null
                 pendingPdfUris = null
                 pendingPdfNames = emptyList()
                 pendingPdfTitles = emptyList()
@@ -1445,6 +1469,7 @@ fun OwnerConsoleScreen(
                         // Cancellation (including Owner sign-out) must not leave stale local progress visible.
                         batchUploadProgress = null
                         batchUploadLabel = null
+                        releaseFolderReadPermission(context, folderTreeUri)
                         if (batchUploadJob === currentCoroutineContext()[Job]) {
                             batchUploadJob = null
                         }
