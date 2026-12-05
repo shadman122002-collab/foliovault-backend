@@ -3761,6 +3761,7 @@ private fun ProtectedReaderV2(
                             readerZoom = readerZoom,
                             interactionEnabled = interactionEnabled,
                             lampProgress = lampTravel.value,
+                            onZoomChange = { readerZoom = it },
                             onRequestPage = onRequestPage,
                             onRetryPage = onRetryPage,
                         )
@@ -3770,7 +3771,9 @@ private fun ProtectedReaderV2(
             foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
                 MessagePanelV2(
                     title = "Expand the reading window",
-                    body = "The current app window does not have enough space on both sides of the fold for protected reading controls and the PDF page workspace.",
+                    body = "The current app window does not have enough space on both sides of the fold for protected reading controls and the PDF page workspace. Expand the window or close the Reader.",
+                    action = "Close Reader",
+                    onAction = onRequestClose,
                 )
             }
             else -> {
@@ -3812,6 +3815,7 @@ private fun ProtectedReaderV2(
                         readerZoom = readerZoom,
                         interactionEnabled = interactionEnabled,
                         lampProgress = lampTravel.value,
+                        onZoomChange = { readerZoom = it },
                         onRequestPage = onRequestPage,
                         onRetryPage = onRetryPage,
                     )
@@ -3828,6 +3832,7 @@ private fun ReaderPageAreaV2(
     readerZoom: Float,
     interactionEnabled: Boolean,
     lampProgress: Float,
+    onZoomChange: (Float) -> Unit,
     onRequestPage: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
 ) {
@@ -3880,7 +3885,7 @@ private fun ReaderPageAreaV2(
                             error = viewer.pageErrors[page],
                             zoom = readerZoom,
                             interactionEnabled = interactionEnabled,
-                            onZoomChange = { /* the shared reader scale is controlled by the pane */ },
+                            onZoomChange = onZoomChange,
                             onRetry = { onRetryPage(page) },
                             modifier = Modifier.fillMaxWidth().widthIn(max = 820.dp),
                         )
