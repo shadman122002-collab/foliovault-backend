@@ -769,7 +769,7 @@ private fun OwnerWorkspaceV2(
                                 .fillMaxHeight()
                                 .background(Color(0xFFE7E8E4)),
                         )
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                        Box(Modifier.width(bookMetrics.rightPaneWidth).fillMaxHeight()) {
                             when (area) {
                                 OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
                                 OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
