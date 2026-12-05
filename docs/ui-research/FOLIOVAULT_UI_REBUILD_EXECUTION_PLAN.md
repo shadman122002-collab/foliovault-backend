@@ -554,3 +554,9 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Owner Security disposes its transient current/new/confirmation passphrase strings when leaving composition and resets `hasSensitiveCredentialInput`, allowing the Activity to clear `FLAG_SECURE` only after the sensitive fields are gone.
 - The Owner ViewModel upload path tracks the byte array privately and fills it with zeroes in `finally`; it also clears a rejected buffer immediately if an upload is attempted while another operation is busy.
 - A simple typed ViewModel call-site scan found zero mismatches between Owner composables and OwnerViewModel methods, and between Recipient composables and RecipientViewModel methods. This is a lexical/source check, not compilation proof.
+## 23. Sensitive-data disposal and upload cancellation handling — 2026-12-05
+
+- Owner Security screen disposal clears all three transient Compose credential strings (`current`, `next`, `confirm`) and resets the ViewModel sensitive-input flag; the Activity then reevaluates `FLAG_SECURE` from current state.
+- Owner PDF upload now explicitly rethrows `CancellationException` so structured cancellation is not converted into a normal upload error. The same `finally` block zeroes the original PDF byte array and clears the private active-buffer reference on all terminal paths.
+- The Root source read-back confirms the Recipient grant-list selected state uses its `selected` parameter (no stale `target` variable); Owner upload dialog outside/back dismiss is guarded while busy.
+- Dialog audit: async/destructive dialogs for session revoke, document enable/disable, device revoke, local-grant unlink, grant removal and Owner PDF upload all guard dismissal while busy. Activation-code dialog is informational after the one-time code has been generated.
