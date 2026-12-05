@@ -121,6 +121,12 @@ fun FolioVaultRedesignedShell(
     }
     val recipientWorkspaceAuthorized =
         recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.isAddingDocument
+    val roleSwitchEnabled =
+        !recipientState.isBusy &&
+            !ownerState.isBusy &&
+            !showUploadDialog &&
+            !uploadResultPending &&
+            ownerState.latestGeneratedCode == null
 
     LaunchedEffect(ownerState.isAuthenticated, uploadResultPending) {
         if (!ownerState.isAuthenticated) {
@@ -308,6 +314,7 @@ fun FolioVaultRedesignedShell(
                 topBar = {
                     FolioVaultHeader(
                         role = activeRole,
+                        enabled = roleSwitchEnabled,
                         onRoleChange = { activeRole = it },
                     )
                 },
@@ -789,7 +796,11 @@ private fun VaultUnlockRevealScreen(
 }
 
 @Composable
-private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Unit) {
+private fun FolioVaultHeader(
+    role: AppRoleTab,
+    enabled: Boolean,
+    onRoleChange: (AppRoleTab) -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactHeader = maxWidth < 420.dp
         Column(
@@ -845,7 +856,7 @@ private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Uni
                             }
                         }
                         if (!compactHeader) {
-                            FolioVaultRoleSwitch(role, onRoleChange)
+                            FolioVaultRoleSwitch(role, enabled, onRoleChange)
                         }
                     }
                     if (compactHeader) {
@@ -853,7 +864,7 @@ private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Uni
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
                         ) {
-                            FolioVaultRoleSwitch(role, onRoleChange)
+                            FolioVaultRoleSwitch(role, enabled, onRoleChange)
                         }
                     }
                 }
@@ -865,6 +876,7 @@ private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Uni
 @Composable
 private fun FolioVaultRoleSwitch(
     role: AppRoleTab,
+    enabled: Boolean,
     onRoleChange: (AppRoleTab) -> Unit,
 ) {
     Row(
@@ -874,24 +886,32 @@ private fun FolioVaultRoleSwitch(
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoleChoice("Recipient", role == AppRoleTab.RECIPIENT) {
+        RoleChoice("Recipient", role == AppRoleTab.RECIPIENT, enabled) {
             onRoleChange(AppRoleTab.RECIPIENT)
         }
-        RoleChoice("Owner", role == AppRoleTab.OWNER) {
+        RoleChoice("Owner", role == AppRoleTab.OWNER, enabled) {
             onRoleChange(AppRoleTab.OWNER)
         }
     }
 }
 
 @Composable
-private fun RoleChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RoleChoice(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.clip(CircleShape).background(if (selected) Color.White else Color.Transparent),
         colors = ButtonDefaults.textButtonColors(
             contentColor = if (selected) FolioVaultPalette.CoreBlueDeep else FolioVaultPalette.InkSecondary,
         ),
-    ) { Text(label, style = MaterialTheme.typography.labelLarge) }
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 @Composable
