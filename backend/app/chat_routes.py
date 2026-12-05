@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.chat_moderation import has_prohibited_language
 from app.crypto import ensure_utc
 from app.database import get_db
 from app.models import DeviceBinding, Document
+from app.rate_limit import limiter
 from app.schemas import (
     ChatConversationItem, ChatInboxResponse, ChatMessageCreate, ChatMessageItem,
     ChatMessagePreview, ChatPresenceResponse, ChatRequestCreate, ChatRequestItem,
@@ -224,8 +225,9 @@ def _recipient_conversation(db: Session, auth: AuthorizedDeviceContext, document
     return conversation
 
 
+@limiter.limit("60/minute")
 @router.get("/api/v1/owner/chat/conversations", response_model=ChatInboxResponse)
-def owner_chat_inbox(_owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
+def owner_chat_inbox(request: Request, _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
     conversations = db.scalars(select(ChatConversation).order_by(ChatConversation.updated_at.desc()).limit(200)).all()
     items = []
     for conversation in conversations:
@@ -255,8 +257,10 @@ def owner_chat_inbox(_owner: AuthorizedOwnerContext = Depends(require_owner_sess
     return ChatInboxResponse(conversations=items)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/grants/{grant_id}/requests", response_model=ChatRequestItem, status_code=201)
 def owner_create_chat_request(
+    request: Request,
     grant_id: str, body: ChatRequestCreate,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
@@ -268,8 +272,10 @@ def owner_create_chat_request(
     return _create_request(db, conversation, "owner", "Owner", body.initial_message, None)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/requests", response_model=ChatRequestItem, status_code=201)
 def recipient_create_chat_request(
+    request: Request,
     document_id: str, body: ChatRequestCreate,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
@@ -279,8 +285,10 @@ def recipient_create_chat_request(
     return _create_request(db, conversation, "recipient", auth.document.recipient_label, body.initial_message, auth.device.key_fingerprint)
 
 
+@limiter.limit("60/minute")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/requests/{request_id}/accept", response_model=ChatRequestItem)
 def owner_accept_request(
+    request: Request,
     conversation_id: str, request_id: str,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
@@ -288,8 +296,10 @@ def owner_accept_request(
     return _decide(db, conversation, request_id, "owner", True)
 
 
+@limiter.limit("60/minute")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/requests/{request_id}/reject", response_model=ChatRequestItem)
 def owner_reject_request(
+    request: Request,
     conversation_id: str, request_id: str,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
@@ -297,24 +307,30 @@ def owner_reject_request(
     return _decide(db, conversation, request_id, "owner", False)
 
 
+@limiter.limit("60/minute")
 @router.post("/api/v1/documents/{document_id}/chat/requests/{request_id}/accept", response_model=ChatRequestItem)
 def recipient_accept_request(
+    request: Request,
     document_id: str, request_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
     return _decide(db, _recipient_conversation(db, auth, document_id), request_id, "recipient", True)
 
 
+@limiter.limit("60/minute")
 @router.post("/api/v1/documents/{document_id}/chat/requests/{request_id}/reject", response_model=ChatRequestItem)
 def recipient_reject_request(
+    request: Request,
     document_id: str, request_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
     return _decide(db, _recipient_conversation(db, auth, document_id), request_id, "recipient", False)
 
 
+@limiter.limit("60/minute")
 @router.get("/api/v1/documents/{document_id}/chat", response_model=ChatTimelineResponse)
 def recipient_timeline(
+    request: Request,
     document_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
@@ -324,16 +340,20 @@ def recipient_timeline(
     return _timeline(db, _get_conversation(db, auth.device, now), "recipient", now)
 
 
+@limiter.limit("60/minute")
 @router.get("/api/v1/owner/chat/conversations/{conversation_id}", response_model=ChatTimelineResponse)
 def owner_timeline(
+    request: Request,
     conversation_id: str, _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
     conversation, _, _ = _owner_context(db, conversation_id)
     return _timeline(db, conversation, "owner", _now())
 
 
+@limiter.limit("30/minute")
 @router.post("/api/v1/documents/{document_id}/chat/messages", response_model=ChatMessageItem, status_code=201)
 def recipient_send_message(
+    request: Request,
     document_id: str, body: ChatMessageCreate,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
@@ -358,8 +378,10 @@ def recipient_send_message(
     return _message(message)
 
 
+@limiter.limit("30/minute")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem, status_code=201)
 def owner_send_message(
+    request: Request,
     conversation_id: str, body: ChatMessageCreate,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
@@ -383,8 +405,10 @@ def owner_send_message(
     return _message(message)
 
 
+@limiter.limit("5/hour")
 @router.post("/api/v1/owner/devices/{device_id}/policy-reset", response_model=OwnerActionResponse)
 def owner_reset_device_policy(
+    request: Request,
     device_id: str, _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
     device = db.get(DeviceBinding, device_id)
