@@ -1,6 +1,7 @@
 # FolioVault Android Test Migration Checkpoint
 
-**Date:** 2026-12-05  
+**Checkpoint date:** 2026-12-05  
+**Latest update:** 2026-12-06  
 **Branch:** `main`  
 **Status:** Test source migration committed; execution not yet verified.
 
@@ -42,11 +43,25 @@ These changes do not alter the encryption format, key aliases, request-proof pro
 
 ## CI toolchain alignment
 
-The Android app declares Java source/target compatibility and Kotlin JVM target 21, uses Android compile SDK 37, and pins Gradle 9.9.3 with its official distribution SHA-256 in `gradle/wrapper/gradle-wrapper.properties`. The reusable Android validation workflow configures JDK 21, installs Android platforms 36 and 37, and uses the repository's `./gradlew` wrapper. It has two independently selectable lanes:
+The Android app compiles Java and Kotlin for JVM 21 and targets Android compile SDK 37. The toolchain is pinned to a mutually supported release set:
+- Android Gradle Plugin **9.3.1**.
+- Kotlin / Compose compiler plugin **2.4.21**.
+- Gradle Wrapper **9.7.0**, with the official binary ZIP SHA-256 in `gradle/wrapper/gradle-wrapper.properties`.
+- KSP **2.3.8**.
+- CI runs on JDK 21 and installs Android platforms 36 and 37 plus Build Tools 36.0.0.
+
+Compatibility rationale: Kotlin's official KGP matrix lists Kotlin 2.4.21 as fully supported through Gradle 9.7.0 and AGP 9.3.1. Android's AGP compatibility documentation lists API 37.0 support from AGP 9.1.1, so AGP 9.3.1 retains the project's API 37.0 compile target while avoiding the previous AGP 9.5.2 / Gradle 9.9.3 combination that sat outside Kotlin 2.4.21's fully supported range. The CI JDK is 21 to match the project's Java/Kotlin bytecode target; AGP itself does not require JDK 21.
+
+The reusable Android validation workflow uses `gradle/actions/setup-gradle@v6` with `validate-wrappers: true`; this validates the checked-in Wrapper JAR. The Wrapper's `distributionSha256Sum` separately verifies the Gradle ZIP. Its two independently selectable lanes are:
 - Unit lane: `:app:lintDebug`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
 - Emulator lane: `:app:connectedDebugAndroidTest` on API 36; when selected alone, it first assembles the debug APK.
 
-Build Tools 36.0.0 remain explicitly installed because AGP 9.5.x uses 36.0.0 as its default build-tools version.
+Official compatibility references:
+- https://kotlinlang.org/docs/gradle-configure-project.html
+- https://developer.android.com/build/releases/about-agp
+- https://developer.android.com/build/releases/agp-9-3-0-release-notes
+- https://gradle.org/release-checksums/
+- https://docs.gradle.org/current/userguide/github-actions.html
 
 ## Deliberately not claimed
 
