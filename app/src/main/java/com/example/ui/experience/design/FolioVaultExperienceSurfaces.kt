@@ -11,11 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,7 +56,6 @@ fun FolioVaultAtmosphere(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(0.dp))
             .background(
                 Brush.linearGradient(
                     colors = listOf(
@@ -180,7 +180,9 @@ fun FolioExperienceScrollableContent(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = modifier.padding(contentPadding),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
         content = content,
     )
 }
