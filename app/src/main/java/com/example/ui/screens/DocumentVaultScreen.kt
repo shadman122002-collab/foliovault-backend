@@ -124,7 +124,17 @@ private fun RecipientProfileCard(bindings: List<PersistedDeviceBinding>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    if (bindings.isNotEmpty()) {
+    if (bindings.isEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        EditorialCard(modifier = Modifier.testTag("recipient_profile_empty_bindings")) {
+            Text("No document bindings yet", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "This installation will list each PDF after the Owner assigns it and the device completes activation.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
         Spacer(Modifier.height(12.dp))
         Text(
             "Document bindings (${bindings.distinctBy { "${it.deviceId}:${it.activationRef}" }.size})",
