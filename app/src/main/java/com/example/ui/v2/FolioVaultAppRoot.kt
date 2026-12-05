@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,6 +109,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ChatConversationItemDto
@@ -162,7 +165,9 @@ private fun rememberBookPaneMetricsV2(
 ): FolioBookPaneMetricsV2? {
     if (foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL) return null
     val density = LocalDensity.current
-    val safeLeft = with(density) { WindowInsets.safeDrawing.getLeft(this).toDp() }
+    val safeLeft = WindowInsets.safeDrawing
+        .asPaddingValues()
+        .calculateStartPadding(LayoutDirection.Ltr)
     val left = (foldInfo.hingeLeft - safeLeft).coerceAtLeast(0.dp)
     val right = (foldInfo.hingeRight - safeLeft).coerceAtLeast(left)
     val gutter = (right - left).coerceAtLeast(16.dp)
@@ -929,10 +934,12 @@ private fun <T> AreaSidebarV2(
     selected: T,
     compact: Boolean,
     onSelect: (T) -> Unit,
+    widthOverride: Dp? = null,
+    footerContent: (@Composable () -> Unit)? = null,
 ) where T : Enum<T> {
     Column(
         modifier = Modifier
-            .width(if (compact) 112.dp else 184.dp)
+            .width(widthOverride ?: if (compact) 112.dp else 184.dp)
             .fillMaxHeight()
             .padding(start = 14.dp, bottom = 16.dp)
             .selectableGroup(),
@@ -978,6 +985,10 @@ private fun <T> AreaSidebarV2(
                     )
                 }
             }
+        }
+        if (footerContent != null) {
+            Spacer(Modifier.weight(1f))
+            footerContent()
         }
     }
 }
