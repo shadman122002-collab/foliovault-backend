@@ -1766,7 +1766,7 @@ private fun OwnerOverviewScreen(
         }
         if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
             Box(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 LoadingPanel("Loading your protected documents")
