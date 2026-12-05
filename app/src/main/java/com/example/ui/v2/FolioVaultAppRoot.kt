@@ -369,6 +369,9 @@ private fun OwnerWorkspaceV2(
                 onBack = onBack,
                 expanded = expanded,
             )
+            if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+                Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
+            }
             if (!state.isAuthenticated) {
                 OwnerSignInV2(state, viewModel, Modifier.weight(1f))
             } else {
@@ -383,9 +386,6 @@ private fun OwnerWorkspaceV2(
                     }
                     if (mediumOrLarger && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
                         Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
-                    }
-                    if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
-                        Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when (area) {
@@ -469,6 +469,9 @@ private fun RecipientWorkspaceV2(
                 onBack = onBack,
                 expanded = expanded,
             )
+            if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+                Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
+            }
             when (val screen = state.screenState) {
                 RecipientScreenState.Bootstrapping -> LoadingPanelV2("Checking this device's saved access…")
                 is RecipientScreenState.BootstrapFailed -> MessagePanelV2(
@@ -504,9 +507,6 @@ private fun RecipientWorkspaceV2(
                         }
                         if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
                             Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
-                        }
-                        if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
-                            Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
                         }
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             when (area) {
