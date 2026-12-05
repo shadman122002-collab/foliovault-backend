@@ -28,7 +28,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle 9.9.2
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.9.2"
@@ -60,7 +60,7 @@ jobs:
 
       - name: Check toolchain
         run: |
-          gradle --version
+          ./gradlew --version
           sdkmanager --list_installed
 
       - name: Android lint, unit tests and debug APK
