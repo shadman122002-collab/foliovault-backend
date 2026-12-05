@@ -17,6 +17,7 @@ The active presentation path is now a new `ui.v2` implementation:
 - `app/src/main/java/com/example/MainActivity.kt`
 - `app/src/main/java/com/example/ui/v2/FolioVaultTheme.kt`
 - `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt`
+- `app/src/main/java/com/example/ui/v2/FolioVault3DPortalV2.kt`
 - `app/src/main/java/com/example/ui/v2/FolioFoldInfo.kt`
 - `app/src/main/java/com/example/ui/v2/OwnerProfileV2.kt`
 
