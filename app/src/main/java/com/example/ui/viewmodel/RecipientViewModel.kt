@@ -456,7 +456,10 @@ class RecipientViewModel(
                     }
                     var preparation = (statusResult as VaultResult.Success).data
                     var pollRetries = 0
-                    while (preparation.status == "queued" || preparation.status == "processing") {
+                    while (
+                        (preparation.status == "queued" || preparation.status == "processing") &&
+                        preparation.pagesReady <= 0
+                    ) {
                         _uiState.update {
                             it.copy(
                                 pdfPreparation = it.pdfPreparation?.copy(
@@ -499,18 +502,15 @@ class RecipientViewModel(
                         pollRetries = 0
                         preparation = (statusResult as VaultResult.Success).data
                     }
-                    if (preparation.status == "ready" &&
-                        preparation.pagesReady == preparation.pageCount &&
-                        preparation.pageCount > 0
-                    ) {
+                    if (preparation.pagesReady > 0 && preparation.pageCount > 0) {
                         _uiState.update {
                             it.copy(
                                 isBusy = true,
                                 pdfPreparation = it.pdfPreparation?.copy(
                                     status = "finalizing",
-                                    pagesReady = preparation.pageCount,
+                                    pagesReady = preparation.pagesReady,
                                     pageCount = preparation.pageCount,
-                                    progressPercent = 100,
+                                    progressPercent = preparation.progressPercent,
                                     errorMessage = null,
                                 ),
                                 viewer = ViewerState(
@@ -608,6 +608,9 @@ class RecipientViewModel(
     fun setCurrentVisiblePage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        // Prioritize the visible page and its two-page lookahead after a fast fling.
+        val keepPages = (pageNumber - 1).coerceAtLeast(1)..(pageNumber + 2).coerceAtMost(viewer.totalPages)
+        pageFetchJobs.filterKeys { it !in keepPages }.values.toList().forEach { it.cancel() }
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
