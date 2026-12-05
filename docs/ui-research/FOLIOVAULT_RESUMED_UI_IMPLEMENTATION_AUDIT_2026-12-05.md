@@ -330,3 +330,9 @@ Recent commits:
 - Tapping a recent document on Overview now opens that specific document's detail. Cached document/device data displays an explicit warning after refresh failure, including when it is used for the Owner chat start-request choices.
 - Health server time, Recipient/Owner presence last-active timestamps and token expiry labels use the shared device-locale formatter.
 - GitHub read-back confirmed the updated root source. No build, lint, CI, test, emulator or device run was performed.
+## 20. Chat display metadata — 2026-12-05
+
+- Conversation title uses actual `ChatConversationItemDto.documentTitle` and `recipientLabel`; UUID is no longer the primary title.
+- Conversation list includes localized `updated_at`; each bubble includes localized `created_at`.
+- Read receipt is displayed only for the current user's own message when it is approved and `read_at` is present. Backend source confirms rejected chat-request opening messages can receive a `read_at` during decline processing; those are not surfaced as “Read”.
+- UI continues to use existing API fields only. No additional chat endpoint, unread logic or fake presence value was introduced.
