@@ -667,3 +667,8 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 ## 33. Navigation group accessibility — 2026-12-05
 
 - The adaptive sidebar and compact bottom-bar are selectable groups; each tab declares `Role.Tab` and selected state with text-based accessible labels.
+## 34. Blue-core band and rose-metal lock accents — 2026-12-05
+
+- The procedural vault now includes a low-alpha cyan horizontal band crossing the blue crystalline core/inner rails, behind the translucent door.
+- Door lock, retracting pins, hinge and fasteners use restrained rose-metal PBR rather than gold, reflecting the approved reference board's pink metallic lock detail.
+- This is an implementation choice to better match the saved reference image; no security authorization or mechanical timing behavior changed.
