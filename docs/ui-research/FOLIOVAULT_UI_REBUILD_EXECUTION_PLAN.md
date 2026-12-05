@@ -622,3 +622,9 @@ Current capability correction:
 
 - Adaptive sidebar and compact bottom navigation containers now use `selectableGroup()` in addition to each item's `Role.Tab` and selected state. This makes the navigation structure explicit to accessibility services.
 - Commit `40efab923495d50404538f7d0078c413b60d6bc7`; Root read-back SHA `986464f3062d0cc9d8587b5faee2342531f8024c`.
+## 33. Vault reference-board material accents — 2026-12-05
+
+- The procedural 3D vault core now has a translucent cyan horizontal light band with a low-intensity halo, extending across the core toward the inner rails while preserving the blue crystal facets.
+- Radial lock, hinge barrels and enclosure fasteners now use restrained rose-metal PBR rather than gold, moving closer to the approved blue-core reference-board pink metallic hardware.
+- Geometry is placed behind the translucent door; no authorization state, lock timing or server gate was changed.
+- Commit `d33202899f3c9e53c0f690b598a5c4bf5ceedc6c`; read-back SHA `b3ae6c1cd35dfdddf89e84a6959b13cc10a01af0`. Device visual tuning remains pending.
