@@ -144,6 +144,7 @@ class OwnerViewModel(
         checkServiceHealth()
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update {
                 it.copy(
                     isBusy = true,
@@ -180,6 +181,20 @@ class OwnerViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        isLoadingDocuments = false,
+                        hasLoadedDocuments = true,
+                        documentsLoadError = error.message ?: "Document records could not be refreshed.",
+                        errorBanner = error.message ?: "Document records could not be refreshed.",
+                    )
+                }
+            }
         }
     }
 
@@ -187,6 +202,7 @@ class OwnerViewModel(
         if (_uiState.value.isHealthBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isHealthBusy = true, healthError = null) }
             when (val result = repository.checkServiceHealth(serverUrl)) {
                 is VaultResult.Failure -> {
@@ -202,6 +218,17 @@ class OwnerViewModel(
                             healthError = null,
                         )
                     }
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isHealthBusy = false,
+                        healthError = error.message ?: "Service health could not be checked.",
+                    )
                 }
             }
         }
@@ -264,6 +291,7 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.ownerGenerateActivationCode(serverUrl, documentId)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
@@ -278,6 +306,18 @@ class OwnerViewModel(
                     refreshDocuments()
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        latestGeneratedCode = null,
+                        errorBanner = error.message ?: "A one-time activation code could not be generated or confirmed. Refresh the document state before retrying.",
+                    )
+                }
+            }
         }
     }
 
@@ -289,6 +329,7 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerToggleDocumentAccess(serverUrl, documentId, enabled)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
@@ -302,6 +343,17 @@ class OwnerViewModel(
                     refreshDocuments()
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "The document access change could not be confirmed. Refresh document records before retrying.",
+                    )
+                }
+            }
         }
     }
 
@@ -309,6 +361,7 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerRevokeDevice(serverUrl, deviceId)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
@@ -320,6 +373,17 @@ class OwnerViewModel(
                         )
                     }
                     refreshDocuments()
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Device revocation could not be confirmed. Refresh bound-device records before retrying.",
+                    )
                 }
             }
         }
@@ -341,6 +405,7 @@ class OwnerViewModel(
         }
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.ownerRotateCredential(serverUrl, currentPassphrase, newPassphrase)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
@@ -355,6 +420,17 @@ class OwnerViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Credential rotation could not be confirmed. Check the Owner session before retrying.",
+                    )
+                }
+            }
         }
     }
 
@@ -362,6 +438,7 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
@@ -384,6 +461,17 @@ class OwnerViewModel(
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
                     }
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Session revocation could not be confirmed. Check the Owner session before retrying.",
+                    )
                 }
             }
         }
@@ -672,6 +760,7 @@ class OwnerViewModel(
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null) }
             when (val result = repository.ownerResetDevicePolicy(current.serverUrl, deviceId)) {
                 is VaultResult.Failure -> _uiState.update {
@@ -681,6 +770,17 @@ class OwnerViewModel(
                     it.copy(
                         isChatBusy = false,
                         chatStatus = "Messaging policy reset for this device.",
+                    )
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The device messaging policy could not be reset or confirmed.",
                     )
                 }
             }
