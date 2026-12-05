@@ -1758,6 +1758,11 @@ private fun OwnerOverviewScreen(
         state.errorBanner
             ?.takeIf { it != state.documentsLoadError }
             ?.let { InlineNotice(it, true) }
+        state.documentsLoadError
+            ?.takeIf { state.documents.isNotEmpty() }
+            ?.let { message ->
+                InlineNotice("Showing previously loaded documents. Refresh failed: $message", true)
+            }
         state.statusBanner?.let { InlineNotice(it, false) }
         OwnerServiceHealthCard(
             health = state.serviceHealth,
@@ -2005,6 +2010,13 @@ private fun OwnerDocumentsScreen(
             ?.takeIf { it != state.documentsLoadError }
             ?.let { message ->
                 item(key = "documents-action-error") { InlineNotice(message, true) }
+            }
+        state.documentsLoadError
+            ?.takeIf { state.documents.isNotEmpty() }
+            ?.let { message ->
+                item(key = "documents-stale-records") {
+                    InlineNotice("Showing previously loaded documents. Refresh failed: $message", true)
+                }
             }
         state.statusBanner?.let { message ->
             item(key = "documents-status") { InlineNotice(message, false) }
@@ -2272,6 +2284,11 @@ private fun OwnerDevicesScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = FolioVaultPalette.InkSecondary,
             )
+        }
+        error?.takeIf { devices.isNotEmpty() }?.let { message ->
+            item(key = "devices-stale-records") {
+                InlineNotice("Showing previously loaded device records. Refresh failed: $message", true)
+            }
         }
 
         when {
