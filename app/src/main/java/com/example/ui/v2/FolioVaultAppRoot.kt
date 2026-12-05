@@ -140,6 +140,13 @@ private const val BANFF_LAKE_BACKGROUND =
 private const val MISTY_FOREST_BACKGROUND =
     "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 
+private fun vaultCameraDistanceV2(aspectRatio: Float): Float = when {
+    aspectRatio < 0.58f -> 8.4f
+    aspectRatio < 0.82f -> 7.6f
+    aspectRatio < 1.15f -> 6.9f
+    else -> 6.1f
+}
+
 private enum class OwnerArea(val label: String) {
     OVERVIEW("Overview"),
     DOCUMENTS("Documents"),
@@ -359,12 +366,16 @@ private fun VaultWelcomeV2(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val aspectRatio = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
+        val cameraDistance = vaultCameraDistanceV2(aspectRatio)
+        Box(Modifier.fillMaxSize()) {
         // Full-window, alpha-blended Filament viewport. The portal is a real 3D scene;
         // the Compose surface below remains legible above the photographic atmosphere.
         FolioVault3DPortalV2(
             progress = 0f,
             cameraApproach = cameraApproach.value,
+            cameraDistance = cameraDistance,
             modifier = Modifier.fillMaxSize(),
             allowOrbit = cameraApproach.value >= 0.995f,
         )
@@ -430,6 +441,7 @@ private fun VaultWelcomeV2(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
+        }
     }
 }
 
@@ -464,10 +476,14 @@ private fun VaultAuthorizationRevealV2(
         onComplete()
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val aspectRatio = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
+        val cameraDistance = vaultCameraDistanceV2(aspectRatio)
+        Box(Modifier.fillMaxSize()) {
         FolioVault3DPortalV2(
             progress = progress.value,
             cameraApproach = 1f,
+            cameraDistance = cameraDistance,
             modifier = Modifier.fillMaxSize(),
             allowOrbit = false,
         )
@@ -507,6 +523,7 @@ private fun VaultAuthorizationRevealV2(
                 color = FolioVaultPalette.InkMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+        }
         }
     }
 }
