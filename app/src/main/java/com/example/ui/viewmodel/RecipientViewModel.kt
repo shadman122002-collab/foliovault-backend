@@ -602,6 +602,7 @@ class RecipientViewModel(
         val current = _uiState.value
         if (current.isChatBusy) return
         viewModelScope.launch {
+            try {
             _uiState.update {
                 it.copy(
                     isChatBusy = true,
@@ -619,6 +620,17 @@ class RecipientViewModel(
                     it.copy(isChatBusy = false, chatTimeline = result.data)
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The Recipient conversation could not be loaded.",
+                    )
+                }
+            }
         }
     }
 
@@ -629,6 +641,7 @@ class RecipientViewModel(
             return
         }
         viewModelScope.launch {
+            try {
             _uiState.update {
                 it.copy(
                     isChatBusy = true,
@@ -660,12 +673,24 @@ class RecipientViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The chat request could not be created or refreshed.",
+                    )
+                }
+            }
         }
     }
 
     fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
         if (_uiState.value.isChatBusy) return
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             val decision = if (accept) {
                 repository.recipientAcceptChatRequest(binding, requestId)
@@ -694,12 +719,24 @@ class RecipientViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The chat request decision could not be completed.",
+                    )
+                }
+            }
         }
     }
 
     fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
         if (_uiState.value.isChatBusy || body.isBlank()) return
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
                 is VaultResult.Failure -> _uiState.update {
@@ -711,6 +748,17 @@ class RecipientViewModel(
                         isChatBusy = false,
                         chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
                         chatStatus = "Message sent.",
+                    )
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The message could not be sent.",
                     )
                 }
             }
