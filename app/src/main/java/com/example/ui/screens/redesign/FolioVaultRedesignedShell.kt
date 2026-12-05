@@ -352,6 +352,8 @@ fun FolioVaultRedesignedShell(
                                 }
                                 activeRole == AppRoleTab.OWNER && nextRole == AppRoleTab.RECIPIENT -> {
                                     onOwnerPassphraseChange("")
+                                    recipientDestination = RecipientDestination.HOME.name
+                                    selectedRecipientDeviceId = null
                                 }
                             }
                             activeRole = nextRole
