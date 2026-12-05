@@ -102,26 +102,38 @@ class OwnerViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val res = repository.ownerLogin(current.serverUrl, current.passphraseInput)) {
-                is VaultResult.Failure -> {
-                    _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
-                }
-                is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            passphraseInput = "",
-                            isAuthenticated = true,
-                            hasLoadedDocuments = false,
-                            isLoadingDocuments = false,
-                            documentsLoadError = null,
-                            documents = emptyList(),
-                            credentialVersion = res.data,
-                            sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
-                            statusBanner = "Authenticated (Credential v${res.data}).",
-                        )
+            try {
+                when (val res = repository.ownerLogin(current.serverUrl, current.passphraseInput)) {
+                    is VaultResult.Failure -> {
+                        _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
                     }
-                    refreshDocuments()
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                passphraseInput = "",
+                                hasSensitiveCredentialInput = false,
+                                isAuthenticated = true,
+                                hasLoadedDocuments = false,
+                                isLoadingDocuments = false,
+                                documentsLoadError = null,
+                                documents = emptyList(),
+                                credentialVersion = res.data,
+                                sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                                statusBanner = "Authenticated (Credential v${res.data}).",
+                            )
+                        }
+                        refreshDocuments()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Owner authentication could not be completed. Check the connection and retry.",
+                    )
                 }
             }
         }
