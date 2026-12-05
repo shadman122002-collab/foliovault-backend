@@ -1563,12 +1563,21 @@ private fun OwnerDocumentDetailsScreen(
 
 @Composable
 private fun DetailValueRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-        verticalAlignment = Alignment.Top,
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.width(124.dp))
-        Text(value.ifBlank { "Not reported" }, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.Ink)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = FolioVaultPalette.InkSecondary,
+        )
+        Text(
+            value.ifBlank { "Not reported" },
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall,
+            color = FolioVaultPalette.Ink,
+        )
     }
 }
 
