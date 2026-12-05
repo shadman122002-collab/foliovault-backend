@@ -638,3 +638,7 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 - The ambient background now has five low-opacity droplet-like lens forms with subtle refraction edges and specular highlights. They are intentionally confined to the G0 Canvas, away from the central content focus.
 - G1 controls and G3 data surfaces are later layers; the PDF reader uses its independent matte surface and omits the natural-photo scene. Droplet texture therefore does not become a content overlay.
 - This is an authored static atmosphere detail. Its real-world visual balance is still pending device rendering.
+## 27. Service-health snapshot semantics — 2026-12-05
+
+- Owner Overview distinguishes initial health loading, refresh-in-progress when a previous response exists, and failed refresh with last successful health snapshot.
+- The ViewModel retains the previous service-health DTO on request failure and exposes a separate `healthError`; UI copy does not imply the stale response is current.
