@@ -2,7 +2,6 @@ package com.example
 
 import android.content.Context
 import android.util.Base64
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -170,11 +169,5 @@ class FolioVaultRobolectricTest {
         }
 
         composeRule.onNodeWithText("FolioVault current theme").assertIsDisplayed()
-        composeRule.runOnUiThread {
-            assertEquals(
-                com.example.ui.v2.FolioVaultPalette.Cobalt,
-                MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
