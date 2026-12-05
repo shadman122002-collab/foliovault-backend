@@ -116,6 +116,56 @@ fun FolioVaultAtmosphere(content: @Composable BoxScope.() -> Unit) {
             drawRect(firstGlow)
             drawRect(secondGlow)
             drawRect(thirdGlow)
+
+            // Restrained lens-like droplets live only on G0. Content cards and the
+            // protected reader remain opaque/matte, so these never sit over text.
+            val dropletAnchors = listOf(
+                Triple(0.075f, 0.27f, 0.010f),
+                Triple(0.925f, 0.16f, 0.014f),
+                Triple(0.945f, 0.51f, 0.009f),
+                Triple(0.085f, 0.76f, 0.014f),
+                Triple(0.91f, 0.84f, 0.011f),
+            )
+            dropletAnchors.forEach { (xFraction, yFraction, radiusFraction) ->
+                val center = Offset(size.width * xFraction, size.height * yFraction)
+                val radius = (size.minDimension * radiusFraction)
+                    .coerceIn(4.dp.toPx(), 10.dp.toPx())
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            Color(0xFFB8D1DE).copy(alpha = 0.13f),
+                            Color(0xFF7EA8BB).copy(alpha = 0.055f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(center.x - radius * 0.28f, center.y - radius * 0.34f),
+                        radius = radius * 1.72f,
+                    ),
+                    radius = radius,
+                    center = center,
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.24f),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = 0.65.dp.toPx()),
+                )
+                drawOval(
+                    color = Color.White.copy(alpha = 0.48f),
+                    topLeft = Offset(center.x - radius * 0.42f, center.y - radius * 0.48f),
+                    size = androidx.compose.ui.geometry.Size(radius * 0.46f, radius * 0.22f),
+                )
+                drawArc(
+                    color = Color(0xFF87AFC1).copy(alpha = 0.12f),
+                    startAngle = 205f,
+                    sweepAngle = 110f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - radius * 0.82f, center.y - radius * 0.82f),
+                    size = androidx.compose.ui.geometry.Size(radius * 1.64f, radius * 1.64f),
+                    style = Stroke(width = 0.7.dp.toPx()),
+                )
+            }
+
             drawRoundRect(
                 color = Color.White.copy(alpha = 0.16f),
                 topLeft = Offset(size.width * 0.04f, size.height * 0.045f),
