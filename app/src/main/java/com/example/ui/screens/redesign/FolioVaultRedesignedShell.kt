@@ -925,12 +925,12 @@ private fun VaultUnlockRevealScreen(
                 Spacer(Modifier.width(11.dp))
                 Column {
                     Text(
-                        if (role == AppRoleTab.OWNER.name) "Owner authenticated" else "Recipient device bound",
+                        if (role == AppRoleTab.OWNER.name) "Owner session available" else "Saved device grant",
                         style = MaterialTheme.typography.labelLarge,
                         color = FolioVaultPalette.Success,
                     )
                     Text(
-                        "Server-confirmed access",
+                        if (role == AppRoleTab.OWNER.name) "Owner workspace session" else "Stored on this device",
                         style = MaterialTheme.typography.labelSmall,
                         color = FolioVaultPalette.InkMuted,
                     )
@@ -981,7 +981,7 @@ private fun VaultUnlockRevealScreen(
             )
             Text(
                 if (role == AppRoleTab.OWNER.name) {
-                    "The authenticated Owner session is ready."
+                    "Preparing the Owner workspace from the current session."
                 } else {
                     "The vault service checks authorization whenever a protected page is requested."
                 },
