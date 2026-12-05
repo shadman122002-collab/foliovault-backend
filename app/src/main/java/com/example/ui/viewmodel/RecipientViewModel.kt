@@ -3,6 +3,8 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ChatMessageItemDto
+import com.example.data.ChatTimelineResponseDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
@@ -56,6 +58,11 @@ data class RecipientUiState(
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val viewer: ViewerState = ViewerState(),
+    val chatBindingDeviceId: String? = null,
+    val chatTimeline: ChatTimelineResponseDto? = null,
+    val isChatBusy: Boolean = false,
+    val chatError: String? = null,
+    val chatStatus: String? = null,
 ) {
     val shouldEnforceFlagSecure: Boolean
         get() = viewer.isOpen || activationCodeInput.isNotBlank()
@@ -471,6 +478,138 @@ class RecipientViewModel(
                     )
                 }
             }
+        }
+    }
+
+
+    fun loadChatTimeline(binding: PersistedDeviceBinding) {
+        val current = _uiState.value
+        if (current.isChatBusy) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isChatBusy = true,
+                    chatBindingDeviceId = binding.deviceId,
+                    chatTimeline = null,
+                    chatError = null,
+                    chatStatus = null,
+                )
+            }
+            when (val result = repository.recipientChatTimeline(binding)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(isChatBusy = false, chatTimeline = result.data)
+                }
+            }
+        }
+    }
+
+    fun startChatRequest(binding: PersistedDeviceBinding, initialMessage: String) {
+        if (_uiState.value.isChatBusy) return
+        if (initialMessage.isBlank()) {
+            _uiState.update { it.copy(chatError = "Write a short opening message first.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isChatBusy = true,
+                    chatBindingDeviceId = binding.deviceId,
+                    chatError = null,
+                    chatStatus = null,
+                )
+            }
+            when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> {
+                    when (val timeline = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatStatus = "Request submitted. Refresh to view its status.",
+                            )
+                        }
+                        is VaultResult.Success -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatTimeline = timeline.data,
+                                chatStatus = "Chat request sent to the Owner.",
+                                chatError = null,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
+        if (_uiState.value.isChatBusy) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            val decision = if (accept) {
+                repository.recipientAcceptChatRequest(binding, requestId)
+            } else {
+                repository.recipientRejectChatRequest(binding, requestId)
+            }
+            when (decision) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = decision.message)
+                }
+                is VaultResult.Success -> {
+                    when (val refreshed = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatStatus = if (accept) "Request accepted." else "Request declined.",
+                            )
+                        }
+                        is VaultResult.Success -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatTimeline = refreshed.data,
+                                chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
+        if (_uiState.value.isChatBusy || body.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            when (val result = repository.recipientSendChatMessage(binding, body)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    val timeline = it.chatTimeline
+                    it.copy(
+                        isChatBusy = false,
+                        chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                        chatStatus = "Message sent.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearChatState() {
+        _uiState.update {
+            it.copy(
+                chatBindingDeviceId = null,
+                chatTimeline = null,
+                isChatBusy = false,
+                chatError = null,
+                chatStatus = null,
+            )
         }
     }
 
