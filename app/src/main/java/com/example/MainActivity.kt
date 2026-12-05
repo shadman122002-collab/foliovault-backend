@@ -141,6 +141,17 @@ fun FolioVaultAppShell(
         onRotateCredential = ownerViewModel::rotateCredential,
         onRevokeAllSessions = ownerViewModel::revokeAllSessions,
         onOwnerSignOut = ownerViewModel::signOut,
+        onOwnerChatRefresh = ownerViewModel::refreshChatInbox,
+        onOwnerChatOpen = ownerViewModel::openChatConversation,
+        onOwnerChatCreateRequest = ownerViewModel::createChatRequest,
+        onOwnerChatDecision = ownerViewModel::decideChatRequest,
+        onOwnerChatSend = ownerViewModel::sendChatMessage,
+        onOwnerChatResetPolicy = ownerViewModel::resetDeviceChatPolicy,
+        onRecipientChatLoad = recipientViewModel::loadChatTimeline,
+        onRecipientChatStart = recipientViewModel::startChatRequest,
+        onRecipientChatDecision = recipientViewModel::decideChatRequest,
+        onRecipientChatSend = recipientViewModel::sendChatMessage,
+        onRecipientChatClear = recipientViewModel::clearChatState,
         protectedViewer = {
             val binding = recipientState.viewer.documentBinding
             ProtectedContinuousReaderScreen(
