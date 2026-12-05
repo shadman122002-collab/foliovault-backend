@@ -1581,47 +1581,147 @@ private fun RecipientMessagesV2(
     viewModel: RecipientViewModel,
 ) {
     var target by remember(selected?.deviceId) { mutableStateOf(selected) }
-    var opening by rememberSaveable { mutableStateOf("") }
-    var draft by rememberSaveable { mutableStateOf("") }
-    val timeline = state.chatTimeline
-    LaunchedEffect(target?.deviceId) { target?.let(viewModel::loadChatTimeline) }
+    val timeline = state.chatTimeline?.takeIf {
+        state.chatBindingDeviceId == target?.deviceId
+    }
+    LaunchedEffect(target?.deviceId) {
+        target?.let(viewModel::loadChatTimeline)
+    }
 
-    LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item { Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
-        item {
-            Text("Choose a document grant", color = FolioVaultPalette.InkMuted)
-            bindings.forEach { binding ->
-                TextButton(onClick = {
-                    target = binding
-                    opening = ""
-                    draft = ""
-                }) {
-                    Text(if (binding.deviceId == target?.deviceId) "● ${binding.documentTitle}" else binding.documentTitle)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val splitPane = maxWidth >= 720.dp
+        if (splitPane) {
+            Row(
+                Modifier.fillMaxSize().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RecipientChatGrantPaneV2(
+                    bindings = bindings,
+                    target = target,
+                    onSelect = { target = it },
+                    modifier = Modifier.width(280.dp).fillMaxHeight(),
+                )
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    RecipientChatThreadPaneV2(
+                        target = target,
+                        timeline = timeline,
+                        state = state,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        bindings.forEach { binding ->
+                            TextButton(onClick = { target = binding }) {
+                                Text(
+                                    if (binding.deviceId == target?.deviceId) "● ${binding.documentTitle}"
+                                    else binding.documentTitle,
+                                )
+                            }
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    RecipientChatThreadPaneV2(
+                        target = target,
+                        timeline = timeline,
+                        state = state,
+                        viewModel = viewModel,
+                    )
                 }
             }
         }
-        if (target != null && timeline == null) {
+    }
+}
+
+@Composable
+private fun RecipientChatGrantPaneV2(
+    bindings: List<PersistedDeviceBinding>,
+    target: PersistedDeviceBinding?,
+    onSelect: (PersistedDeviceBinding) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Text("Document conversations", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Choose the document grant for this conversation.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        items(bindings, key = { it.deviceId }) { binding ->
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { onSelect(binding) },
+                shape = RoundedCornerShape(16.dp),
+                color = if (binding.deviceId == target?.deviceId) Color.White else Color.White.copy(alpha = 0.62f),
+                border = if (binding.deviceId == target?.deviceId) {
+                    androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Cobalt)
+                } else {
+                    androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line)
+                },
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+                    Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientChatThreadPaneV2(
+    target: PersistedDeviceBinding?,
+    timeline: ChatTimelineResponseDto?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    var opening by rememberSaveable(target?.deviceId) { mutableStateOf("") }
+    var draft by rememberSaveable(target?.deviceId) { mutableStateOf("") }
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (target == null) {
+            item {
+                MessagePanelV2("No document selected", "Activate a document grant before starting a conversation.")
+            }
+        } else if (timeline == null) {
             item {
                 TintedContentPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Start a chat request", fontWeight = FontWeight.SemiBold)
-                        Text("The Owner must accept the request before message exchange is enabled.", color = FolioVaultPalette.InkMuted)
-                        OutlinedTextField(opening, { opening = it.take(2000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Opening message") }, minLines = 2)
+                        Text(
+                            "The Owner must accept the request before message exchange is enabled.",
+                            color = FolioVaultPalette.InkMuted,
+                        )
+                        OutlinedTextField(
+                            value = opening,
+                            onValueChange = { opening = it.take(2000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Opening message") },
+                            minLines = 2,
+                        )
                         Button(
-                            onClick = { target?.let { viewModel.startChatRequest(it, opening.trim()) } },
+                            onClick = { viewModel.startChatRequest(target, opening.trim()) },
                             enabled = !state.isChatBusy && opening.isNotBlank(),
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("Send request") }
                     }
                 }
             }
-        }
-        if (timeline != null) {
+        } else {
             item {
+                Text(target.documentTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 PresenceLineV2(
                     label = "Owner",
                     online = timeline.presence.ownerOnline,
@@ -1635,24 +1735,43 @@ private fun RecipientMessagesV2(
                             Text("Owner chat request", fontWeight = FontWeight.SemiBold)
                             Text(request.initialMessage?.body ?: "Opening message")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { target?.let { viewModel.decideChatRequest(it, request.id, true) } }, enabled = !state.isChatBusy) { Text("Accept") }
-                                OutlinedButton(onClick = { target?.let { viewModel.decideChatRequest(it, request.id, false) } }, enabled = !state.isChatBusy) { Text("Decline") }
+                                Button(
+                                    onClick = { viewModel.decideChatRequest(target, request.id, true) },
+                                    enabled = !state.isChatBusy,
+                                ) { Text("Accept") }
+                                OutlinedButton(
+                                    onClick = { viewModel.decideChatRequest(target, request.id, false) },
+                                    enabled = !state.isChatBusy,
+                                ) { Text("Decline") }
                             }
                         }
                     }
                 }
             }
             items(timeline.messages, key = { it.id }) { message ->
-                MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "recipient", message.moderationStatus)
+                MessageBubbleV2(
+                    message.senderLabel,
+                    message.body,
+                    message.senderRole == "recipient",
+                    message.moderationStatus,
+                )
             }
             item {
-                OutlinedTextField(draft, { draft = it.take(4000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(4000) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Message") },
+                    minLines = 2,
+                )
                 Button(
-                    onClick = { target?.let { viewModel.sendChatMessage(it, draft.trim()) }; draft = "" },
+                    onClick = { viewModel.sendChatMessage(target, draft.trim()); draft = "" },
                     enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Send message") }
-                if (timeline.requestStatus != "accepted") Text("Chat messages become available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                if (timeline.requestStatus != "accepted") {
+                    Text("Chat messages become available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
