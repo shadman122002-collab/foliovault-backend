@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.CoreElectric
+import com.example.ui.theme.OpalCyan
+import com.example.ui.theme.OpalLavender
+import com.example.ui.theme.OpalPearl
+import com.example.ui.theme.OpalPink
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
