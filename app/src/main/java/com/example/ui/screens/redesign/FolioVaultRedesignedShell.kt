@@ -444,6 +444,25 @@ fun FolioVaultRedesignedShell(
                                                 onCancelActivation?.invoke()
                                             },
                                         )
+                                    } else if (
+                                        recipientDestination == RecipientDestination.HOME.name &&
+                                        selectedRecipientDeviceId == null
+                                    ) {
+                                        RecipientHomeScreen(
+                                            state = recipientState,
+                                            onOpenLibrary = {
+                                                recipientDestination = RecipientDestination.LIBRARY.name
+                                            },
+                                            onAddDocument = {
+                                                hasShownRecipientReveal = false
+                                                addAction()
+                                            },
+                                            onOpenDocumentDetails = { binding ->
+                                                recipientDestination = RecipientDestination.LIBRARY.name
+                                                selectedRecipientDeviceId = binding.deviceId
+                                            },
+                                            onReadDocument = onOpenDocument,
+                                        )
                                     } else {
                                         val grants = state.grants
                                         val selectedGrant = selectedRecipientDeviceId?.let { id ->
@@ -1618,6 +1637,410 @@ private fun RecipientActivationScreen(
                 ) {
                     activationIntroduction()
                     activationForm()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientHomeScreen(
+    state: RecipientUiState,
+    onOpenLibrary: () -> Unit,
+    onAddDocument: () -> Unit,
+    onOpenDocumentDetails: (PersistedDeviceBinding) -> Unit,
+    onReadDocument: (PersistedDeviceBinding) -> Unit,
+) {
+    val grants = (state.screenState as RecipientScreenState.BoundVault).grants
+    val bindings = grants.bindings
+    val activeTokens = grants.activeTokenDeviceIds.size
+    val needsAttention = grants.accessIssues.size
+    val quickAccess = bindings.take(3)
+
+    val introCard: @Composable () -> Unit = {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.panel,
+            fill = FolioVaultPalette.GlassBlue,
+            elevation = 5.dp,
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep),
+                                ),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Security, contentDescription = null, tint = Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Your secure library", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Recipient workspace",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    "Your documents, available on this device.",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = FolioVaultPalette.Ink,
+                )
+                Text(
+                    "Only grants saved for this device are shown. The vault service checks authorization when protected pages are requested.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 7.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Button(
+                        onClick = onOpenLibrary,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.MenuBook, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Open library")
+                    }
+                    OutlinedButton(
+                        onClick = onAddDocument,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        enabled = !state.isBusy,
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add access")
+                    }
+                }
+            }
+        }
+    }
+
+    val metricsRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            RecipientHomeMetric(
+                label = "Bound grants",
+                value = bindings.size.toString(),
+                icon = Icons.Default.Description,
+                modifier = Modifier.weight(1f),
+            )
+            RecipientHomeMetric(
+                label = "Tokens in memory",
+                value = activeTokens.toString(),
+                icon = Icons.Default.Key,
+                modifier = Modifier.weight(1f),
+            )
+            RecipientHomeMetric(
+                label = "Needs attention",
+                value = needsAttention.toString(),
+                icon = Icons.Default.ErrorOutline,
+                modifier = Modifier.weight(1f),
+                warning = needsAttention > 0,
+            )
+        }
+    }
+
+    val trustNote: @Composable () -> Unit = {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+            elevation = 2.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    Icons.Default.VerifiedUser,
+                    contentDescription = null,
+                    tint = FolioVaultPalette.Success,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Protected on this device", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Access tokens stay in memory. Protected pages are requested as watermarked images from the vault service.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    val quickAccessHeader: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Quick access", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "A selection from your saved grants",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+            TextButton(onClick = onOpenLibrary) {
+                Text("View all")
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= 760.dp) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(15.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(0.94f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(13.dp),
+                    ) {
+                        introCard()
+                        metricsRow()
+                        trustNote()
+                    }
+                    LazyColumn(
+                        modifier = Modifier.weight(1.06f).fillMaxHeight(),
+                        contentPadding = PaddingValues(bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(11.dp),
+                    ) {
+                        item(key = "recipient-home-quick-header") {
+                            quickAccessHeader()
+                        }
+                        if (quickAccess.isEmpty()) {
+                            item(key = "recipient-home-empty") {
+                                EmptyStateCard(
+                                    "No saved grants yet",
+                                    "Activate a document using the one-time code supplied by its Owner.",
+                                    "Add access",
+                                    onAddDocument,
+                                )
+                            }
+                        } else {
+                            items(quickAccess, key = { it.deviceId }) { binding ->
+                                RecipientHomeDocumentCard(
+                                    binding = binding,
+                                    tokenActive = binding.deviceId in grants.activeTokenDeviceIds,
+                                    accessIssue = grants.accessIssues[binding.deviceId],
+                                    busy = state.isBusy,
+                                    onDetails = { onOpenDocumentDetails(binding) },
+                                    onRead = { onReadDocument(binding) },
+                                )
+                            }
+                        }
+                        if (bindings.size > quickAccess.size) {
+                            item(key = "recipient-home-more") {
+                                OutlinedButton(
+                                    onClick = onOpenLibrary,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                                    shape = FolioVaultShape.capsule,
+                                ) {
+                                    Text("View all ${bindings.size} documents")
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "recipient-home-intro") { introCard() }
+                    item(key = "recipient-home-metrics") { metricsRow() }
+                    item(key = "recipient-home-trust") { trustNote() }
+                    item(key = "recipient-home-quick-header") { quickAccessHeader() }
+                    if (quickAccess.isEmpty()) {
+                        item(key = "recipient-home-empty") {
+                            EmptyStateCard(
+                                "No saved grants yet",
+                                "Activate a document using the one-time code supplied by its Owner.",
+                                "Add access",
+                                onAddDocument,
+                            )
+                        }
+                    } else {
+                        items(quickAccess, key = { it.deviceId }) { binding ->
+                            RecipientHomeDocumentCard(
+                                binding = binding,
+                                tokenActive = binding.deviceId in grants.activeTokenDeviceIds,
+                                accessIssue = grants.accessIssues[binding.deviceId],
+                                busy = state.isBusy,
+                                onDetails = { onOpenDocumentDetails(binding) },
+                                onRead = { onReadDocument(binding) },
+                            )
+                        }
+                    }
+                    if (bindings.size > quickAccess.size) {
+                        item(key = "recipient-home-more") {
+                            OutlinedButton(
+                                onClick = onOpenLibrary,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = FolioVaultShape.capsule,
+                            ) {
+                                Text("View all ${bindings.size} documents")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientHomeMetric(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    warning: Boolean = false,
+) {
+    FolioVaultGlassSurface(
+        modifier = modifier,
+        shape = FolioVaultShape.card,
+        fill = if (warning) FolioVaultPalette.WarningSurface else Color(0xF7FFFFFF),
+        elevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (warning) FolioVaultPalette.Warning else FolioVaultPalette.CoreBlueDeep,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(value, style = MaterialTheme.typography.titleLarge, color = FolioVaultPalette.Ink)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecipientHomeDocumentCard(
+    binding: PersistedDeviceBinding,
+    tokenActive: Boolean,
+    accessIssue: String?,
+    busy: Boolean,
+    onDetails: () -> Unit,
+    onRead: () -> Unit,
+) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.card,
+        fill = Color(0xF7FFFFFF),
+        elevation = 3.dp,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFE7F0FF)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        binding.documentTitle.ifBlank { "Protected document" },
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "Shared with ${binding.recipientLabel}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+                StatusLabel(
+                    if (accessIssue != null) "Attention" else if (tokenActive) "Active" else "Bound",
+                    accessIssue != null,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    "${binding.pageCount.coerceAtLeast(1)} pages",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkMuted,
+                )
+                Text(
+                    "Key: ${binding.keySecurityLevel}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            accessIssue?.let {
+                InlineNotice(it, true)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onDetails,
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Details")
+                }
+                Button(
+                    onClick = onRead,
+                    enabled = !busy && accessIssue == null,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.MenuBook, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Read")
                 }
             }
         }
