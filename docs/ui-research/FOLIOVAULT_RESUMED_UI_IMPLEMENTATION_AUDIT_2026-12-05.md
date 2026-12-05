@@ -344,3 +344,11 @@ Recent commits:
 - Commit `cfd0814c6e3cfc3db171fe278eb312700a6b4e98`; GitHub read-back SHA `6f1278692e4160645948620c7975300cf7808385`.
 - Android platform API reference: https://developer.android.com/reference/android/media/ExifInterface (InputStream constructor from API24; orientation constants).
 - Source-only change; no device image-picker/provider validation, compile or UI test has run.
+## 22. Recipient selection, upload modal and credential cleanup — 2026-12-05
+
+- Corrected RecipientGrantListPaneV2 to compare selected grant ID against its `selected` parameter instead of a non-existent `target` variable. Read-back after commit `6732a5cd75e3824402e3b72066910fa0eece98d9` confirmed the invalid reference is absent.
+- Owner upload dialog dismiss requests now honor `busy`, so back/outside dismissal cannot close the form while the PDF is being uploaded. Cancel button was already disabled while busy.
+- OwnerSecurityV2 now clears transient `current`, `next` and `confirm` Compose strings in its exact screen-level `DisposableEffect.onDispose`, then resets the OwnerViewModel sensitive-input flag. Read-back commit: `3343b895cb051ffd513916eef4c1298f6f35860f0`.
+- OwnerViewModel stores the active upload buffer only as a private identity reference, zeroes it in `finally`, and also zeroes a new buffer passed while another operation is busy.
+- Static typed-call audit: 0 mismatched Owner/Recipient ViewModel calls across the root's typed composables. This is not a build or compiler check.
+- No build/test/CI/emulator/device QA was run.
