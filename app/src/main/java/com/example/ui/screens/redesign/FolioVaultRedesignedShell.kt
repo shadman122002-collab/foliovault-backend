@@ -759,49 +759,43 @@ private fun VaultWelcomeScreen(
         label = "vault-breath",
     )
 
-    FolioVaultAtmosphere {
+    val welcomeActions: @Composable (Boolean) -> Unit = { centered ->
         Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 600.dp)
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 26.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.height(18.dp))
-            VaultCoreGraphic(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(320.dp)
-                    .graphicsLayer {
-                        this.scaleX = scale
-                        this.scaleY = scale
-                    },
-                yawDegrees = rotationY,
-            )
             Text(
                 "FolioVault",
                 style = MaterialTheme.typography.displaySmall,
                 color = FolioVaultPalette.Ink,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
-            Spacer(Modifier.height(8.dp))
             Text(
                 "A quieter space for protected documents.",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = FolioVaultPalette.InkSecondary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
-            Spacer(Modifier.height(15.dp))
             Text(
                 "Choose how you access the vault. Documents appear only after the server confirms your authorization.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = FolioVaultPalette.InkMuted,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = onEnterRecipient,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -813,19 +807,83 @@ private fun VaultWelcomeScreen(
             }
             OutlinedButton(
                 onClick = onEnterOwner,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = FolioVaultShape.capsule,
             ) {
                 Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
                 Spacer(Modifier.width(9.dp))
                 Text("Owner access")
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 "DEVICE-BOUND ACCESS  ·  SERVER-VERIFIED",
                 style = MaterialTheme.typography.labelSmall,
                 color = FolioVaultPalette.InkMuted,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
+        }
+    }
+
+    FolioVaultAtmosphere {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val expandedComposition = maxWidth >= 840.dp && maxHeight >= 620.dp
+            if (expandedComposition) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = 1120.dp)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 42.dp, vertical = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(34.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    VaultCoreGraphic(
+                        modifier = Modifier
+                            .weight(1.08f)
+                            .height(500.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                        yawDegrees = rotationY,
+                    )
+                    Box(Modifier.weight(0.92f)) {
+                        welcomeActions(false)
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = 600.dp)
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 26.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(14.dp))
+                    VaultCoreGraphic(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                        yawDegrees = rotationY,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    welcomeActions(true)
+                    Spacer(Modifier.height(18.dp))
+                }
+            }
         }
     }
 }
@@ -851,63 +909,155 @@ private fun VaultUnlockRevealScreen(
     val yaw = if (motionDisabled) 0f else -24f + 48f * progress
     val scale = if (motionDisabled) 1f else 0.78f + 0.22f * progress
 
-    FolioVaultAtmosphere {
+    val revealStatus: @Composable (Boolean) -> Unit = { centered ->
         Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 620.dp)
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            VaultCoreGraphic(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(330.dp)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = progress.coerceIn(0f, 1f)
-                    },
-                yawDegrees = yaw,
-                openingProgress = progress,
-            )
-            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE7F5F0)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = FolioVaultPalette.Success)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column {
+                    Text(
+                        if (role == AppRoleTab.OWNER.name) "Owner authenticated" else "Recipient device bound",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FolioVaultPalette.Success,
+                    )
+                    Text(
+                        "Server-confirmed access",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                }
+            }
             Text(
-                if (role == AppRoleTab.OWNER.name) "Owner session authenticated" else "Device grant located",
-                style = MaterialTheme.typography.titleLarge,
+                if (role == AppRoleTab.OWNER.name) {
+                    "Owner session authenticated"
+                } else {
+                    "Device grant located"
+                },
+                style = MaterialTheme.typography.headlineMedium,
                 color = FolioVaultPalette.Ink,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
-            Spacer(Modifier.height(6.dp))
             Text(
-                if (role == AppRoleTab.OWNER.name) "Preparing Owner workspace" else "Preparing your protected library",
-                style = MaterialTheme.typography.bodyMedium,
+                if (role == AppRoleTab.OWNER.name) {
+                    "Preparing Owner workspace"
+                } else {
+                    "Preparing your protected library"
+                },
+                style = MaterialTheme.typography.titleMedium,
                 color = FolioVaultPalette.InkSecondary,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = progress,
-                modifier = Modifier.width(164.dp).clip(FolioVaultShape.capsule),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(FolioVaultShape.capsule),
                 color = FolioVaultPalette.CoreBlue,
                 trackColor = FolioVaultPalette.Mist,
             )
-            Spacer(Modifier.height(14.dp))
+            Text(
+                "Opening your authorized workspace",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+            )
             Text(
                 if (role == AppRoleTab.OWNER.name) {
                     "The authenticated Owner session is ready."
                 } else {
                     "The vault service checks authorization whenever a protected page is requested."
                 },
-                style = MaterialTheme.typography.labelSmall,
-                color = FolioVaultPalette.InkMuted,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkSecondary,
+                textAlign = if (centered) {
+                    androidx.compose.ui.text.style.TextAlign.Center
+                } else {
+                    androidx.compose.ui.text.style.TextAlign.Start
+                },
             )
         }
     }
+
+    FolioVaultAtmosphere {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val expandedComposition = maxWidth >= 840.dp && maxHeight >= 620.dp
+            if (expandedComposition) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = 1120.dp)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 42.dp, vertical = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(34.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    VaultCoreGraphic(
+                        modifier = Modifier
+                            .weight(1.08f)
+                            .height(500.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = progress.coerceIn(0f, 1f)
+                            },
+                        yawDegrees = yaw,
+                        openingProgress = progress,
+                    )
+                    Box(Modifier.weight(0.92f)) {
+                        revealStatus(false)
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = 620.dp)
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    VaultCoreGraphic(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(330.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = progress.coerceIn(0f, 1f)
+                            },
+                        yawDegrees = yaw,
+                        openingProgress = progress,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    revealStatus(true)
+                }
+            }
+        }
+    }
 }
+
 
 @Composable
 private fun FolioVaultHeader(
