@@ -1002,7 +1002,11 @@ fun FolioVaultAppShell(
                             isOwnerAuthenticated = ownerState.isAuthenticated,
                             recipientBindings = if (!isOwnerWorkspace) recipientBindings else emptyList(),
                             ownerTargets = if (isOwnerWorkspace) ownerTargets else emptyList(),
-                            chatUiState = chatState,
+                            chatUiState = if (isOwnerWorkspace) {
+                                chatState.copy(recipientThreads = emptyMap())
+                            } else {
+                                chatState.copy(ownerThreads = emptyMap(), ownerSessionExpired = false)
+                            },
                             initialThreadLaunch = pendingChatLaunch,
                             onConsumeInitialThreadLaunch = { pendingChatLaunch = null },
                             onRefreshRecipientChat = { binding, markRead -> chatViewModel.refreshRecipientChats(listOf(binding), markRead) },
