@@ -1,9 +1,12 @@
 package com.example.ui.v2
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.google.android.filament.MaterialInstance
+import io.github.sceneview.loaders.MaterialLoader
 import com.google.android.filament.LightManager
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
@@ -14,6 +17,47 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
+
+
+/**
+ * PBR material instances are native Filament resources. The Compose subtree owns their
+ * lifecycle and returns each handle to MaterialLoader on disposal/recomposition.
+ */
+@Composable
+private fun rememberPbrMaterialInstanceV2(
+    materialLoader: MaterialLoader,
+    color: Color,
+    metallic: Float,
+    roughness: Float,
+    reflectance: Float,
+): MaterialInstance {
+    val instance = remember(materialLoader, color, metallic, roughness, reflectance) {
+        materialLoader.createColorInstance(
+            color = color,
+            metallic = metallic,
+            roughness = roughness,
+            reflectance = reflectance,
+        )
+    }
+    DisposableEffect(materialLoader, instance) {
+        onDispose { materialLoader.destroyMaterialInstance(instance) }
+    }
+    return instance
+}
+
+@Composable
+private fun rememberUnlitMaterialInstanceV2(
+    materialLoader: MaterialLoader,
+    color: Color,
+): MaterialInstance {
+    val instance = remember(materialLoader, color) {
+        materialLoader.createUnlitColorInstance(color)
+    }
+    DisposableEffect(materialLoader, instance) {
+        onDispose { materialLoader.destroyMaterialInstance(instance) }
+    }
+    return instance
+}
 
 /**
  * Actual Filament-backed 3D vault portal.
@@ -44,73 +88,66 @@ internal fun FolioVault3DPortalV2(
         autoCenterContent = false,
         autoFitContent = false,
     ) {
-        val pearlFrame = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFFF0F3F1),
-                metallic = 0.24f,
-                roughness = 0.28f,
-                reflectance = 0.78f,
-            )
-        }
-        val opalTrim = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFFC5D9E2),
-                metallic = 0.62f,
-                roughness = 0.20f,
-                reflectance = 0.82f,
-            )
-        }
-        val warmHardware = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFFD6B782),
-                metallic = 0.86f,
-                roughness = 0.23f,
-                reflectance = 0.72f,
-            )
-        }
-        val glassDoor = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0x80D5ECF3),
-                metallic = 0.10f,
-                roughness = 0.12f,
-                reflectance = 0.92f,
-            )
-        }
-        val glassInset = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0x66F5F8F7),
-                metallic = 0.04f,
-                roughness = 0.10f,
-                reflectance = 0.88f,
-            )
-        }
-        val coreBlue = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFF2E68AE),
-                metallic = 0.42f,
-                roughness = 0.18f,
-                reflectance = 0.86f,
-            )
-        }
-        val coreCyan = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFF66C7E5),
-                metallic = 0.26f,
-                roughness = 0.15f,
-                reflectance = 0.90f,
-            )
-        }
-        val corePale = remember(materialLoader) {
-            materialLoader.createColorInstance(
-                Color(0xFFC7F1F5),
-                metallic = 0.18f,
-                roughness = 0.14f,
-                reflectance = 0.90f,
-            )
-        }
-        val circuit = remember(materialLoader) {
-            materialLoader.createUnlitColorInstance(Color(0xFF9AEAF4))
-        }
+        val pearlFrame = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFFF0F3F1),
+            metallic = 0.24f,
+            roughness = 0.28f,
+            reflectance = 0.78f,
+        )
+        val opalTrim = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFFC5D9E2),
+            metallic = 0.62f,
+            roughness = 0.20f,
+            reflectance = 0.82f,
+        )
+        val warmHardware = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFFD6B782),
+            metallic = 0.86f,
+            roughness = 0.23f,
+            reflectance = 0.72f,
+        )
+        val glassDoor = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0x80D5ECF3),
+            metallic = 0.10f,
+            roughness = 0.12f,
+            reflectance = 0.92f,
+        )
+        val glassInset = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0x66F5F8F7),
+            metallic = 0.04f,
+            roughness = 0.10f,
+            reflectance = 0.88f,
+        )
+        val coreBlue = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFF2E68AE),
+            metallic = 0.42f,
+            roughness = 0.18f,
+            reflectance = 0.86f,
+        )
+        val coreCyan = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFF66C7E5),
+            metallic = 0.26f,
+            roughness = 0.15f,
+            reflectance = 0.90f,
+        )
+        val corePale = rememberPbrMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFFC7F1F5),
+            metallic = 0.18f,
+            roughness = 0.14f,
+            reflectance = 0.90f,
+        )
+        val circuit = rememberUnlitMaterialInstanceV2(
+            materialLoader = materialLoader,
+            color = Color(0xFF9AEAF4),
+        )
 
         // Soft blue/cool and warm point lights create readable specular separation on the PBR surfaces.
         LightNode(
