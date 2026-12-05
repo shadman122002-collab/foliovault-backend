@@ -75,7 +75,7 @@ Do not rewrite these layers merely to make the UI easier to draw. If a presentat
 
 ### Messaging capability verified in current source
 
-Chat is not blocked: current `ApiModels.kt`, `FolioVaultApi.kt`, `VaultRepository.kt`, both ViewModels and backend chat routes expose real conversation requests, inbox/timeline, request decisions, message send and presence fields. Owner and Recipient messaging UI is being wired to those existing actions. Do not add fake conversations or invent server-side presence values; render only returned API fields.
+Chat is not blocked: current `ApiModels.kt`, `FolioVaultApi.kt`, `VaultRepository.kt`, both ViewModels and backend chat routes expose real conversation requests, inbox/timeline, request decisions, message send and presence fields. The active Owner and Recipient messaging UI uses those existing operations and renders only returned API fields. Do not add fake conversations or invent server-side presence values.
 
 ## 4. Screen and flow work order
 
@@ -86,7 +86,7 @@ Screen compositions are mapped from the retrieved boards. Board 1 supplies scree
 3. **Recipient experience:** first-run activation, document library, multiple-grant states, empty/loading/error/revoked/disabled states, document details, profile shell if supported, and protected reader.
 4. **Owner experience:** sign-in, dashboard, document library, upload flow, document details, activation-code issue/share state, bound-device management, security/session settings, credential rotation, and profile shell.
 5. **Cross-screen behavior:** navigation, dialogs, sheets, contextual actions, banners, loading feedback, offline/server error states, large text, compact/expanded layouts, and focus/accessibility behavior.
-6. **Unsupported features:** folders and messaging remain explicitly blocked unless backend contracts are separately approved; do not simulate them.
+6. **Unsupported server features:** remote folder CRUD, cloud sync and remote profile synchronization remain blocked because no supporting backend contract has been verified. Messaging is supported by the existing API/ViewModel/backend routes and is part of the active Owner/Recipient UI; do not fabricate records or presence.
 
 ## 5. Design and engineering gates
 
