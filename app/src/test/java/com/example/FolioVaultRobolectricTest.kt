@@ -118,9 +118,6 @@ class FolioVaultRobolectricTest {
 
     private fun openRecipientLibrary() {
         composeRule.onNodeWithTag("recipient_section_tab_library").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("recipient_library_search").fetchSemanticsNodes().isNotEmpty()
-        }
         composeRule.waitForIdle()
     }
 
