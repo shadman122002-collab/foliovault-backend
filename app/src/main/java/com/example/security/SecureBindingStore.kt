@@ -176,7 +176,9 @@ class SecureBindingStore(
                 )
             }
         } else {
-            listOf(legacy)
+            // A concurrent unlink/clear may have removed the legacy record during migration.
+            // Never resurrect the stale grant snapshot in that case.
+            emptyList()
         }
     }
 
