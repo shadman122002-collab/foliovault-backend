@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -86,6 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -741,20 +743,43 @@ private fun WorkspaceHeaderV2(
     onBack: () -> Unit,
     expanded: Boolean,
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .border(
+                1.dp,
+                Color.White.copy(alpha = 0.90f),
+                RoundedCornerShape(20.dp),
+            ),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFFFDFCF9).copy(alpha = 0.84f),
+        tonalElevation = 1.dp,
+        shadowElevation = 3.dp,
     ) {
-        TextButton(onClick = onBack) { Text("Vault") }
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.Ink)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-        }
-        if (expanded) {
-            Text("LIGHT GLASS", fontSize = 10.sp, letterSpacing = 1.5.sp, color = FolioVaultPalette.InkMuted)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Vault") }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.Ink)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            }
+            if (expanded) {
+                Text(
+                    "LIGHT GLASS",
+                    fontSize = 10.sp,
+                    letterSpacing = 1.5.sp,
+                    color = FolioVaultPalette.InkMuted,
+                )
+            }
         }
     }
 }
@@ -784,7 +809,11 @@ private fun <T> AreaSidebarV2(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { onSelect(item) },
+                    .selectable(
+                        selected = active,
+                        role = Role.Tab,
+                        onClick = { onSelect(item) },
+                    ),
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
                 border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color.White) else null,
@@ -841,7 +870,11 @@ private fun <T> AreaBottomBarV2(
                         .heightIn(min = 50.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (active) FolioVaultPalette.Ice.copy(alpha = 0.78f) else Color.Transparent)
-                        .clickable { onSelect(item) }
+                        .selectable(
+                            selected = active,
+                            role = Role.Tab,
+                            onClick = { onSelect(item) },
+                        )
                         .padding(horizontal = 4.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
