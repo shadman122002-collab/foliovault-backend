@@ -1206,6 +1206,7 @@ fun OwnerConsoleScreen(
     pendingPdfUris?.let { uris ->
         val folderImportName = pendingFolderImportName
         val folderTitles = pendingPdfTitles.toList()
+        val selectedFileNames = pendingPdfNames.toList()
         val folderSkippedCount = pendingFolderSkippedCount
         UploadPdfMetadataDialog(
             fileNames = if (folderImportName != null) folderTitles else pendingPdfNames,
@@ -1234,7 +1235,7 @@ fun OwnerConsoleScreen(
                         var error: String? = null
                         for (index in uris.indices) {
                             val uri = uris[index]
-                            val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                            val fileName = selectedFileNames.getOrNull(index) ?: "document-${index + 1}.pdf"
                             val size = try {
                                 var reportedSize = -1L
                                 val cursor = context.contentResolver.query(uri, null, null, null, null)
@@ -1308,7 +1309,7 @@ fun OwnerConsoleScreen(
                     batchUploadLabel = "Preparing ${uris.size} PDF(s)"
                     for (index in uris.indices) {
                         val uri = uris[index]
-                        val fileName = pendingPdfNames.getOrNull(index) ?: "document-${index + 1}.pdf"
+                        val fileName = selectedFileNames.getOrNull(index) ?: "document-${index + 1}.pdf"
                         val expectedSize = sizes[index]
                         if (expectedSize > MAX_UPLOAD_BYTES) {
                             localPickerError = "'$fileName' exceeds the 20 MB per-PDF limit. The remaining files were not uploaded."
