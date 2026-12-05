@@ -109,6 +109,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -1775,7 +1776,7 @@ private fun OwnerSignInV2(
                             viewModel.updatePassphrase(it)
                             viewModel.setSensitiveCredentialInputPresent(it.isNotEmpty())
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("owner_passphrase_input"),
                         label = { Text("Owner Admin Passphrase") },
                         singleLine = true,
                         visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None
@@ -1852,7 +1853,7 @@ private fun RecipientActivationV2(
                 OutlinedTextField(
                     value = state.activationCodeInput,
                     onValueChange = viewModel::updateActivationCode,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("recipient_activation_code_input"),
                     label = { Text("One-time activation code") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
