@@ -226,8 +226,10 @@ fun FolioVaultGlassSurface(
                     colors = listOf(
                         fill,
                         FolioVaultPalette.GlassPearl.copy(alpha = fill.alpha * 0.94f),
-                        FolioVaultPalette.OpalRose.copy(alpha = fill.alpha * 0.22f),
+                        FolioVaultPalette.OpalRose.copy(alpha = fill.alpha * 0.20f),
+                        FolioVaultPalette.OpalLavender.copy(alpha = fill.alpha * 0.18f),
                         FolioVaultPalette.OpalCyan.copy(alpha = fill.alpha * 0.20f),
+                        FolioVaultPalette.OpalCream.copy(alpha = fill.alpha * 0.16f),
                         FolioVaultPalette.GlassMilky.copy(alpha = fill.alpha * 0.98f),
                     ),
                 ),
@@ -248,7 +250,7 @@ fun FolioVaultAtmosphere(
             .background(
                 Brush.linearGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFFFFFCFE),
+                        0.0f to FolioVaultPalette.OpalPearl,
                         0.34f to FolioVaultPalette.Atmosphere,
                         0.72f to FolioVaultPalette.OpalCream,
                         1.0f to FolioVaultPalette.AtmosphereHigh,
