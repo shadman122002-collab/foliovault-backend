@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -1012,6 +1014,12 @@ private fun RecipientActivationScreen(
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
                         keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (!state.isBusy && state.activationCodeInput.isNotBlank()) onActivate()
+                        },
                     ),
                 )
                 TextButton(onClick = { showAdvanced = !showAdvanced }) {
@@ -1025,6 +1033,10 @@ private fun RecipientActivationScreen(
                         label = { Text("Vault server URL") },
                         singleLine = true,
                         enabled = !state.isBusy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
                     )
                 }
                 state.errorBanner?.let { InlineNotice(it, true) }
@@ -1716,7 +1728,15 @@ private fun OwnerSignInScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !state.isBusy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (!state.isBusy && state.passphraseInput.length >= 8) onSignIn()
+                        },
+                    ),
                     visualTransformation = if (showPassphrase) {
                         androidx.compose.ui.text.input.VisualTransformation.None
                     } else {
@@ -1742,6 +1762,10 @@ private fun OwnerSignInScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         enabled = !state.isBusy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
                     )
                 }
                 state.errorBanner?.let { InlineNotice(it, true) }
