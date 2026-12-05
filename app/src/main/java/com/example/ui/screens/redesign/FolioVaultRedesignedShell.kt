@@ -1477,28 +1477,8 @@ private fun RecipientDocumentDetailsScreen(
 ) {
     BackHandler(onBack = onBack)
     var confirmUnlink by remember(binding.deviceId) { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .widthIn(max = 780.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-    ) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null)
-            Spacer(Modifier.width(7.dp))
-            Text("Back to library")
-        }
-        Text("Document details", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Access information for this device-bound grant.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = FolioVaultPalette.InkSecondary,
-            modifier = Modifier.padding(top = 5.dp, bottom = 12.dp),
-        )
-        actionError?.let { InlineNotice(it, true) }
-        statusMessage?.let { InlineNotice(it, false) }
-        Spacer(Modifier.height(4.dp))
+
+    val grantSummaryCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
@@ -1511,12 +1491,24 @@ private fun RecipientDocumentDetailsScreen(
                         Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE5F0FF)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep, modifier = Modifier.size(28.dp))
+                        Icon(
+                            Icons.Default.Description,
+                            contentDescription = null,
+                            tint = FolioVaultPalette.CoreBlueDeep,
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(binding.documentTitle.ifBlank { "Protected document" }, style = MaterialTheme.typography.titleLarge)
-                        Text("Shared with ${binding.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
+                        Text(
+                            binding.documentTitle.ifBlank { "Protected document" },
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Text(
+                            "Shared with ${binding.recipientLabel}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
                     }
                     StatusLabel(
                         when {
@@ -1528,33 +1520,50 @@ private fun RecipientDocumentDetailsScreen(
                     )
                 }
                 if (binding.ownerNote.isNotBlank()) {
-                    Spacer(Modifier.height(16.dp))
+                    Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 15.dp))
                     Text("Shared note", style = MaterialTheme.typography.labelLarge)
-                    Text(binding.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        binding.ownerNote,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 5.dp),
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+    }
+
+    val documentInfoCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.card,
             fill = Color(0xF7FFFFFF),
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text("Document", style = MaterialTheme.typography.titleMedium)
-                DetailValueRow("Pages", "${binding.pageCount.coerceAtLeast(1)}")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Document", style = MaterialTheme.typography.titleMedium)
+                }
+                DetailValueRow("Pages", binding.pageCount.coerceAtLeast(1).toString())
                 DetailValueRow("Recipient", binding.recipientLabel)
                 DetailValueRow("Access reference", binding.activationRef)
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+
+    val deviceSecurityCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.card,
             fill = Color(0xF7FFFFFF),
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text("Device security", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Device security", style = MaterialTheme.typography.titleMedium)
+                }
                 DetailValueRow("Device ID", binding.deviceId)
                 DetailValueRow("Key security level", binding.keySecurityLevel)
                 DetailValueRow("Public-key fingerprint", binding.keyFingerprint)
@@ -1562,63 +1571,165 @@ private fun RecipientDocumentDetailsScreen(
                 DetailValueRow("Token expiry", formatSessionExpiry(tokenExpiresAtEpochSec))
                 if (!tokenActive && accessIssue == null) {
                     Text(
-                        "The access token is kept in memory only. Reading a page or choosing Renew will request a fresh token using this device's cryptographic proof.",
+                        "The access token is kept in memory only. Reading a page or choosing Renew requests a fresh token using this device's cryptographic proof.",
                         style = MaterialTheme.typography.bodySmall,
                         color = FolioVaultPalette.InkSecondary,
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 11.dp),
                     )
                 }
             }
         }
-        if (accessIssue != null) {
-            Spacer(Modifier.height(12.dp))
-            InlineNotice(accessIssue, true)
-        }
-        Spacer(Modifier.height(18.dp))
-        Button(
-            onClick = onRead,
-            enabled = !busy && accessIssue == null,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = FolioVaultShape.capsule,
+    }
+
+    val readingActionsCard: @Composable () -> Unit = {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
         ) {
-            Icon(Icons.Default.MenuBook, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Read protected document")
-        }
-        OutlinedButton(
-            onClick = onRenew,
-            enabled = !busy && accessIssue == null,
-            modifier = Modifier.fillMaxWidth().padding(top = 9.dp).height(48.dp),
-            shape = FolioVaultShape.capsule,
-        ) {
-            Icon(Icons.Default.Refresh, contentDescription = null)
-            Spacer(Modifier.width(7.dp))
-            Text("Renew access token")
-        }
-        TextButton(
-            onClick = { confirmUnlink = true },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) {
-            Icon(Icons.Default.LinkOff, contentDescription = null, tint = FolioVaultPalette.Danger)
-            Spacer(Modifier.width(7.dp))
-            Text("Remove from this device", color = FolioVaultPalette.Danger)
+            Column(Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Document access", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(
+                    if (accessIssue == null) {
+                        "Open the protected, watermarked reader on this device."
+                    } else {
+                        "This grant needs attention before its protected pages can be opened."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 7.dp),
+                )
+                accessIssue?.let {
+                    InlineNotice(it, true)
+                }
+                Button(
+                    onClick = onRead,
+                    enabled = !busy && accessIssue == null,
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.MenuBook, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Read protected document")
+                }
+                OutlinedButton(
+                    onClick = onRenew,
+                    enabled = !busy && accessIssue == null,
+                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp).height(48.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (tokenActive) "Refresh access token" else "Renew access token")
+                }
+                TextButton(
+                    onClick = { confirmUnlink = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                ) {
+                    Icon(Icons.Default.LinkOff, contentDescription = null, tint = FolioVaultPalette.Danger)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Remove from this device", color = FolioVaultPalette.Danger)
+                }
+                Text(
+                    "Removing this local binding does not revoke the server-side device authorization.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkMuted,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
         }
     }
+
+    Column(
+        modifier = Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        TextButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
+        ) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("Back to library")
+        }
+        Text("Document details", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Access information for this device-bound grant.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = FolioVaultPalette.InkSecondary,
+            modifier = Modifier.padding(top = 5.dp, bottom = 10.dp),
+        )
+        actionError?.let { InlineNotice(it, true) }
+        statusMessage?.let { InlineNotice(it, false) }
+
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 640.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        grantSummaryCard()
+                        documentInfoCard()
+                        deviceSecurityCard()
+                    }
+                    Box(Modifier.weight(0.92f)) {
+                        readingActionsCard()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    grantSummaryCard()
+                    documentInfoCard()
+                    deviceSecurityCard()
+                    readingActionsCard()
+                }
+            }
+        }
+    }
+
     if (confirmUnlink) {
         AlertDialog(
-            onDismissRequest = { confirmUnlink = false },
+            onDismissRequest = { if (!busy) confirmUnlink = false },
             title = { Text("Remove this local binding?") },
             text = {
-                Text("This removes the grant from this app on this device only. The owner's server-side device authorization remains active until the owner revokes it.")
+                Text(
+                    "This removes the grant from this app on this device only. The owner's server-side device authorization remains active until the owner revokes it.",
+                )
             },
             confirmButton = {
-                TextButton(onClick = { confirmUnlink = false; onUnlink() }, enabled = !busy) {
+                TextButton(
+                    onClick = {
+                        confirmUnlink = false
+                        onUnlink()
+                    },
+                    enabled = !busy,
+                ) {
                     Text("Remove locally", color = FolioVaultPalette.Danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnlink = false }, enabled = !busy) { Text("Cancel") }
+                TextButton(
+                    onClick = { confirmUnlink = false },
+                    enabled = !busy,
+                ) {
+                    Text("Cancel")
+                }
             },
         )
     }
