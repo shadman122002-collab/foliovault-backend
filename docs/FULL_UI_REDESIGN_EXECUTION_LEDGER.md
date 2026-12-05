@@ -314,3 +314,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - When the local batch-completion status is present, suppress the per-file Owner upload success banner so a completed batch does not stack duplicate success messages. Other Owner status feedback remains visible when no batch completion message is active.
 - Source commit: `097efdf1c0f080fa8d8a23762b876a3e436a8e1b`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Strict role-scoped chat state binding — 5 December 2026
+- Tightened the workspace boundary at the app-shell/composable boundary: Owner Messages now receives an empty Recipient-thread map, while Recipient Messages receives an empty Owner-thread map and no Owner-session-expiry flag. The original ViewModel state remains available to the authenticated shell's lifecycle/security handling, but the inactive role's private chat collection is not passed into the active inbox UI.
+- Source commit: `efea5ebc9a5e50c21257e7362d00cacb743b976d`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
