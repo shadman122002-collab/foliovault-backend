@@ -4451,9 +4451,9 @@ private fun OwnerCredentialRotationCard(
                     modifier = Modifier.padding(top = 5.dp),
                 )
             }
-            if (newPassphrase.length > 256) {
+            if (newPassphrase.isNotEmpty() && newPassphrase.length < 14) {
                 Text(
-                    "New passphrase exceeds the 256-character server limit.",
+                    "New passphrase must contain at least 14 characters.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.Danger,
                     modifier = Modifier.padding(top = 5.dp),
