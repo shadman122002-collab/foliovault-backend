@@ -438,6 +438,23 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
         )
     }
 
+    if (busy && !showCrop && !showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Saving portrait") },
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    Text("Keeping the image inside this device's private storage limit.")
+                }
+            },
+            confirmButton = {},
+        )
+    }
+
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { if (!busy) showDeleteConfirmation = false },
