@@ -23,6 +23,7 @@ data class BoundGrantState(
 
 sealed class RecipientScreenState {
     data object Bootstrapping : RecipientScreenState()
+    data class BootstrapFailed(val reason: String) : RecipientScreenState()
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
 
@@ -75,15 +76,39 @@ class RecipientViewModel(
     }
 
     fun initialize() {
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                errorBanner = null,
+                statusBanner = null,
+                screenState = RecipientScreenState.Bootstrapping,
+                isAddingDocument = false,
+            )
+        }
         viewModelScope.launch {
-            val savedUrl = repository.loadSavedServerUrl()
-            val bindings = repository.loadBindings()
-            _uiState.update {
-                it.copy(
-                    serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
-                    screenState = screenStateFor(bindings),
-                    isAddingDocument = false,
-                )
+            try {
+                val savedUrl = repository.loadSavedServerUrl()
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
+                        screenState = screenStateFor(bindings),
+                        isBusy = false,
+                        isAddingDocument = false,
+                        errorBanner = null,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        screenState = RecipientScreenState.BootstrapFailed(message),
+                        errorBanner = message,
+                    )
+                }
             }
         }
     }
