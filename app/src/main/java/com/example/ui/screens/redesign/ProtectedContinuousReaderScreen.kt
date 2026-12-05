@@ -10,7 +10,6 @@ import androidx.compose.ui.input.pointer.calculateZoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -421,10 +420,11 @@ private fun ProtectedPageList(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        itemsIndexed(
-            items = (1..viewer.totalPages.coerceAtLeast(1)).toList(),
-            key = { _, page -> page },
-        ) { _, page ->
+        items(
+            count = viewer.totalPages.coerceAtLeast(1),
+            key = { index -> index + 1 },
+        ) { index ->
+            val page = index + 1
             ProtectedReaderPage(
                 pageNumber = page,
                 totalPages = viewer.totalPages,
