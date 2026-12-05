@@ -30,6 +30,7 @@ data class OwnerUiState(
     val errorBanner: String? = null,
     val isCheckingSession: Boolean = false,
     val hasLoadedDocuments: Boolean = false,
+    val isLoadingDocuments: Boolean = false,
     val documentsLoadError: String? = null,
 )
 
@@ -112,6 +113,7 @@ class OwnerViewModel(
             _uiState.update {
                 it.copy(
                     isBusy = true,
+                    isLoadingDocuments = true,
                     errorBanner = null,
                     documentsLoadError = null,
                 )
@@ -125,6 +127,7 @@ class OwnerViewModel(
                             it.copy(
                                 isBusy = false,
                                 hasLoadedDocuments = true,
+                                isLoadingDocuments = false,
                                 documentsLoadError = res.message,
                                 errorBanner = res.message,
                             )
@@ -137,6 +140,7 @@ class OwnerViewModel(
                             isBusy = false,
                             documents = res.data,
                             hasLoadedDocuments = true,
+                            isLoadingDocuments = false,
                             documentsLoadError = null,
                         )
                     }
@@ -345,6 +349,7 @@ class OwnerViewModel(
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
                 documents = if (sessionExpired) emptyList() else it.documents,
                 hasLoadedDocuments = if (sessionExpired) false else it.hasLoadedDocuments,
+                isLoadingDocuments = if (sessionExpired) false else it.isLoadingDocuments,
                 documentsLoadError = if (sessionExpired) null else it.documentsLoadError,
                 latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
                 sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
