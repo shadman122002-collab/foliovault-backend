@@ -266,8 +266,8 @@ private fun BlueCoreMark(modifier: Modifier = Modifier) {
         val front = androidx.compose.ui.geometry.Offset(cx, cy + unit * 0.52f)
         val lowerLeft = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy + unit * 0.02f)
         val lowerRight = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy + unit * 0.02f)
-        val archTopLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.78f, cy - unit * 1.52f)
-        val archSize = androidx.compose.ui.geometry.Size(unit * 3.56f, unit * 3.18f)
+        val archTopLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.60f, cy - unit * 1.52f)
+        val archSize = androidx.compose.ui.geometry.Size(unit * 3.20f, unit * 3.18f)
         val archCorner = androidx.compose.ui.geometry.CornerRadius(unit * 0.42f)
         drawRoundRect(
             brush = androidx.compose.ui.graphics.Brush.linearGradient(
@@ -292,15 +292,15 @@ private fun BlueCoreMark(modifier: Modifier = Modifier) {
         )
         drawRoundRect(
             color = Color(0xFF9CCDE0).copy(alpha = 0.44f),
-            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.38f, cy - unit * 1.18f),
-            size = androidx.compose.ui.geometry.Size(unit * 2.76f, unit * 2.34f),
+            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.25f, cy - unit * 1.18f),
+            size = androidx.compose.ui.geometry.Size(unit * 2.50f, unit * 2.34f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.32f),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()),
         )
         drawLine(
             Color.White.copy(alpha = 0.64f),
-            androidx.compose.ui.geometry.Offset(cx - unit * 1.48f, cy + unit * 1.15f),
-            androidx.compose.ui.geometry.Offset(cx + unit * 1.48f, cy + unit * 1.15f),
+            androidx.compose.ui.geometry.Offset(cx - unit * 1.38f, cy + unit * 1.15f),
+            androidx.compose.ui.geometry.Offset(cx + unit * 1.38f, cy + unit * 1.15f),
             strokeWidth = 2.dp.toPx(),
         )
         val glow = Color(0xFF64B8E8).copy(alpha = 0.22f)
@@ -478,6 +478,9 @@ private fun RecipientWorkspaceV2(
                         }
                         if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
                             Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                        }
+                        if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+                            Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
                         }
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             when (area) {
