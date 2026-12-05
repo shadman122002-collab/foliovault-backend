@@ -664,3 +664,6 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 
 - Local portrait read/decode, resize/re-encode and delete operations block parent navigation with a non-dismissible busy dialog until their work completes. Crop/save remains inside the existing non-dismissible crop dialog.
 - This reduces the risk of disposing the profile screen while a source or avatar bitmap is being used by the local store.
+## 33. Navigation group accessibility — 2026-12-05
+
+- The adaptive sidebar and compact bottom-bar are selectable groups; each tab declares `Role.Tab` and selected state with text-based accessible labels.
