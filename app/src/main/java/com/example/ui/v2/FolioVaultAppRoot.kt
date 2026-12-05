@@ -1417,6 +1417,7 @@ private fun OwnerSignInV2(
     var showConnection by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(viewModel) {
         onDispose {
+            viewModel.updatePassphrase("")
             viewModel.setSensitiveCredentialInputPresent(false)
         }
     }
