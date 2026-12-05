@@ -1,0 +1,39 @@
+name: Main branch validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "app/**"
+      - "backend/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "settings.gradle.kts"
+  workflow_dispatch:
+    inputs:
+      run_final_tests:
+        description: Run complete backend and Android validation
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    if: github.event_name == 'push' || inputs.run_final_tests == true
+    uses: ./.github/workflows/backend-validation.yml
+    with:
+      run_final_tests: true
+
+  android:
+    if: github.event_name == 'push' || inputs.run_final_tests == true
+    uses: ./.github/workflows/android-validation.yml
+    with:
+      run_final_tests: true
