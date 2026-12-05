@@ -362,7 +362,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                 settings,
                 png_bytes,
             )
-            encrypted_page = encrypt_prepared_page(            encrypted_page = encrypt_prepared_page(
+            encrypted_page = encrypt_prepared_page(
                 png_bytes=png_bytes,
                 settings=settings,
                 document_id=document_id,
