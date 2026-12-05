@@ -168,13 +168,14 @@ fun FolioVaultAppRoot(
     var closeReaderRequested by rememberSaveable { mutableStateOf(false) }
     var showOwnerReveal by rememberSaveable { mutableStateOf(false) }
     var showRecipientReveal by rememberSaveable { mutableStateOf(false) }
-    val recipientAuthorized = recipientState.screenState is RecipientScreenState.BoundVault
+    val ownerAuthorizationConfirmed = ownerState.isAuthenticated && ownerState.hasLoadedDocuments
+    val recipientActivationConfirmed = recipientState.activationRevealPending
 
-    LaunchedEffect(entry, ownerState.isAuthenticated) {
-        showOwnerReveal = entry == "owner" && ownerState.isAuthenticated
+    LaunchedEffect(entry, ownerAuthorizationConfirmed) {
+        showOwnerReveal = entry == "owner" && ownerAuthorizationConfirmed
     }
-    LaunchedEffect(entry, recipientAuthorized) {
-        showRecipientReveal = entry == "recipient" && recipientAuthorized
+    LaunchedEffect(entry, recipientActivationConfirmed) {
+        showRecipientReveal = entry == "recipient" && recipientActivationConfirmed
     }
 
     LaunchedEffect(recipientState.viewer.isOpen) {
@@ -202,6 +203,7 @@ fun FolioVaultAppRoot(
                 recipientViewModel.updateActivationCode("")
                 recipientViewModel.cancelAddingDocument()
                 recipientViewModel.clearChatState()
+                recipientViewModel.consumeActivationReveal()
                 entry = "welcome"
             }
             else -> entry = "welcome"
@@ -277,7 +279,10 @@ fun FolioVaultAppRoot(
                     VaultAuthorizationRevealV2(
                         label = "Device access verified",
                         detail = "The server confirmed this device's document grants.",
-                        onComplete = { showRecipientReveal = false },
+                        onComplete = {
+                        showRecipientReveal = false
+                        recipientViewModel.consumeActivationReveal()
+                    },
                     )
                 } else RecipientWorkspaceV2(
                     state = recipientState,
@@ -287,7 +292,7 @@ fun FolioVaultAppRoot(
                     onAreaChange = { recipientArea = it.name },
                     selectedDeviceId = selectedBinding?.deviceId,
                     onDeviceSelect = { selectedRecipientDeviceId = it },
-                    onBack = { recipientViewModel.updateActivationCode(""); recipientViewModel.cancelAddingDocument(); recipientViewModel.clearChatState(); entry = "welcome" },
+                    onBack = { recipientViewModel.updateActivationCode(""); recipientViewModel.cancelAddingDocument(); recipientViewModel.clearChatState(); recipientViewModel.consumeActivationReveal(); entry = "welcome" },
                 )
                 else -> VaultWelcomeV2(
                     onOwner = { entry = "owner"; ownerArea = OwnerArea.OVERVIEW.name },
