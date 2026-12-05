@@ -3,7 +3,6 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.ChatMessageItemDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
