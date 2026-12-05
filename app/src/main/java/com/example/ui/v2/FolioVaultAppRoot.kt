@@ -47,6 +47,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.window.layout.FoldingFeature
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -93,6 +95,8 @@ import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
+import java.text.DateFormat
+import java.util.Date
 import com.example.ui.viewmodel.ViewerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -132,6 +136,7 @@ fun FolioVaultAppRoot(
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val foldInfo = rememberFolioFoldInfo()
     val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
         ?.grants?.bindings.orEmpty()
     val selectedBinding = bindings.firstOrNull { it.deviceId == selectedRecipientDeviceId }
@@ -150,6 +155,7 @@ fun FolioVaultAppRoot(
     FolioVaultAtmosphere {
         if (recipientState.viewer.isOpen) {
             ProtectedReaderV2(
+                foldInfo = foldInfo,
                 viewer = recipientState.viewer,
                 onClose = recipientViewModel::closeProtectedViewer,
                 onRequestPage = recipientViewModel::requestViewerPage,
@@ -161,6 +167,7 @@ fun FolioVaultAppRoot(
                 "owner" -> OwnerWorkspaceV2(
                     state = ownerState,
                     viewModel = ownerViewModel,
+                    foldInfo = foldInfo,
                     selectedArea = ownerArea,
                     onAreaChange = { ownerArea = it.name },
                     selectedDocumentId = selectedOwnerDocumentId,
@@ -170,6 +177,7 @@ fun FolioVaultAppRoot(
                 "recipient" -> RecipientWorkspaceV2(
                     state = recipientState,
                     viewModel = recipientViewModel,
+                    foldInfo = foldInfo,
                     selectedArea = recipientArea,
                     onAreaChange = { recipientArea = it.name },
                     selectedDeviceId = selectedBinding?.deviceId,
@@ -269,6 +277,7 @@ private fun BlueCoreMark(modifier: Modifier = Modifier) {
 private fun OwnerWorkspaceV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
+    foldInfo: FolioFoldInfo?,
     selectedArea: String,
     onAreaChange: (OwnerArea) -> Unit,
     selectedDocumentId: String?,
@@ -300,14 +309,17 @@ private fun OwnerWorkspaceV2(
                             onSelect = onAreaChange,
                         )
                     }
+                    if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                        Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                    }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when (area) {
                             OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange)
                             OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
-                                state, viewModel, selectedDocumentId, onDocumentSelect,
+                                state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
                             )
                             OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
-                            OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel)
+                            OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel, foldInfo)
                             OwnerArea.SECURITY -> OwnerSecurityV2(
                                 state, viewModel,
                                 onSignOut = viewModel::signOut,
@@ -359,6 +371,7 @@ private fun OwnerWorkspaceV2(
 private fun RecipientWorkspaceV2(
     state: RecipientUiState,
     viewModel: RecipientViewModel,
+    foldInfo: FolioFoldInfo?,
     selectedArea: String,
     onAreaChange: (RecipientArea) -> Unit,
     selectedDeviceId: String?,
@@ -371,6 +384,7 @@ private fun RecipientWorkspaceV2(
     val selected = bindings.firstOrNull { it.deviceId == selectedDeviceId } ?: bindings.firstOrNull()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val mediumOrLarger = maxWidth >= 600.dp
         val expanded = maxWidth >= 840.dp
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeaderV2(
@@ -412,15 +426,18 @@ private fun RecipientWorkspaceV2(
                                 onSelect = onAreaChange,
                             )
                         }
+                        if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                            Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                        }
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             when (area) {
                                 RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
                                 RecipientArea.LIBRARY -> RecipientLibraryV2(
                                     bindings, grants, state, viewModel,
-                                    selected, onDeviceSelect,
+                                    selected, onDeviceSelect, foldInfo,
                                 )
                                 RecipientArea.MESSAGES -> RecipientMessagesV2(
-                                    bindings, selected, state, viewModel,
+                                    bindings, selected, state, viewModel, foldInfo,
                                 )
                             }
                         }
@@ -780,6 +797,7 @@ private fun OwnerDocumentsV2(
     viewModel: OwnerViewModel,
     selectedDocumentId: String?,
     onDocumentSelect: (String?) -> Unit,
+    foldInfo: FolioFoldInfo?,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var showUpload by rememberSaveable { mutableStateOf(false) }
@@ -808,6 +826,9 @@ private fun OwnerDocumentsV2(
                     onSelect = { onDocumentSelect(it) },
                     modifier = Modifier.width(340.dp).fillMaxHeight(),
                 )
+                if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                    Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     if (selected != null) {
                         OwnerDocumentDetailV2(
@@ -1185,6 +1206,7 @@ private fun OwnerSecurityV2(
 private fun OwnerMessagesV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
+    foldInfo: FolioFoldInfo?,
 ) {
     val timeline = state.selectedChatTimeline
     LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
@@ -1202,6 +1224,9 @@ private fun OwnerMessagesV2(
                     hasSelectedThread = timeline != null,
                     modifier = Modifier.width(330.dp).fillMaxHeight(),
                 )
+                if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                    Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     if (timeline != null) {
                         OwnerChatThreadPaneV2(
@@ -1433,6 +1458,7 @@ private fun RecipientLibraryV2(
     viewModel: RecipientViewModel,
     selected: PersistedDeviceBinding?,
     onDeviceSelect: (String?) -> Unit,
+    foldInfo: FolioFoldInfo?,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -1560,7 +1586,7 @@ private fun RecipientGrantRowV2(
             )
             val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
             if (expiry > 0L) Text(
-                "Token expiry: ${java.time.Instant.ofEpochSecond(expiry)}",
+                "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
                 color = FolioVaultPalette.InkMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -1579,6 +1605,7 @@ private fun RecipientMessagesV2(
     selected: PersistedDeviceBinding?,
     state: RecipientUiState,
     viewModel: RecipientViewModel,
+    foldInfo: FolioFoldInfo?,
 ) {
     var target by remember(selected?.deviceId) { mutableStateOf(selected) }
     val timeline = state.chatTimeline?.takeIf {
@@ -1601,6 +1628,9 @@ private fun RecipientMessagesV2(
                     onSelect = { target = it },
                     modifier = Modifier.width(280.dp).fillMaxHeight(),
                 )
+                if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                    Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     RecipientChatThreadPaneV2(
                         target = target,
@@ -1782,6 +1812,7 @@ private fun RecipientChatThreadPaneV2(
 
 @Composable
 private fun ProtectedReaderV2(
+    foldInfo: FolioFoldInfo?,
     viewer: ViewerState,
     onClose: () -> Unit,
     onRequestPage: (Int) -> Unit,
@@ -1814,6 +1845,9 @@ private fun ProtectedReaderV2(
             TextButton(onClick = onClose) { Text("Close reader") }
         }
         Divider(color = FolioVaultPalette.Line)
+        if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+            Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
+        }
         if (viewer.isPrivacyVeilActive) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 OpalGlassPanel(Modifier.fillMaxWidth()) {
