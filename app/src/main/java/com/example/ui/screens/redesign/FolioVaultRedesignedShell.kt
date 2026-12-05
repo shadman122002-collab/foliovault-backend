@@ -5247,15 +5247,15 @@ private fun VaultCoreGraphic(
             listOf(
                 VaultFace(
                     listOf(0, 1, 2, 3),
-                    listOf(Color(0xFFF8FCFF), Color(0xFFD9E7F2), Color(0xFFF4FAFF)),
+                    listOf(Color(0xFFFFFBFE), Color(0xFFF0E8F1), Color(0xFFFFF7F1)),
                 ),
                 VaultFace(
                     listOf(3, 2, 6, 7),
-                    listOf(Color(0xFFB8D1E4), Color(0xFFEAF4FB)),
+                    listOf(Color(0xFFDCCFE2), Color(0xFFF5E9F2)),
                 ),
                 VaultFace(
                     listOf(1, 5, 6, 2),
-                    listOf(Color(0xFFEFF7FC), Color(0xFFAFC9DE)),
+                    listOf(Color(0xFFF6EFF5), Color(0xFFD6E8E9)),
                 ),
             ),
             edgeAlpha = 0.88f,
@@ -5264,7 +5264,7 @@ private fun VaultCoreGraphic(
         val plinthFrontRight = project(78f, 85f, 63f).point
         drawLine(
             brush = Brush.linearGradient(
-                colors = listOf(Color(0x8876D9F3), Color(0xEEFFFFFF), Color(0x8876D9F3)),
+                colors = listOf(Color(0x88D7B7E1), Color(0xEEFFFFFF), Color(0x88BDE7E9)),
                 start = plinthFrontLeft,
                 end = plinthFrontRight,
             ),
@@ -5287,10 +5287,10 @@ private fun VaultCoreGraphic(
         drawFaces(
             enclosure,
             listOf(
-                VaultFace(listOf(0, 1, 2, 3), listOf(Color(0x1A85B9E8), Color(0x0CFFFFFF))),
-                VaultFace(listOf(0, 4, 7, 3), listOf(Color(0x2AFFFFFF), Color(0x1879C9F5))),
-                VaultFace(listOf(1, 5, 6, 2), listOf(Color(0x227BC5F0), Color(0x0EFFFFFF))),
-                VaultFace(listOf(0, 1, 5, 4), listOf(Color(0x55FFFFFF), Color(0x187CCDF3))),
+                VaultFace(listOf(0, 1, 2, 3), listOf(Color(0x20E6C9E5), Color(0x18FFFFFF))),
+                VaultFace(listOf(0, 4, 7, 3), listOf(Color(0x2AFFFFFF), Color(0x22E7CFE5))),
+                VaultFace(listOf(1, 5, 6, 2), listOf(Color(0x20CBE9E8), Color(0x18FFFFFF))),
+                VaultFace(listOf(0, 1, 5, 4), listOf(Color(0x66FFFFFF), Color(0x22E7D4E8))),
             ),
             edgeAlpha = 0.42f,
         )
@@ -5313,7 +5313,7 @@ private fun VaultCoreGraphic(
         val doorGlass = listOf(
             VaultFace(
                 listOf(0, 1, 2, 3),
-                listOf(Color(0x5CFFFFFF), Color(0x267BCDF0), Color(0x1AFFFFFF)),
+                listOf(Color(0x64FFFFFF), Color(0x28E6CDE7), Color(0x20D6EFF0)),
             ),
         )
         drawFaces(leftDoor, doorGlass, edgeAlpha = 0.72f)
@@ -5404,6 +5404,55 @@ private fun VaultCoreGraphic(
                 VaultFace(listOf(4, 5, 6, 7), listOf(Color(0xFF65D5FF), Color(0xFF2879F4), Color(0xFF174DB8))),
             ),
             edgeAlpha = 0.96f,
+        )
+
+        // Fine circuit paths make the blue cube read as a computational core, not a plain jewel.
+        fun drawCircuitTrace(points: List<Pair<Float, Float>>, alpha: Float = 0.76f) {
+            val projected = points.map { (x, y) -> project(x, y, cubeDepth + 0.8f).point }
+            projected.zipWithNext().forEach { (start, end) ->
+                drawLine(
+                    color = Color(0xFFB9F4FF).copy(alpha = alpha),
+                    start = start,
+                    end = end,
+                    strokeWidth = 0.72f * unit,
+                )
+            }
+            projected.forEach { point ->
+                drawCircle(
+                    color = Color(0xFFECFCFF).copy(alpha = alpha),
+                    radius = 1.05f * unit,
+                    center = point,
+                )
+            }
+        }
+        drawCircuitTrace(listOf(-36f to -24f, -20f to -24f, -20f to -12f, -6f to -12f))
+        drawCircuitTrace(listOf(8f to -34f, 8f to -20f, 20f to -20f, 20f to -8f, 35f to -8f), 0.68f)
+        drawCircuitTrace(listOf(-38f to 4f, -24f to 4f, -24f to 18f, -10f to 18f, -10f to 34f), 0.62f)
+        drawCircuitTrace(listOf(4f to 8f, 18f to 8f, 18f to 22f, 34f to 22f), 0.72f)
+        drawCircuitTrace(listOf(-2f to -38f, -2f to -28f, 12f to -28f), 0.55f)
+
+        // A compact processor outline anchors the circuitry on the front plane.
+        val chipOutline = listOf(
+            project(-13f, -9f, cubeDepth + 1.2f).point,
+            project(13f, -9f, cubeDepth + 1.2f).point,
+            project(13f, 9f, cubeDepth + 1.2f).point,
+            project(-13f, 9f, cubeDepth + 1.2f).point,
+        )
+        val chipPath = Path().apply {
+            moveTo(chipOutline.first().x, chipOutline.first().y)
+            chipOutline.drop(1).forEach { lineTo(it.x, it.y) }
+            close()
+        }
+        drawPath(
+            path = chipPath,
+            color = Color(0xFFA8ECFF).copy(alpha = 0.58f),
+            style = Stroke(width = 0.85f * unit),
+        )
+        drawLine(
+            color = Color(0xFFD9F8FF).copy(alpha = 0.42f),
+            start = project(-7f, 0f, cubeDepth + 1.3f).point,
+            end = project(7f, 0f, cubeDepth + 1.3f).point,
+            strokeWidth = 0.6f * unit,
         )
 
         // Specular edge highlights and a soft reflection anchor the cube in the glass volume.
