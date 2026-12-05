@@ -355,8 +355,12 @@ class OwnerViewModel(
         }
     }
 
-    private fun handleOwnerFailure(failure: VaultResult.Failure) {
+    private suspend fun handleOwnerFailure(failure: VaultResult.Failure) {
         val sessionExpired = failure.code in OWNER_SESSION_FAILURE_CODES
+        if (sessionExpired) {
+            // Clear the stale local token as well as the visible authenticated state.
+            repository.ownerLogout(_uiState.value.serverUrl)
+        }
         _uiState.update {
             it.copy(
                 isBusy = false,
