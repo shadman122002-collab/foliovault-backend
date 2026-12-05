@@ -1,0 +1,1618 @@
+package com.example.ui.v2
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.ChatConversationItemDto
+import com.example.data.ChatTimelineResponseDto
+import com.example.data.DeviceSummaryDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.security.PersistedDeviceBinding
+import com.example.ui.viewmodel.BoundGrantState
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+import com.example.ui.viewmodel.ViewerState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class OwnerArea(val label: String) {
+    OVERVIEW("Overview"),
+    DOCUMENTS("Documents"),
+    DEVICES("Devices"),
+    MESSAGES("Messages"),
+    SECURITY("Security"),
+    PROFILE("Profile"),
+}
+
+private enum class RecipientArea(val label: String) {
+    HOME("Home"),
+    LIBRARY("Library"),
+    MESSAGES("Messages"),
+}
+
+/**
+ * Entire presentation root for the fresh UI. This file is deliberately isolated
+ * under ui.v2; no deleted screen or old visual component is used as a template.
+ */
+@Composable
+fun FolioVaultAppRoot(
+    ownerState: OwnerUiState,
+    recipientState: RecipientUiState,
+    ownerViewModel: OwnerViewModel,
+    recipientViewModel: RecipientViewModel,
+) {
+    var entry by rememberSaveable { mutableStateOf("welcome") }
+    var ownerArea by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW.name) }
+    var recipientArea by rememberSaveable { mutableStateOf(RecipientArea.HOME.name) }
+    var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+        ?.grants?.bindings.orEmpty()
+    val selectedBinding = bindings.firstOrNull { it.deviceId == selectedRecipientDeviceId }
+        ?: bindings.firstOrNull()
+
+    BackHandler(enabled = entry != "welcome" || recipientState.viewer.isOpen) {
+        when {
+            recipientState.viewer.isOpen -> recipientViewModel.closeProtectedViewer()
+            entry != "welcome" -> {
+                if (entry == "recipient") recipientViewModel.clearChatState()
+                entry = "welcome"
+            }
+        }
+    }
+
+    FolioVaultAtmosphere {
+        if (recipientState.viewer.isOpen) {
+            ProtectedReaderV2(
+                viewer = recipientState.viewer,
+                onClose = recipientViewModel::closeProtectedViewer,
+                onRequestPage = recipientViewModel::requestViewerPage,
+                onMarkPageVisible = recipientViewModel::markViewerPageVisible,
+                onRetryPage = recipientViewModel::retryViewerPage,
+            )
+        } else {
+            when (entry) {
+                "owner" -> OwnerWorkspaceV2(
+                    state = ownerState,
+                    viewModel = ownerViewModel,
+                    selectedArea = ownerArea,
+                    onAreaChange = { ownerArea = it.name },
+                    selectedDocumentId = selectedOwnerDocumentId,
+                    onDocumentSelect = { selectedOwnerDocumentId = it },
+                    onBack = { entry = "welcome" },
+                )
+                "recipient" -> RecipientWorkspaceV2(
+                    state = recipientState,
+                    viewModel = recipientViewModel,
+                    selectedArea = recipientArea,
+                    onAreaChange = { recipientArea = it.name },
+                    selectedDeviceId = selectedBinding?.deviceId,
+                    onDeviceSelect = { selectedRecipientDeviceId = it },
+                    onBack = { recipientViewModel.clearChatState(); entry = "welcome" },
+                )
+                else -> VaultWelcomeV2(
+                    onOwner = { entry = "owner"; ownerArea = OwnerArea.OVERVIEW.name },
+                    onRecipient = { entry = "recipient"; recipientArea = RecipientArea.HOME.name },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VaultWelcomeV2(
+    onOwner: () -> Unit,
+    onRecipient: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Spacer(Modifier.weight(1f))
+        BlueCoreMark(Modifier.size(210.dp))
+        Text(
+            "FolioVault",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = FolioVaultPalette.Ink,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "A quieter space for protected documents.",
+            color = FolioVaultPalette.InkMuted,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(Modifier.height(30.dp))
+        OpalGlassPanel(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Choose your workspace", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Button(onClick = onOwner, modifier = Modifier.fillMaxWidth()) {
+                    Text("Owner workspace")
+                }
+                OutlinedButton(onClick = onRecipient, modifier = Modifier.fillMaxWidth()) {
+                    Text("Recipient access")
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            "Private by design · Access follows verified authorization",
+            color = FolioVaultPalette.InkMuted,
+            fontSize = 12.sp,
+        )
+    }
+}
+
+@Composable
+private fun BlueCoreMark(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.48f
+        val unit = size.minDimension * 0.30f
+        val top = androidx.compose.ui.geometry.Offset(cx, cy - unit)
+        val left = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy - unit * 0.48f)
+        val right = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy - unit * 0.48f)
+        val front = androidx.compose.ui.geometry.Offset(cx, cy + unit * 0.52f)
+        val lowerLeft = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy + unit * 0.02f)
+        val lowerRight = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy + unit * 0.02f)
+        val glow = Color(0xFF64B8E8).copy(alpha = 0.22f)
+        drawCircle(glow, radius = unit * 1.34f, center = androidx.compose.ui.geometry.Offset(cx, cy))
+        drawLine(Color(0xFF8EDDF2), top, left, strokeWidth = 5.dp.toPx())
+        drawLine(Color(0xFF8EDDF2), top, right, strokeWidth = 5.dp.toPx())
+        drawLine(Color(0xFFB8E9F5), left, front, strokeWidth = 5.dp.toPx())
+        drawLine(Color(0xFF72BCEB), front, right, strokeWidth = 5.dp.toPx())
+        drawLine(Color(0xFF72BCEB), left, lowerLeft, strokeWidth = 4.dp.toPx())
+        drawLine(Color(0xFF72BCEB), right, lowerRight, strokeWidth = 4.dp.toPx())
+        drawLine(Color(0xFFB8E9F5), lowerLeft, front, strokeWidth = 4.dp.toPx())
+        drawLine(Color(0xFFB8E9F5), front, lowerRight, strokeWidth = 4.dp.toPx())
+        drawLine(Color(0xFF3988D8), top, front, strokeWidth = 3.dp.toPx())
+        drawLine(Color(0xFF3988D8), left, right, strokeWidth = 2.dp.toPx())
+        drawCircle(Color.White.copy(alpha = 0.85f), radius = 4.dp.toPx(), center = top)
+        drawCircle(Color(0xFF72C9F0), radius = 4.dp.toPx(), center = front)
+    }
+}
+
+@Composable
+private fun OwnerWorkspaceV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    selectedArea: String,
+    onAreaChange: (OwnerArea) -> Unit,
+    selectedDocumentId: String?,
+    onDocumentSelect: (String?) -> Unit,
+    onBack: () -> Unit,
+) {
+    val area = OwnerArea.values().firstOrNull { it.name == selectedArea } ?: OwnerArea.OVERVIEW
+    var showSessionRevokeConfirmation by rememberSaveable { mutableStateOf(false) }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val expanded = maxWidth >= 840.dp
+        Column(Modifier.fillMaxSize()) {
+            WorkspaceHeaderV2(
+                title = "Owner workspace",
+                subtitle = if (state.isAuthenticated) "Secure document administration" else "Owner authorization",
+                onBack = onBack,
+                expanded = expanded,
+            )
+            if (!state.isAuthenticated) {
+                OwnerSignInV2(state, viewModel, Modifier.weight(1f))
+            } else {
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    if (expanded) {
+                        AreaSidebarV2(
+                            items = OwnerArea.values().toList(),
+                            selected = area,
+                            onSelect = onAreaChange,
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        when (area) {
+                            OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange)
+                            OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
+                                state, viewModel, selectedDocumentId, onDocumentSelect,
+                            )
+                            OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
+                            OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel)
+                            OwnerArea.SECURITY -> OwnerSecurityV2(
+                                state, viewModel,
+                                onSignOut = viewModel::signOut,
+                                onRevokeAll = { showSessionRevokeConfirmation = true },
+                            )
+                            OwnerArea.PROFILE -> OwnerProfileV2(state)
+                        }
+                    }
+                }
+                if (!expanded) {
+                    AreaBottomBarV2(
+                        items = OwnerArea.values().toList(),
+                        selected = area,
+                        onSelect = onAreaChange,
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSessionRevokeConfirmation) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) showSessionRevokeConfirmation = false },
+            title = { Text("Revoke all Owner sessions?") },
+            text = { Text("All active Owner sessions will be invalidated. You will need to sign in again.") },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isBusy,
+                    onClick = { showSessionRevokeConfirmation = false; viewModel.revokeAllSessions() },
+                ) { Text("Revoke sessions") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isBusy,
+                    onClick = { showSessionRevokeConfirmation = false },
+                ) { Text("Cancel") }
+            },
+        )
+    }
+
+    OwnerActivationCodeDialogV2(
+        code = state.latestGeneratedCode?.activationCode,
+        expiresAt = state.latestGeneratedCode?.expiresAt,
+        onDismiss = viewModel::dismissGeneratedCode,
+    )
+}
+
+@Composable
+private fun RecipientWorkspaceV2(
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    selectedArea: String,
+    onAreaChange: (RecipientArea) -> Unit,
+    selectedDeviceId: String?,
+    onDeviceSelect: (String?) -> Unit,
+    onBack: () -> Unit,
+) {
+    val area = RecipientArea.values().firstOrNull { it.name == selectedArea } ?: RecipientArea.HOME
+    val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
+    val bindings = grants?.bindings.orEmpty()
+    val selected = bindings.firstOrNull { it.deviceId == selectedDeviceId } ?: bindings.firstOrNull()
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val expanded = maxWidth >= 840.dp
+        Column(Modifier.fillMaxSize()) {
+            WorkspaceHeaderV2(
+                title = "Recipient space",
+                subtitle = "Documents shared with this device",
+                onBack = onBack,
+                expanded = expanded,
+            )
+            when (val screen = state.screenState) {
+                RecipientScreenState.Bootstrapping -> LoadingPanelV2("Checking this device's saved access…")
+                is RecipientScreenState.BootstrapFailed -> MessagePanelV2(
+                    title = "Local access could not be loaded",
+                    body = screen.reason,
+                    action = "Retry",
+                    onAction = viewModel::initialize,
+                )
+                RecipientScreenState.NeedsActivation -> RecipientActivationV2(state, viewModel)
+                is RecipientScreenState.BoundVault,
+                is RecipientScreenState.Disabled,
+                is RecipientScreenState.Revoked -> {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        if (expanded) {
+                            AreaSidebarV2(
+                                items = RecipientArea.values().toList(),
+                                selected = area,
+                                onSelect = onAreaChange,
+                            )
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            when (area) {
+                                RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
+                                RecipientArea.LIBRARY -> RecipientLibraryV2(
+                                    bindings, grants, state, viewModel,
+                                    selected, onDeviceSelect,
+                                )
+                                RecipientArea.MESSAGES -> RecipientMessagesV2(
+                                    bindings, selected, state, viewModel,
+                                )
+                            }
+                        }
+                    }
+                    if (!expanded) {
+                        AreaBottomBarV2(
+                            items = RecipientArea.values().toList(),
+                            selected = area,
+                            onSelect = onAreaChange,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkspaceHeaderV2(
+    title: String,
+    subtitle: String,
+    onBack: () -> Unit,
+    expanded: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("Vault") }
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.Ink)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+        }
+        if (expanded) {
+            Text("LIGHT GLASS", fontSize = 10.sp, letterSpacing = 1.5.sp, color = FolioVaultPalette.InkMuted)
+        }
+    }
+}
+
+@Composable
+private fun <T> AreaSidebarV2(
+    items: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) where T : Enum<T> {
+    Column(
+        modifier = Modifier
+            .width(184.dp)
+            .fillMaxHeight()
+            .padding(start = 14.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items.forEach { item ->
+            val label = when (item) {
+                is OwnerArea -> item.label
+                is RecipientArea -> item.label
+                else -> item.name
+            }
+            val active = item == selected
+            Surface(
+                onClick = { onSelect(item) },
+                shape = RoundedCornerShape(16.dp),
+                color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
+                border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color.White) else null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                    color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> AreaBottomBarV2(
+    items: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) where T : Enum<T> {
+    Surface(color = Color.White.copy(alpha = 0.94f), tonalElevation = 4.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            items.forEach { item ->
+                val label = when (item) {
+                    is OwnerArea -> item.label
+                    is RecipientArea -> item.label
+                    else -> item.name
+                }
+                TextButton(onClick = { onSelect(item) }) {
+                    Text(
+                        label,
+                        color = if (item == selected) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                        fontSize = 12.sp,
+                        fontWeight = if (item == selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerSignInV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    modifier: Modifier = Modifier,
+) {
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    var showConnection by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        OpalGlassPanel(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text("Unlock Owner access", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Use the Owner Admin Passphrase configured for this vault.",
+                    color = FolioVaultPalette.InkMuted,
+                )
+                if (state.isCheckingSession) {
+                    CircularProgressIndicator()
+                    Text("Checking saved session…")
+                } else {
+                    OutlinedTextField(
+                        value = state.passphraseInput,
+                        onValueChange = {
+                            viewModel.updatePassphrase(it)
+                            viewModel.setSensitiveCredentialInputPresent(it.isNotEmpty())
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Owner Admin Passphrase") },
+                        singleLine = true,
+                        visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None
+                            else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { showPassword = !showPassword }) {
+                            Text(if (showPassword) "Hide passphrase" else "Show passphrase")
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Button(
+                            onClick = viewModel::signIn,
+                            enabled = !state.isBusy && state.passphraseInput.length >= 8,
+                        ) {
+                            if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Text("Unlock")
+                        }
+                    }
+                    if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
+                }
+                TextButton(onClick = { showConnection = !showConnection }) {
+                    Text(if (showConnection) "Hide connection details" else "Connection details")
+                }
+                if (showConnection) {
+                    OutlinedTextField(
+                        value = state.serverUrl,
+                        onValueChange = viewModel::updateServerUrl,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Vault server URL") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    )
+                    Text(
+                        "Use only the HTTPS server address provided for this vault.",
+                        color = FolioVaultPalette.InkMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientActivationV2(
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        OpalGlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Add a protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Enter the one-time code shared by the Owner. This device will be bound to the document grant.",
+                    color = FolioVaultPalette.InkMuted,
+                )
+                OutlinedTextField(
+                    value = state.serverUrl,
+                    onValueChange = viewModel::updateServerUrl,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Vault server URL") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
+                OutlinedTextField(
+                    value = state.activationCodeInput,
+                    onValueChange = viewModel::updateActivationCode,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("One-time activation code") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii,
+                    ),
+                )
+                Button(
+                    onClick = viewModel::activateDevice,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy && state.activationCodeInput.isNotBlank(),
+                ) {
+                    if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("Activate this device")
+                }
+                if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
+                if (state.statusBanner != null) StatusMessageV2(state.statusBanner)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerOverviewV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onAreaChange: (OwnerArea) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your vault", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Manage documents and their device-bound access.", color = FolioVaultPalette.InkMuted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        MetricV2("Documents", state.documents.size.toString())
+                        MetricV2("Enabled", state.documents.count { it.isEnabled }.toString())
+                        MetricV2("Devices", state.documents.sumOf { it.boundDevices.size }.toString())
+                    }
+                }
+            }
+        }
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Service health", fontWeight = FontWeight.SemiBold)
+                    val health = state.serviceHealth
+                    if (state.isHealthBusy && health == null) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else if (health != null) {
+                        Text("Status: ${health.status}")
+                        Text("Storage: ${health.storageBackend}", color = FolioVaultPalette.InkMuted)
+                        Text("Server time: ${health.serverTime}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(state.healthError ?: "Health has not been checked.", color = FolioVaultPalette.InkMuted)
+                    }
+                    TextButton(onClick = viewModel::checkServiceHealth) { Text("Refresh health") }
+                }
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Recent documents", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onAreaChange(OwnerArea.DOCUMENTS) }) { Text("View all") }
+            }
+        }
+        if (state.isLoadingDocuments && state.documents.isEmpty()) {
+            item { LoadingPanelV2("Loading document records…") }
+        } else if (state.documentsLoadError != null && state.documents.isEmpty()) {
+            item {
+                MessagePanelV2(
+                    "Documents could not be loaded",
+                    state.documentsLoadError,
+                    "Retry",
+                    viewModel::refreshDocuments,
+                )
+            }
+        } else if (state.documents.isEmpty()) {
+            item { MessagePanelV2("No documents yet", "Uploaded documents will appear here after the server confirms them.") }
+        } else {
+            items(state.documents.take(4), key = { it.documentId }) { doc ->
+                DocumentRowV2(doc, onClick = { onAreaChange(OwnerArea.DOCUMENTS) })
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+}
+
+@Composable
+private fun OwnerDocumentsV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    selectedDocumentId: String?,
+    onDocumentSelect: (String?) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var showUpload by rememberSaveable { mutableStateOf(false) }
+    val selected = state.documents.firstOrNull { it.documentId == selectedDocumentId }
+    val filtered = state.documents.filter {
+        query.isBlank() ||
+            it.title.contains(query, ignoreCase = true) ||
+            it.recipientLabel.contains(query, ignoreCase = true) ||
+            it.ownerNote.contains(query, ignoreCase = true)
+    }
+
+    if (selected != null) {
+        OwnerDocumentDetailV2(
+            doc = selected,
+            state = state,
+            viewModel = viewModel,
+            onBack = { onDocumentSelect(null) },
+        )
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Button(onClick = { showUpload = true }, enabled = !state.isBusy) { Text("Upload PDF") }
+                }
+            }
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Search documents") },
+                    singleLine = true,
+                )
+            }
+            if (state.isLoadingDocuments && state.documents.isEmpty()) {
+                item { LoadingPanelV2("Loading documents…") }
+            } else if (state.documentsLoadError != null && state.documents.isEmpty()) {
+                item { MessagePanelV2("Could not load documents", state.documentsLoadError, "Retry", viewModel::refreshDocuments) }
+            } else if (filtered.isEmpty()) {
+                item { MessagePanelV2("No matching documents", "Try another title, recipient label or shared note.") }
+            } else {
+                items(filtered, key = { it.documentId }) { doc ->
+                    DocumentRowV2(doc, onClick = { onDocumentSelect(doc.documentId) })
+                }
+            }
+            item { TextButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) { Text("Refresh list") } }
+        }
+    }
+
+    if (showUpload) OwnerUploadDialogV2(
+        busy = state.isBusy,
+        onDismiss = { if (!state.isBusy) showUpload = false },
+        onUpload = { bytes, title, recipient, note ->
+            showUpload = false
+            viewModel.uploadPdf(bytes, title, recipient, note)
+        },
+    )
+}
+
+@Composable
+private fun OwnerUploadDialogV2(
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onUpload: (ByteArray, String, String, String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedFileLabel by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var recipient by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var fileError by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        selectedUri = uri
+        selectedFileLabel = uri?.lastPathSegment?.substringAfterLast('/') ?: "PDF selected"
+        fileError = null
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Prepare a protected PDF") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 520.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy) {
+                    Text(if (selectedUri == null) "Choose PDF" else "Choose another PDF")
+                }
+                if (selectedFileLabel.isNotBlank()) Text(selectedFileLabel, color = FolioVaultPalette.InkMuted)
+                OutlinedTextField(title, { title = it.take(180) }, label = { Text("Document title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(recipient, { recipient = it.take(120) }, label = { Text("Recipient label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note shared with Recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                Text("Maximum PDF size: 20 MiB. The note is visible to the Recipient.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                if (fileError != null) StatusMessageV2(fileError ?: "", danger = true)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy && selectedUri != null && title.isNotBlank() && recipient.isNotBlank(),
+                onClick = {
+                    val uri = selectedUri ?: return@Button
+                    scope.launch {
+                        try {
+                            val bytes = withContext(Dispatchers.IO) {
+                                val size = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+                                if (size > 20L * 1024L * 1024L) throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
+                                val loaded = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                    ?: throw IllegalStateException("The selected PDF could not be opened.")
+                                if (loaded.size > 20 * 1024 * 1024) {
+                                    loaded.fill(0)
+                                    throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
+                                }
+                                if (loaded.size < 5 || !loaded.copyOfRange(0, minOf(5, loaded.size)).toString(Charsets.US_ASCII).startsWith("%PDF-")) {
+                                    loaded.fill(0)
+                                    throw IllegalArgumentException("The selected file does not have a valid PDF header.")
+                                }
+                                loaded
+                            }
+                            onUpload(bytes, title.trim(), recipient.trim(), note.trim())
+                        } catch (error: Exception) {
+                            fileError = error.message ?: "The selected PDF could not be read. Choose it again."
+                        }
+                    }
+                },
+            ) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Upload securely") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun OwnerDocumentDetailV2(
+    doc: OwnerDocumentItemDto,
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onBack: () -> Unit,
+) {
+    var confirmDisable by rememberSaveable(doc.documentId) { mutableStateOf(false) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { TextButton(onClick = onBack) { Text("← Documents") } }
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(doc.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Recipient: ${doc.recipientLabel}", color = FolioVaultPalette.InkMuted)
+                    if (doc.ownerNote.isNotBlank()) Text("Shared note: ${doc.ownerNote}")
+                    Text("${doc.pageCount} pages · ${formatBytesV2(doc.fileSizeBytes)}")
+                    Text("Created: ${doc.createdAt}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                    Text(if (doc.isEnabled) "Access enabled" else "Access disabled", fontWeight = FontWeight.Medium)
+                    Button(onClick = { confirmDisable = true }, enabled = !state.isBusy) {
+                        Text(if (doc.isEnabled) "Disable access…" else "Re-enable access")
+                    }
+                    OutlinedButton(onClick = { viewModel.generateActivationCode(doc.documentId) }, enabled = !state.isBusy && doc.isEnabled) {
+                        Text("Generate one-time code")
+                    }
+                }
+            }
+        }
+        item { Text("Bound devices", fontWeight = FontWeight.SemiBold) }
+        if (doc.boundDevices.isEmpty()) {
+            item { MessagePanelV2("No bound devices", "Devices will appear here after a Recipient activates this document.") }
+        } else {
+            items(doc.boundDevices, key = { it.deviceId }) { device ->
+                DeviceRowV2(device) {
+                    viewModel.revokeDevice(device.deviceId)
+                }
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+    if (confirmDisable) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) confirmDisable = false },
+            title = { Text(if (doc.isEnabled) "Disable document access?" else "Re-enable document access?") },
+            text = { Text(if (doc.isEnabled) "Recipients will no longer be able to access this document." else "Existing valid server rules will apply after access is re-enabled.") },
+            confirmButton = {
+                TextButton(enabled = !state.isBusy, onClick = {
+                    confirmDisable = false
+                    viewModel.toggleDocumentEnabled(doc.documentId, !doc.isEnabled)
+                }) { Text(if (doc.isEnabled) "Disable access" else "Re-enable") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDisable = false }, enabled = !state.isBusy) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun OwnerDevicesV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+) {
+    val devices = state.documents.flatMap { doc -> doc.boundDevices.map { doc to it } }
+    var confirmDevice by remember { mutableStateOf<DeviceSummaryDto?>(null) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text("Bound devices", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
+        if (devices.isEmpty()) {
+            item { MessagePanelV2("No active bindings", "Activated Recipient devices will appear here with their key metadata.") }
+        } else {
+            items(devices, key = { it.second.deviceId }) { (doc, device) ->
+                TintedContentPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
+                        Text(doc.title, color = FolioVaultPalette.InkMuted)
+                        Text("Key: ${device.keyAlgorithm} · ${device.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
+                        Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
+                        Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.bodySmall)
+                        if (device.isRevoked) {
+                            Text("Revoked", color = FolioVaultPalette.Danger)
+                        } else {
+                            OutlinedButton(onClick = { confirmDevice = device }, enabled = !state.isBusy) { Text("Revoke device…") }
+                        }
+                    }
+                }
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+    }
+    confirmDevice?.let { device ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) confirmDevice = null },
+            title = { Text("Revoke this device?") },
+            text = { Text("The device's current server authorization will be revoked.") },
+            confirmButton = {
+                TextButton(enabled = !state.isBusy, onClick = {
+                    viewModel.revokeDevice(device.deviceId)
+                    confirmDevice = null
+                }) { Text("Revoke") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDevice = null }, enabled = !state.isBusy) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun OwnerSecurityV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onSignOut: () -> Unit,
+    onRevokeAll: () -> Unit,
+) {
+    var current by rememberSaveable { mutableStateOf("") }
+    var next by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    var showCurrent by rememberSaveable { mutableStateOf(false) }
+    var showNext by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TintedContentPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Credential", fontWeight = FontWeight.SemiBold)
+                Text("Credential version: ${state.credentialVersion}")
+                Text("Session expiry (server epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                OutlinedTextField(current, { current = it.take(256) }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                TextButton(onClick = { showCurrent = !showCurrent }) { Text(if (showCurrent) "Hide current" else "Show current") }
+                OutlinedTextField(next, { next = it.take(256) }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(confirm, { confirm = it.take(256) }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                TextButton(onClick = { showNext = !showNext }) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
+                Button(
+                    onClick = {
+                        viewModel.rotateCredential(current, next)
+                        current = ""; next = ""; confirm = ""
+                    },
+                    enabled = !state.isBusy && current.length >= 8 && next.length >= 14 && next == confirm && current != next,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Rotate Owner credential") }
+            }
+        }
+        TintedContentPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Sessions", fontWeight = FontWeight.SemiBold)
+                OutlinedButton(onClick = onRevokeAll, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Revoke all sessions…") }
+                TextButton(onClick = onSignOut, enabled = !state.isBusy) { Text("Sign out on this device") }
+            }
+        }
+        if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
+        if (state.statusBanner != null) StatusMessageV2(state.statusBanner)
+    }
+}
+
+@Composable
+private fun OwnerProfileV2(state: OwnerUiState) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TintedContentPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(80.dp).clip(CircleShape).background(FolioVaultPalette.OpalLilac),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("FV", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.CobaltDeep)
+                }
+                Text("Owner profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text("The profile portrait is stored locally on this device. It does not change Owner authentication.", color = FolioVaultPalette.InkMuted)
+                Text("Credential version: ${state.credentialVersion}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerMessagesV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+) {
+    var draft by rememberSaveable { mutableStateOf("") }
+    val timeline = state.selectedChatTimeline
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::refreshChatInbox, enabled = !state.isChatBusy) { Text("Refresh") }
+                if (timeline != null) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
+            }
+        }
+        if (timeline == null) {
+            if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+            if (state.chatConversations.isEmpty()) {
+                item { MessagePanelV2("No conversations", "A Recipient can request a chat for a document grant. A request can then be reviewed here.") }
+            } else {
+                items(state.chatConversations, key = { it.id }) { conversation ->
+                    ConversationRowV2(conversation) { viewModel.openChatConversation(conversation.id) }
+                }
+            }
+        } else {
+            item { Text("Conversation · ${timeline.conversationId}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted) }
+            items(timeline.requests, key = { it.id }) { request ->
+                if (request.status == "pending" && request.senderRole == "recipient") {
+                    TintedContentPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Recipient chat request", fontWeight = FontWeight.SemiBold)
+                            Text(request.initialMessage?.body ?: "Opening message pending moderation or unavailable.")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { viewModel.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
+                                OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+            }
+            items(timeline.messages, key = { it.id }) { message ->
+                MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "owner", message.moderationStatus)
+            }
+            item {
+                OutlinedTextField(draft, { draft = it.take(4000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
+                Button(
+                    onClick = { viewModel.sendChatMessage(draft.trim()); draft = "" },
+                    enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Send message") }
+                if (timeline.requestStatus != "accepted") Text("Messaging is available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+        if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
+    }
+}
+
+@Composable
+private fun RecipientHomeV2(
+    bindings: List<PersistedDeviceBinding>,
+    grants: BoundGrantState?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your protected library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("${bindings.size} document grant(s) saved on this device.", color = FolioVaultPalette.InkMuted)
+                    Text("Access is revalidated by the server when protected pages are requested.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                }
+            }
+        }
+        if (bindings.isEmpty()) {
+            item { MessagePanelV2("No document grants", "Use the one-time activation code shared by the Owner to add a document.") }
+        } else {
+            items(bindings, key = { it.deviceId }) { binding ->
+                RecipientGrantRowV2(binding, grants, state, viewModel)
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+}
+
+@Composable
+private fun RecipientLibraryV2(
+    bindings: List<PersistedDeviceBinding>,
+    grants: BoundGrantState?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    selected: PersistedDeviceBinding?,
+    onDeviceSelect: (String?) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var unlinkTarget by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    val filtered = bindings.filter {
+        query.isBlank() || it.documentTitle.contains(query, true) ||
+            it.recipientLabel.contains(query, true) || it.ownerNote.contains(query, true)
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Button(onClick = { showAdd = true }, enabled = !state.isBusy) { Text("Add access") }
+            }
+        }
+        item {
+            OutlinedTextField(query, { query = it }, label = { Text("Search grants") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        if (filtered.isEmpty()) {
+            item { MessagePanelV2("No matching grants", "Try another document title, recipient label or note.") }
+        } else {
+            items(filtered, key = { it.deviceId }) { binding ->
+                TintedContentPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+                        Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
+                        Text("${binding.pageCount} pages · ${binding.keySecurityLevel} · ${binding.keyFingerprint}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { viewModel.openProtectedDocument(binding) }, enabled = !state.isBusy) { Text("Read") }
+                            OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew access") }
+                            TextButton(onClick = { onDeviceSelect(binding.deviceId) }) { Text("Details") }
+                        }
+                        TextButton(onClick = { unlinkTarget = binding }, enabled = !state.isBusy) { Text("Remove from this device") }
+                    }
+                }
+            }
+        }
+        if (selected != null) item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Selected grant details", fontWeight = FontWeight.SemiBold)
+                    Text(selected.documentTitle)
+                    Text("Device ID: ${selected.deviceId}", style = MaterialTheme.typography.bodySmall)
+                    Text("Activation reference: ${selected.activationRef}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+    if (showAdd) RecipientAddGrantDialogV2(
+        state = state,
+        viewModel = viewModel,
+        onDismiss = { showAdd = false },
+    )
+    unlinkTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) unlinkTarget = null },
+            title = { Text("Remove this grant from this device?") },
+            text = { Text("This removes the local device binding. It does not revoke server-side authorization; ask the Owner to revoke the device if access must end.") },
+            confirmButton = {
+                TextButton(enabled = !state.isBusy, onClick = {
+                    viewModel.unlinkDevice(target)
+                    unlinkTarget = null
+                }) { Text("Remove locally") }
+            },
+            dismissButton = { TextButton(onClick = { unlinkTarget = null }, enabled = !state.isBusy) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun RecipientAddGrantDialogV2(
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    onDismiss: () -> Unit,
+) {
+    var server by rememberSaveable { mutableStateOf(state.serverUrl) }
+    var code by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!state.isBusy) { viewModel.cancelAddingDocument(); onDismiss() } },
+        title = { Text("Add another document") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(server, { server = it }, label = { Text("Vault server URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(code, { code = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(19) }, label = { Text("One-time activation code") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii))
+                if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !state.isBusy && code.isNotBlank(), onClick = {
+                viewModel.updateServerUrl(server)
+                viewModel.updateActivationCode(code)
+                viewModel.activateDevice()
+                onDismiss()
+            }) { Text("Activate") }
+        },
+        dismissButton = { TextButton(onClick = { viewModel.cancelAddingDocument(); onDismiss() }, enabled = !state.isBusy) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun RecipientGrantRowV2(
+    binding: PersistedDeviceBinding,
+    grants: BoundGrantState?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    val issue = grants?.accessIssues?.get(binding.deviceId)
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+            Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
+            Text("${binding.pageCount} pages · ${binding.keySecurityLevel}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            if (issue != null) StatusMessageV2(issue, danger = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { viewModel.openProtectedDocument(binding) }, enabled = !state.isBusy && issue == null) { Text("Read") }
+                OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientMessagesV2(
+    bindings: List<PersistedDeviceBinding>,
+    selected: PersistedDeviceBinding?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    var target by remember(selected?.deviceId) { mutableStateOf(selected) }
+    var opening by rememberSaveable { mutableStateOf("") }
+    var draft by rememberSaveable { mutableStateOf("") }
+    val timeline = state.chatTimeline
+
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item { Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
+        item {
+            Text("Choose a document grant", color = FolioVaultPalette.InkMuted)
+            bindings.forEach { binding ->
+                TextButton(onClick = {
+                    target = binding
+                    opening = ""
+                    draft = ""
+                    viewModel.loadChatTimeline(binding)
+                }) {
+                    Text(if (binding.deviceId == target?.deviceId) "● ${binding.documentTitle}" else binding.documentTitle)
+                }
+            }
+        }
+        if (target != null && timeline == null) {
+            item {
+                TintedContentPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Start a chat request", fontWeight = FontWeight.SemiBold)
+                        Text("The Owner must accept the request before message exchange is enabled.", color = FolioVaultPalette.InkMuted)
+                        OutlinedTextField(opening, { opening = it.take(2000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Opening message") }, minLines = 2)
+                        Button(
+                            onClick = { target?.let { viewModel.startChatRequest(it, opening.trim()) } },
+                            enabled = !state.isChatBusy && opening.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Send request") }
+                    }
+                }
+            }
+        }
+        if (timeline != null) {
+            items(timeline.requests, key = { it.id }) { request ->
+                if (request.status == "pending" && request.senderRole == "owner") {
+                    TintedContentPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Owner chat request", fontWeight = FontWeight.SemiBold)
+                            Text(request.initialMessage?.body ?: "Opening message")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { target?.let { viewModel.decideChatRequest(it, request.id, true) } }, enabled = !state.isChatBusy) { Text("Accept") }
+                                OutlinedButton(onClick = { target?.let { viewModel.decideChatRequest(it, request.id, false) } }, enabled = !state.isChatBusy) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+            }
+            items(timeline.messages, key = { it.id }) { message ->
+                MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "recipient", message.moderationStatus)
+            }
+            item {
+                OutlinedTextField(draft, { draft = it.take(4000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
+                Button(
+                    onClick = { target?.let { viewModel.sendChatMessage(it, draft.trim()) }; draft = "" },
+                    enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Send message") }
+                if (timeline.requestStatus != "accepted") Text("Chat messages become available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+        if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
+    }
+}
+
+@Composable
+private fun ProtectedReaderV2(
+    viewer: ViewerState,
+    onClose: () -> Unit,
+    onRequestPage: (Int) -> Unit,
+    onMarkPageVisible: (Int) -> Unit,
+    onRetryPage: (Int) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState, viewer.isPrivacyVeilActive) {
+        if (!viewer.isPrivacyVeilActive) {
+            snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { index -> onMarkPageVisible(index + 1) }
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(FolioVaultPalette.Pearl)
+            .imePadding(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(viewer.documentBinding?.documentTitle ?: "Protected document", fontWeight = FontWeight.SemiBold)
+                Text("Page ${viewer.currentPage} of ${viewer.totalPages}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            }
+            TextButton(onClick = onClose) { Text("Close reader") }
+        }
+        Divider(color = FolioVaultPalette.Line)
+        if (viewer.isPrivacyVeilActive) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                OpalGlassPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Protected content is hidden", fontWeight = FontWeight.SemiBold)
+                        Text("The page cache was cleared while the app was away from the foreground.", color = FolioVaultPalette.InkMuted)
+                        Button(onClick = onClose) { Text("Close protected reader") }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(viewer.totalPages) { index ->
+                    val page = index + 1
+                    LaunchedEffect(page) { onRequestPage(page) }
+                    TintedContentPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val bitmap = viewer.pageBitmaps[page]
+                            when {
+                                bitmap != null && !bitmap.isRecycled -> Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Protected document page $page",
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                viewer.pageErrors[page] != null -> {
+                                    Text(viewer.pageErrors[page] ?: "Page could not load", color = FolioVaultPalette.Danger)
+                                    TextButton(onClick = { onRetryPage(page) }) { Text("Retry page") }
+                                }
+                                page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage) -> {
+                                    CircularProgressIndicator(Modifier.padding(28.dp))
+                                }
+                                else -> Text("Loading page $page…", modifier = Modifier.padding(24.dp), color = FolioVaultPalette.InkMuted)
+                            }
+                            Text("Page $page", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocumentRowV2(doc: OwnerDocumentItemDto, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White.copy(alpha = 0.92f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(doc.title, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.Ink)
+            Text(doc.recipientLabel, color = FolioVaultPalette.InkMuted)
+            Text("${doc.pageCount} pages · ${formatBytesV2(doc.fileSizeBytes)} · ${if (doc.isEnabled) "Enabled" else "Disabled"}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+        }
+    }
+}
+
+@Composable
+private fun DeviceRowV2(device: DeviceSummaryDto, onRevoke: () -> Unit) {
+    var confirm by rememberSaveable(device.deviceId) { mutableStateOf(false) }
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
+            Text("${device.keyAlgorithm} · ${device.keySecurityLevel}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+            Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
+            if (!device.isRevoked) OutlinedButton(onClick = { confirm = true }) { Text("Revoke device…") }
+            else Text("Revoked", color = FolioVaultPalette.Danger)
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Revoke device?") },
+            text = { Text("The Owner's action revokes this device's access on the server.") },
+            confirmButton = { TextButton(onClick = { confirm = false; onRevoke() }) { Text("Revoke") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun ConversationRowV2(
+    conversation: ChatConversationItemDto,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White.copy(alpha = 0.94f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(conversation.documentTitle, fontWeight = FontWeight.SemiBold)
+            Text(conversation.recipientLabel, color = FolioVaultPalette.InkMuted)
+            Text(conversation.lastMessage?.body ?: "No approved message preview", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            Text("${conversation.status} · ${conversation.unreadCount} unread", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep)
+        }
+    }
+}
+
+@Composable
+private fun MessageBubbleV2(
+    sender: String,
+    body: String,
+    isMine: Boolean,
+    moderationStatus: String,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.88f),
+            shape = RoundedCornerShape(18.dp),
+            color = if (isMine) Color(0xFFE5EEF9) else Color.White,
+            border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(sender, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                Text(body)
+                Text(moderationStatus, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricV2(label: String, value: String) {
+    Column {
+        Text(value, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.CobaltDeep)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+    }
+}
+
+@Composable
+private fun LoadingPanelV2(message: String) {
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            Text(message, color = FolioVaultPalette.InkMuted)
+        }
+    }
+}
+
+@Composable
+private fun MessagePanelV2(
+    title: String,
+    body: String,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(body, color = FolioVaultPalette.InkMuted)
+            if (action != null && onAction != null) OutlinedButton(onClick = onAction) { Text(action) }
+        }
+    }
+}
+
+@Composable
+private fun StatusMessageV2(message: String, danger: Boolean = false) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (danger) Color(0xFFFFEEEE) else Color(0xFFEAF3F0),
+    ) {
+        Text(
+            message,
+            modifier = Modifier.padding(12.dp),
+            color = if (danger) FolioVaultPalette.Danger else FolioVaultPalette.Success,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+private fun formatBytesV2(bytes: Int): String = when {
+    bytes >= 1024 * 1024 -> "${"%.1f".format(bytes / (1024f * 1024f))} MiB"
+    bytes >= 1024 -> "${"%.0f".format(bytes / 1024f)} KiB"
+    else -> "$bytes B"
+}
+
+@Composable
+private fun OwnerActivationCodeDialogV2(
+    code: String?,
+    expiresAt: String?,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clipboard = remember(context) {
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    }
+    DisposableEffect(code) {
+        onDispose {
+            if (code != null) {
+                val clipText = try {
+                    clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                } catch (_: Exception) {
+                    null
+                }
+                if (clipText == code) clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        }
+    }
+    if (code != null) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("One-time activation code") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(code, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = FolioVaultPalette.CobaltDeep)
+                    Text("Expires: ${expiresAt ?: "Not supplied"}", color = FolioVaultPalette.InkMuted)
+                    Text("Share this code privately. It is shown once by the server.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("FolioVault activation code", code))
+                }) { Text("Copy code") }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        )
+    }
+}
