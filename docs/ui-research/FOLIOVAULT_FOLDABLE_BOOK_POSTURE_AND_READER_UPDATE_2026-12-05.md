@@ -86,3 +86,14 @@ These checks are source inspection only. They are not equivalent to Kotlin compi
 ## 8. Verification boundary
 
 No Gradle sync, dependency resolution, compilation, lint, unit/UI/Android test, CI, APK build, deployment, emulator render, screenshot, TalkBack session or physical-device acceptance has been performed. The UI redesign remains in progress. Only after every approved Owner/Recipient section is complete may the user-approved section-wise verification phase begin.
+
+## 9. Folded compact fallback clarification — 2026-12-05
+
+The active root now distinguishes a narrow folded/compact window from a wide window that cannot fit a usable two-pane arrangement:
+
+- If the vertical fold is present but the app window is below 600 dp, Owner/Recipient return to the normal compact navigation layout, and Reader returns to its compact toolbar/page layout.
+- If the window is 600 dp or wider but the measured left/right panes do not meet the minimum usable sizes, the workspace shows an expand-window message rather than intentionally spanning the active task across the physical fold.
+- Book posture continues to require a usable left pane (at least 160 dp) and right pane (at least 240 dp). The measured right-pane width is now used explicitly rather than relying only on Row weight.
+- Reader controls were extracted to the standalone `ReaderControlsV2` composable. Compact and book-pane modes share page navigation, zoom, Lamp and close callbacks; pinch zoom writes to the same shared zoom state as explicit zoom controls.
+
+This preserves the source requirement that folded devices use compact UI while unfolded usable foldables use two panes. It remains source-only and still requires real folded/unfolded device acceptance.
