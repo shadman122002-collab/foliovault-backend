@@ -369,7 +369,7 @@ The existing research remains mandatory and was not replaced by the two vault re
 - macOS / Liquid Glass — functional glass control layer separated from content; avoid glass-on-glass stacking.
 - Windows 11 / Fluent 2 — transient Acrylic versus durable Mica-like base surfaces; coherent elevation and light direction.
 - KDE Plasma — workflow grouping, hierarchy, and spacing.
-- System76 COSMIC — modularity, coherent theming, performance, and readable defaults.
+- Pop!_OS / System76 COSMIC — Pop!_OS is the OS; COSMIC is its desktop environment. Adapt modularity, workspace awareness, coherent theming, performance, readable defaults and its documented frosted-glass context.
 - GNOME HIG — clear screen purpose, predictable navigation, and shallow hierarchy.
 - Android / Jetpack Compose — adaptive layouts based on available window size and posture, with measured rendering effects.
 - W3C WCAG 2.2 — contrast, readable type, focus/accessibility, and reduced motion.
@@ -387,6 +387,7 @@ The existing research remains mandatory and was not replaced by the two vault re
 
 Commits:
 - Research brief update: b48b17236800b95f1f9edb4662aa15039a39dfb8
+- Explicit Pop!_OS / COSMIC research note: 2e8caacbe4e2df370e3faaa04088cb260e5bc657
 - Opalescent design-system tokens: 73ef229be60daee41a3097135d5689849dcffab4
 - Opalescent vault shell and blue circuit core: 29a012b8313dbce57f440d4c5ea48994ffbde7d8
 
