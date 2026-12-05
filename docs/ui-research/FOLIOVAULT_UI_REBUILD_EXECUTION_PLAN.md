@@ -541,3 +541,9 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Message bubbles show the API-backed `created_at` timestamp. They show a read timestamp only when the message is the current user's own message, `moderation_status == approved`, and `read_at` is non-null.
 - This read-receipt condition follows backend behavior: the timeline marks approved incoming messages read when the receiving role opens the thread; declining a request also sets an internal `read_at` on a rejected opening message, so rejected messages are deliberately excluded from the visible read receipt.
 - No new chat API operation or field was invented; all displayed metadata comes from the current DTOs.
+## 21. Owner portrait decoding and orientation correction — 2026-12-05
+
+- Owner portrait decoding now reads EXIF orientation through the platform `android.media.ExifInterface(InputStream)`, available at the app's minSdk 24. A second resolver stream is opened for the bounded bitmap decode because metadata parsing consumes its stream.
+- Orientation cases 2–8 (horizontal/vertical mirror, 180/90/270 rotation, transpose and transverse) are normalized before the crop-position UI appears. Images continue to decode with power-of-two sampling until both dimensions are at most 1600px.
+- When orientation transform creates a new bitmap, the pre-transform decoded bitmap is recycled. The crop result is still locally compressed and persisted under the configured private-file byte cap; no remote profile endpoint is involved.
+- The new code was read back from GitHub after commit `cfd0814c6e3cfc3db171fe278eb312700a6b4e98`. No compile, test or image-device validation has been run. EXIF behavior on provider-specific formats and actual memory/performance remain to be checked in the eventual runtime acceptance phase.
