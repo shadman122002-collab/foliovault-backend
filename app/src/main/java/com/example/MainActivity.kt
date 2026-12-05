@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
 
                 // Protect the reader and one-time activation credentials from screenshots (never user-toggleable).
                 val shouldSecureWindow =
-                    recipientState.shouldEnforceFlagSecure || ownerState.latestGeneratedCode != null
+                    recipientState.shouldEnforceFlagSecure ||
+                        ownerState.latestGeneratedCode != null ||
+                        ownerState.passphraseInput.isNotBlank()
                 SideEffect {
                     if (shouldSecureWindow) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
