@@ -110,9 +110,11 @@ fun EditorialCard(
                     modifier = Modifier.matchParentSize().background(
                         Brush.linearGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.99f),
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                                OpalPearl.copy(alpha = 0.97f),
+                                OpalLavender.copy(alpha = 0.34f),
+                                OpalCyan.copy(alpha = 0.24f),
+                                OpalPink.copy(alpha = 0.30f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                             ),
                         ),
                     ),
@@ -164,9 +166,10 @@ fun LiquidGlassSurface(
                 .background(
                     androidx.compose.ui.graphics.Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.13f),
+                            CoreElectric.copy(alpha = 0.20f),
                             baseColor.copy(alpha = 0.96f),
-                            Color(0xFFD2A15F).copy(alpha = 0.10f),
+                            OpalLavender.copy(alpha = 0.14f),
+                            OpalPink.copy(alpha = 0.10f),
                         ),
                     ),
                 )
