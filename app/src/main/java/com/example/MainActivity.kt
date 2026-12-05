@@ -3,10 +3,12 @@ package com.example
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
@@ -19,10 +21,13 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.designsystem.FolioVaultLightGlassTheme
+import com.example.ui.designsystem.FolioVaultThemeMode
+import com.example.ui.settings.FolioVaultThemePreferenceStore
 import com.example.ui.screens.redesign.FolioVaultRedesignedShell
 import com.example.ui.screens.redesign.ProtectedContinuousReaderScreen
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientViewModel
+import kotlinx.coroutines.launch
 
 enum class AppRoleTab { RECIPIENT, OWNER }
 
@@ -42,7 +47,20 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            FolioVaultLightGlassTheme {
+            val themePreferenceStore = remember(applicationContext) {
+                FolioVaultThemePreferenceStore(applicationContext)
+            }
+            val themeScope = rememberCoroutineScope()
+            val themeMode by themePreferenceStore.themeMode.collectAsStateWithLifecycle(
+                initialValue = FolioVaultThemeMode.SYSTEM,
+            )
+            val resolvedDarkTheme = when (themeMode) {
+                FolioVaultThemeMode.SYSTEM -> isSystemInDarkTheme()
+                FolioVaultThemeMode.LIGHT -> false
+                FolioVaultThemeMode.DARK -> true
+            }
+
+            FolioVaultLightGlassTheme(darkTheme = resolvedDarkTheme) {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
 
@@ -91,6 +109,10 @@ class MainActivity : ComponentActivity() {
                     recipientViewModel = recipientViewModel,
                     ownerViewModel = ownerViewModel,
                     onSensitiveCredentialInputChange = ownerViewModel::setSensitiveCredentialInputPresent,
+                    themeMode = themeMode,
+                    onThemeModeChange = { selectedMode ->
+                        themeScope.launch { themePreferenceStore.setThemeMode(selectedMode) }
+                    },
                 )
             }
         }
@@ -113,11 +135,15 @@ fun FolioVaultAppShell(
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
     onSensitiveCredentialInputChange: (Boolean) -> Unit,
+    themeMode: FolioVaultThemeMode,
+    onThemeModeChange: (FolioVaultThemeMode) -> Unit,
 ) {
     FolioVaultRedesignedShell(
         recipientState = recipientState,
         ownerState = ownerState,
         onSensitiveCredentialInputChange = onSensitiveCredentialInputChange,
+        themeMode = themeMode,
+        onThemeModeChange = onThemeModeChange,
         onServerUrlChange = recipientViewModel::updateServerUrl,
         onActivationCodeChange = recipientViewModel::updateActivationCode,
         onActivate = recipientViewModel::activateDevice,
