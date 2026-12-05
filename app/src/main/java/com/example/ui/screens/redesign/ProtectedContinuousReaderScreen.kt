@@ -355,8 +355,6 @@ private fun ProtectedReaderPage(
                                 contentColor = FolioVaultPalette.Ink,
                             ),
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
                             Text("Reset zoom")
                         }
                     }
