@@ -4823,7 +4823,7 @@ private fun OwnerUploadDialog(
                 }
                 OutlinedButton(
                     onClick = onChoosePdf,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
                     enabled = !busy,
                     shape = FolioVaultShape.capsule,
                 ) {
