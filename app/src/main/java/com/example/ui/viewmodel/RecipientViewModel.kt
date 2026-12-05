@@ -641,20 +641,23 @@ class RecipientViewModel(
             return
         }
         viewModelScope.launch {
+            var serverMutationSucceeded = false
             try {
-            _uiState.update {
-                it.copy(
-                    isChatBusy = true,
-                    chatBindingDeviceId = binding.deviceId,
-                    chatError = null,
-                    chatStatus = null,
-                )
-            }
-            when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = true,
+                        chatBindingDeviceId = binding.deviceId,
+                        chatError = null,
+                        chatStatus = null,
+                    )
+                }
+                when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
                 is VaultResult.Failure -> _uiState.update {
                     it.copy(isChatBusy = false, chatError = result.message)
                 }
                 is VaultResult.Success -> {
+                    serverMutationSucceeded = true
+                    _uiState.update { it.copy(chatStatus = "Request submitted. Refreshing its status…") }
                     when (val timeline = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> _uiState.update {
                             it.copy(
@@ -680,7 +683,16 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isChatBusy = false,
-                        chatError = error.message ?: "The chat request could not be created or refreshed.",
+                        chatError = if (serverMutationSucceeded) {
+                            "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
+                        } else {
+                            error.message ?: "The chat request could not be created."
+                        },
+                        chatStatus = if (serverMutationSucceeded) {
+                            "Request submitted. Refresh its status before trying again."
+                        } else {
+                            it.chatStatus
+                        },
                     )
                 }
             }
@@ -690,9 +702,10 @@ class RecipientViewModel(
     fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
         if (_uiState.value.isChatBusy) return
         viewModelScope.launch {
+            var serverMutationSucceeded = false
             try {
-            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
-            val decision = if (accept) {
+                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                val decision = if (accept) {
                 repository.recipientAcceptChatRequest(binding, requestId)
             } else {
                 repository.recipientRejectChatRequest(binding, requestId)
@@ -702,6 +715,10 @@ class RecipientViewModel(
                     it.copy(isChatBusy = false, chatError = decision.message)
                 }
                 is VaultResult.Success -> {
+                    serverMutationSucceeded = true
+                    _uiState.update {
+                        it.copy(chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…")
+                    }
                     when (val refreshed = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> _uiState.update {
                             it.copy(
@@ -726,7 +743,17 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isChatBusy = false,
-                        chatError = error.message ?: "The chat request decision could not be completed.",
+                        chatError = if (serverMutationSucceeded) {
+                            "The request decision completed, but the conversation could not be refreshed: ${error.message ?: "Refresh failed."}"
+                        } else {
+                            error.message ?: "The chat request decision could not be completed."
+                        },
+                        chatStatus = if (serverMutationSucceeded) {
+                            if (accept) "Request accepted. Refresh to view the updated conversation."
+                            else "Request declined. Refresh to view the updated conversation."
+                        } else {
+                            it.chatStatus
+                        },
                     )
                 }
             }
