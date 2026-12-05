@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateTopPadding
+import androidx.compose.foundation.layout.calculateBottomPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -209,6 +211,125 @@ private fun FoldContextPaneV2(
         Spacer(Modifier.weight(1f))
         Divider(color = FolioVaultPalette.Line)
         Text(footer, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+private data class FolioTabletopPaneMetricsV2(
+    val topPaneHeight: Dp,
+    val hingeGutter: Dp,
+    val bottomPaneHeight: Dp,
+)
+
+/**
+ * Maps the real horizontal separating hinge into the app's safe-drawing coordinate space.
+ * The upper area is reserved for viewing/context; the lower area hosts interactive controls.
+ */
+@Composable
+private fun rememberTabletopPaneMetricsV2(
+    foldInfo: FolioFoldInfo?,
+    availableHeight: Dp,
+): FolioTabletopPaneMetricsV2? {
+    if (foldInfo?.orientation != FoldingFeature.Orientation.HORIZONTAL) return null
+    val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
+    val safeTop = safeInsets.calculateTopPadding()
+    val top = (foldInfo.hingeTop - safeTop).coerceAtLeast(0.dp)
+    val bottomStart = (foldInfo.hingeBottom - safeTop).coerceAtLeast(top)
+    val gutter = (bottomStart - top).coerceAtLeast(16.dp)
+    val bottom = availableHeight - bottomStart
+
+    // Keep a useful document/view area above and a practical control area below.
+    if (top < 180.dp || bottom < 180.dp) return null
+    return FolioTabletopPaneMetricsV2(
+        topPaneHeight = top,
+        hingeGutter = gutter,
+        bottomPaneHeight = bottom,
+    )
+}
+
+@Composable
+private fun FoldTabletopLayoutV2(
+    metrics: FolioTabletopPaneMetricsV2,
+    topPane: @Composable () -> Unit,
+    bottomPane: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(metrics.topPaneHeight),
+        ) { topPane() }
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height(metrics.hingeGutter)
+                .background(Color(0xFFE7E8E4)),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(metrics.bottomPaneHeight),
+        ) { bottomPane() }
+    }
+}
+
+@Composable
+private fun <T> TabletopAreaNavigationV2(
+    items: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) where T : Enum<T> {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { item ->
+            val label = when (item) {
+                is OwnerArea -> item.label
+                is RecipientArea -> item.label
+                else -> item.name
+            }
+            val active = item == selected
+            Surface(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .selectable(
+                        selected = active,
+                        role = Role.Tab,
+                        onClick = { onSelect(item) },
+                    ),
+                shape = RoundedCornerShape(16.dp),
+                color = if (active) Color.White else Color.White.copy(alpha = 0.56f),
+                border = if (active) {
+                    androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Cobalt.copy(alpha = 0.34f))
+                } else {
+                    androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line)
+                },
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Icon(
+                        imageVector = areaIconV2(item),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                    )
+                    Text(
+                        label,
+                        color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
     }
 }
 
