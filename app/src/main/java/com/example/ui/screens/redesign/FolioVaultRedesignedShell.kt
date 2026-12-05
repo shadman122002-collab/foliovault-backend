@@ -2716,14 +2716,11 @@ private fun OwnerDocumentDetailsScreen(
                     )
                 }
                 Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 15.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OwnerDocumentMetric("Pages", document.pageCount.toString(), Modifier.weight(1f))
-                    OwnerDocumentMetric("File size", formatBytes(document.fileSizeBytes.toLong()), Modifier.weight(1f))
-                    OwnerDocumentMetric("Devices", document.boundDevices.size.toString(), Modifier.weight(1f))
-                }
+                OwnerDocumentMetricsRow(
+                    pageCount = document.pageCount.toString(),
+                    fileSize = formatBytes(document.fileSizeBytes.toLong()),
+                    deviceCount = document.boundDevices.size.toString(),
+                )
                 Spacer(Modifier.height(10.dp))
                 DetailValueRow("Created", formatServerTimestamp(document.createdAt))
                 DetailValueRow("Document ID", document.documentId)
@@ -3019,21 +3016,70 @@ private fun OwnerDocumentDetailsScreen(
 }
 
 @Composable
-private fun OwnerDocumentMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(FolioVaultShape.control)
-            .background(Color(0xFFEAF2F9))
-            .padding(horizontal = 11.dp, vertical = 12.dp),
-    ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            color = FolioVaultPalette.Ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+private fun OwnerDocumentMetricsRow(
+    pageCount: String,
+    fileSize: String,
+    deviceCount: String,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 480.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                OwnerDocumentMetric("Pages", pageCount, Modifier.fillMaxWidth(), horizontal = true)
+                OwnerDocumentMetric("File size", fileSize, Modifier.fillMaxWidth(), horizontal = true)
+                OwnerDocumentMetric("Devices", deviceCount, Modifier.fillMaxWidth(), horizontal = true)
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OwnerDocumentMetric("Pages", pageCount, Modifier.weight(1f))
+                OwnerDocumentMetric("File size", fileSize, Modifier.weight(1f))
+                OwnerDocumentMetric("Devices", deviceCount, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerDocumentMetric(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    horizontal: Boolean = false,
+) {
+    val surfaceModifier = modifier
+        .clip(FolioVaultShape.control)
+        .background(Color(0xFFEAF2F9))
+        .padding(horizontal = 11.dp, vertical = 12.dp)
+
+    if (horizontal) {
+        Row(
+            modifier = surfaceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkSecondary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                color = FolioVaultPalette.Ink,
+            )
+        }
+    } else {
+        Column(surfaceModifier) {
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                color = FolioVaultPalette.Ink,
+            )
+        }
     }
 }
 
