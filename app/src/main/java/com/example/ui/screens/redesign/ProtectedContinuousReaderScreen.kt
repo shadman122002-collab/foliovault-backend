@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -134,7 +135,7 @@ fun ProtectedContinuousReaderScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Lock, contentDescription = "Close protected document")
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Close protected document")
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
