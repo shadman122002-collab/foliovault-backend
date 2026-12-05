@@ -163,21 +163,7 @@ fun OwnerProfileScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .widthIn(max = 680.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Owner profile", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Your local profile appearance",
-            color = FolioVaultPalette.InkSecondary,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(24.dp))
+    val identityCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
@@ -185,12 +171,12 @@ fun OwnerProfileScreen(
             elevation = 5.dp,
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
+                modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(116.dp)
+                        .size(132.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -208,31 +194,46 @@ fun OwnerProfileScreen(
                             modifier = Modifier.fillMaxSize().clip(CircleShape),
                         )
                     } else {
-                        PremiumDefaultOwnerAvatar(Modifier.size(88.dp))
+                        PremiumDefaultOwnerAvatar(Modifier.size(100.dp))
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text("Owner account", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Credential version ${state.credentialVersion}",
                     style = MaterialTheme.typography.labelMedium,
                     color = FolioVaultPalette.InkSecondary,
                 )
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = { imagePicker.launch("image/*") },
                     enabled = !isSaving && !isLoadingImage,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
-                    Icon(Icons.Default.AddAPhoto, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (savedAvatar == null) "Choose profile photo" else "Change profile photo")
+                    if (isLoadingImage) {
+                        CircularProgressIndicator(
+                            Modifier.size(17.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    } else {
+                        Icon(Icons.Default.AddAPhoto, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        when {
+                            isLoadingImage -> "Preparing photo…"
+                            savedAvatar == null -> "Choose profile photo"
+                            else -> "Change profile photo"
+                        },
+                    )
                 }
                 if (savedAvatar != null) {
                     OutlinedButton(
                         onClick = { confirmRemovePhoto = true },
-                        enabled = !isSaving,
+                        enabled = !isSaving && !isLoadingImage,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         shape = FolioVaultShape.capsule,
                     ) {
@@ -242,24 +243,48 @@ fun OwnerProfileScreen(
                     }
                 }
                 Text(
-                    "Photo is stored privately on this device only. It does not change or synchronize your Owner authentication identity.",
+                    "Your profile image is stored privately on this device. It does not change or synchronize your Owner authentication identity.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(top = 16.dp),
                 )
-                Spacer(Modifier.height(16.dp))
-                Text("Local avatar size limit", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+
+    val profileSettingsCard: @Composable () -> Unit = {
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.card,
+            fill = Color(0xF7FFFFFF),
+            elevation = 3.dp,
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = FolioVaultPalette.CoreBlueDeep,
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Text("Local profile settings", style = MaterialTheme.typography.titleLarge)
+                }
                 Text(
-                    "$avatarLimitKb KB · applies to the next saved photo",
+                    "Choose the maximum size for the next saved portrait. Smaller limits reduce local storage use.",
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 9.dp),
+                )
+                Text(
+                    "${avatarLimitKb} KB",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = FolioVaultPalette.CoreBlueDeep,
+                    modifier = Modifier.padding(top = 15.dp),
                 )
                 Slider(
                     value = avatarLimitKb.toFloat(),
-                    onValueChange = { value ->
-                        avatarLimitKb = value.roundToInt()
-                    },
+                    onValueChange = { value -> avatarLimitKb = value.roundToInt() },
                     onValueChangeFinished = {
                         store.updateMaxAvatarBytes(avatarLimitKb * 1024)
                     },
@@ -273,32 +298,72 @@ fun OwnerProfileScreen(
                     Text("1 MB", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                 }
                 message?.let {
-                    Text(it, color = FolioVaultPalette.Success, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    Text(
+                        it,
+                        color = FolioVaultPalette.Success,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
                 }
                 error?.let {
-                    Text(it, color = FolioVaultPalette.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    Text(
+                        it,
+                        color = FolioVaultPalette.Danger,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
                 }
-            }
-        }
-        Spacer(Modifier.height(15.dp))
-        FolioVaultGlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = FolioVaultShape.card,
-            fill = Color(0xF7FFFFFF),
-        ) {
-            Column(Modifier.padding(18.dp)) {
+                Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 18.dp))
                 Text("Account security", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Owner access is verified by the vault server and passphrase. The profile photo is only a local visual preference.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 7.dp),
                 )
                 TextButton(
                     onClick = onSignOut,
-                    modifier = Modifier.align(Alignment.End),
-                    enabled = !state.isBusy && !isSaving,
+                    modifier = Modifier.align(Alignment.End).padding(top = 7.dp),
+                    enabled = !state.isBusy && !isSaving && !isLoadingImage,
                 ) {
                     Text("Sign out")
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+    ) {
+        Text("Owner profile", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Your local profile appearance",
+            color = FolioVaultPalette.InkSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(24.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 860.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(Modifier.weight(1.08f)) {
+                        identityCard()
+                    }
+                    Box(Modifier.weight(0.92f)) {
+                        profileSettingsCard()
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    identityCard()
+                    profileSettingsCard()
                 }
             }
         }
