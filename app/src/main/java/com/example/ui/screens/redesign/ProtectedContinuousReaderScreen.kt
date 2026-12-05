@@ -5,8 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.calculatePan
-import androidx.compose.ui.input.pointer.calculateZoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -273,8 +271,15 @@ private fun ProtectedReaderPage(
                 val event = awaitPointerEvent()
                 val pressedPointers = event.changes.count { it.pressed }
                 if (pressedPointers >= 2) {
-                    val zoomChange = event.calculateZoom()
-                    val panChange = event.calculatePan()
+                    val activePointers = event.changes.filter { it.pressed }.take(2)
+                    val first = activePointers[0]
+                    val second = activePointers[1]
+                    val previousDistance = (first.previousPosition - second.previousPosition).getDistance()
+                    val currentDistance = (first.position - second.position).getDistance()
+                    val zoomChange = if (previousDistance > 0.001f) currentDistance / previousDistance else 1f
+                    val previousCentroid = (first.previousPosition + second.previousPosition) / 2f
+                    val currentCentroid = (first.position + second.position) / 2f
+                    val panChange = currentCentroid - previousCentroid
                     val nextZoom = (zoomState.floatValue * zoomChange).coerceIn(1f, 3.5f)
                     zoomState.floatValue = nextZoom
                     if (nextZoom <= 1.001f) {
@@ -350,7 +355,7 @@ private fun ProtectedReaderPage(
                                 contentColor = FolioVaultPalette.Ink,
                             ),
                         ) {
-                            Icon(Icons.Default.ZoomOutMap, contentDescription = null)
+                            Icon(Icons.Default.Refresh, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text("Reset zoom")
                         }
