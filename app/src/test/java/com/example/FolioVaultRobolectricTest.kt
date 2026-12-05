@@ -14,6 +14,7 @@ import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
+import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.v2.FolioVaultV2Theme
 import com.example.ui.viewmodel.RecipientUiState
@@ -175,6 +176,68 @@ class FolioVaultRobolectricTest {
                 activationCodeInput = "",
             ).shouldEnforceFlagSecure,
         )
+    }
+
+    @Test
+    fun `request proof payload matches server canonical format for utf8 fields`() {
+        val payload = RequestProofSigner.buildCanonicalRequestPayload(
+            method = "get",
+            path = "/v1/docs/é",
+            queryItems = listOf(
+                "q" to "space value",
+                "q" to "a+b",
+                "slash" to "/",
+                "tilde" to "~",
+            ),
+            deviceId = "device-1",
+            rawToken = "token-π",
+            timestampSeconds = 1_700_000_000L,
+            nonce = "0123456789abcdef",
+        )
+
+        val expected = """3:GET
+11:/v1/docs/é
+41:q=a%2Bb&q=space%20value&slash=%2F&tilde=~
+8:device-1
+43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs
+10:1700000000
+16:0123456789abcdef"""
+        assertEquals(expected, String(payload, StandardCharsets.UTF_8))
+    }
+
+    @Test
+    fun `challenge payload uses utf8 byte lengths rather than character counts`() {
+        val payload = RequestProofSigner.buildChallengePayload(
+            nonceB64 = "bm9uY2U=",
+            deviceId = "device-π",
+            documentId = "doc-é",
+            timestampIso = "2026-12-05T12:00:00Z",
+        )
+
+        assertEquals(
+            """8:bm9uY2U=
+9:device-π
+6:doc-é
+20:2026-12-05T12:00:00Z""",
+            String(payload, StandardCharsets.UTF_8),
+        )
+    }
+
+    @Test
+    fun `request nonce is a 128 bit lowercase hexadecimal value`() {
+        val nonces = (1..16).map { RequestProofSigner.generateNonceHex() }
+
+        assertTrue(nonces.all { it.matches(Regex("^[0-9a-f]{32}$")) })
+        assertEquals(nonces.size, nonces.toSet().size)
+    }
+
+    @Test
+    fun `key security api labels are parsed without promoting unknown values`() {
+        assertEquals(KeySecurityLevel.STRONGBOX, KeySecurityLevel.fromApi("strongbox"))
+        assertEquals(KeySecurityLevel.TEE, KeySecurityLevel.fromApi("TEE"))
+        assertEquals(KeySecurityLevel.SOFTWARE, KeySecurityLevel.fromApi("software"))
+        assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi("unexpected"))
+        assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi(null))
     }
 
     @Test
