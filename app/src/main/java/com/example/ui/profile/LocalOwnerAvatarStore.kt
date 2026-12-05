@@ -29,12 +29,38 @@ class LocalOwnerAvatarStore(
         val target = context.getFileStreamPath(FILE_NAME)
         val temporary = context.getFileStreamPath(TEMP_FILE_NAME)
         val backup = context.getFileStreamPath(BACKUP_FILE_NAME)
-        if (!target.exists() && backup.exists()) backup.renameTo(target)
-        if (target.exists() && backup.exists()) backup.delete()
+
+        // An unfinished temporary write is never promoted. The previous target/backup wins.
         if (temporary.exists()) temporary.delete()
 
+        if (!target.exists() && backup.exists()) {
+            // Recover the old image if a process stopped after moving target to backup.
+            if (!backup.renameTo(target)) return decodeImageFile(backup)
+        }
+
+        val current = decodeImageFile(target)
+        if (current != null) {
+            // Only discard the backup after the primary file has decoded successfully.
+            if (backup.exists()) backup.delete()
+            return current
+        }
+
+        if (backup.exists()) {
+            // A present but unreadable target must not destroy the last known-good portrait.
+            if (target.exists()) target.delete()
+            if (backup.renameTo(target)) {
+                decodeImageFile(target)?.let { return it }
+            }
+            return decodeImageFile(backup)
+        }
+
+        return null
+    }
+
+    private fun decodeImageFile(file: java.io.File): Bitmap? {
+        if (!file.exists()) return null
         return try {
-            context.openFileInput(FILE_NAME).use { BitmapFactory.decodeStream(it) }
+            file.inputStream().use { BitmapFactory.decodeStream(it) }
         } catch (_: Exception) {
             null
         }
