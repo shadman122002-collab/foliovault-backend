@@ -369,6 +369,7 @@ fun FolioVaultRedesignedShell(
                             when {
                                 activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER -> {
                                     onCancelActivation?.invoke()
+                                    onRecipientChatClear()
                                 }
                                 activeRole == AppRoleTab.OWNER && nextRole == AppRoleTab.RECIPIENT -> {
                                     onOwnerPassphraseChange("")
@@ -388,6 +389,7 @@ fun FolioVaultRedesignedShell(
                             recipientDestination = recipientDestination,
                             onRecipientDestination = {
                                 selectedRecipientDeviceId = null
+                                if (it != RecipientDestination.MESSAGES) onRecipientChatClear()
                                 recipientDestination = it.name
                             },
                             ownerDestination = ownerDestination,
@@ -417,6 +419,7 @@ fun FolioVaultRedesignedShell(
                             recipientDestination = recipientDestination,
                             onRecipientDestination = {
                                 selectedRecipientDeviceId = null
+                                if (it != RecipientDestination.MESSAGES) onRecipientChatClear()
                                 recipientDestination = it.name
                             },
                             ownerDestination = ownerDestination,
