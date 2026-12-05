@@ -301,3 +301,17 @@ The security explanation follows the actual storage implementation: non-token bi
 - Execution plan was updated in commit `f319392e78b7b912c231172d869039963d19c2d1` to reflect the new screen and current 3D-rendered vault rather than the superseded Canvas description.
 
 **Verification boundary unchanged:** no Gradle sync, dependency resolution, compilation, lint, unit/UI/Android test, CI, emulator render, screenshot, TalkBack run, APK, deployment or physical-device acceptance was performed. This remains source-only work and the overall UI redesign is not declared complete.
+
+## 17. Owner avatar and 3D viewport accessibility update — 2026-12-05
+
+- OwnerProfileV2.kt now draws an abstract premium bust/medallion default avatar in the pearl/opal/cobalt palette, with restrained gold crest/collar detail. It is a generic illustration, not a real-person likeness. User-selected portrait, crop positioning, compression, size cap, local private storage and identity separation remain in place.
+- FolioVault3DPortalV2.kt now attaches TalkBack semantics to the SceneView viewport: a descriptive name for the opalescent enclosure/blue core, and coarse state text for closed, mechanical unlock, door opening and open. It does not announce every animation frame.
+- Active-source read-back confirmed Recipient Profile routing, 3D semantic strings, Owner default-avatar implementation, MainActivity to ui.v2 wiring, FLAG_SECURE and the lifecycle/window-focus privacy-veil hooks. No TODO/FIXME/NotImplemented marker was found in the active UI source files inspected in this pass.
+- Read-back also confirmed the production Activity does not import the superseded FolioVaultRedesignedShell or ProtectedContinuousReaderScreen symbols.
+
+Recent commits:
+- 13083b572d0b32566ac9b88c8ed86f8a0a955a47 — 3D vault TalkBack description and coarse state semantics.
+- ed9f9a6db24ca8b63ef4ccc05a0cdcda2b57c2b7 — abstract premium Owner default portrait.
+- a8aff0de9302e3298e54a477731113c5d535d188 — remove unused Reader Lamp page parameter.
+
+**Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compilation, lint, tests, CI, emulator/device rendering, TalkBack session, APK or deployment has been run. The full UI redesign remains in progress.
