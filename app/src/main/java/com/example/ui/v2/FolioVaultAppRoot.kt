@@ -110,6 +110,7 @@ import com.example.data.ChatTimelineResponseDto
 import com.example.data.DeviceSummaryDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.PersistedDeviceBinding
+import com.example.security.KeySecurityLevel
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
@@ -148,6 +149,7 @@ private enum class RecipientArea(val label: String) {
     HOME("Home"),
     LIBRARY("Library"),
     MESSAGES("Messages"),
+    PROFILE("Profile"),
 }
 
 /**
@@ -680,6 +682,12 @@ private fun RecipientWorkspaceV2(
                                 RecipientArea.MESSAGES -> RecipientMessagesV2(
                                     bindings, selected, state, viewModel, foldInfo,
                                 )
+                                RecipientArea.PROFILE -> RecipientProfileV2(
+                                    bindings = bindings,
+                                    grants = grants,
+                                    state = state,
+                                    viewModel = viewModel,
+                                )
                             }
                         }
                     }
@@ -867,6 +875,7 @@ private fun areaIconV2(item: Any): ImageVector = when (item) {
     RecipientArea.HOME -> Icons.Outlined.Home
     RecipientArea.LIBRARY -> Icons.Outlined.FolderOpen
     RecipientArea.MESSAGES -> Icons.Outlined.ChatBubbleOutline
+    RecipientArea.PROFILE -> Icons.Outlined.PersonOutline
     else -> Icons.Outlined.Home
 }
 
@@ -1870,6 +1879,177 @@ private fun RecipientHomeV2(
         viewModel = viewModel,
         onDismiss = { showAdd = false },
     )
+}
+
+@Composable
+private fun RecipientProfileV2(
+    bindings: List<PersistedDeviceBinding>,
+    grants: BoundGrantState?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+) {
+    var unlinkTarget by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "This device",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "Local access, device-key protection and short-lived token status. FolioVault does not create a Recipient account profile.",
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Security,
+                            contentDescription = null,
+                            tint = FolioVaultPalette.CobaltDeep,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Local security model", fontWeight = FontWeight.SemiBold)
+                    }
+                    Text("Device-binding metadata is encrypted with Android Keystore AES-256-GCM.")
+                    Text("Short-lived Recipient access tokens stay in memory only and are not written to persistent storage.")
+                    Text("Protected pages are requested from the server as rendered images; they are not stored as local PDF files.")
+                    Text(
+                        "Every protected-page request is still subject to server-side access checks. A locally cached token does not override a revoked or disabled grant.",
+                        color = FolioVaultPalette.InkMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Device-bound grants",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    bindings.size.toString(),
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        if (bindings.isEmpty()) {
+            item {
+                MessagePanelV2(
+                    "No device grants",
+                    "Add a protected document with the one-time activation code supplied by its Owner.",
+                )
+            }
+        } else {
+            items(bindings, key = { it.deviceId }) { binding ->
+                val level = KeySecurityLevel.fromApi(binding.keySecurityLevel)
+                val tokenIsCached = grants?.activeTokenDeviceIds?.contains(binding.deviceId) == true
+                val tokenExpiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
+                val accessIssue = grants?.accessIssues?.get(binding.deviceId)
+
+                TintedContentPanel(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Shared with ${binding.recipientLabel}",
+                            color = FolioVaultPalette.InkMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Divider(color = FolioVaultPalette.Line)
+                        Text("Device key · ${level.displayLabel}")
+                        Text(
+                            "Key fingerprint · ${binding.keyFingerprint}",
+                            color = FolioVaultPalette.InkMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (tokenIsCached) "Token cached in memory" else "No active token in memory",
+                                color = if (tokenIsCached) FolioVaultPalette.Success else FolioVaultPalette.InkMuted,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (tokenIsCached) {
+                                Text(
+                                    formatEpochTimestampV2(tokenExpiry),
+                                    color = FolioVaultPalette.InkMuted,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        if (accessIssue != null) {
+                            StatusMessageV2(accessIssue, danger = true)
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.renewTokenManually(binding) },
+                                enabled = !state.isBusy,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Renew access")
+                            }
+                            TextButton(
+                                onClick = { unlinkTarget = binding },
+                                enabled = !state.isBusy,
+                            ) {
+                                Text("Remove locally", color = FolioVaultPalette.Danger)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+
+    unlinkTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) unlinkTarget = null },
+            title = { Text("Remove this local grant?") },
+            text = {
+                Text(
+                    "This deletes the encrypted grant record and its local token from this device. It does not revoke the Owner's server-side authorization.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isBusy,
+                    onClick = {
+                        viewModel.unlinkDevice(target)
+                        unlinkTarget = null
+                    },
+                ) { Text("Remove locally") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isBusy,
+                    onClick = { unlinkTarget = null },
+                ) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
