@@ -326,3 +326,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Restricted chat status/error snackbars to the currently active authenticated workspace. The app shell no longer surfaces cached Owner chat feedback while Recipient is active or Recipient feedback while Owner is active; switching workspaces resets the comparison baseline so inactive-role messages are not replayed.
 - Source commit: `e07062d9d93da07c407b632dafb83c5879494d25`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Role-scoped operation feedback — 5 December 2026
+- Restricted the app shell's general status/error snackbar stream to the active Owner or Recipient workspace. Switching roles establishes a fresh feedback baseline, preventing cached messages from the inactive role from being surfaced in the other workspace.
+- Source commit: `52c80ff840747328f5f90c1591b98511ea5cfbf0`.
+- Together with role-filtered `ChatUiState` and chat feedback, the active inbox and shared snackbar layer now both enforce the workspace boundary.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
