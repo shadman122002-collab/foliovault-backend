@@ -435,7 +435,7 @@ Commits:
 
 ### 13.7 Typography and app identity polish (2026-12-05)
 
-- The Light Glass design system now uses the existing bundled font resources: Plus Jakarta Sans for UI text, Newsreader for display headings, and JetBrains Mono for technical labels. All styles are mapped through the shared Compose typography tokens.
+- Historical pre-reset note: a previous UI pass mapped Plus Jakarta Sans, Newsreader and JetBrains Mono from bundled font resources. Those `res/font` files were later removed as part of the legacy UI deletion/reset. They are not part of the current active source.
 - The Android platform window theme is Light Mode aligned, and adaptive launcher icons now use the opalescent enclosure / blue computational core identity, including a monochrome vector variant.
 - The two repository reference-board previews are optimized copies only; their full-resolution originals remain preserved in the Library and saved-reference collection.
 
@@ -456,7 +456,7 @@ Commits:
 - The new Owner and Recipient source surfaces are still being completed and reviewed. Chat screens are present and use the existing chat contracts; remote folders and remote profile sync remain blocked because their API contracts are not present.
 - The current entry point is `MainActivity.kt`, wired to `FolioVaultV2Theme` and `FolioVaultAppRoot` in `app/src/main/java/com/example/ui/v2/`; the new shell provides vault welcome/reveal, Recipient activation/Home/Library/Messages/Profile and grant details, Owner sign-in/Overview/Documents/details/Bound Devices/Security/Profile, chat, upload and activation-code dialogs, and the protected PDF reader with the integrated Lamp.
 - Legacy standalone screen/theme files remain in the repository only because the existing `FolioVaultRobolectricTest.kt` still imports those pre-redesign composables. They are not imported by the production `MainActivity` path. Migrate those tests after the UI phase before removing legacy files; no test file was executed or modified in this UI pass.
-- Static readback verified all three bundled font resources, Coil Compose 2.7.0 dependency wiring, the Light Mode platform theme, adaptive launcher foreground/background/monochrome resources, three atmosphere placements, two documented Unsplash scenes, multi-face blue-core circuit traces, and both committed reference-board preview paths. No TODO/FIXME/NotImplemented markers were found in the main redesign shell or shared design-system file during this pass.
+- The 2026-12-05 active-tree recheck confirms there is currently no `app/src/main/res/font/` directory and no `R.font.*` references in the active `ui.v2` theme. Current typography uses Material 3 system sans for body/UI roles and a Serif family for display/headline roles. The three old font resources were removed by the UI reset; the earlier `52d0267...` / `b2c0771...` commits are historical only. Coil Compose 2.7.0, Light Mode theme, adaptive launcher assets, natural-photo scenes, procedural 3D core and reference-board previews are separate active items.
 - Remaining acceptance is necessarily runtime/visual: compile and render the app, review each screen on representative compact/medium/expanded windows, confirm TalkBack and enlarged text behavior, and inspect the natural-photo opacity/material treatment on an actual device or emulator. These are post-UI verification actions, not claimed as complete. Do not infer runtime correctness from source review.
 
 ### 13.9 Repository visual reference previews
@@ -515,3 +515,13 @@ The Recipient navigation now includes a Profile destination. Because the current
 - Sidebar and compact bottom navigation use Compose selectable semantics with Role.Tab and a selected boolean, while visible labels supply the spoken tab names. The bottom icon is decorative to avoid announcing the same label twice.
 - Owner default portrait canvas has an explicit accessible description; the user-selected portrait continues to expose its image content description.
 - These are source-level changes. Actual TalkBack order, enlarged font scaling, narrow-device layout and contrast after atmospheric photo compositing remain unverified until the permitted runtime acceptance phase.
+## 18. Active typography source correction — 2026-12-05
+
+The prior 13.7 note described a historical typography mapping as if it were still active. Repository reinspection corrected that claim:
+
+- The current repository tree contains no `app/src/main/res/font/` assets and the active `FolioVaultTheme.kt` has no `R.font.*` references.
+- Current display/headline roles explicitly use `FontFamily.Serif`; body, title, label and other UI roles currently use the Material 3/system default sans-serif.
+- Plus Jakarta Sans, Newsreader and JetBrains Mono were part of an earlier, now-superseded UI pass. Their old resources were removed during the legacy UI reset.
+- The supplied master brief requests refined, professional, readable typography but does not specify those font families. No new font dependency or asset was added during this correction.
+
+This supersedes the historical wording in section 13.7; the old commits remain in Git history and are not evidence of active typography.
