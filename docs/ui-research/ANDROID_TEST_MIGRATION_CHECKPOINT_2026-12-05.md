@@ -26,7 +26,7 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
 - The full app root is not yet covered by Compose UI tests. Its welcome route initializes a SceneView/Filament 3D portal and the main route/screen composables are private; testing it as if it were a simple Robolectric screen would be unreliable. Add a deliberate test seam or instrumented emulator coverage before claiming Owner/Recipient screen-level acceptance.
-- The six tests are source-level replacements, not evidence of runtime correctness.
+- The five tests are source-level replacements, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
