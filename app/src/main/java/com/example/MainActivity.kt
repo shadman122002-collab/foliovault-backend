@@ -413,16 +413,8 @@ fun FolioVaultAppShell(
     var isOwnerProfileExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var previousFeedback by remember {
-        mutableStateOf(
-            listOf(
-                recipientState.statusBanner,
-                recipientState.errorBanner,
-                ownerState.statusBanner,
-                ownerState.errorBanner,
-            )
-        )
-    }
+    var previousFeedback by remember { mutableStateOf<List<String?>>(emptyList()) }
+    var previousFeedbackRole by remember { mutableStateOf<Boolean?>(null) }
     var previousChatFeedback by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var previousChatFeedbackRole by remember { mutableStateOf<Boolean?>(null) }
     var pendingChatLaunch by remember { mutableStateOf<ChatThreadLaunch?>(null) }
@@ -434,18 +426,25 @@ fun FolioVaultAppShell(
         recipientState.errorBanner,
         ownerState.statusBanner,
         ownerState.errorBanner,
+        isOwnerWorkspace,
     ) {
-        val current = listOf(
-            recipientState.statusBanner,
-            recipientState.errorBanner,
-            ownerState.statusBanner,
-            ownerState.errorBanner,
-        )
-        current.indices.filter { current[it] != previousFeedback[it] }.forEach { index ->
+        val current = if (isOwnerWorkspace) {
+            listOf(ownerState.statusBanner, ownerState.errorBanner)
+        } else {
+            listOf(recipientState.statusBanner, recipientState.errorBanner)
+        }
+        if (previousFeedbackRole != isOwnerWorkspace) {
+            // Establish a fresh baseline when changing workspaces; never surface
+            // status/error text cached by the inactive role.
+            previousFeedback = current
+            previousFeedbackRole = isOwnerWorkspace
+            return@LaunchedEffect
+        }
+        current.indices.filter { current[it] != previousFeedback.getOrNull(it) }.forEach { index ->
             val message = current[index]
             if (!message.isNullOrBlank()) {
                 snackbarHostState.showSnackbar(
-                    (if (index == 1 || index == 3) "⚠ " else "✓ ") + message
+                    (if (index == 1) "⚠ " else "✓ ") + message
                 )
             }
         }
