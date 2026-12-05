@@ -103,6 +103,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -143,6 +144,90 @@ private const val BANFF_LAKE_BACKGROUND =
 
 private const val MISTY_FOREST_BACKGROUND =
     "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
+
+private data class FolioBookPaneMetricsV2(
+    val leftPaneWidth: Dp,
+    val hingeGutter: Dp,
+    val rightPaneWidth: Dp,
+)
+
+/**
+ * Places the two app panes on the two sides of the actual separating vertical fold.
+ * FoldingFeature bounds are in window pixels; the root workspace is inset by safeDrawing.
+ */
+@Composable
+private fun rememberBookPaneMetricsV2(
+    foldInfo: FolioFoldInfo?,
+    availableWidth: Dp,
+): FolioBookPaneMetricsV2? {
+    if (foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL) return null
+    val density = LocalDensity.current
+    val safeLeft = with(density) { WindowInsets.safeDrawing.getLeft(this).toDp() }
+    val left = (foldInfo.hingeLeft - safeLeft).coerceAtLeast(0.dp)
+    val right = (foldInfo.hingeRight - safeLeft).coerceAtLeast(left)
+    val gutter = (right - left).coerceAtLeast(16.dp)
+    val remainingRight = availableWidth - right.coerceAtLeast(left + gutter)
+
+    // Keep both panels useful in a resizable or split-screen app window.
+    if (left < 160.dp || remainingRight < 240.dp) return null
+    return FolioBookPaneMetricsV2(
+        leftPaneWidth = left,
+        hingeGutter = gutter,
+        rightPaneWidth = remainingRight,
+    )
+}
+
+@Composable
+private fun FoldContextPaneV2(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    footer: String = "Private by design · Server-authorized access",
+) {
+    Column(
+        modifier
+            .fillMaxHeight()
+            .background(Color(0xFFF7F7F3))
+            .padding(horizontal = 22.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            "FOLIOVAULT",
+            color = FolioVaultPalette.CobaltDeep,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.5.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = FolioVaultPalette.Ink)
+        Text(body, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.weight(1f))
+        Divider(color = FolioVaultPalette.Line)
+        Text(footer, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun FoldSinglePaneV2(
+    metrics: FolioBookPaneMetricsV2,
+    title: String,
+    body: String,
+    content: @Composable () -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        FoldContextPaneV2(
+            title = title,
+            body = body,
+            modifier = Modifier.width(metrics.leftPaneWidth),
+        )
+        Spacer(
+            Modifier
+                .width(metrics.hingeGutter)
+                .fillMaxHeight()
+                .background(Color(0xFFE7E8E4)),
+        )
+        Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+    }
+}
 
 private fun vaultCameraDistanceV2(aspectRatio: Float): Float = when {
     aspectRatio < 0.58f -> 8.4f
