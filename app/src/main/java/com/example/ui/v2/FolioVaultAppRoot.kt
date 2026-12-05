@@ -725,7 +725,7 @@ private fun OwnerWorkspaceV2(
                         OwnerSignInV2(state, viewModel, Modifier.fillMaxSize())
                     }
                 }
-                !state.isAuthenticated && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+                !state.isAuthenticated && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> {
                     MessagePanelV2(
                         title = "Resize this window",
                         body = "Both sides of this separating fold are too narrow for the Owner sign-in form. Expand the app window to continue.",
@@ -787,7 +787,7 @@ private fun OwnerWorkspaceV2(
                         }
                     }
                 }
-                foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+                foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> {
                     MessagePanelV2(
                         title = "Resize this window",
                         body = "The available panels are too narrow for a two-sided Owner workspace. Expand the app window to continue.",
@@ -934,7 +934,7 @@ private fun RecipientWorkspaceV2(
                         ) {
                             LoadingPanelV2("Checking this device's saved access…")
                         }
-                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> MessagePanelV2(
                             title = "Resize this window",
                             body = "Both sides of this separating fold are too narrow for Recipient access. Expand the app window to continue.",
                         )
@@ -955,7 +955,7 @@ private fun RecipientWorkspaceV2(
                                 onAction = viewModel::initialize,
                             )
                         }
-                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> MessagePanelV2(
                             title = "Resize this window",
                             body = "The available panels are too narrow to display Recipient recovery controls safely. Expand the app window to continue.",
                         )
@@ -976,7 +976,7 @@ private fun RecipientWorkspaceV2(
                         ) {
                             RecipientActivationV2(state, viewModel)
                         }
-                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> MessagePanelV2(
                             title = "Resize this window",
                             body = "The available panels are too narrow for secure activation. Expand the app window to continue.",
                         )
@@ -998,7 +998,7 @@ private fun RecipientWorkspaceV2(
                                 onRemove = { viewModel.unlinkDevice(screen.binding) },
                             )
                         }
-                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> MessagePanelV2(
                             title = "Resize this window",
                             body = "The current window cannot safely accommodate this Recipient access state around the hinge.",
                         )
@@ -1026,7 +1026,7 @@ private fun RecipientWorkspaceV2(
                                 onRemove = { viewModel.unlinkDevice(screen.binding) },
                             )
                         }
-                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> MessagePanelV2(
                             title = "Resize this window",
                             body = "The current window cannot safely accommodate this Recipient access state around the hinge.",
                         )
@@ -3798,7 +3798,7 @@ private fun ProtectedReaderV2(
                     }
                 }
             }
-            foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+            foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> {
                 MessagePanelV2(
                     title = "Expand the reading window",
                     body = "The current app window does not have enough space on both sides of the fold for protected reading controls and the PDF page workspace. Expand the window or close the Reader.",
