@@ -646,3 +646,8 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 ## 28. Entry-point status correction — 2026-12-05
 
 Section 1's former note about a stale `MainActivity.kt` is superseded: the current entry point is integrated with `FolioVaultV2Theme` and `FolioVaultAppRoot`. The old stale-symbol reference was from the period immediately after legacy UI deletion and is retained only as historical sequence. Current wiring was fetched back from GitHub; no Gradle compile or runtime validation has been run.
+
+## 29. G0 droplet layer z-order — 2026-12-05
+
+- Droplet microdetails are rendered in a separate `FolioVaultAtmosphereDetails` layer after the natural-photo/pearl veil and before Owner/Recipient content, so they remain visible against the atmosphere without being composited onto information panels.
+- The call is disabled while the protected Reader is open; its matte G4 page surface remains free of this texture.
