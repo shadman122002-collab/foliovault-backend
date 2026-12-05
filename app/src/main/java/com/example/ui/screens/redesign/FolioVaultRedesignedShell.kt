@@ -4798,8 +4798,6 @@ private fun OwnerUploadDialog(
                                 pickedPdfName ?: "No PDF selected",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = FolioVaultPalette.Ink,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 if (pickedPdfName == null) "Choose a PDF from this device" else "Selected for protected processing",
