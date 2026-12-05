@@ -1909,7 +1909,11 @@ private fun OwnerDocumentDetailsScreen(
                         activation.isConsumed -> "Consumed"
                         else -> "Not consumed"
                     }
-                    StatusLabel(status, activation.isInvalidated)
+                    ActivationLifecycleLabel(
+                        label = status,
+                        invalidated = activation.isInvalidated,
+                        consumed = activation.isConsumed,
+                    )
                     DetailValueRow("Reference", activation.activationRef)
                     DetailValueRow("Expires", formatServerTimestamp(activation.expiresAt))
                     activation.consumedAt?.let {
@@ -4051,6 +4055,40 @@ private fun InlineNotice(message: String, isError: Boolean) {
         Icon(if (isError) Icons.Default.Lock else Icons.Default.CheckCircle, contentDescription = null, tint = foreground, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(message, color = foreground, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ActivationLifecycleLabel(
+    label: String,
+    invalidated: Boolean,
+    consumed: Boolean,
+) {
+    val background = when {
+        invalidated -> FolioVaultPalette.DangerSurface
+        consumed -> Color(0xFFEAF2F9)
+        else -> Color(0xFFEAF2F9)
+    }
+    val foreground = when {
+        invalidated -> FolioVaultPalette.Danger
+        consumed -> FolioVaultPalette.InkSecondary
+        else -> FolioVaultPalette.InkSecondary
+    }
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(background)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(foreground),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = foreground, style = MaterialTheme.typography.labelSmall)
     }
 }
 
