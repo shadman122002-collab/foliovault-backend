@@ -3657,42 +3657,181 @@ private fun OwnerUploadDialog(
     var title by rememberSaveable { mutableStateOf("") }
     var recipient by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    val canUpload = !busy &&
+        pickedPdfName != null &&
+        title.isNotBlank() &&
+        recipient.isNotBlank()
+
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Upload protected PDF") },
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Upload protected PDF")
+                Text(
+                    "Create a server-protected document grant",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+        },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
-                Text("The original PDF is sent to the vault service for protected processing. The recipient receives protected rendered pages, not the source file.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-                OutlinedButton(onClick = onChoosePdf, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null)
-                    Spacer(Modifier.width(7.dp))
-                    Text(pickedPdfName ?: "Choose PDF")
+                Text(
+                    "The original PDF is sent to the vault service for protected processing. The recipient receives watermarked rendered pages, not the source file.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+                FolioVaultGlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FolioVaultShape.control,
+                    fill = Color(0xFFEAF2F9),
+                    elevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color.White),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.PictureAsPdf,
+                                contentDescription = null,
+                                tint = FolioVaultPalette.CoreBlueDeep,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                pickedPdfName ?: "No PDF selected",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = FolioVaultPalette.Ink,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                if (pickedPdfName == null) "Choose a PDF from this device" else "Selected for protected processing",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = FolioVaultPalette.InkSecondary,
+                            )
+                        }
+                        if (pickedPdfName != null) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = "PDF selected", tint = FolioVaultPalette.Success)
+                        }
+                    }
                 }
-                OutlinedTextField(title, { title = it }, label = { Text("Document title") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy)
-                OutlinedTextField(recipient, { recipient = it }, label = { Text("Recipient label") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy)
-                OutlinedTextField(note, { note = it }, label = { Text("Note shared with recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, enabled = !busy)
+                OutlinedButton(
+                    onClick = onChoosePdf,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    enabled = !busy,
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.FolderOpen, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (pickedPdfName == null) "Choose PDF" else "Choose another PDF")
+                }
+                Text(
+                    "PDF files up to 20 MB are accepted.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkMuted,
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Document title") },
+                    placeholder = { Text("e.g. Project proposal") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !busy,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next,
+                        capitalization = KeyboardCapitalization.Sentences,
+                    ),
+                )
+                OutlinedTextField(
+                    value = recipient,
+                    onValueChange = { recipient = it },
+                    label = { Text("Recipient label") },
+                    placeholder = { Text("Person or device recipient") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !busy,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Done,
+                        capitalization = KeyboardCapitalization.Words,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (canUpload) onSubmit(title.trim(), recipient.trim(), note.trim())
+                        },
+                    ),
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Note shared with recipient (optional)") },
+                    placeholder = { Text("Add context for the recipient") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                    enabled = !busy,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Default,
+                    ),
+                )
                 pickerError?.let { InlineNotice(it, true) }
                 if (busy) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(9.dp))
-                        Text("Uploading…", style = MaterialTheme.typography.bodySmall)
+                    FolioVaultGlassSurface(
+                        Modifier.fillMaxWidth(),
+                        shape = FolioVaultShape.control,
+                        fill = Color(0xFFEAF2F9),
+                        elevation = 0.dp,
+                    ) {
+                        Row(
+                            Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(9.dp))
+                            Column {
+                                Text("Preparing protected document…", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Keep FolioVault open until the server responds.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FolioVaultPalette.InkSecondary,
+                                )
+                            }
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { onSubmit(title.trim(), recipient.trim(), note.trim()) },
-                enabled = !busy && pickedPdfName != null && title.isNotBlank() && recipient.isNotBlank(),
-            ) { Text("Upload") }
+                enabled = canUpload,
+                shape = FolioVaultShape.capsule,
+            ) {
+                Icon(Icons.Default.Lock, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Upload securely")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) {
+                Text("Cancel")
+            }
+        },
     )
 }
 
