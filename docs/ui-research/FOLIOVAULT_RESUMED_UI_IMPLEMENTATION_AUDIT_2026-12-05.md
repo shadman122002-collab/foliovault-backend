@@ -382,3 +382,9 @@ Recent commits:
 - It is rendered only when `recipientState.viewer.isOpen == false`; protected PDF pages do not receive any droplet overlay.
 - Commits: theme `9bb2a171e2767e62664b7b2b70b0ea74feb207ec`; root `658fd6c7342fae8238e50338d3c09c879518a541`.
 - Read-back SHAs: theme `cc1960da13a1e04029585c0040daa3f54eb076d4`; root `c07dea7d32838a9daa006c88933c3e7192da48d4`. No device visual QA has been run.
+## 29. 3D vault camera and TalkBack stage alignment — 2026-12-05
+
+- Welcome camera approaches from z=9 to the 5.7 orbit home point over 2.6 seconds; orbit becomes available at cameraApproach >= 0.995. Reduced-motion setting snaps the approach to its final position.
+- Authorization reveal keyframes move through mechanical lock rotation/pin withdrawal, hold at progress 0.46, then begin the door swing after 0.48. Reveal orbit remains disabled.
+- TalkBack stage boundary was aligned to the actual swing onset: `progress < 0.48` reports mechanical unlocking; 0.48 and above reports door opening unless the open endpoint is reached.
+- Commit `932f7dc69ba221226ee3e0dbdee7f3ccfa1c116c`; read-back SHA `0d60a1f69c9c371aeaa5b8521420128344c60971`. No render or motion test has run.
