@@ -571,11 +571,11 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 
 - Fresh portal welcome and authorization reveal use `FolioVault3DPortalV2.kt`, a procedural SceneView/Filament PBR scene with a pearl enclosure, layered blue crystalline core/circuit traces, hardware and a translucent hinge-mounted door. `FolioVaultAppRoot.kt` drives the door from the server-authorized reveal progress.
 - Owner reveal is gated by authenticated session state plus successful Owner document hydration with no loading error. Recipient reveal is gated by a successful first activation and is consumed after display; a locally restored binding alone does not trigger an authorization reveal.
-- Owner and Recipient workspace surfaces include Overview/Home, library, document/grant details, upload and activation flows, bound-device management, security/session actions, local profile, and chat.
+- Owner and Recipient workspace surfaces include Overview/Home, library, document/grant details, upload and activation flows, bound-device management, security/session actions, local Owner portrait profile, a Recipient device-centric security Profile, and chat.
 - Current responsive navigation uses compact bottom navigation, a medium rail and expanded sidebar; list/detail and inbox/thread panes require sufficient width and height. AndroidX WindowManager reports separating hinge orientation/dimensions.
 - Reader controls include Previous/Next, explicit zoom out/in/reset, pinch zoom/bounded pan, continuous page reading, page load/retry, and privacy veil. Server-rendered bitmaps remain memory-only.
 - Reader Lamp currently uses one progress value for cable descent/retraction, shade/body, bulb and low-opacity page illumination. System-disabled animator state snaps to the endpoint. Since the master TXT is truncated, exact Lamp travel/timing/placement/persistence values in code are engineering choices, not exact source requirements.
-- Owner profile image remains local-only. Remote folder CRUD and remote Owner profile synchronization remain unverified/unsupported.
+- Owner profile image remains local-only. Recipient Profile is a device/security view only; there is no Recipient account identity/profile endpoint. Remote folder CRUD and remote Owner profile synchronization remain unverified/unsupported.
 
 ### Current source review and verification status
 
@@ -591,3 +591,15 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 - Owner reveal requires authenticated state and successful document hydration; Recipient reveal requires first successful activation and is consumed. The 3D scene never grants access.
 - The first attempt to pin SceneView4.18.0 as an older JVM17 option was withdrawn: the actual v4.18.0 Android module tag also specified Java/Kotlin JVM21, contradicting the current Quickstart's legacy note. The project now follows the exact v4.79.0 tag baseline instead.
 - No Gradle sync, dependency resolution, compilation, rendering, profiling, lint, test, CI or device acceptance has been run. Treat the new scene and toolchain as source-integrated, not runtime-verified.
+
+## 18. Recipient device profile — source addition (2026-12-05)
+
+The current Recipient workspace now includes `Profile`, intentionally presented as **This device** rather than a fabricated account profile. The checked-in API and persisted model do not establish a Recipient name, email, avatar identity or cloud profile.
+
+- The screen displays actual per-grant document title/recipient label, key-security backing label, public key fingerprint, RAM token-cache presence and expiry, and any current access issue.
+- Manual token renewal calls the existing `RecipientViewModel.renewTokenManually(binding)` operation.
+- Local grant removal uses the existing `unlinkDevice(binding)` operation and a confirmation that explicitly distinguishes deleting local metadata/token from Owner-side server revocation.
+- Its security explanation mirrors the actual `SecureBindingStore` and `InMemoryTokenVault`: Android Keystore AES-256-GCM protects persisted non-token binding metadata; short-lived Recipient tokens remain in RAM; server authorization is still authoritative for protected-page requests.
+- No token value, key alias, made-up identity, avatar URL, last-access timestamp or unsupported remote profile operation is displayed.
+
+Source read-back confirms the RecipientArea enum entry, route, navigation icon and `RecipientProfileV2` implementation in `FolioVaultAppRoot.kt`. No build/test/render was run; this is not runtime verification.
