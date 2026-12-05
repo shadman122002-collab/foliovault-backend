@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +64,14 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
     val scope = rememberCoroutineScope()
     var avatar by remember { mutableStateOf<Bitmap?>(null) }
     var source by remember { mutableStateOf<Bitmap?>(null) }
+    val latestAvatar = rememberUpdatedState(avatar)
+    val latestSource = rememberUpdatedState(source)
+    DisposableEffect(Unit) {
+        onDispose {
+            latestAvatar.value?.takeIf { !it.isRecycled }?.recycle()
+            latestSource.value?.takeIf { it !== latestAvatar.value && !it.isRecycled }?.recycle()
+        }
+    }
     var showCrop by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
@@ -153,7 +163,7 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Portrait size limit", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${(avatarLimit / 1024).roundToInt()} KiB maximum · ${(store.maxAvatarBytes / 1024)} KiB currently saved",
+                    "${(avatarLimit / 1024).roundToInt()} KiB maximum · ${(store.maxAvatarBytes / 1024)} KiB current limit",
                     color = FolioVaultPalette.InkMuted,
                 )
                 Slider(
