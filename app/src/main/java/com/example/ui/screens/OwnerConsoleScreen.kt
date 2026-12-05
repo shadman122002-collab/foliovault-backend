@@ -2045,6 +2045,7 @@ private fun OwnerSignInCard(
         }
     }
 }
+}
 
 @Composable
 private fun OwnerDashboardHeader(
