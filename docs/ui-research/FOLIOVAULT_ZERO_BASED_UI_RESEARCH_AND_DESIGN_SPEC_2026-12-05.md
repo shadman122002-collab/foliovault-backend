@@ -629,3 +629,7 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 - Owner PDF upload propagates coroutine cancellation and zeroes the source byte array in a `finally` block. Busy-operation rejection zeroes any distinct incoming byte array without taking ownership of the current upload buffer.
 - Async/destructive dialogs refuse back/outside dismissal while an operation is active. The code path remains server-authoritative; UI dismissal does not imply a server operation was cancelled or rolled back.
 - These are static source/read-back observations only; memory forensics, actual cancellation timing and UI behavior remain unverified.
+## 25. Owner cached-data refresh state — 2026-12-05
+
+- Overview, Documents list/detail, Bound Devices and Owner Messages device choices distinguish initial load from refresh of already loaded records.
+- During refresh, cached records remain visible with a non-destructive progress panel. On failure, the UI identifies the records as the last successfully loaded version; it does not substitute fabricated or blank data.
