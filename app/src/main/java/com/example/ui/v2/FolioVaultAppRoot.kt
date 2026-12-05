@@ -233,6 +233,7 @@ fun FolioVaultAppRoot(
                 ),
             )
         }
+        Box(Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())) {
         if (recipientState.viewer.isOpen) {
             ProtectedReaderV2(
                 foldInfo = foldInfo,
@@ -272,6 +273,7 @@ fun FolioVaultAppRoot(
                 )
             }
         }
+        }
     }
 }
 
@@ -280,15 +282,17 @@ private fun VaultWelcomeV2(
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .padding(horizontal = 24.dp, vertical = 30.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Spacer(Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = maxHeight)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
         BlueCoreMark(Modifier.size(210.dp))
         Text(
             "FolioVault",
@@ -317,12 +321,13 @@ private fun VaultWelcomeV2(
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
         Text(
             "Private by design · Access follows verified authorization",
             color = FolioVaultPalette.InkMuted,
             fontSize = 12.sp,
         )
+        }
     }
 }
 
@@ -769,6 +774,7 @@ private fun OwnerSignInV2(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.Center,
     ) {
