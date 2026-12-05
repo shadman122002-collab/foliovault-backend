@@ -282,3 +282,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added explicit screen-reader labels and live percentage state descriptions to the horizontal and vertical Owner profile-photo crop sliders. The controls retain their existing test tags and crop behavior.
 - Source commit: `b7c8f9c0d113bf3d47f45b079696ea959364488c`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Batch-upload preflight cancellation — 5 December 2026
+- Extended the Stop batch affordance to the entire batch lifecycle, including PDF metadata preflight and destination-folder creation. Those phases now show indeterminate progress with a truthful status label, and cancellation remains disabled only after a stop request is already in progress.
+- Source commit: `439ce37aecca21bcc5e15e6e30944e14d5e9fc2c`.
+- This closes the earlier gap where a long preflight could not be cancelled from the UI. No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
