@@ -39,6 +39,9 @@ class OwnerViewModel(
     private val repository: VaultRepository,
 ) : ViewModel() {
 
+    // Identity-tracked only; never exposed through UI state, saved state or logs.
+    private var activeUploadBuffer: ByteArray? = null
+
     private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
 
@@ -192,9 +195,10 @@ class OwnerViewModel(
         ownerNote: String,
     ) {
         if (_uiState.value.isBusy) {
-            pdfBytes.fill(0)
+            if (activeUploadBuffer !== pdfBytes) pdfBytes.fill(0)
             return
         }
+        activeUploadBuffer = pdfBytes
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -231,6 +235,7 @@ class OwnerViewModel(
                 }
             } finally {
                 pdfBytes.fill(0)
+                if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
             }
         }
     }
