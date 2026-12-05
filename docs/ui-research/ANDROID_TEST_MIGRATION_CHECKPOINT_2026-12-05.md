@@ -21,11 +21,13 @@ The Robolectric test class now contains nine tests covering:
 
 The backend suite also has two matching Android/server golden-vector tests for request proof and challenge payload byte parity.
 
-The previous placeholder instrumented test has also been replaced with three `MainActivity` emulator smoke tests:
+The previous placeholder instrumented test has also been replaced with five Android instrumented tests, including three `MainActivity` emulator route/entry tests:
 - Welcome workspace renders and starts without a stale `FLAG_SECURE` flag.
 - Owner route opens the passphrase gate without authenticating; entering a test-only passphrase engages `FLAG_SECURE`, and clearing the field releases it.
 - Recipient route completes local bootstrap and displays the one-time activation form without submitting an activation code; entering a test-only activation string engages `FLAG_SECURE`, and clearing the field releases it.
 - Both sensitive fields have stable Compose test tags so the assertions do not depend on label-node matching.
+- Android Keystore P-256 key generation/signing verifies with the registered SPKI public key; a modified payload must fail signature verification.
+- Android Keystore AES-256-GCM encrypt/decrypt round-trips, produces randomized ciphertext, and rejects a tampered ciphertext/tag.
 
 No production authentication, API, repository, cryptographic, or ViewModel code was changed for this migration.
 
@@ -37,7 +39,7 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
 - Owner and Recipient route-entry and initial access-gate states now have screen-level smoke coverage, but their authenticated workflows, document lifecycle, library filters, messaging, profile editing and protected reader interactions still need dedicated tests.
-- The nine Robolectric tests, three instrumented route-entry tests and two backend golden-vector tests are source-level additions, not evidence of runtime correctness.
+- The nine Robolectric tests, five Android instrumented tests and two backend golden-vector tests are source-level additions, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
