@@ -662,3 +662,28 @@ Current capability correction:
 - Owner and Recipient chat inbox/timeline, request creation/decision and message-send ViewModel coroutines now rethrow `CancellationException` and catch ordinary exceptions so `isChatBusy` is released and an actionable `chatError` is set.
 - Request creation and accept/reject operations track whether the server mutation has already succeeded. If the subsequent timeline/inbox refresh throws, UI status explicitly says the request/decision was completed but refresh failed; it does not tell the user to repeat the mutation.
 - Owner/Recipient chat send/load paths retain their existing API-backed DTO state and retry entry points.
+
+## 32. Coordinate-aware Foldable Book Posture and Reader — 2026-12-05
+
+### User-source requirement
+
+The supplied master UI source explicitly calls for an unfolded Foldable two-pane experience and a compact interface when folded. The same source says layout must follow available app-window width/height and not a hard-coded device name. Tablets retain responsive navigation, multi-column Library, split-pane messaging and expanded PDF workspace. No extra tabletop interaction requirement is inferred from the truncated source.
+
+### Current source implementation
+
+- `FolioFoldInfo.kt` captures the separating `FoldingFeature` orientation/state and the absolute left/top/right/bottom bounds converted to dp.
+- `rememberBookPaneMetricsV2()` aligns a two-pane layout against the actual vertical fold bounds after accounting for the app's safe-drawing start inset. A book layout is enabled only when the left pane is at least 160dp and the right pane at least 240dp; the physical hinge gap is retained as a measured gutter.
+- Owner and Recipient workspace use a pane-aligned header: Vault/back identity on the left, current section title on the right. The left pane contains section navigation and real state summaries; the right pane hosts the active task.
+- Owner sign-in and Recipient bootstrapping/activation/recovery/disabled/revoked states use a separate context/task two-pane layout when metrics permit.
+- Protected Reader now uses left-side document/page navigation, explicit zoom controls, Lamp state and Close action; the right side contains the server-rendered page list and the Lamp/page-light overlay. Pinch zoom writes to the same shared zoom state used by the buttons.
+- The four nested Owner/Recipient list/detail or inbox/thread split points explicitly turn off while a separating vertical hinge exists. An unfolded book layout therefore has one root navigation/content split rather than a second nested split crossing the hinge.
+- Ordinary tablet layouts without a separating vertical fold retain the existing sidebar, compact/expanded breakpoints and internal list/detail panes. Folded/non-separating states use the normal width-based compact fallback.
+
+### Verification boundary and remaining limits
+
+- A source-level scan found no unresolved Owner/Recipient ViewModel call names and no missing `@Composable` declaration markers in the inspected active root. These checks are not Kotlin compiler proof.
+- Horizontal hinge bounds are captured but are not yet used for a coordinate-accurate tabletop top/bottom layout. The current horizontal-fold behavior remains a coarse spacing fallback; do not claim tabletop posture is complete.
+- Several AlertDialogs remain window-centered and have not all been repositioned to one side of a book fold. Keyboard/IME, photo/crop dialogs, modal overlays, rapid posture changes and hinge occlusion still need physical foldable acceptance.
+- The narrow two-pane fallback displays an explicit resize/close prompt rather than intentionally stretching a protected document across a separating fold.
+
+The detailed source record is `docs/ui-research/FOLIOVAULT_FOLDABLE_BOOK_POSTURE_AND_READER_UPDATE_2026-12-05.md` and the matching Library file. No Gradle build, lint, test, CI, APK, emulator or physical-device run has been performed.
