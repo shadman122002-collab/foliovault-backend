@@ -1587,38 +1587,109 @@ private fun OwnerDevicesV2(
     viewModel: OwnerViewModel,
 ) {
     val devices = state.documents.flatMap { doc -> doc.boundDevices.map { doc to it } }
+    var query by rememberSaveable { mutableStateOf("") }
     var confirmDevice by remember { mutableStateOf<DeviceSummaryDto?>(null) }
+    val filtered = devices.filter { (doc, device) ->
+        query.isBlank() ||
+            device.deviceLabel.contains(query, ignoreCase = true) ||
+            device.keyFingerprint.contains(query, ignoreCase = true) ||
+            device.keyAlgorithm.contains(query, ignoreCase = true) ||
+            device.keySecurityLevel.contains(query, ignoreCase = true) ||
+            doc.title.contains(query, ignoreCase = true) ||
+            doc.recipientLabel.contains(query, ignoreCase = true)
+    }
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Bound devices", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
-        if (devices.isEmpty()) {
-            item { MessagePanelV2("No active bindings", "Activated Recipient devices will appear here with their key metadata.") }
-        } else {
-            items(devices, key = { it.second.deviceId }) { (doc, device) ->
-                TintedContentPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
-                        Text(doc.title, color = FolioVaultPalette.InkMuted)
-                        Text("Key: ${device.keyAlgorithm} · ${device.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
-                        Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
-                        Text("Last seen: ${formatIsoTimestampV2(device.lastSeenAt)}", style = MaterialTheme.typography.bodySmall)
-                        Text("Bound: ${formatIsoTimestampV2(device.createdAt)}", style = MaterialTheme.typography.bodySmall)
-                        if (device.revokedAt != null) {
-                            Text("Revoked: ${formatIsoTimestampV2(device.revokedAt)}", color = FolioVaultPalette.Danger, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (device.isRevoked) {
-                            Text("Revoked", color = FolioVaultPalette.Danger)
-                        } else {
-                            OutlinedButton(onClick = { confirmDevice = device }, enabled = !state.isBusy) { Text("Revoke device…") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Bound devices",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    devices.size.toString(),
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search device, document or fingerprint") },
+                singleLine = true,
+            )
+        }
+        when {
+            state.isLoadingDocuments && state.documents.isEmpty() -> {
+                item { LoadingPanelV2("Loading bound-device records…") }
+            }
+            state.documentsLoadError != null && state.documents.isEmpty() -> {
+                item {
+                    MessagePanelV2(
+                        "Device records could not be loaded",
+                        state.documentsLoadError,
+                        "Retry",
+                        viewModel::refreshDocuments,
+                    )
+                }
+            }
+            devices.isEmpty() -> {
+                item {
+                    MessagePanelV2(
+                        "No bound devices",
+                        "Recipient devices will appear here after they activate a document shared by the Owner.",
+                    )
+                }
+            }
+            filtered.isEmpty() -> {
+                item {
+                    MessagePanelV2(
+                        "No matching devices",
+                        "Try another device label, document title, key algorithm or fingerprint.",
+                    )
+                }
+            }
+            else -> {
+                items(filtered, key = { it.second.deviceId }) { (doc, device) ->
+                    TintedContentPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
+                            Text(doc.title, color = FolioVaultPalette.InkMuted)
+                            Text("Key: ${device.keyAlgorithm} · ${device.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
+                            Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
+                            Text("Last seen: ${formatIsoTimestampV2(device.lastSeenAt)}", style = MaterialTheme.typography.bodySmall)
+                            Text("Bound: ${formatIsoTimestampV2(device.createdAt)}", style = MaterialTheme.typography.bodySmall)
+                            if (device.revokedAt != null) {
+                                Text("Revoked: ${formatIsoTimestampV2(device.revokedAt)}", color = FolioVaultPalette.Danger, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (device.isRevoked) {
+                                Text("Revoked", color = FolioVaultPalette.Danger)
+                            } else {
+                                OutlinedButton(onClick = { confirmDevice = device }, enabled = !state.isBusy) {
+                                    Text("Revoke device…")
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+        item {
+            TextButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) {
+                Text("Refresh device records")
+            }
+        }
     }
     confirmDevice?.let { device ->
         AlertDialog(
@@ -2120,7 +2191,19 @@ private fun RecipientGrantListPaneV2(
             )
         }
         if (bindings.isEmpty()) {
-            item { MessagePanelV2("No matching grants", "Try another document title, recipient label or note.") }
+            item {
+                if (allBindingsCount == 0) {
+                    MessagePanelV2(
+                        "No document grants yet",
+                        "Use Add access to enter the one-time code shared by the Owner.",
+                    )
+                } else {
+                    MessagePanelV2(
+                        "No matching grants",
+                        "Try another document title, recipient label or note.",
+                    )
+                }
+            }
         } else {
             items(bindings, key = { it.deviceId }) { binding ->
                 val active = selected?.deviceId == binding.deviceId
