@@ -314,7 +314,7 @@ fun FolioVaultRedesignedShell(
 
     FolioVaultAtmosphere(
         scene = FolioVaultAtmosphereScene.MISTY_FOREST,
-        photoOpacity = 0.08f,
+        photoOpacity = 0.16f,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
