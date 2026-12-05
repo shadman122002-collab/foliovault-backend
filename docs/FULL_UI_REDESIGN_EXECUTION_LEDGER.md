@@ -333,3 +333,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Source commit: `52c80ff840747328f5f90c1591b98511ea5cfbf0`.
 - Together with role-filtered `ChatUiState` and chat feedback, the active inbox and shared snackbar layer now both enforce the workspace boundary.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner session-revocation confirmation clarity — 5 December 2026
+- Updated both credential-rotation and revoke-all-session confirmation copy to explicitly disclose that in-progress Owner uploads/operations will be interrupted, while clarifying that Recipient PDF grants are not changed.
+- Source commit: `9ca20914c31099d45e2f244a20ad8371d42b2110`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
