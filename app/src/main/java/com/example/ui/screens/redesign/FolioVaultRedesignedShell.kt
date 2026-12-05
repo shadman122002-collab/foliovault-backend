@@ -1915,6 +1915,20 @@ private fun OwnerServiceHealthCard(
     error: String?,
     onRefresh: () -> Unit,
 ) {
+    val healthIsOk = health?.status.equals("ok", ignoreCase = true)
+    val statusTint = when {
+        loading -> FolioVaultPalette.CoreBlueDeep
+        error != null -> FolioVaultPalette.Danger
+        health == null -> FolioVaultPalette.InkMuted
+        healthIsOk -> FolioVaultPalette.Success
+        else -> FolioVaultPalette.Warning
+    }
+    val statusSurface = when {
+        loading || health == null && error == null -> FolioVaultPalette.Mist
+        error != null -> FolioVaultPalette.DangerSurface
+        healthIsOk -> FolioVaultPalette.SuccessSurface
+        else -> FolioVaultPalette.WarningSurface
+    }
     FolioVaultGlassSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = FolioVaultShape.card,
@@ -1929,13 +1943,13 @@ private fun OwnerServiceHealthCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (health?.status.equals("ok", ignoreCase = true)) FolioVaultPalette.SuccessSurface else FolioVaultPalette.Mist),
+                    .background(statusSurface),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Default.CloudDone,
                     contentDescription = null,
-                    tint = if (health?.status.equals("ok", ignoreCase = true)) FolioVaultPalette.Success else FolioVaultPalette.CoreBlueDeep,
+                    tint = statusTint,
                 )
             }
             Spacer(Modifier.width(11.dp))
