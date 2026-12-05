@@ -312,7 +312,10 @@ fun FolioVaultRedesignedShell(
         return
     }
 
-    FolioVaultAtmosphere {
+    FolioVaultAtmosphere(
+        scene = FolioVaultAtmosphereScene.MISTY_FOREST,
+        photoOpacity = 0.08f,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
             val wideLayout = widthClass == FolioVaultWindowWidthClass.EXPANDED
@@ -1037,7 +1040,10 @@ private fun VaultWelcomeScreen(
         }
     }
 
-    FolioVaultAtmosphere {
+    FolioVaultAtmosphere(
+        scene = FolioVaultAtmosphereScene.ALPINE_LAKE,
+        photoOpacity = 0.42f,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expandedComposition = maxWidth >= 840.dp && maxHeight >= 620.dp
             if (expandedComposition) {
@@ -1205,7 +1211,10 @@ private fun VaultUnlockRevealScreen(
         }
     }
 
-    FolioVaultAtmosphere {
+    FolioVaultAtmosphere(
+        scene = FolioVaultAtmosphereScene.MISTY_FOREST,
+        photoOpacity = 0.30f,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expandedComposition = maxWidth >= 840.dp && maxHeight >= 620.dp
             if (expandedComposition) {
