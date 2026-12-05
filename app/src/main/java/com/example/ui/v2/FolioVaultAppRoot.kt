@@ -819,6 +819,8 @@ private fun RecipientWorkspaceV2(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val mediumOrLarger = maxWidth >= 600.dp
         val expanded = maxWidth >= 840.dp
+        val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
+
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeaderV2(
                 title = "Recipient space",
@@ -829,67 +831,218 @@ private fun RecipientWorkspaceV2(
             if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
                 Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
             }
+
             when (val screen = state.screenState) {
-                RecipientScreenState.Bootstrapping -> LoadingPanelV2("Checking this device's saved access…")
-                is RecipientScreenState.BootstrapFailed -> MessagePanelV2(
-                    title = "Local access could not be loaded",
-                    body = screen.reason,
-                    action = "Retry",
-                    onAction = viewModel::initialize,
-                )
-                RecipientScreenState.NeedsActivation -> RecipientActivationV2(state, viewModel)
-                is RecipientScreenState.Disabled -> RecipientUnavailableGrantV2(
-                    title = "Document access is disabled",
-                    body = screen.reason,
-                    binding = screen.binding,
-                    busy = state.isBusy,
-                    onRemove = { viewModel.unlinkDevice(screen.binding) },
-                )
-                is RecipientScreenState.Revoked -> RecipientUnavailableGrantV2(
-                    title = "This device has been revoked",
-                    body = screen.reason,
-                    binding = screen.binding,
-                    busy = state.isBusy,
-                    onRemove = { viewModel.unlinkDevice(screen.binding) },
-                )
+                RecipientScreenState.Bootstrapping -> {
+                    when {
+                        bookMetrics != null -> FoldSinglePaneV2(
+                            metrics = bookMetrics,
+                            title = "Recipient access",
+                            body = "This device checks its encrypted local grants before protected documents are shown.",
+                        ) {
+                            LoadingPanelV2("Checking this device's saved access…")
+                        }
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                            title = "Resize this window",
+                            body = "Both sides of this separating fold are too narrow for Recipient access. Expand the app window to continue.",
+                        )
+                        else -> LoadingPanelV2("Checking this device's saved access…")
+                    }
+                }
+                is RecipientScreenState.BootstrapFailed -> {
+                    when {
+                        bookMetrics != null -> FoldSinglePaneV2(
+                            metrics = bookMetrics,
+                            title = "Local access unavailable",
+                            body = screen.reason,
+                        ) {
+                            MessagePanelV2(
+                                title = "Local access could not be loaded",
+                                body = screen.reason,
+                                action = "Retry",
+                                onAction = viewModel::initialize,
+                            )
+                        }
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                            title = "Resize this window",
+                            body = "The available panels are too narrow to display Recipient recovery controls safely. Expand the app window to continue.",
+                        )
+                        else -> MessagePanelV2(
+                            title = "Local access could not be loaded",
+                            body = screen.reason,
+                            action = "Retry",
+                            onAction = viewModel::initialize,
+                        )
+                    }
+                }
+                RecipientScreenState.NeedsActivation -> {
+                    when {
+                        bookMetrics != null -> FoldSinglePaneV2(
+                            metrics = bookMetrics,
+                            title = "Activate a document",
+                            body = "Enter the one-time code supplied by the Owner. The server validates the code and binds this device to the grant.",
+                        ) {
+                            RecipientActivationV2(state, viewModel)
+                        }
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                            title = "Resize this window",
+                            body = "The available panels are too narrow for secure activation. Expand the app window to continue.",
+                        )
+                        else -> RecipientActivationV2(state, viewModel)
+                    }
+                }
+                is RecipientScreenState.Disabled -> {
+                    when {
+                        bookMetrics != null -> FoldSinglePaneV2(
+                            metrics = bookMetrics,
+                            title = "Document access disabled",
+                            body = screen.reason,
+                        ) {
+                            RecipientUnavailableGrantV2(
+                                title = "Document access is disabled",
+                                body = screen.reason,
+                                binding = screen.binding,
+                                busy = state.isBusy,
+                                onRemove = { viewModel.unlinkDevice(screen.binding) },
+                            )
+                        }
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                            title = "Resize this window",
+                            body = "The current window cannot safely accommodate this Recipient access state around the hinge.",
+                        )
+                        else -> RecipientUnavailableGrantV2(
+                            title = "Document access is disabled",
+                            body = screen.reason,
+                            binding = screen.binding,
+                            busy = state.isBusy,
+                            onRemove = { viewModel.unlinkDevice(screen.binding) },
+                        )
+                    }
+                }
+                is RecipientScreenState.Revoked -> {
+                    when {
+                        bookMetrics != null -> FoldSinglePaneV2(
+                            metrics = bookMetrics,
+                            title = "Device access revoked",
+                            body = screen.reason,
+                        ) {
+                            RecipientUnavailableGrantV2(
+                                title = "This device has been revoked",
+                                body = screen.reason,
+                                binding = screen.binding,
+                                busy = state.isBusy,
+                                onRemove = { viewModel.unlinkDevice(screen.binding) },
+                            )
+                        }
+                        foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> MessagePanelV2(
+                            title = "Resize this window",
+                            body = "The current window cannot safely accommodate this Recipient access state around the hinge.",
+                        )
+                        else -> RecipientUnavailableGrantV2(
+                            title = "This device has been revoked",
+                            body = screen.reason,
+                            binding = screen.binding,
+                            busy = state.isBusy,
+                            onRemove = { viewModel.unlinkDevice(screen.binding) },
+                        )
+                    }
+                }
                 is RecipientScreenState.BoundVault -> {
-                    Row(Modifier.weight(1f).fillMaxWidth()) {
-                        if (mediumOrLarger) {
+                    if (bookMetrics != null) {
+                        Row(Modifier.weight(1f).fillMaxWidth()) {
                             AreaSidebarV2(
                                 items = RecipientArea.values().toList(),
                                 selected = area,
-                                compact = !expanded,
+                                compact = false,
+                                onSelect = onAreaChange,
+                                widthOverride = bookMetrics.leftPaneWidth,
+                                footerContent = {
+                                    TintedContentPanel(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(end = 14.dp),
+                                    ) {
+                                        Column(
+                                            Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                                        ) {
+                                            Text("THIS DEVICE", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep, letterSpacing = 1.sp)
+                                            Text("${bindings.size} document grant(s)", style = MaterialTheme.typography.bodySmall)
+                                            Text(
+                                                "Protected pages are revalidated by the server.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = FolioVaultPalette.InkMuted,
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                            Spacer(
+                                Modifier
+                                    .width(bookMetrics.hingeGutter)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFFE7E8E4)),
+                            )
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                when (area) {
+                                    RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
+                                    RecipientArea.LIBRARY -> RecipientLibraryV2(
+                                        bindings, grants, state, viewModel,
+                                        selected, onDeviceSelect, foldInfo,
+                                    )
+                                    RecipientArea.MESSAGES -> RecipientMessagesV2(
+                                        bindings, selected, state, viewModel, foldInfo,
+                                    )
+                                    RecipientArea.PROFILE -> RecipientProfileV2(
+                                        bindings = bindings,
+                                        grants = grants,
+                                        state = state,
+                                        viewModel = viewModel,
+                                    )
+                                }
+                            }
+                        }
+                    } else if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                        MessagePanelV2(
+                            title = "Resize this window",
+                            body = "The available panels are too narrow to show Recipient navigation on one side and protected content on the other. Expand the app window to continue.",
+                        )
+                    } else {
+                        Row(Modifier.weight(1f).fillMaxWidth()) {
+                            if (mediumOrLarger) {
+                                AreaSidebarV2(
+                                    items = RecipientArea.values().toList(),
+                                    selected = area,
+                                    compact = !expanded,
+                                    onSelect = onAreaChange,
+                                )
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                when (area) {
+                                    RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
+                                    RecipientArea.LIBRARY -> RecipientLibraryV2(
+                                        bindings, grants, state, viewModel,
+                                        selected, onDeviceSelect, foldInfo,
+                                    )
+                                    RecipientArea.MESSAGES -> RecipientMessagesV2(
+                                        bindings, selected, state, viewModel, foldInfo,
+                                    )
+                                    RecipientArea.PROFILE -> RecipientProfileV2(
+                                        bindings = bindings,
+                                        grants = grants,
+                                        state = state,
+                                        viewModel = viewModel,
+                                    )
+                                }
+                            }
+                        }
+                        if (!mediumOrLarger) {
+                            AreaBottomBarV2(
+                                items = RecipientArea.values().toList(),
+                                selected = area,
                                 onSelect = onAreaChange,
                             )
                         }
-                        if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
-                            Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
-                        }
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            when (area) {
-                                RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
-                                RecipientArea.LIBRARY -> RecipientLibraryV2(
-                                    bindings, grants, state, viewModel,
-                                    selected, onDeviceSelect, foldInfo,
-                                )
-                                RecipientArea.MESSAGES -> RecipientMessagesV2(
-                                    bindings, selected, state, viewModel, foldInfo,
-                                )
-                                RecipientArea.PROFILE -> RecipientProfileV2(
-                                    bindings = bindings,
-                                    grants = grants,
-                                    state = state,
-                                    viewModel = viewModel,
-                                )
-                            }
-                        }
-                    }
-                    if (!mediumOrLarger) {
-                        AreaBottomBarV2(
-                            items = RecipientArea.values().toList(),
-                            selected = area,
-                            onSelect = onAreaChange,
-                        )
                     }
                 }
             }
