@@ -9,6 +9,8 @@ import androidx.compose.ui.input.pointer.calculatePan
 import androidx.compose.ui.input.pointer.calculateZoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -446,7 +448,9 @@ private fun ReaderInfoPanel(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(start = 8.dp),
+        modifier = modifier
+            .padding(start = 8.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         FolioVaultGlassSurface(
