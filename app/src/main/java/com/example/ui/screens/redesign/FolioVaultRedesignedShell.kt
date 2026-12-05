@@ -871,7 +871,7 @@ private fun FolioVaultSideNavigation(
                 Button(
                     onClick = onAddDocument,
                     enabled = !ownerBusy,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null)
@@ -1009,7 +1009,7 @@ private fun VaultWelcomeScreen(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = onEnterRecipient,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 shape = FolioVaultShape.capsule,
             ) {
                 Icon(Icons.Default.MenuBook, contentDescription = null)
@@ -1018,7 +1018,7 @@ private fun VaultWelcomeScreen(
             }
             OutlinedButton(
                 onClick = onEnterOwner,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 shape = FolioVaultShape.capsule,
             ) {
                 Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
@@ -1633,7 +1633,7 @@ private fun RecipientActivationScreen(
                 Button(
                     onClick = onActivate,
                     enabled = !state.isBusy && state.activationCodeInput.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     if (state.isBusy) {
@@ -1953,7 +1953,7 @@ private fun RecipientHomeScreen(
                             item(key = "recipient-home-more") {
                                 OutlinedButton(
                                     onClick = onOpenLibrary,
-                                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = FolioVaultShape.capsule,
                                 ) {
                                     Text("View all ${bindings.size} documents")
@@ -2000,7 +2000,7 @@ private fun RecipientHomeScreen(
                         item(key = "recipient-home-more") {
                             OutlinedButton(
                                 onClick = onOpenLibrary,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = FolioVaultShape.capsule,
                             ) {
                                 Text("View all ${bindings.size} documents")
@@ -2538,7 +2538,7 @@ private fun RecipientDocumentDetailsScreen(
                 Button(
                     onClick = onRead,
                     enabled = !busy && accessIssue == null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.MenuBook, contentDescription = null)
@@ -2548,7 +2548,7 @@ private fun RecipientDocumentDetailsScreen(
                 OutlinedButton(
                     onClick = onRenew,
                     enabled = !busy && accessIssue == null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp).height(48.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp).heightIn(min = 48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null)
@@ -2772,7 +2772,7 @@ private fun OwnerDocumentDetailsScreen(
                 Button(
                     onClick = onIssueCode,
                     enabled = !busy && document.isEnabled,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.Key, contentDescription = null)
@@ -3233,7 +3233,7 @@ private fun OwnerSignInScreen(
                 Button(
                     onClick = onSignIn,
                     enabled = !state.isBusy && state.passphraseInput.length >= 8,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 52.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     if (state.isBusy) {
@@ -3439,7 +3439,7 @@ private fun OwnerOverviewUploadAction(onUpload: () -> Unit, enabled: Boolean) {
     Button(
         onClick = onUpload,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(52.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp).heightIn(min = 52.dp),
         shape = FolioVaultShape.capsule,
     ) {
         Icon(Icons.Default.UploadFile, contentDescription = null)
@@ -3734,7 +3734,7 @@ private fun OwnerDocumentsScreen(
                 Button(
                     onClick = onUpload,
                     enabled = !state.isBusy,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
@@ -4664,7 +4664,7 @@ private fun OwnerCredentialRotationCard(
             Button(
                 onClick = onRequestRotation,
                 enabled = canRotate,
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 50.dp),
                 shape = FolioVaultShape.capsule,
             ) {
                 if (state.isBusy) {
@@ -4718,7 +4718,7 @@ private fun OwnerSessionControlsCard(
             )
             OutlinedButton(
                 onClick = onRequestRevokeAll,
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp),
                 enabled = !state.isBusy,
                 shape = FolioVaultShape.capsule,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = FolioVaultPalette.Danger),
@@ -5026,7 +5026,7 @@ private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss
                         clipboard.setText(AnnotatedString(code))
                         copied = true
                     },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(
