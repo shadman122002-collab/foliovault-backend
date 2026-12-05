@@ -616,3 +616,10 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 - The app uses the platform `android.media.ExifInterface(InputStream)` available at minSdk 24; a second content-resolver stream is used for pixel decoding.
 - Transformed source bitmap is recycled after orientation normalization. Existing local JPEG compression, private-file persistence and configurable byte cap remain unchanged.
 - Source read-back confirms the new decoder implementation; provider compatibility and actual memory behavior remain runtime verification items, not yet tested.
+## 23. Transient credentials, upload modal and selection semantics — 2026-12-05
+
+- Recipient grant selection uses the actual `selected` binding ID for visual/semantic selected state; no unavailable selection variable remains.
+- The Owner upload modal refuses outside/back dismissal while an upload is in progress.
+- Owner credential rotation fields are transient (not saveable), cleared when the Security surface leaves composition, and the sensitive-input flag is reset on disposal. The Activity's `FLAG_SECURE` remains driven by sensitive input state.
+- Owner PDF bytes are held in a bounded buffer (20 MiB max) and zeroed by OwnerViewModel after upload completion/cancellation/failure; a buffer submitted during another busy operation is zeroed immediately.
+- These source-level changes have been read back from GitHub. No compile/test/runtime validation has been run.
