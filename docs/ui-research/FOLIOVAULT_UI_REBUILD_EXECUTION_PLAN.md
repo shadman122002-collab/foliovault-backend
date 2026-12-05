@@ -230,13 +230,11 @@ The latest SceneView Android quick-start documents a current dependency baseline
 
 FolioVault currently uses compileSdk 36 (minor API 1), AGP 9.1.1, Kotlin 2.4.21, and Java target 11. The documented older compatibility route still requires JVM 17, while the current route requires JVM 21 and newer AGP/SDK. Therefore **neither documented route is compatible with the current project configuration as-is**.
 
-Decision:
-- Do not add SceneView to the app module now.
-- Do not introduce a build-toolchain upgrade as a side effect of UI redesign.
-- Keep genuine 3D as the visual target, and evaluate the two implementation approaches only after the reference boards are available:
-  1. a deliberately approved toolchain upgrade to the documented current SceneView baseline, with a separate compatibility and maintenance decision; or
-  2. a pre-rendered 3D scene/animation produced from a properly licensed asset, with Compose controlling states and transitions.
-- The pre-rendered approach remains the lower integration-risk candidate for the present toolchain if the user wants a cinematic final vault asset. The current UI instead uses Compose-projected 3D vector geometry as an interim implementation; this is not represented as a PBR 3D-engine scene. A future pre-rendered option must be evaluated for asset size, resolution, animation continuity, reduced-motion behavior, memory, and GPU decode cost.
+Final implementation decision (2026-12-05):
+- Keep the existing Compose Canvas projection as the shipping vault scene for this redesign. It uses perspective-projected 3D vertices, depth-sorted translucent enclosure faces, an inner glass frame, a luminous blue cube, a slim pearl plinth, restrained refraction details and authorization-progress-driven opening panels. It stays within the checked-in Android toolchain and preserves the reduced-motion path.
+- Do not add SceneView/Filament or upgrade AGP, compile SDK or JVM target as part of this UI completion. Neither documented SceneView compatibility route matches the current compileSdk 36 / AGP 9.1.1 / Kotlin 2.4.21 / JVM 11 configuration.
+- Describe the shipped artwork accurately as **stylized projected 3D geometry**, not a physically based or photoreal 3D-engine scene. This closes the current implementation choice without claiming visual fidelity the code does not provide.
+- Reconsider a PBR engine or pre-rendered cinematic scene only as a separate, explicitly approved future change with its own dependency/asset-license, memory, reduced-motion and performance review.
 
 Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
 
@@ -279,6 +277,7 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 - **Owner secret lifecycle cleanup (2026-12-05):** switching from Owner to Recipient clears any unfinished sign-in passphrase, and leaving the Security screen explicitly clears its local current/new/confirmation passphrase fields. Successful server actions, credential-rotation rules and session handling are unchanged.
 - **Expanded navigation refinement (2026-12-05):** the 88dp rail is replaced with a labelled 224dp Light Glass workspace sidebar on expanded screens, including an Owner Upload PDF action and Recipient Add Access action. The top header now carries the active workspace title when the sidebar is present; compact screens retain the bottom navigation, with Owner labels shown only for the selected item below 420dp. The sidebar scrolls vertically and its labels can wrap at large text sizes.
 - **Navigation/status accessibility refinement (2026-12-05):** selected role and sidebar-destination state are now exposed through Compose selection semantics; dynamic server status and error notices use polite live-region announcements. The controls retain their existing labels, visual selected state, busy behavior and server-action wiring.
+- **Small-screen and large-text metric reflow (2026-12-05):** Recipient Home metrics become full-width horizontal rows below 520dp; Owner Overview metrics and Owner document-summary metrics stack below 480dp. Metric labels wrap instead of being cut off, compact bottom-navigation icons expose their destination names to assistive technology, and the expanded PDF reader's information/security pane scrolls independently on constrained-height windows. These are source-level layout/accessibility refinements; actual TalkBack, 200% font-scale and device acceptance remain part of the frozen later verification phase.
 - **Large-text action sizing refinement (2026-12-05):** primary action buttons across the main shell, profile, and reader now use minimum-height constraints rather than fixed heights, allowing controls to grow with system font scaling while preserving at least 46–54dp touch height. The PDF picker action follows the same rule.
 - **Protected reader privacy-veil refinement (2026-12-05):** the veil now has an explicit Close protected reader action in addition to system Back. It still replaces all rendered page content while active; the activity-level screenshot-protection and in-memory bitmap lifecycle remain unchanged.
 - **Protected reader zoom refinement (2026-12-05):** server-rendered page images now support pinch zoom up to 3.5×, bounded panning, double-tap reset and an explicit accessible Reset zoom button. The reader remains a continuous list of server-rendered watermarked bitmaps; no PDF decoder, source bytes, export or disk cache was added to Android.
@@ -309,6 +308,7 @@ These are source-level UI changes only and remain pending the later authorized s
 - `02-Light-Mode-Reference.png` — use only the clearly white/light panels for Light Mode materials, density, color relationships and visual hierarchy. Ignore dark panels.
 - `FolioVault_UI_Reference_Pages.pdf` — the cover explicitly separates the vault storyboard from the app boards and says only the white/light panels (labelled 14–17) define Light Mode.
 - `FolioVault_UI_Reference_Atlas_12_Pages.pdf` — use its light-labelled wide/tablet panels (09–12) for responsive structure and Light Mode treatment.
+- **Repository asset check (2026-12-05):** the two exact PNG boards remain in the user's Library folder `/FolioVault Design References/`, but were not present in the canonical Git tree at the latest recursive tree inspection. The app/source work uses their documented visual decisions; committing the original PNG files under `docs/ui-research/reference-boards/` remains an outstanding repository asset-transfer item and must not be marked complete until the binary files are actually present on `main`.
 - The storyboard's mechanical dark safe is only a camera/motion sequence reference. The product vault is the later-approved luminous blue geometric cube/core framed by a lightweight translucent glass architecture.
 
 ### Screen map
