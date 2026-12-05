@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
  */
 enum class FolioVaultAtmosphereScene { MISTY_FOREST, ALPINE_LAKE }
 
+enum class FolioVaultThemeMode { SYSTEM, LIGHT, DARK }
+
 private const val FOLIOVAULT_MISTY_FOREST_URL =
     "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=2000&q=60"
 private const val FOLIOVAULT_ALPINE_LAKE_URL =
