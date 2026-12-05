@@ -306,6 +306,40 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `owner avatar save reconciles a valid backup before replacing a corrupted primary`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        val oldBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val newBitmap = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
+        val oldBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(oldBitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        oldBitmap.recycle()
+
+        try {
+            target.writeBytes(byteArrayOf(0x00, 0x01, 0x02))
+            backup.writeBytes(oldBytes)
+
+            assertTrue("New portrait should save after recovering the valid backup", store.save(newBitmap))
+            assertTrue(target.isFile)
+            assertFalse("Backup should be removed only after the new target is committed", backup.exists())
+            val loaded = checkNotNull(store.load()) { "New portrait should be readable after save" }
+            assertEquals(80, loaded.width)
+            assertEquals(80, loaded.height)
+            loaded.recycle()
+        } finally {
+            oldBytes.fill(0)
+            newBitmap.recycle()
+            store.delete()
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
+        }
+    }
+
+    @Test
     fun `owner avatar saves within configured private storage limit`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalOwnerAvatarStore(context)
