@@ -547,3 +547,10 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Orientation cases 2–8 (horizontal/vertical mirror, 180/90/270 rotation, transpose and transverse) are normalized before the crop-position UI appears. Images continue to decode with power-of-two sampling until both dimensions are at most 1600px.
 - When orientation transform creates a new bitmap, the pre-transform decoded bitmap is recycled. The crop result is still locally compressed and persisted under the configured private-file byte cap; no remote profile endpoint is involved.
 - The new code was read back from GitHub after commit `cfd0814c6e3cfc3db171fe278eb312700a6b4e98`. No compile, test or image-device validation has been run. EXIF behavior on provider-specific formats and actual memory/performance remain to be checked in the eventual runtime acceptance phase.
+## 22. Recipient selection and transient-data cleanup — 2026-12-05
+
+- RecipientGrantListPaneV2 selectable state now compares the row's `deviceId` against its `selected` parameter; the previous wrong `target` reference is removed. This was caught during source review before any test/build phase.
+- Owner upload dialog outside/back dismissal is blocked while upload is busy, matching the disabled Cancel action.
+- Owner Security disposes its transient current/new/confirmation passphrase strings when leaving composition and resets `hasSensitiveCredentialInput`, allowing the Activity to clear `FLAG_SECURE` only after the sensitive fields are gone.
+- The Owner ViewModel upload path tracks the byte array privately and fills it with zeroes in `finally`; it also clears a rejected buffer immediately if an upload is attempted while another operation is busy.
+- A simple typed ViewModel call-site scan found zero mismatches between Owner composables and OwnerViewModel methods, and between Recipient composables and RecipientViewModel methods. This is a lexical/source check, not compilation proof.
