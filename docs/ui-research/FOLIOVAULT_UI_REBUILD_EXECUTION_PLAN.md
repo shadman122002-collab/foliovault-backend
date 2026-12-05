@@ -633,3 +633,8 @@ Current capability correction:
 - Reader page requests are now started only while protected reading is interactive; setting `closeRequested` or activating the privacy veil prevents new page loads.
 - Pinch/pan input and page retry actions use the same `interactionEnabled` state. Reset zoom, like zoom in/out, is disabled during the privacy veil.
 - The Lamp still retracts through the shared progress state before the close callback fires; this change does not bypass that sequence.
+## 35. Disabled/revoked Recipient grant removal confirmation — 2026-12-05
+
+- The Disabled/Revoked Recipient fallback screen now asks for explicit confirmation before removing a local grant, matching the Profile and Library removal flows.
+- The dialog distinguishes local deletion from server-side access: it removes encrypted binding metadata and the in-memory token on this device only; it does not restore or revoke the Owner's server decision.
+- Busy state guards dialog dismissal and all actions.
