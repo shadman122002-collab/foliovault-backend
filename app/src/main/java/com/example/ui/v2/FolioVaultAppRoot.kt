@@ -1186,69 +1186,165 @@ private fun OwnerMessagesV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
 ) {
-    var draft by rememberSaveable { mutableStateOf("") }
     val timeline = state.selectedChatTimeline
     LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val splitPane = maxWidth >= 720.dp
+        if (splitPane) {
+            Row(
+                Modifier.fillMaxSize().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OwnerMessageInboxPaneV2(
+                    state = state,
+                    viewModel = viewModel,
+                    hasSelectedThread = timeline != null,
+                    modifier = Modifier.width(330.dp).fillMaxHeight(),
+                )
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    if (timeline != null) {
+                        OwnerChatThreadPaneV2(
+                            state = state,
+                            viewModel = viewModel,
+                            timeline = timeline,
+                            showBack = false,
+                        )
+                    } else {
+                        MessagePanelV2(
+                            title = "Select a conversation",
+                            body = "Open a Recipient request or an existing thread from the inbox.",
+                        )
+                    }
+                }
+            }
+        } else if (timeline != null) {
+            OwnerChatThreadPaneV2(
+                state = state,
+                viewModel = viewModel,
+                timeline = timeline,
+                showBack = true,
+            )
+        } else {
+            OwnerMessageInboxPaneV2(
+                state = state,
+                viewModel = viewModel,
+                hasSelectedThread = false,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OwnerMessageInboxPaneV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    hasSelectedThread: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val boundDevices = state.documents.flatMap { doc -> doc.boundDevices.map { doc to it } }
     LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
-        contentPadding = PaddingValues(18.dp),
+        modifier = modifier,
+        contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 TextButton(onClick = viewModel::refreshChatInbox, enabled = !state.isChatBusy) { Text("Refresh") }
-                if (timeline != null) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
+                if (hasSelectedThread) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
             }
         }
-        if (timeline == null) {
-            if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
-            if (state.chatConversations.isEmpty()) {
-                item { MessagePanelV2("No conversations", "Start a conversation with a device bound to one of your documents, or wait for a Recipient request.") }
-            } else {
-                items(state.chatConversations, key = { it.id }) { conversation ->
-                    ConversationRowV2(conversation) { viewModel.openChatConversation(conversation.id) }
+        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+        if (state.chatConversations.isEmpty()) {
+            item {
+                MessagePanelV2(
+                    "No conversations",
+                    "Recipient chat requests and accepted conversations will appear here.",
+                )
+            }
+        } else {
+            items(state.chatConversations, key = { it.id }) { conversation ->
+                ConversationRowV2(conversation) {
+                    viewModel.openChatConversation(conversation.id)
                 }
             }
-            item { Text("Start a conversation", fontWeight = FontWeight.SemiBold) }
-            val boundDevices = state.documents.flatMap { doc -> doc.boundDevices.map { doc to it } }
+        }
+        item { Text("Start a conversation", fontWeight = FontWeight.SemiBold) }
+        if (boundDevices.isEmpty()) {
+            item { Text("No bound devices are available yet.", color = FolioVaultPalette.InkMuted) }
+        } else {
             items(boundDevices, key = { "start-${it.second.deviceId}" }) { pair ->
                 OwnerStartChatRowV2(pair.first, pair.second, state.isChatBusy, viewModel)
             }
-        } else {
-            item { Text("Conversation · ${timeline.conversationId}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted) }
-            item {
-                PresenceLineV2(
-                    label = "Recipient",
-                    online = timeline.presence.recipientOnline,
-                    lastActiveAt = timeline.presence.recipientLastActiveAt,
-                )
+        }
+        if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+        if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
+    }
+}
+
+@Composable
+private fun OwnerChatThreadPaneV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    timeline: ChatTimelineResponseDto,
+    showBack: Boolean,
+) {
+    var draft by rememberSaveable(timeline.conversationId) { mutableStateOf("") }
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Conversation", fontWeight = FontWeight.SemiBold)
+                    Text(timeline.conversationId, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                }
+                if (showBack) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
             }
-            items(timeline.requests, key = { it.id }) { request ->
-                if (request.status == "pending" && request.senderRole == "recipient") {
-                    TintedContentPanel(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Recipient chat request", fontWeight = FontWeight.SemiBold)
-                            Text(request.initialMessage?.body ?: "Opening message pending moderation or unavailable.")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
-                                OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
-                            }
+        }
+        item {
+            PresenceLineV2(
+                label = "Recipient",
+                online = timeline.presence.recipientOnline,
+                lastActiveAt = timeline.presence.recipientLastActiveAt,
+            )
+        }
+        items(timeline.requests, key = { it.id }) { request ->
+            if (request.status == "pending" && request.senderRole == "recipient") {
+                TintedContentPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Recipient chat request", fontWeight = FontWeight.SemiBold)
+                        Text(request.initialMessage?.body ?: "Opening message pending moderation or unavailable.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { viewModel.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
+                            OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
                         }
                     }
                 }
             }
-            items(timeline.messages, key = { it.id }) { message ->
-                MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "owner", message.moderationStatus)
-            }
-            item {
-                OutlinedTextField(draft, { draft = it.take(4000) }, modifier = Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
-                Button(
-                    onClick = { viewModel.sendChatMessage(draft.trim()); draft = "" },
-                    enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Send message") }
-                if (timeline.requestStatus != "accepted") Text("Messaging is available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        items(timeline.messages, key = { it.id }) { message ->
+            MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "owner", message.moderationStatus)
+        }
+        item {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(4000) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Message") },
+                minLines = 2,
+            )
+            Button(
+                onClick = { viewModel.sendChatMessage(draft.trim()); draft = "" },
+                enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Send message") }
+            if (timeline.requestStatus != "accepted") {
+                Text("Messaging is available after the request is accepted.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
@@ -1256,7 +1352,6 @@ private fun OwnerMessagesV2(
         if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
     }
 }
-
 
 @Composable
 private fun OwnerStartChatRowV2(
