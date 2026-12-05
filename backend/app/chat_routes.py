@@ -421,4 +421,4 @@ def owner_reset_device_policy(
         permanently_banned=False, violation_count=0, device_key_fingerprint=None, updated_at=_now(),
     ))
     db.commit()
-    return OwnerActionResponse(status="device_policy_reset", revoked_sessions=result.rowcount or 0)
+    return OwnerActionResponse(status="device_policy_reset", affected_records=result.rowcount or 0)
