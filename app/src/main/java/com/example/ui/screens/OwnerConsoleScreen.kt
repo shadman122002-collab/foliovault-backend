@@ -223,10 +223,13 @@ private fun saveCroppedOwnerAvatar(
             if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, 88, stream)) return null
             stream.flush()
         }
-        if (target.exists()) target.delete()
-        if (!temporary.renameTo(target)) {
-            temporary.copyTo(target, overwrite = true)
+        try {
+            // Both files live in app-private storage on the same filesystem. POSIX rename
+            // atomically replaces the previous avatar without deleting it first.
+            android.system.Os.rename(temporary.absolutePath, target.absolutePath)
+        } catch (_: Exception) {
             temporary.delete()
+            return null
         }
         if (crop !== decoded && !crop.isRecycled) crop.recycle()
         if (!outputBitmap.isRecycled) outputBitmap.recycle()
