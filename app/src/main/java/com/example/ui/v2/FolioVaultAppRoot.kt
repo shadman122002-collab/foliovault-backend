@@ -2271,6 +2271,8 @@ private fun OwnerSecurityV2(
         current = ""
         next = ""
         confirm = ""
+        showCurrent = false
+        showNext = false
         viewModel.setSensitiveCredentialInputPresent(false)
     }
     DisposableEffect(Unit) {
@@ -2278,6 +2280,8 @@ private fun OwnerSecurityV2(
             current = ""
             next = ""
             confirm = ""
+            showCurrent = false
+            showNext = false
             viewModel.setSensitiveCredentialInputPresent(false)
         }
     }
