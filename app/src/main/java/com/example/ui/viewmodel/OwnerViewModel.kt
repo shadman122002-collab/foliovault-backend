@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
+    val hasSensitiveCredentialInput: Boolean = false,
     val isAuthenticated: Boolean = false,
     val credentialVersion: Int = 0,
     val sessionExpiresAtEpoch: Long = 0L,
@@ -75,6 +76,10 @@ class OwnerViewModel(
 
     fun updatePassphrase(value: String) {
         _uiState.update { it.copy(passphraseInput = value.take(256), errorBanner = null) }
+    }
+
+    fun setSensitiveCredentialInputPresent(present: Boolean) {
+        _uiState.update { it.copy(hasSensitiveCredentialInput = present) }
     }
 
     fun signIn() {
