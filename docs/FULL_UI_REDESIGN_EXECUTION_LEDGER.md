@@ -269,3 +269,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Source commit: `a521b1334a07a6388c7fd7591100c8abdc97ff2a`.
 - Together with the preceding sign-out guard (`422413d8479fe8096daaddd9bda545ac1fb3c37d`), Owner session exit and batch upload now respect the active upload lifecycle.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner batch-upload filename preservation — 5 December 2026
+- Fixed a state-ordering defect in the upload confirmation flow: selected filename state was cleared before the upload coroutine read it, causing the batch to fall back to generated names. The selected filename list is now snapshotted before dialog state is cleared, and both metadata preflight and upload processing use that immutable snapshot.
+- Source commit: `e39a5b36e4c09c7d90840eb198face88c8ee9d8e`.
+- This preserves original names for individual multi-select uploads and folder imports; it is not a completion claim for the full upload UI or backend processing.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
