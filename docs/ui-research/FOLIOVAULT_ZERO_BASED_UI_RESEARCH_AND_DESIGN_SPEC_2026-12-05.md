@@ -12,7 +12,7 @@
 
 This document establishes the research and engineering baseline for rebuilding the entire FolioVault Android presentation layer from zero. It does not authorize a cosmetic refresh, reuse of previous screen structures, or implementation of capabilities that the current API does not expose.
 
-The previous UI has already been removed from the current `main` branch by commit `835bdd256f226e3f5f1179b4102fa28cb6694d72` (`Remove rejected legacy UI implementation and visual assets`). A second deletion is therefore unnecessary. The repository still has a stale `MainActivity.kt` presentation entry point that imports and calls the deleted UI types. This is an identified source integration gap; no build was run to confirm a compiler result.
+The previous UI was removed from `main` by commit `835bdd256f226e3f5f1179b4102fa28cb6694d72` (`Remove rejected legacy UI implementation and visual assets`). A second deletion is unnecessary. The earlier stale `MainActivity.kt` integration gap was subsequently replaced in source: current `MainActivity.kt` calls `FolioVaultV2Theme` and `FolioVaultAppRoot` from `ui.v2`, while preserving the existing ViewModels, `FLAG_SECURE` and lifecycle/window-focus privacy hooks. This source wiring has been read back from GitHub but has not been compiled or runtime-tested.
 
 The new product direction combines two separately approved visual roles:
 
@@ -642,3 +642,7 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 
 - Owner Overview distinguishes initial health loading, refresh-in-progress when a previous response exists, and failed refresh with last successful health snapshot.
 - The ViewModel retains the previous service-health DTO on request failure and exposes a separate `healthError`; UI copy does not imply the stale response is current.
+
+## 28. Entry-point status correction — 2026-12-05
+
+Section 1's former note about a stale `MainActivity.kt` is superseded: the current entry point is integrated with `FolioVaultV2Theme` and `FolioVaultAppRoot`. The old stale-symbol reference was from the period immediately after legacy UI deletion and is retained only as historical sequence. Current wiring was fetched back from GitHub; no Gradle compile or runtime validation has been run.
