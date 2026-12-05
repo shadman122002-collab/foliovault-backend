@@ -173,7 +173,7 @@ private val FolioVaultTypography = Typography(
         lineHeight = 27.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 23.sp,
@@ -185,7 +185,7 @@ private val FolioVaultTypography = Typography(
         lineHeight = 24.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 21.sp,
@@ -197,7 +197,7 @@ private val FolioVaultTypography = Typography(
         lineHeight = 20.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 17.sp,
