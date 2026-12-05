@@ -1035,25 +1035,6 @@ private fun OwnerSecurityV2(
 }
 
 @Composable
-private fun OwnerProfileV2(state: OwnerUiState) {
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TintedContentPanel(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    Modifier.size(80.dp).clip(CircleShape).background(FolioVaultPalette.OpalLilac),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("FV", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.CobaltDeep)
-                }
-                Text("Owner profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("The profile portrait is stored locally on this device. It does not change Owner authentication.", color = FolioVaultPalette.InkMuted)
-                Text("Credential version: ${state.credentialVersion}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
 private fun OwnerMessagesV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
@@ -1158,6 +1139,7 @@ private fun RecipientHomeV2(
     state: RecipientUiState,
     viewModel: RecipientViewModel,
 ) {
+    var showAdd by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -1166,7 +1148,12 @@ private fun RecipientHomeV2(
         item {
             TintedContentPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your protected library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Your protected library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Button(onClick = { viewModel.addAnotherDocument(); showAdd = true }, enabled = !state.isBusy) {
+                            Text("Add access")
+                        }
+                    }
                     Text("${bindings.size} document grant(s) saved on this device.", color = FolioVaultPalette.InkMuted)
                     Text("Access is revalidated by the server when protected pages are requested.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
                 }
@@ -1182,6 +1169,11 @@ private fun RecipientHomeV2(
         if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
         if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
     }
+    if (showAdd) RecipientAddGrantDialogV2(
+        state = state,
+        viewModel = viewModel,
+        onDismiss = { showAdd = false },
+    )
 }
 
 @Composable
@@ -1310,6 +1302,19 @@ private fun RecipientGrantRowV2(
             Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
             Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
             Text("${binding.pageCount} pages · ${binding.keySecurityLevel}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            val activeToken = binding.deviceId in grants?.activeTokenDeviceIds.orEmpty()
+            Text(
+                if (activeToken) "Access token active in memory"
+                else "Token renewal required",
+                color = if (activeToken) FolioVaultPalette.Success else FolioVaultPalette.Warning,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
+            if (expiry > 0L) Text(
+                "Token expiry: ${java.time.Instant.ofEpochSecond(expiry)}",
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
             if (issue != null) StatusMessageV2(issue, danger = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { viewModel.openProtectedDocument(binding) }, enabled = !state.isBusy && issue == null) { Text("Read") }
