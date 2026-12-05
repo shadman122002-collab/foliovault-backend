@@ -1829,7 +1829,17 @@ private fun OwnerChatThreadPaneV2(
             }
         }
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
-        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+        if (state.chatError != null) {
+            item {
+                StatusMessageV2(state.chatError, danger = true)
+                if (target != null) {
+                    TextButton(
+                        onClick = { viewModel.loadChatTimeline(target) },
+                        enabled = !state.isChatBusy,
+                    ) { Text("Retry conversation") }
+                }
+            }
+        }
         if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
     }
 }
@@ -2278,8 +2288,15 @@ private fun RecipientMessagesV2(
         target = null
         viewModel.clearChatState()
     }
-    LaunchedEffect(target?.deviceId) {
-        target?.let(viewModel::loadChatTimeline)
+    LaunchedEffect(target?.deviceId, state.isChatBusy, state.chatBindingDeviceId) {
+        val activeTarget = target
+        if (
+            activeTarget != null &&
+            !state.isChatBusy &&
+            state.chatBindingDeviceId != activeTarget.deviceId
+        ) {
+            viewModel.loadChatTimeline(activeTarget)
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
