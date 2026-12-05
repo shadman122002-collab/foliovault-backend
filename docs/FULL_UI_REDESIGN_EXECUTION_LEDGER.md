@@ -255,3 +255,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Preserved Owner chat refresh/unread-state freshness while the Owner is on Dashboard as well as Messages, without mixing Recipient thread data. Commit: `6d72b48`.
 
 - Recipient Home labels a missing active token as “No active token” rather than implying an automatic session start. Commit: `75315a1`.
+
+
+### Owner upload / session safety refinement — 5 December 2026
+- Corrected the Owner sign-out action so it is disabled while either a normal Owner operation or a batch PDF upload is active. The previous Boolean condition accidentally enabled sign-out during an active batch upload.
+- Source commit: `422413d8479fe8096daaddd9bda545ac1fb3c37d`.
+- This is a focused interaction-safety correction; it does not complete the Owner UI pass.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
