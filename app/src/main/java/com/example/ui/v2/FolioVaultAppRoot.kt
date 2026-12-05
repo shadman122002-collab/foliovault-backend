@@ -156,7 +156,7 @@ fun FolioVaultAppRoot(
                     onAreaChange = { ownerArea = it.name },
                     selectedDocumentId = selectedOwnerDocumentId,
                     onDocumentSelect = { selectedOwnerDocumentId = it },
-                    onBack = { ownerViewModel.updatePassphrase(""); ownerViewModel.setSensitiveCredentialInputPresent(false); entry = "welcome" },
+                    onBack = { ownerViewModel.updatePassphrase(""); ownerViewModel.setSensitiveCredentialInputPresent(false); ownerViewModel.dismissGeneratedCode(); entry = "welcome" },
                 )
                 "recipient" -> RecipientWorkspaceV2(
                     state = recipientState,
@@ -980,9 +980,14 @@ private fun OwnerSecurityV2(
     var confirm by rememberSaveable { mutableStateOf("") }
     var showCurrent by rememberSaveable { mutableStateOf(false) }
     var showNext by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state.credentialVersion) { current = ""; next = ""; confirm = "" }
+    LaunchedEffect(state.credentialVersion, state.isAuthenticated) {
+        if (!state.isAuthenticated) { current = ""; next = ""; confirm = "" }
+        else { current = ""; next = ""; confirm = "" }
+    }
+    LaunchedEffect(current, next, confirm) {
+        viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
+    }
     DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
-    fun updateSensitivePresence() { viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty()) }
     Column(
         Modifier
             .fillMaxSize()
@@ -995,10 +1000,10 @@ private fun OwnerSecurityV2(
                 Text("Credential", fontWeight = FontWeight.SemiBold)
                 Text("Credential version: ${state.credentialVersion}")
                 Text("Session expiry (server epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-                OutlinedTextField(current, { current = it.take(256); updateSensitivePresence() }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(current, { current = it.take(256) }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showCurrent = !showCurrent }) { Text(if (showCurrent) "Hide current" else "Show current") }
-                OutlinedTextField(next, { next = it.take(256); updateSensitivePresence() }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
-                OutlinedTextField(confirm, { confirm = it.take(256); updateSensitivePresence() }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(next, { next = it.take(256) }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(confirm, { confirm = it.take(256) }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showNext = !showNext }) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
                 Button(
                     onClick = {
@@ -1047,6 +1052,7 @@ private fun OwnerMessagesV2(
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     val timeline = state.selectedChatTimeline
+    LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
     LazyColumn(
         Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(18.dp),
@@ -1062,11 +1068,16 @@ private fun OwnerMessagesV2(
         if (timeline == null) {
             if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
             if (state.chatConversations.isEmpty()) {
-                item { MessagePanelV2("No conversations", "A Recipient can request a chat for a document grant. A request can then be reviewed here.") }
+                item { MessagePanelV2("No conversations", "Start a conversation with a device bound to one of your documents, or wait for a Recipient request.") }
             } else {
                 items(state.chatConversations, key = { it.id }) { conversation ->
                     ConversationRowV2(conversation) { viewModel.openChatConversation(conversation.id) }
                 }
+            }
+            item { Text("Start a conversation", fontWeight = FontWeight.SemiBold) }
+            val boundDevices = state.documents.flatMap { doc -> doc.boundDevices.map { doc to it } }
+            items(boundDevices, key = { "start-${it.second.deviceId}" }) { pair ->
+                OwnerStartChatRowV2(pair.first, pair.second, state.isChatBusy, viewModel)
             }
         } else {
             item { Text("Conversation · ${timeline.conversationId}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted) }
@@ -1100,6 +1111,35 @@ private fun OwnerMessagesV2(
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
         if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
         if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
+    }
+}
+
+
+@Composable
+private fun OwnerStartChatRowV2(
+    document: OwnerDocumentItemDto,
+    device: DeviceSummaryDto,
+    busy: Boolean,
+    viewModel: OwnerViewModel,
+) {
+    var message by rememberSaveable(device.deviceId) { mutableStateOf("") }
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
+            Text(document.title, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it.take(2000) },
+                label = { Text("Opening message") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+            )
+            Button(
+                onClick = { viewModel.createChatRequest(device.deviceId, message.trim()); message = "" },
+                enabled = !busy && message.isNotBlank() && !device.isRevoked && document.isEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Send chat request") }
+        }
     }
 }
 
@@ -1282,6 +1322,7 @@ private fun RecipientMessagesV2(
     var opening by rememberSaveable { mutableStateOf("") }
     var draft by rememberSaveable { mutableStateOf("") }
     val timeline = state.chatTimeline
+    LaunchedEffect(target?.deviceId) { target?.let(viewModel::loadChatTimeline) }
 
     LazyColumn(
         Modifier.fillMaxSize().imePadding(),
@@ -1296,7 +1337,6 @@ private fun RecipientMessagesV2(
                     target = binding
                     opening = ""
                     draft = ""
-                    viewModel.loadChatTimeline(binding)
                 }) {
                     Text(if (binding.deviceId == target?.deviceId) "● ${binding.documentTitle}" else binding.documentTitle)
                 }
