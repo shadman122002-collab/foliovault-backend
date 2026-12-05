@@ -127,6 +127,8 @@ import java.util.Date
 import java.util.Locale
 import com.example.ui.viewmodel.ViewerState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -1365,6 +1367,7 @@ private fun OwnerUploadDialogV2(
     var fileError by rememberSaveable { mutableStateOf<String?>(null) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var sawBusyState by rememberSaveable { mutableStateOf(false) }
+    var preparing by remember { mutableStateOf(false) }
     LaunchedEffect(submitted, busy, successBanner) {
         if (submitted && busy) sawBusyState = true
         if (submitted && sawBusyState && !busy && successBanner != null) onDismiss()
@@ -1374,7 +1377,11 @@ private fun OwnerUploadDialogV2(
         fileError = null
         if (uri == null) {
             selectedFileLabel = ""
+            submitted = false
+            sawBusyState = false
         } else {
+            submitted = false
+            sawBusyState = false
             selectedFileLabel = "Reading file name…"
             scope.launch {
                 val displayName = withContext(Dispatchers.IO) {
@@ -1405,21 +1412,45 @@ private fun OwnerUploadDialogV2(
     }
 
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = { if (!busy && !preparing && !submitted) onDismiss() },
         title = { Text("Prepare a protected PDF") },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy) {
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/pdf")) },
+                    enabled = !busy && !preparing,
+                ) {
                     Text(if (selectedUri == null) "Choose PDF" else "Choose another PDF")
                 }
                 if (selectedFileLabel.isNotBlank()) Text(selectedFileLabel, color = FolioVaultPalette.InkMuted)
-                OutlinedTextField(title, { title = it.take(180) }, label = { Text("Document title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(recipient, { recipient = it.take(120) }, label = { Text("Recipient label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note shared with Recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedTextField(
+                    title, { title = it.take(180) },
+                    label = { Text("Document title") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy && !preparing && !submitted,
+                )
+                OutlinedTextField(
+                    recipient, { recipient = it.take(120) },
+                    label = { Text("Recipient label") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy && !preparing && !submitted,
+                )
+                OutlinedTextField(
+                    note, { note = it.take(500) },
+                    label = { Text("Note shared with Recipient (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    enabled = !busy && !preparing && !submitted,
+                )
                 Text("Maximum PDF size: 20 MiB. The note is visible to the Recipient.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                if (preparing) {
+                    LoadingPanelV2("Preparing the selected PDF securely…")
+                }
                 if (fileError != null) StatusMessageV2(fileError ?: "", danger = true)
                 if (submitted && serverError != null) StatusMessageV2(serverError, danger = true)
                 if (submitted && sawBusyState && !busy && serverError != null) {
@@ -1429,7 +1460,7 @@ private fun OwnerUploadDialogV2(
         },
         confirmButton = {
             Button(
-                enabled = !busy &&
+                enabled = !busy && !preparing && !submitted &&
                     selectedUri != null &&
                     selectedFileLabel.isNotBlank() &&
                     selectedFileLabel != "Reading file name…" &&
@@ -1437,7 +1468,9 @@ private fun OwnerUploadDialogV2(
                     recipient.isNotBlank(),
                 onClick = {
                     val uri = selectedUri ?: return@Button
+                    preparing = true
                     scope.launch {
+                        var pendingBytes: ByteArray? = null
                         try {
                             val bytes = withContext(Dispatchers.IO) {
                                 val size = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
@@ -1466,20 +1499,45 @@ private fun OwnerUploadDialogV2(
                                 } ?: throw IllegalStateException("The selected PDF could not be opened.")
                                 loaded
                             }
+                            pendingBytes = bytes
+                            currentCoroutineContext().ensureActive()
                             submitted = true
                             sawBusyState = false
                             val originalName = selectedFileLabel.ifBlank { "document.pdf" }
                             selectedUri = null
                             selectedFileLabel = ""
                             onUpload(bytes, originalName, title.trim(), recipient.trim(), note.trim())
+                            // Ownership transfers to OwnerViewModel, which zeroes this buffer in finally.
+                            pendingBytes = null
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (error: Exception) {
+                            submitted = false
+                            sawBusyState = false
+                            selectedUri = null
+                            selectedFileLabel = ""
                             fileError = error.message ?: "The selected PDF could not be read. Choose it again."
+                        } finally {
+                            pendingBytes?.fill(0)
+                            preparing = false
                         }
                     }
                 },
-            ) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Upload securely") }
+            ) {
+                when {
+                    busy -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    preparing -> Text("Preparing…")
+                    submitted -> Text("Uploading…")
+                    else -> Text("Upload securely")
+                }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !busy && !preparing && !submitted,
+            ) { Text("Cancel") }
+        },
     )
 }
 
