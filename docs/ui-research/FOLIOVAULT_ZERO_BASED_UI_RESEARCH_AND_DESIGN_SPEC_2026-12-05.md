@@ -720,3 +720,11 @@ Folded/non-separating windows use the normal width-based compact fallback. Table
 ## 40. Owner credential visibility state — 2026-12-05
 
 - Passphrase visibility toggles reset to hidden when the Security screen leaves composition and whenever the Owner credential version/authentication state changes. Credential strings and sensitive-input state are cleared at the same time.
+
+## 25. Folded compact fallback and shared Reader controls — 2026-12-05
+
+The vertical-fold book layout is chosen only when both physical panes have sufficient available width. When a reported vertical fold does not yield usable book metrics and the app window is below 600dp, the UI falls back to compact navigation/Reader controls, matching the source's folded-device requirement. A wider window with an unusable two-sided fold receives an expand-window prompt rather than a layout that intentionally draws important content through the hinge.
+
+Reader controls are now a standalone `ReaderControlsV2` composable. The compact toolbar and book-side control panel share a single page/zoom/Lamp state; pinch zoom updates the same zoom value as the explicit controls. Right-side page rendering remains separate, continuous and server-backed. Absolute left/right hinge widths are used explicitly.
+
+Horizontal tabletop placement and modal-window hinge anchoring remain pending physical acceptance. Source read-back is not compilation or runtime proof.
