@@ -95,3 +95,26 @@ A built APK/AAB and its bundled `.so` files still need inspection after the UI c
 - Android AGP 9.5 release notes: https://developer.android.com/build/releases/agp-9-5-0-release-notes
 - Android AGP compatibility table: https://developer.android.com/build/releases/about-agp
 - Android 16 KB page-size guidance: https://developer.android.com/guide/practices/page-sizes
+
+## 8. User-source motion trace: vault camera and Reader Lamp — 2026-12-05
+
+### Vault camera approach
+
+The master UI source (motion note around lines 465–469) explicitly calls for a distant-to-near vault camera move followed by authentication, mechanical unlocking and door opening. The current camera is aspect-responsive: `vaultCameraDistanceV2` selects the fitted distance from the app-window aspect ratio, and `FolioVault3DPortalV2` multiplies it by `(1.58 - 0.58 * cameraApproach)`. The welcome screen animates approach 0→1 over 2600 ms when system animations are enabled, disables orbit during travel and enables it after the threshold. System animator-disabled mode snaps to the final camera state. Exact distances, aspect thresholds and duration are engineering choices, not numeric requirements in the source.
+
+### Reader Lamp single-state mapping
+
+The master source explicitly requires the Lamp body, suspension cable, bulb state and PDF page illumination to share one synchronized state, with hanging-Lamp descent/retraction. Current implementation maps that requirement as follows:
+
+| User-source concept | Current source implementation |
+|---|---|
+| Lamp descent/retraction | `ProtectedReaderV2.lampEnabled` selects a target for one `Animatable(0f)` named `lampTravel`; the target is 1 when active and 0 when retracted, closing or privacy-veiled. |
+| Suspension cable | `ReaderLampLightV2` derives cable endpoint and length from the same `progress` (`66dp * progress`). |
+| Lamp body/shade | Shade/body position and opacity use the same `progress` and cable endpoint. |
+| Bulb state | Bulb centre, glow radius and opacity are derived from that same `progress`. |
+| PDF page illumination | A low-intensity radial page-light gradient is drawn by the same renderer and its alpha is multiplied by the same `progress`. |
+| Reduced motion | If system animator motion is disabled, `lampTravel` snaps to the selected endpoint rather than forcing a travel animation. |
+
+The current Lamp is a Compose Canvas rendering layered over the protected page workspace; it is not a SceneView/Filament 3D lamp model. The user asked for synchronized physical parts and page illumination, not specifically that the Reader Lamp be rendered in 3D. This rendering distinction must remain explicit in design notes.
+
+The supplied source does not specify numeric travel distance, dimensions, speed, duration, spring parameters or a persistence rule before truncation. Values such as 66dp cable travel, glow opacity/radius and spring settings are implementation choices, not source-confirmed requirements. The Reader book posture places Lamp controls on the left pane and the protected PDF page list plus Lamp/page-light overlay on the right. No runtime visual acceptance has been performed.
