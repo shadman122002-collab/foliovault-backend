@@ -687,3 +687,10 @@ The supplied master UI source explicitly calls for an unfolded Foldable two-pane
 - The narrow two-pane fallback displays an explicit resize/close prompt rather than intentionally stretching a protected document across a separating fold.
 
 The detailed source record is `docs/ui-research/FOLIOVAULT_FOLDABLE_BOOK_POSTURE_AND_READER_UPDATE_2026-12-05.md` and the matching Library file. No Gradle build, lint, test, CI, APK, emulator or physical-device run has been performed.
+
+## 38. Remaining Owner/Recipient async exception paths — 2026-12-05
+
+- Owner document refresh, service health, activation-code generation, document enable/disable, device revoke, credential rotation, all-session revoke and device chat-policy reset now have cancellation rethrow and ordinary-exception UI recovery.
+- Document refresh keeps its previous cached list and sets the separate load-error state; health refresh keeps the last successful DTO and sets `healthError`.
+- Owner sign-out already clears the local session even when the server does not confirm remote logout, and reports that distinction instead of remaining busy.
+- Recipient bootstrap converts encrypted DataStore read failure into `BootstrapFailed` with retry. Local unlink releases busy state and reports local-store failure; it does not pretend remote revocation occurred.
