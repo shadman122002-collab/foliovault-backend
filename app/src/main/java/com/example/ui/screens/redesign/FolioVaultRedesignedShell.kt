@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -4345,7 +4347,13 @@ private fun InlineNotice(message: String, isError: Boolean) {
     val background = if (isError) FolioVaultPalette.DangerSurface else FolioVaultPalette.SuccessSurface
     val foreground = if (isError) FolioVaultPalette.Danger else FolioVaultPalette.Success
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clip(FolioVaultShape.control).background(background).padding(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(FolioVaultShape.control)
+            .background(background)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(if (isError) Icons.Default.Lock else Icons.Default.CheckCircle, contentDescription = null, tint = foreground, modifier = Modifier.size(18.dp))
