@@ -187,24 +187,63 @@ class RecipientViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
-                is VaultResult.Failure -> {
-                    _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
-                }
-                is VaultResult.Success -> {
-                    val secLevel = KeySecurityLevel.fromApi(res.data.keySecurityLevel)
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            activationCodeInput = "",
-                            isAddingDocument = false,
-                            activationRevealPending = current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument,
-                            statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
-                            errorBanner = null,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
-                        )
+            try {
+                when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
+                    is VaultResult.Failure -> {
+                        if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    activationCodeInput = "",
+                                    isAddingDocument = false,
+                                    screenState = RecipientScreenState.BootstrapFailed(res.message),
+                                    errorBanner = res.message,
+                                )
+                            }
+                        } else {
+                            _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
+                        }
                     }
+                    is VaultResult.Success -> {
+                        val secLevel = KeySecurityLevel.fromApi(res.data.keySecurityLevel)
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            val message = "Activation was accepted, but the encrypted local grant list could not be reloaded. Retry local access; do not reuse the one-time code."
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    activationCodeInput = "",
+                                    isAddingDocument = false,
+                                    screenState = RecipientScreenState.BootstrapFailed(message),
+                                    errorBanner = message,
+                                )
+                            }
+                            return@launch
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                activationCodeInput = "",
+                                isAddingDocument = false,
+                                activationRevealPending = current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument,
+                                statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
+                                errorBanner = null,
+                                screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Recipient activation could not be completed.",
+                    )
                 }
             }
         }
@@ -214,17 +253,28 @@ class RecipientViewModel(
         if (_uiState.value.isBusy) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val res = repository.renewAccessToken(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, res)
-                is VaultResult.Success -> {
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
-                        )
+            try {
+                when (val res = repository.renewAccessToken(binding)) {
+                    is VaultResult.Failure -> handleVaultFailure(binding, res)
+                    is VaultResult.Success -> {
+                        val bindings = repository.loadBindings()
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
+                                screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            )
+                        }
                     }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Saved device access could not be renewed. Check local storage and retry.",
+                    )
                 }
             }
         }
@@ -236,27 +286,38 @@ class RecipientViewModel(
         purgeMemoryPageCache()
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val meta = repository.refreshDocumentMeta(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, meta)
-                is VaultResult.Success -> {
-                    val updatedBinding = meta.data
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            isAddingDocument = false,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
-                            viewer = ViewerState(
-                                isOpen = true,
-                                isPrivacyVeilActive = false,
-                                currentPage = 1,
-                                totalPages = updatedBinding.pageCount.coerceAtLeast(1),
-                                isLoadingPage = true,
-                                documentBinding = updatedBinding,
-                            ),
-                        )
+            try {
+                when (val meta = repository.refreshDocumentMeta(binding)) {
+                    is VaultResult.Failure -> handleVaultFailure(binding, meta)
+                    is VaultResult.Success -> {
+                        val updatedBinding = meta.data
+                        val bindings = repository.loadBindings()
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isAddingDocument = false,
+                                screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
+                                viewer = ViewerState(
+                                    isOpen = true,
+                                    isPrivacyVeilActive = false,
+                                    currentPage = 1,
+                                    totalPages = updatedBinding.pageCount.coerceAtLeast(1),
+                                    isLoadingPage = true,
+                                    documentBinding = updatedBinding,
+                                ),
+                            )
+                        }
+                        requestViewerPage(1)
                     }
-                    requestViewerPage(1)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Protected document access could not be refreshed. Check local storage and retry.",
+                    )
                 }
             }
         }
@@ -624,14 +685,43 @@ class RecipientViewModel(
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
         if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
             repository.clearRecipientToken(binding)
-            val bindings = repository.loadBindings()
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    errorBanner = null,
-                    screenState = screenStateFor(bindings, issues),
-                )
+
+            // Update the current grant snapshot immediately after clearing the RAM token.
+            // If DataStore cannot be read again, the UI must not continue showing the token
+            // as cached/active in its previous immutable snapshot.
+            _uiState.update { state ->
+                val bound = state.screenState as? RecipientScreenState.BoundVault
+                val nextScreen = bound?.let { current ->
+                    RecipientScreenState.BoundVault(
+                        current.grants.copy(
+                            activeTokenDeviceIds = current.grants.activeTokenDeviceIds - binding.deviceId,
+                            tokenExpiresAtEpochSec = current.grants.tokenExpiresAtEpochSec - binding.deviceId,
+                            accessIssues = issues,
+                        ),
+                    )
+                } ?: state.screenState
+                state.copy(screenState = nextScreen)
+            }
+
+            try {
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = null,
+                        screenState = screenStateFor(bindings, issues),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = "The Owner has disabled or revoked this grant and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
+                    )
+                }
             }
         } else {
             _uiState.update {
