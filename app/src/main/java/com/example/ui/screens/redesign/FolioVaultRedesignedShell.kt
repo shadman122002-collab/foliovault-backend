@@ -1560,6 +1560,569 @@ private fun FolioVaultNavigation(
     }
 }
 
+
+@Composable
+private fun OwnerChatScreen(
+    state: OwnerUiState,
+    documents: List<OwnerDocumentItemDto>,
+    onRefresh: () -> Unit,
+    onOpenConversation: (String) -> Unit,
+    onCreateRequest: (String, String) -> Unit,
+    onDecision: (String, Boolean) -> Unit,
+    onSendMessage: (String) -> Unit,
+    onResetDevicePolicy: (String) -> Unit,
+) {
+    val targets = documents
+        .filter { it.isEnabled }
+        .flatMap { document ->
+            document.boundDevices.filter { !it.isRevoked }.map { device -> document to device }
+        }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Messages", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Private conversations attached to an active document grant",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+            OutlinedButton(
+                onClick = onRefresh,
+                enabled = !state.isChatBusy,
+                shape = FolioVaultShape.capsule,
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("Refresh")
+            }
+        }
+        state.chatError?.let { InlineNotice(it, true) }
+        state.chatStatus?.let { InlineNotice(it, false) }
+
+        val selectedConversationId = state.selectedChatConversationId
+        if (selectedConversationId != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TextButton(onClick = { onOpenConversation("") }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Text("Inbox")
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        state.chatConversations.firstOrNull { it.id == selectedConversationId }?.recipientLabel
+                            ?: "Recipient conversation",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        state.chatConversations.firstOrNull { it.id == selectedConversationId }?.documentTitle.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                }
+            }
+            ChatConversationPanel(
+                viewerRole = "owner",
+                timeline = state.selectedChatTimeline,
+                busy = state.isChatBusy,
+                error = state.chatError,
+                status = state.chatStatus,
+                onReload = { onOpenConversation(selectedConversationId) },
+                onDecision = onDecision,
+                onStartRequest = null,
+                onSendMessage = onSendMessage,
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 22.dp),
+            ) {
+                item { Text("Inbox", style = MaterialTheme.typography.titleLarge) }
+                if (state.chatConversations.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            "No conversations yet",
+                            "Start a request for an active device grant. The Recipient must accept before normal messages can be exchanged.",
+                            null,
+                            {},
+                        )
+                    }
+                }
+                items(state.chatConversations, key = { it.id }) { conversation ->
+                    FolioVaultGlassSurface(
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !state.isChatBusy) {
+                            onOpenConversation(conversation.id)
+                        },
+                        shape = FolioVaultShape.card,
+                        fill = FolioVaultPalette.GlassMilky,
+                        elevation = 3.dp,
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Chat, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    conversation.recipientLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusLabel(conversation.status.replaceFirstChar { it.uppercase() }, false)
+                            }
+                            Text(
+                                conversation.documentTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = FolioVaultPalette.InkSecondary,
+                            )
+                            conversation.lastMessage?.let {
+                                Text(
+                                    it.body,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = FolioVaultPalette.InkSecondary,
+                                    maxLines = 2,
+                                )
+                            } ?: Text(
+                                "No approved messages yet",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioVaultPalette.InkMuted,
+                            )
+                            if (conversation.unreadCount > 0) {
+                                Text(
+                                    conversation.unreadCount.toString() + " unread",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FolioVaultPalette.CoreBlueDeep,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Start a conversation", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Choose an active device grant and send a short request. The Recipient controls whether the conversation opens.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+                if (targets.isEmpty()) {
+                    item { InlineNotice("No active device grants are available for messaging.", false) }
+                }
+                items(targets, key = { it.second.deviceId }) { target ->
+                    OwnerChatTargetCard(
+                        document = target.first,
+                        device = target.second,
+                        busy = state.isChatBusy,
+                        onCreateRequest = onCreateRequest,
+                        onResetDevicePolicy = onResetDevicePolicy,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerChatTargetCard(
+    document: OwnerDocumentItemDto,
+    device: DeviceSummaryDto,
+    busy: Boolean,
+    onCreateRequest: (String, String) -> Unit,
+    onResetDevicePolicy: (String) -> Unit,
+) {
+    var openingMessage by rememberSaveable(device.deviceId) { mutableStateOf("") }
+    var showResetConfirmation by rememberSaveable(device.deviceId) { mutableStateOf(false) }
+    FolioVaultGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.card,
+        fill = FolioVaultPalette.GlassMilky,
+        elevation = 3.dp,
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(device.deviceLabel.ifBlank { "Recipient device" }, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        document.title + " · " + document.recipientLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                }
+                StatusLabel(device.keySecurityLevel, false)
+            }
+            OutlinedTextField(
+                value = openingMessage,
+                onValueChange = { openingMessage = it.take(2000) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+                label = { Text("Opening request") },
+                placeholder = { Text("Write a brief message to the Recipient…") },
+                minLines = 2,
+                maxLines = 4,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        onCreateRequest(device.deviceId, openingMessage.trim())
+                        openingMessage = ""
+                    },
+                    enabled = !busy && openingMessage.isNotBlank(),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Send, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Send request")
+                }
+                TextButton(
+                    onClick = { showResetConfirmation = true },
+                    enabled = !busy,
+                ) {
+                    Text("Reset chat policy")
+                }
+            }
+        }
+    }
+    if (showResetConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmation = false },
+            title = { Text("Reset messaging policy?") },
+            text = {
+                Text(
+                    "This clears the messaging restriction state for this device key. It does not restore document access if the device or document has been revoked or disabled.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResetConfirmation = false
+                    onResetDevicePolicy(device.deviceId)
+                }) { Text("Reset policy") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirmation = false }) { Text("Cancel") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RecipientMessagesScreen(
+    bindings: List<PersistedDeviceBinding>,
+    selectedDeviceId: String?,
+    timeline: com.example.data.ChatTimelineResponseDto?,
+    busy: Boolean,
+    error: String?,
+    status: String?,
+    onSelectBinding: (PersistedDeviceBinding) -> Unit,
+    onStartRequest: (PersistedDeviceBinding, String) -> Unit,
+    onDecision: (PersistedDeviceBinding, String, Boolean) -> Unit,
+    onSendMessage: (PersistedDeviceBinding, String) -> Unit,
+) {
+    var localSelectedDeviceId by rememberSaveable { mutableStateOf<String?>(selectedDeviceId) }
+    LaunchedEffect(selectedDeviceId) {
+        if (selectedDeviceId != null) localSelectedDeviceId = selectedDeviceId
+    }
+    val binding = bindings.firstOrNull { it.deviceId == (localSelectedDeviceId ?: selectedDeviceId) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Messages", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Each conversation stays scoped to its device-bound document grant.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+            if (binding != null) {
+                TextButton(onClick = { localSelectedDeviceId = null }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Text("Grants")
+                }
+            }
+        }
+        error?.let { InlineNotice(it, true) }
+        status?.let { InlineNotice(it, false) }
+
+        if (binding == null) {
+            if (bindings.isEmpty()) {
+                EmptyStateCard(
+                    "No bound documents",
+                    "Bind a document on this device before starting a private conversation.",
+                    null,
+                    {},
+                )
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(bindings, key = { it.deviceId }) { item ->
+                        FolioVaultGlassSurface(
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                                localSelectedDeviceId = item.deviceId
+                                onSelectBinding(item)
+                            },
+                            shape = FolioVaultShape.card,
+                            fill = FolioVaultPalette.GlassMilky,
+                            elevation = 3.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(15.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.documentTitle.ifBlank { "Protected document" }, style = MaterialTheme.typography.titleMedium)
+                                    Text(item.recipientLabel, style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                                }
+                                Icon(Icons.Default.ChevronRight, contentDescription = "Open messages", tint = FolioVaultPalette.InkMuted)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(
+                binding.documentTitle.ifBlank { "Protected document" },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            LaunchedEffect(binding.deviceId, selectedDeviceId) {
+                if (binding.deviceId != selectedDeviceId || timeline == null) onSelectBinding(binding)
+            }
+            ChatConversationPanel(
+                viewerRole = "recipient",
+                timeline = timeline,
+                busy = busy,
+                error = error,
+                status = status,
+                onReload = { onSelectBinding(binding) },
+                onDecision = { requestId, accept -> onDecision(binding, requestId, accept) },
+                onStartRequest = { message -> onStartRequest(binding, message) },
+                onSendMessage = { message -> onSendMessage(binding, message) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatConversationPanel(
+    viewerRole: String,
+    timeline: com.example.data.ChatTimelineResponseDto?,
+    busy: Boolean,
+    error: String?,
+    status: String?,
+    onReload: () -> Unit,
+    onDecision: (String, Boolean) -> Unit,
+    onStartRequest: ((String) -> Unit)?,
+    onSendMessage: (String) -> Unit,
+) {
+    val messages = timeline?.messages.orEmpty()
+    val pendingRequest = timeline?.requests?.firstOrNull { it.status == "pending" }
+    val hasAcceptedRequest = timeline?.requests?.any { it.status == "accepted" } == true
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val online = if (viewerRole == "owner") timeline?.presence?.recipientOnline else timeline?.presence?.ownerOnline
+            Text(
+                when {
+                    timeline == null -> "Conversation status unavailable"
+                    online == true -> "Other participant active"
+                    else -> "Private conversation"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = FolioVaultPalette.InkSecondary,
+            )
+            TextButton(onClick = onReload, enabled = !busy) {
+                Icon(Icons.Default.Refresh, contentDescription = null)
+                Text("Refresh")
+            }
+        }
+        if (timeline == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (busy) CircularProgressIndicator() else EmptyStateCard(
+                    "Conversation not loaded",
+                    error ?: "Refresh to retrieve the latest request and message state.",
+                    "Retry",
+                    onReload,
+                )
+            }
+            return@Column
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            if (messages.isEmpty()) {
+                item {
+                    Text(
+                        "No messages yet. A participant can send a first-contact request below.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkMuted,
+                        modifier = Modifier.padding(vertical = 18.dp),
+                    )
+                }
+            }
+            items(messages, key = { it.id }) { message ->
+                ChatMessageBubble(
+                    senderLabel = message.senderLabel,
+                    body = message.body,
+                    ownMessage = message.senderRole == viewerRole,
+                    pending = message.moderationStatus != "approved",
+                )
+            }
+        }
+
+        if (pendingRequest != null && pendingRequest.senderRole != viewerRole) {
+            FolioVaultGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FolioVaultShape.card,
+                fill = FolioVaultPalette.GlassPearl,
+                elevation = 3.dp,
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("New conversation request", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        pendingRequest.initialMessage?.body.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onDecision(pendingRequest.id, true) },
+                            enabled = !busy,
+                            shape = FolioVaultShape.capsule,
+                        ) { Text("Accept") }
+                        OutlinedButton(
+                            onClick = { onDecision(pendingRequest.id, false) },
+                            enabled = !busy,
+                            shape = FolioVaultShape.capsule,
+                        ) { Text("Decline") }
+                    }
+                }
+            }
+        } else if (pendingRequest != null) {
+            InlineNotice("Your request is waiting for the other participant to respond.", false)
+        }
+
+        if (hasAcceptedRequest) {
+            ChatComposer(
+                label = "Message",
+                placeholder = "Write a message…",
+                busy = busy,
+                onSend = onSendMessage,
+            )
+        } else if (pendingRequest == null && onStartRequest != null) {
+            ChatComposer(
+                label = "First-contact request",
+                placeholder = "Introduce your request…",
+                busy = busy,
+                sendLabel = "Send request",
+                onSend = onStartRequest,
+            )
+        } else if (timeline.requestStatus == "rejected") {
+            InlineNotice("The latest request was declined. You can start a new request later.", false)
+        }
+    }
+}
+
+@Composable
+private fun ChatComposer(
+    label: String,
+    placeholder: String,
+    busy: Boolean,
+    sendLabel: String = "Send",
+    onSend: (String) -> Unit,
+) {
+    var value by rememberSaveable(label) { mutableStateOf("") }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it.take(2000) },
+            modifier = Modifier.weight(1f),
+            enabled = !busy,
+            label = { Text(label) },
+            placeholder = { Text(placeholder) },
+            minLines = 1,
+            maxLines = 4,
+        )
+        Button(
+            onClick = {
+                val submitted = value.trim()
+                if (submitted.isNotEmpty()) {
+                    onSend(submitted)
+                    value = ""
+                }
+            },
+            enabled = !busy && value.isNotBlank(),
+            shape = FolioVaultShape.capsule,
+        ) {
+            Icon(Icons.Default.Send, contentDescription = sendLabel)
+        }
+    }
+}
+
+@Composable
+private fun ChatMessageBubble(
+    senderLabel: String,
+    body: String,
+    ownMessage: Boolean,
+    pending: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (ownMessage) Arrangement.End else Arrangement.Start,
+    ) {
+        Card(
+            modifier = Modifier.widthIn(max = 580.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (ownMessage) Color(0xFFE6F0FF) else FolioVaultPalette.GlassPearl,
+            ),
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    senderLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.CoreBlueDeep,
+                )
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.Ink)
+                if (pending) {
+                    Text("Request pending", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RecipientActivationScreen(
     state: RecipientUiState,
