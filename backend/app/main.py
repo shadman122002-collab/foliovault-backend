@@ -169,7 +169,7 @@ def _enforce_chat_language(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         detail={
             "code": "CHAT_LANGUAGE_WARNING",
-            "message": f"Please keep messages respectful. Warning {state.violation_count} of 3.",
+            "message": f"CHAT_LANGUAGE_WARNING:{state.violation_count}: Please keep messages respectful. Warning {state.violation_count} of 3.",
         },
     )
 
