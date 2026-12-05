@@ -86,13 +86,31 @@ class LocalOwnerAvatarStore(
                                 output.write(encoded)
                                 output.flush()
                             }
-                            if (backup.exists()) backup.delete()
-                            val movedPrevious = target.exists() && target.renameTo(backup)
+                            if (backup.exists()) {
+                                // A valid current target makes an older backup redundant. If the
+                                // target is missing/corrupt, retain the backup until the new file
+                                // has been installed and decoded successfully.
+                                val existing = decodeImageFile(target)
+                                if (existing != null) {
+                                    existing.recycle()
+                                    backup.delete()
+                                } else if (target.exists() && !target.delete()) {
+                                    return false
+                                }
+                            }
+                            val movedPrevious = !backup.exists() && target.exists() && target.renameTo(backup)
                             if (target.exists() && !movedPrevious) return false
                             if (!temporary.renameTo(target)) {
                                 if (movedPrevious) backup.renameTo(target)
                                 return false
                             }
+                            val committed = decodeImageFile(target)
+                            if (committed == null) {
+                                target.delete()
+                                if (movedPrevious) backup.renameTo(target)
+                                return false
+                            }
+                            committed.recycle()
                             if (backup.exists()) backup.delete()
                             return true
                         } finally {
