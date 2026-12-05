@@ -555,7 +555,7 @@ private fun OwnerWorkspaceV2(
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when (area) {
-                            OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange)
+                            OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
                             OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
                                 state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
                             )
@@ -1074,6 +1074,7 @@ private fun OwnerOverviewV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
     onAreaChange: (OwnerArea) -> Unit,
+    onDocumentSelect: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1107,7 +1108,10 @@ private fun OwnerOverviewV2(
                     } else {
                         Text(state.healthError ?: "Health has not been checked.", color = FolioVaultPalette.InkMuted)
                     }
-                    TextButton(onClick = viewModel::checkServiceHealth) { Text("Refresh health") }
+                    TextButton(
+                        onClick = viewModel::checkServiceHealth,
+                        enabled = !state.isHealthBusy,
+                    ) { Text("Refresh health") }
                 }
             }
         }
@@ -1131,11 +1135,24 @@ private fun OwnerOverviewV2(
         } else if (state.documents.isEmpty()) {
             item { MessagePanelV2("No documents yet", "Uploaded documents will appear here after the server confirms them.") }
         } else {
+            if (state.documentsLoadError != null) {
+                item {
+                    StatusMessageV2(
+                        "Showing previously loaded document records. The latest refresh failed: ${state.documentsLoadError}",
+                        danger = true,
+                    )
+                }
+            }
             items(state.documents.take(4), key = { it.documentId }) { doc ->
-                DocumentRowV2(doc, onClick = { onAreaChange(OwnerArea.DOCUMENTS) })
+                DocumentRowV2(doc, onClick = {
+                    onAreaChange(OwnerArea.DOCUMENTS)
+                    onDocumentSelect(doc.documentId)
+                })
             }
         }
-        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.errorBanner != null && state.documentsLoadError == null) {
+            item { StatusMessageV2(state.errorBanner, danger = true) }
+        }
         if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
     }
 }
@@ -1262,6 +1279,14 @@ private fun OwnerDocumentListPaneV2(
                 label = { Text("Search documents") },
                 singleLine = true,
             )
+        }
+        if (state.documentsLoadError != null && state.documents.isNotEmpty()) {
+            item {
+                StatusMessageV2(
+                    "Showing previously loaded documents. The latest refresh failed: ${state.documentsLoadError}",
+                    danger = true,
+                )
+            }
         }
         if (state.isLoadingDocuments && state.documents.isEmpty()) {
             item { LoadingPanelV2("Loading documents…") }
@@ -1432,6 +1457,14 @@ private fun OwnerDocumentDetailV2(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { TextButton(onClick = onBack) { Text("← Documents") } }
+        if (state.documentsLoadError != null) {
+            item {
+                StatusMessageV2(
+                    "This is a previously loaded document record. The latest refresh failed: ${state.documentsLoadError}",
+                    danger = true,
+                )
+            }
+        }
         item {
             TintedContentPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1463,7 +1496,9 @@ private fun OwnerDocumentDetailV2(
                 }
             }
         }
-        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.errorBanner != null && state.documentsLoadError == null) {
+            item { StatusMessageV2(state.errorBanner, danger = true) }
+        }
         if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
     }
     if (confirmDisable) {
@@ -1529,6 +1564,14 @@ private fun OwnerDevicesV2(
                 singleLine = true,
             )
         }
+        if (state.documentsLoadError != null && state.documents.isNotEmpty()) {
+            item {
+                StatusMessageV2(
+                    "Showing previously loaded device records. The latest refresh failed: ${state.documentsLoadError}",
+                    danger = true,
+                )
+            }
+        }
         when {
             state.isLoadingDocuments && state.documents.isEmpty() -> {
                 item { LoadingPanelV2("Loading bound-device records…") }
@@ -1584,7 +1627,9 @@ private fun OwnerDevicesV2(
                 }
             }
         }
-        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.errorBanner != null && state.documentsLoadError == null) {
+            item { StatusMessageV2(state.errorBanner, danger = true) }
+        }
         if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
         item {
             TextButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) {
@@ -1684,7 +1729,13 @@ private fun OwnerMessagesV2(
 ) {
     val timeline = state.selectedChatTimeline
     BackHandler(enabled = timeline != null) { viewModel.clearSelectedChat() }
-    LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
+    var initialInboxRequestIssued by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isChatBusy, initialInboxRequestIssued) {
+        if (!initialInboxRequestIssued && !state.isChatBusy) {
+            initialInboxRequestIssued = true
+            viewModel.refreshChatInbox()
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
@@ -1756,15 +1807,35 @@ private fun OwnerMessageInboxPaneV2(
                 if (hasSelectedThread) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
             }
         }
-        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
-        if (state.chatConversations.isEmpty()) {
+        if (state.isChatBusy && state.chatConversations.isEmpty()) {
+            item { LoadingPanelV2("Loading conversations…") }
+        }
+        if (state.chatError != null) {
+            item {
+                StatusMessageV2(state.chatError, danger = true)
+                val selectedConversationId = state.selectedChatConversationId
+                TextButton(
+                    onClick = {
+                        if (selectedConversationId != null) {
+                            viewModel.openChatConversation(selectedConversationId)
+                        } else {
+                            viewModel.refreshChatInbox()
+                        }
+                    },
+                    enabled = !state.isChatBusy,
+                ) {
+                    Text(if (selectedConversationId != null) "Retry conversation" else "Retry inbox")
+                }
+            }
+        }
+        if (!state.isChatBusy && state.chatError == null && state.chatConversations.isEmpty()) {
             item {
                 MessagePanelV2(
                     "No conversations",
                     "Recipient chat requests and accepted conversations will appear here.",
                 )
             }
-        } else {
+        } else if (state.chatConversations.isNotEmpty()) {
             items(state.chatConversations, key = { it.id }) { conversation ->
                 ConversationRowV2(conversation) {
                     viewModel.openChatConversation(conversation.id)
@@ -1851,12 +1922,10 @@ private fun OwnerChatThreadPaneV2(
         if (state.chatError != null) {
             item {
                 StatusMessageV2(state.chatError, danger = true)
-                if (target != null) {
-                    TextButton(
-                        onClick = { viewModel.loadChatTimeline(target) },
-                        enabled = !state.isChatBusy,
-                    ) { Text("Retry conversation") }
-                }
+                TextButton(
+                    onClick = { viewModel.openChatConversation(timeline.conversationId) },
+                    enabled = !state.isChatBusy,
+                ) { Text("Retry conversation") }
             }
         }
         if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
