@@ -27,10 +27,10 @@ The previous placeholder instrumented test has also been replaced with five Andr
 - Owner route opens the passphrase gate without authenticating; entering a test-only passphrase engages `FLAG_SECURE`, and clearing the field releases it.
 - Recipient route completes local bootstrap and displays the one-time activation form without submitting an activation code; entering a test-only activation string engages `FLAG_SECURE`, and clearing the field releases it.
 - Both sensitive fields have stable Compose test tags so the assertions do not depend on label-node matching.
-- Android Keystore P-256 key generation/signing verifies with the registered SPKI public key; a modified payload must fail signature verification.
+- Android Keystore P-256 key generation/signing verifies with the registered SPKI public key and confirms the actual 256-bit EC curve order; a modified payload must fail signature verification.
 - Android Keystore AES-256-GCM encrypt/decrypt round-trips, produces randomized ciphertext, and rejects a tampered ciphertext/tag.
 
-The only production behavior change in this pass is in `SecureBindingStore`: current, legacy and migrated encrypted-grant decryption failures now propagate as a generic local-access error. This prevents corrupted or unverifiable saved grants from silently appearing as an empty vault. The encryption format, key aliases, APIs, authentication protocol and ViewModels were not changed.
+The production security hardening in this pass is limited to `SecureBindingStore`: current, legacy and migrated encrypted-grant decryption failures now propagate as a generic local-access error, and a concurrent unlink/clear during legacy migration can no longer resurrect a stale grant snapshot. This prevents corrupted or unverifiable saved grants from silently appearing as an empty vault. The encryption format, key aliases, APIs, authentication protocol and ViewModels were not changed.
 
 ## CI toolchain alignment
 
