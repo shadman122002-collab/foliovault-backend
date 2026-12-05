@@ -73,6 +73,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.runtime.Composable
@@ -332,11 +335,29 @@ private fun VaultWelcomeV2(
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val cameraApproach = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        if (areSystemAnimationsEnabled(context)) {
+            cameraApproach.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 2600,
+                    easing = FastOutSlowInEasing,
+                ),
+            )
+        } else {
+            cameraApproach.snapTo(1f)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         // Full-window, alpha-blended Filament viewport. The portal is a real 3D scene;
         // the Compose surface below remains legible above the photographic atmosphere.
         FolioVault3DPortalV2(
             progress = 0f,
+            cameraApproach = cameraApproach.value,
             modifier = Modifier.fillMaxSize(),
             allowOrbit = true,
         )
@@ -419,10 +440,14 @@ private fun VaultAuthorizationRevealV2(
         if (animationsEnabled) {
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.88f,
-                    stiffness = Spring.StiffnessLow,
-                ),
+                animationSpec = keyframes {
+                    durationMillis = 2800
+                    0f at 0
+                    0.42f at 980 using FastOutSlowInEasing
+                    0.46f at 1220
+                    0.46f at 1420
+                    1f at 2800 using FastOutSlowInEasing
+                },
             )
             // Hold the fully open door briefly before transferring to the workspace.
             delay(360)
@@ -435,6 +460,7 @@ private fun VaultAuthorizationRevealV2(
     Box(Modifier.fillMaxSize()) {
         FolioVault3DPortalV2(
             progress = progress.value,
+            cameraApproach = 1f,
             modifier = Modifier.fillMaxSize(),
             allowOrbit = false,
         )
