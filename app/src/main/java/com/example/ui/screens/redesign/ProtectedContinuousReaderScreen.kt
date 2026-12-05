@@ -90,7 +90,7 @@ fun ProtectedContinuousReaderScreen(
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = onClose,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = FolioVaultShape.capsule,
                     ) {
                         Icon(Icons.Default.ArrowBack, contentDescription = null)
