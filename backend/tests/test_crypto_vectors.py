@@ -17,6 +17,8 @@ def test_android_shared_request_proof_golden_vector():
             ("q", "a+b"),
             ("slash", "/"),
             ("tilde", "~"),
+            ("reserved", "!*'()~"),
+            ("unicode", "café ☃"),
         ],
         device_id="device-1",
         raw_token="token-π",
