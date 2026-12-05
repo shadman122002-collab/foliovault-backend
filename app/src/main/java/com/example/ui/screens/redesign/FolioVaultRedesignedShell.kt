@@ -470,6 +470,7 @@ fun FolioVaultRedesignedShell(
                                                     showUploadDialog = true
                                                 },
                                                 onOwnerRefresh,
+                                                onHealthRefresh = onOwnerHealthRefresh,
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
                                             )
                                             OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
@@ -1805,6 +1806,7 @@ private fun OwnerOverviewScreen(
     onOpenDocuments: () -> Unit,
     onUpload: () -> Unit,
     onRefresh: () -> Unit,
+    onHealthRefresh: () -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
 ) {
     val enabledDocuments = state.documents.count { it.isEnabled }
@@ -1863,7 +1865,7 @@ private fun OwnerOverviewScreen(
                             health = state.serviceHealth,
                             loading = state.isHealthBusy,
                             error = state.healthError,
-                            onRefresh = onOwnerHealthRefresh,
+                            onRefresh = onHealthRefresh,
                         )
                         OwnerOverviewSummaryCard(documentCountText)
                         Row(
@@ -1902,7 +1904,7 @@ private fun OwnerOverviewScreen(
                     health = state.serviceHealth,
                     loading = state.isHealthBusy,
                     error = state.healthError,
-                    onRefresh = onOwnerHealthRefresh,
+                    onRefresh = onHealthRefresh,
                 )
                 Spacer(Modifier.height(12.dp))
                 OwnerOverviewSummaryCard(documentCountText)
