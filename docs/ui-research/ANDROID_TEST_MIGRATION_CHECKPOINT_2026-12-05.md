@@ -15,7 +15,10 @@ The replacement Robolectric test class now contains five tests covering:
 4. Remote HTTPS enforcement and the local Android emulator HTTP exception.
 5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input, plus a Compose smoke render using the current `FolioVaultV2Theme`.
 
-The previous placeholder instrumented test has also been replaced with a `MainActivity` startup smoke test. It asserts that the actual welcome workspace is displayed on the emulator and that the window does not begin with a stale `FLAG_SECURE` flag.
+The previous placeholder instrumented test has also been replaced with three `MainActivity` emulator smoke tests:
+- Welcome workspace renders and starts without a stale `FLAG_SECURE` flag.
+- Owner route opens the passphrase gate without authenticating; entering a test-only passphrase must engage `FLAG_SECURE`.
+- Recipient route completes local bootstrap and displays the one-time activation form without submitting an activation code.
 
 No production authentication, API, repository, cryptographic, or ViewModel code was changed for this migration.
 
@@ -26,8 +29,8 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 ## Deliberately not claimed
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
-- Owner and Recipient workspace sections are not yet covered by dedicated screen-level Compose tests. The new instrumented smoke test exercises the actual welcome route, including its SceneView/Filament 3D portal, but it does not claim full workspace acceptance.
-- The five Robolectric tests and one instrumented startup test are source-level additions, not evidence of runtime correctness.
+- Owner and Recipient route-entry and initial access-gate states now have screen-level smoke coverage, but their authenticated workflows, document lifecycle, library filters, messaging, profile editing and protected reader interactions still need dedicated tests.
+- The five Robolectric tests and three instrumented route-entry tests are source-level additions, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
