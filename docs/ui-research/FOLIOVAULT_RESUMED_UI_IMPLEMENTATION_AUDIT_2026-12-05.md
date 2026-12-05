@@ -371,3 +371,8 @@ Recent commits:
 - The droplets are edge-positioned and remain underneath the actual UI hierarchy. Stable G3 content panels and the matte Reader canvas cover the G0 layer rather than allowing droplet texture to impair information legibility.
 - Commit `b85d84081484f8c692c34e9a1a469903f68b3af7`; read-back SHA `644130ddf1ba6788b9207530c6e216dbeb3d8557`.
 - The visual effect has not been rendered on an emulator/device, so density/contrast/placement acceptance remains pending.
+## 26. Service health refresh state — 2026-12-05
+
+- Owner Overview distinguishes first health request, refresh while cached health exists, and refresh failure with retained last-successful data.
+- ViewModel source confirms failures set `healthError` and `isHealthBusy=false` without clearing `serviceHealth`; the new UI explicitly marks the displayed response as last successful.
+- Commit `6752026f3fa7011ad269653464cb6b66b0efa280`; Root read-back SHA `75d21ba8b73077fb1dad84cae3466171c1fdb6d9`.
