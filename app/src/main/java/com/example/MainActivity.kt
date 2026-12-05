@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
                 val shouldSecureWindow =
                     recipientState.shouldEnforceFlagSecure ||
                         ownerState.latestGeneratedCode != null ||
-                        ownerState.passphraseInput.isNotBlank() ||
+                        ownerState.passphraseInput.isNotEmpty() ||
                         ownerState.hasSensitiveCredentialInput
                 SideEffect {
                     if (shouldSecureWindow) {
