@@ -32,10 +32,16 @@ import androidx.compose.ui.unit.sp
  * Translucent surfaces use tint, edge light and elevation; no false backdrop-blur claim.
  */
 object FolioVaultPalette {
-    val Atmosphere = Color(0xFFF3F7FB)
-    val AtmosphereHigh = Color(0xFFEAF2F9)
-    val Mist = Color(0xFFDDEAF4)
+    // Opalescent base: warm pearl-white with restrained rose/lavender/cyan undertones.
+    val Atmosphere = Color(0xFFF7F4F7)
+    val AtmosphereHigh = Color(0xFFF0ECF4)
+    val Mist = Color(0xFFEAE5F0)
     val Cloud = Color(0xFFFFFFFF)
+    val OpalCream = Color(0xFFFFF4EC)
+    val OpalRose = Color(0xFFF4DCEB)
+    val OpalLavender = Color(0xFFE7E0F7)
+    val OpalCyan = Color(0xFFDDF2F3)
+    val OpalPearl = Color(0xFFFFFBFE)
 
     val Ink = Color(0xFF17283B)
     val InkSecondary = Color(0xFF52677C)
@@ -46,11 +52,13 @@ object FolioVaultPalette {
     val CoreCyan = Color(0xFF63D8F2)
     val CoreIce = Color(0xFFBDEEFF)
 
-    val GlassWhite = Color(0xE8FFFFFF)
-    val GlassPearl = Color(0xD9F5FAFF)
-    val GlassBlue = Color(0xCFE8F4FF)
-    val GlassEdge = Color(0xBFFFFFFF)
-    val GlassEdgeCool = Color(0x8CB9D4EA)
+    // Milky translucent fills: soft body, diffused colour, and a creamy pearl cast.
+    val GlassWhite = Color(0xE8FFFCFD)
+    val GlassMilky = Color(0xEAFBF8FA)
+    val GlassPearl = Color(0xD9FFF6FB)
+    val GlassBlue = Color(0xCFEAF4FC)
+    val GlassEdge = Color(0xDFFFFFFF)
+    val GlassEdgeCool = Color(0x8CC4BBD7)
 
     val Success = Color(0xFF167A63)
     val SuccessSurface = Color(0xFFE7F5F0)
@@ -204,7 +212,7 @@ fun FolioVaultLightGlassTheme(content: @Composable () -> Unit) {
 fun FolioVaultGlassSurface(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = FolioVaultShape.card,
-    fill: Color = FolioVaultPalette.GlassWhite,
+    fill: Color = FolioVaultPalette.GlassMilky,
     edge: Color = FolioVaultPalette.GlassEdge,
     elevation: Dp = FolioVaultElevation.quiet,
     content: @Composable BoxScope.() -> Unit,
@@ -217,7 +225,10 @@ fun FolioVaultGlassSurface(
                 brush = Brush.linearGradient(
                     colors = listOf(
                         fill,
-                        FolioVaultPalette.GlassPearl.copy(alpha = fill.alpha * 0.88f),
+                        FolioVaultPalette.GlassPearl.copy(alpha = fill.alpha * 0.94f),
+                        FolioVaultPalette.OpalRose.copy(alpha = fill.alpha * 0.22f),
+                        FolioVaultPalette.OpalCyan.copy(alpha = fill.alpha * 0.20f),
+                        FolioVaultPalette.GlassMilky.copy(alpha = fill.alpha * 0.98f),
                     ),
                 ),
             )
@@ -237,8 +248,9 @@ fun FolioVaultAtmosphere(
             .background(
                 Brush.linearGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFFF9FCFF),
-                        0.48f to FolioVaultPalette.Atmosphere,
+                        0.0f to Color(0xFFFFFCFE),
+                        0.34f to FolioVaultPalette.Atmosphere,
+                        0.72f to FolioVaultPalette.OpalCream,
                         1.0f to FolioVaultPalette.AtmosphereHigh,
                     ),
                 ),
@@ -303,7 +315,8 @@ fun FolioVaultAtmosphere(
                 brush = Brush.linearGradient(
                     colors = listOf(
                         Color(0x1FFFFFFF),
-                        Color(0x1C8DC9EB),
+                        Color(0x1CE2C9E3),
+                        Color(0x20B9E6E8),
                         Color(0x27FFFFFF),
                     ),
                     start = Offset(0f, size.height * 0.80f),
@@ -320,7 +333,7 @@ fun FolioVaultAtmosphere(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color(0x66FFFFFF),
-                            Color(0x238AC3E8),
+                            Color(0x23E4CDE5),
                             Color(0x0CFFFFFF),
                             Color.Transparent,
                         ),
