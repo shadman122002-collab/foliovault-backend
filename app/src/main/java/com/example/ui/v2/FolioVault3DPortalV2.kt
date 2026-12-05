@@ -74,20 +74,23 @@ private fun rememberUnlitMaterialInstanceV2(
 internal fun FolioVault3DPortalV2(
     progress: Float,
     cameraApproach: Float = 1f,
+    cameraDistance: Float = 6.2f,
     modifier: Modifier = Modifier,
     allowOrbit: Boolean = true,
 ) {
     val engine = rememberEngine()
     val approach = cameraApproach.coerceIn(0f, 1f)
+    val fittedDistance = cameraDistance.coerceIn(5.8f, 9.2f)
+    val currentDistance = fittedDistance * (1.58f - 0.58f * approach)
     val cameraNode = rememberCameraNode(engine) {
-        position = Position(0f, 0.02f, 9f - (3.3f * approach))
+        position = Position(0f, 0.02f, currentDistance)
     }
     val cameraManipulator = rememberCameraManipulator(
-        orbitHomePosition = Position(0f, 0.02f, 5.7f),
+        orbitHomePosition = Position(0f, 0.02f, fittedDistance),
         targetPosition = Position(0f, 0f, 0f),
     )
-    LaunchedEffect(cameraNode, approach) {
-        cameraNode.position = Position(0f, 0.02f, 9f - (3.3f * approach))
+    LaunchedEffect(cameraNode, currentDistance) {
+        cameraNode.position = Position(0f, 0.02f, currentDistance)
     }
 
     val stageDescription = when {
