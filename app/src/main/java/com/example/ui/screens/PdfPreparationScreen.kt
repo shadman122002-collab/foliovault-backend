@@ -83,11 +83,11 @@ fun PdfPreparationScreen(
                             text = if (failed) {
                                 state.errorMessage ?: "The document was not fully prepared."
                             } else if (state.status == "finalizing") {
-                                "All pages are ready. Loading the first page before opening the reader."
+                                "The first page is ready. Remaining pages will continue preparing while you read."
                             } else if (state.status == "retrying") {
                                 state.errorMessage ?: "A temporary connection issue occurred. Retrying automatically."
                             } else {
-                                "Every page is being watermarked and checked before the reader opens."
+                                "The first page is prepared first. Remaining pages are prepared in the background as you read."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -114,7 +114,7 @@ fun PdfPreparationScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .semantics {
-                                        contentDescription = "Full document preparation progress"
+                                        contentDescription = "PDF preparation progress"
                                         progressBarRangeInfo = ProgressBarRangeInfo(
                                             state.progressPercent.coerceIn(0, 100) / 100f,
                                             0f..1f,
