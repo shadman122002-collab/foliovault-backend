@@ -309,8 +309,11 @@ private fun OwnerWorkspaceV2(
                             onSelect = onAreaChange,
                         )
                     }
-                    if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                    if (mediumOrLarger && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
                         Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                    }
+                    if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+                        Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when (area) {
@@ -993,16 +996,28 @@ private fun OwnerUploadDialogV2(
                             val bytes = withContext(Dispatchers.IO) {
                                 val size = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
                                 if (size > 20L * 1024L * 1024L) throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
-                                val loaded = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                    ?: throw IllegalStateException("The selected PDF could not be opened.")
-                                if (loaded.size > 20 * 1024 * 1024) {
-                                    loaded.fill(0)
-                                    throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
-                                }
-                                if (loaded.size < 5 || !String(loaded, 0, minOf(5, loaded.size), Charsets.US_ASCII).startsWith("%PDF-")) {
-                                    loaded.fill(0)
-                                    throw IllegalArgumentException("The selected file does not have a valid PDF header.")
-                                }
+                                val loaded = context.contentResolver.openInputStream(uri)?.use { input ->
+                                    val maxBytes = 20 * 1024 * 1024
+                                    val boundedBuffer = ByteArray(maxBytes)
+                                    var count = 0
+                                    try {
+                                        while (count < boundedBuffer.size) {
+                                            val read = input.read(boundedBuffer, count, boundedBuffer.size - count)
+                                            if (read < 0) break
+                                            if (read == 0) continue
+                                            count += read
+                                        }
+                                        if (count == maxBytes && input.read() != -1) {
+                                            throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
+                                        }
+                                        if (count < 5 || !String(boundedBuffer, 0, minOf(5, count), Charsets.US_ASCII).startsWith("%PDF-")) {
+                                            throw IllegalArgumentException("The selected file does not have a valid PDF header.")
+                                        }
+                                        boundedBuffer.copyOf(count)
+                                    } finally {
+                                        boundedBuffer.fill(0)
+                                    }
+                                } ?: throw IllegalStateException("The selected PDF could not be opened.")
                                 loaded
                             }
                             submitted = true
@@ -1555,7 +1570,10 @@ private fun RecipientAddGrantDialogV2(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(server, { server = it }, label = { Text("Vault server URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(code, { code = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(19) }, label = { Text("One-time activation code") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii))
+                OutlinedTextField(code, {
+                    code = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(19)
+                    viewModel.updateActivationCode(code)
+                }, label = { Text("One-time activation code") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii))
                 if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
             }
         },
