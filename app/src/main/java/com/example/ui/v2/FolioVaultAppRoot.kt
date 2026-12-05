@@ -25,11 +25,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.horizontalScroll
+import androidx.compose.foundation.layout.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -487,6 +490,7 @@ private fun <T> AreaBottomBarV2(
         Row(
             Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -517,6 +521,7 @@ private fun OwnerSignInV2(
 ) {
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var showConnection by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -598,6 +603,7 @@ private fun RecipientActivationV2(
         Modifier
             .fillMaxSize()
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -808,7 +814,7 @@ private fun OwnerUploadDialogV2(
         title = { Text("Prepare a protected PDF") },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 520.dp),
+                modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy) {
@@ -992,6 +998,7 @@ private fun OwnerSecurityV2(
         Modifier
             .fillMaxSize()
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
