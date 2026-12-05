@@ -602,3 +602,9 @@ Current capability correction:
 - The five low-opacity droplet/lens details have been extracted into `FolioVaultAtmosphereDetails` and are now called after the natural-photo layer and pearl veil, but before the interactive Owner/Recipient UI.
 - The call is inside the `!recipientState.viewer.isOpen` branch; the protected reader therefore receives no droplet layer. The G0 base gradient remains separate.
 - This adjusts only atmospheric layering, not content-surface material or PDF page rendering. Source read-back confirmed the theme composable and root call.
+## 29. 3D vault motion and accessibility state alignment — 2026-12-05
+
+- Welcome camera approach interpolates from a 9m viewpoint to its orbit home position; orbit remains disabled until the approach reaches 99.5% completion. The reveal scene keeps orbit disabled.
+- The authorization animation uses a timed keyframe sequence: first the mechanical unlock progresses, then holds at the unlocked threshold, then the hinged door swings open; system-disabled animations snap to the open target.
+- TalkBack stage description now uses the actual door-swing threshold (`0.48`) rather than the end of the lock animation (`0.46`), so it continues to describe mechanical unlocking during the hold and only reports door opening once the swing stage begins.
+- Source commit `932f7dc69ba221226ee3e0dbdee7f3ccfa1c116c`; read-back SHA `0d60a1f69c9c371aeaa5b8521420128344c60971`. This does not establish physical-device motion quality.
