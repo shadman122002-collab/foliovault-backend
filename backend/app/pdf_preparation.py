@@ -16,7 +16,13 @@ from app.config import Settings
 from app.crypto import decrypt_pdf_envelope
 from app.database import SessionLocal, engine
 from app.models import DeviceBinding, Document, PdfPreparation, RecipientGrant
-from app.renderer import render_watermarked_page_png
+from app.renderer import (
+    _cache_decrypted_pdf,
+    cache_watermarked_page_png,
+    get_cached_decrypted_pdf,
+    purge_watermarked_page_cache,
+    render_watermarked_page_png,
+)
 from app.storage import get_blob_store
 
 
@@ -286,16 +292,20 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
             db.commit()
 
         store = get_blob_store(settings)
-        encrypted_pdf = await _storage_operation_with_retry(store.get_encrypted_blob, blob_key)
-        plaintext_pdf = decrypt_pdf_envelope(
-            ciphertext=encrypted_pdf,
-            wrapped_dek_b64=wrapped_dek_b64,
-            dek_nonce_b64=dek_nonce_b64,
-            pdf_nonce_b64=pdf_nonce_b64,
-            master_key=settings.master_key_bytes,
-            document_id=document_id,
-        )
-        del encrypted_pdf
+        # Reuse a short-lived, bounded server-memory copy when a job resumes.
+        plaintext_pdf = get_cached_decrypted_pdf(document_id)
+        if plaintext_pdf is None:
+            encrypted_pdf = await _storage_operation_with_retry(store.get_encrypted_blob, blob_key)
+            plaintext_pdf = decrypt_pdf_envelope(
+                ciphertext=encrypted_pdf,
+                wrapped_dek_b64=wrapped_dek_b64,
+                dek_nonce_b64=dek_nonce_b64,
+                pdf_nonce_b64=pdf_nonce_b64,
+                master_key=settings.master_key_bytes,
+                document_id=document_id,
+            )
+            del encrypted_pdf
+            _cache_decrypted_pdf(document_id, plaintext_pdf)
 
         for page_number in range(first_page_to_render, page_count + 1):
             # Revocation or Owner disablement during preparation immediately stops
@@ -344,7 +354,15 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     del png_bytes
                     raise RuntimeError("Access changed while the page was being rendered.")
 
-            encrypted_page = encrypt_prepared_page(
+            cache_watermarked_page_png(
+                f"{document_id}:{grant_id}:{device_id}",
+                page_number,
+                recipient_label,
+                activation_ref,
+                settings,
+                png_bytes,
+            )
+            encrypted_page = encrypt_prepared_page(            encrypted_page = encrypt_prepared_page(
                 png_bytes=png_bytes,
                 settings=settings,
                 document_id=document_id,
@@ -449,6 +467,7 @@ async def _run_pdf_preparation_body(preparation_id: str, settings: Settings) -> 
                     purge_prepared_pages(document_id, settings, grant_id, device_id)
                 except Exception:
                     pass
+                purge_watermarked_page_cache(f"{document_id}:{grant_id}:{device_id}")
                 return
         _set_job_failed(
             preparation_id,
