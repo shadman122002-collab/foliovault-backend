@@ -338,7 +338,17 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
-            repository.ownerLogout(serverUrl)
+            val logoutResult = try {
+                repository.ownerLogout(serverUrl)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                VaultResult.Failure(
+                    "LOCAL_SIGN_OUT_REMOTE_UNCONFIRMED",
+                    "The local session was cleared, but the vault server did not confirm remote logout.",
+                )
+            }
+            val remoteLogoutError = (logoutResult as? VaultResult.Failure)?.message
             _uiState.update {
                 it.copy(
                     isBusy = false,
@@ -349,7 +359,12 @@ class OwnerViewModel(
                     documentsLoadError = null,
                     latestGeneratedCode = null,
                     sessionExpiresAtEpoch = 0L,
-                    statusBanner = "Signed out of Owner Console.",
+                    statusBanner = if (remoteLogoutError == null) {
+                        "Signed out of Owner Console on this device."
+                    } else {
+                        "Local sign-out completed; remote logout was not confirmed."
+                    },
+                    errorBanner = remoteLogoutError,
                 )
             }
         }
