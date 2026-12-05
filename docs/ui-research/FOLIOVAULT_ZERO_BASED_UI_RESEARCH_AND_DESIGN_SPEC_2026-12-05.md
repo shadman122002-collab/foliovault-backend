@@ -679,3 +679,18 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 ## 36. Explicit confirmation for unavailable Recipient grant cleanup — 2026-12-05
 
 - Removing a Disabled/Revoked grant from the Recipient device now requires explicit local-removal confirmation, states its local-only effect and is blocked while a storage operation is busy.
+
+## 23. Continued official research and source-level interaction corrections — 2026-12-05
+
+The official research update is preserved in `FOLIOVAULT_CONTINUED_UI_SOURCE_REVIEW_AND_RESEARCH_ADDENDUM_2026-12-05.md`. It adds current official evidence and keeps platform guidance separate from FolioVault decisions:
+
+- Apple: Liquid Glass is a functional/navigation layer, not the content layer; standard content materials remain legible and custom translucency should be limited.
+- Fluent 2: Solid, Acrylic, Mica and Smoke have distinct roles; Acrylic is transient/frosted, Mica is an opaque base, and Smoke dims blocked content.
+- Android: size classes are based on dynamic app-window dimensions; width and height both matter. Foldable state, separating bounds, occlusion and tabletop/book postures must be considered.
+- GNOME/KDE: preserve function from narrow to wide, start constrained, avoid excessive panes, provide actionable empty states and avoid button overload.
+- Compose: spring/tween/keyframes/snap serve different motion purposes; semantics should communicate role and state.
+- WCAG 2.2 normal/large text contrast thresholds and Android 48dp touch-target guidance are included. Source-colour contrast calculations are documented with the exact colour pairs and explicitly do not substitute for rendered-pixel checks.
+
+The implementation addendum also records recent fixes to PDF upload preparation/cancellation/byte zeroization, compact Recipient Library filtered selection, privacy-veiled Reader controls and sensitive-field busy-state behavior. Source-readback is not compile/runtime proof.
+
+**Known adaptive limitation:** `FolioFoldInfo` currently observes separating orientation/state and hinge width/height, then inserts layout gutters. It does not yet use absolute hinge start/end coordinates or occlusion type to align all screens exactly. Do not declare physical book/tabletop posture support complete until this is refined and accepted on real hardware.
