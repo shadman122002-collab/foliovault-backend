@@ -58,6 +58,7 @@ data class RecipientUiState(
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val viewer: ViewerState = ViewerState(),
+    val activationRevealPending: Boolean = false,
     val chatBindingDeviceId: String? = null,
     val chatTimeline: ChatTimelineResponseDto? = null,
     val isChatBusy: Boolean = false,
@@ -174,6 +175,10 @@ class RecipientViewModel(
         }
     }
 
+    fun consumeActivationReveal() {
+        _uiState.update { it.copy(activationRevealPending = false) }
+    }
+
     fun activateDevice() {
         val current = _uiState.value
         if (current.isBusy) return
@@ -195,6 +200,7 @@ class RecipientViewModel(
                             isBusy = false,
                             activationCodeInput = "",
                             isAddingDocument = false,
+                            activationRevealPending = current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument,
                             statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
                             errorBanner = null,
                             screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
