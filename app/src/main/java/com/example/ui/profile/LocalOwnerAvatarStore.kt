@@ -67,6 +67,10 @@ class LocalOwnerAvatarStore(
     }
 
     fun save(croppedBitmap: Bitmap): Boolean {
+        // Reconcile an interrupted prior save before rotating target into backup. This preserves
+        // a valid backup when the primary exists but is corrupt, including when the new write fails.
+        load()?.let { recovered -> if (!recovered.isRecycled) recovered.recycle() }
+
         var candidate = croppedBitmap
         var ownsCandidate = false
         try {
