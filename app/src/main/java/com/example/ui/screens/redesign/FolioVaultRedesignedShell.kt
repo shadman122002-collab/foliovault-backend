@@ -2091,8 +2091,6 @@ private fun RecipientHomeDocumentCard(
                     Text(
                         binding.documentTitle.ifBlank { "Protected document" },
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         "Shared with ${binding.recipientLabel}",
@@ -2326,7 +2324,7 @@ private fun RecipientGrantCard(
                     Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(binding.documentTitle.ifBlank { "Protected document" }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(binding.documentTitle.ifBlank { "Protected document" }, style = MaterialTheme.typography.titleMedium)
                     Text("Shared with: ${binding.recipientLabel}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
                 }
                 StatusLabel(if (accessIssue != null) "Attention" else if (tokenActive) "Active" else "Bound", accessIssue != null)
@@ -3841,7 +3839,7 @@ private fun OwnerDocumentManagementCard(
         Column(Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(document.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(document.title, style = MaterialTheme.typography.titleMedium)
                     Text("Recipient: ${document.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
                 }
                 StatusLabel(if (document.isEnabled) "Enabled" else "Disabled", !document.isEnabled)
@@ -3959,7 +3957,7 @@ private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit
             Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlue, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                Text(document.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(document.title, style = MaterialTheme.typography.titleMedium)
                 Text("${document.recipientLabel}  •  ${document.pageCount} pages", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
             }
             StatusLabel(if (document.isEnabled) "Enabled" else "Off", !document.isEnabled)
