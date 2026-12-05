@@ -427,14 +427,35 @@ fun FolioVaultRedesignedShell(
                         when (activeRole) {
                             AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
                                 RecipientScreenState.Bootstrapping -> LoadingPanel("Preparing your device vault")
-                                is RecipientScreenState.BootstrapFailed -> EmptyStateCard(
-                                    "Saved device vault unavailable",
-                                    state.reason,
-                                    "Retry",
-                                    onRecipientRetryInitialize,
-                                )
+                                is RecipientScreenState.BootstrapFailed -> Column(
+                                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    EmptyStateCard(
+                                        "Saved device vault unavailable",
+                                        state.reason,
+                                        "Retry",
+                                        onRecipientRetryInitialize,
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            onCancelActivation?.invoke()
+                                            hasEnteredVault = false
+                                        },
+                                    ) {
+                                        Text("Back to vault welcome")
+                                    }
+                                }
                                 RecipientScreenState.NeedsActivation -> RecipientActivationScreen(
-                                    state, onServerUrlChange, onActivationCodeChange, onActivate, null,
+                                    state,
+                                    onServerUrlChange,
+                                    onActivationCodeChange,
+                                    onActivate,
+                                    onBack = {
+                                        onCancelActivation?.invoke()
+                                        hasEnteredVault = false
+                                    },
                                 )
                                 is RecipientScreenState.BoundVault -> {
                                     if (recipientState.isAddingDocument) {
