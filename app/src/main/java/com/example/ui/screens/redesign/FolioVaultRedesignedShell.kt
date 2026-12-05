@@ -1640,31 +1640,7 @@ private fun OwnerDocumentDetailsScreen(
     var pendingAccessChange by remember(document.documentId) { mutableStateOf<Boolean?>(null) }
     var pendingDevice by remember(document.documentId) { mutableStateOf<Pair<String, String>?>(null) }
 
-    Column(
-        modifier = Modifier
-            .widthIn(max = 900.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-    ) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null)
-            Spacer(Modifier.width(7.dp))
-            Text("Back to documents")
-        }
-        actionError?.let { InlineNotice(it, true) }
-        listLoadError?.let {
-            InlineNotice("Showing previously loaded document details. Refresh failed: $it", true)
-        }
-        statusMessage?.let { InlineNotice(it, false) }
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text("Document details", style = MaterialTheme.typography.headlineMedium)
-                Text("Owner-managed protected document", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
-            }
-            StatusLabel(if (document.isEnabled) "Enabled" else "Disabled", !document.isEnabled)
-        }
-        Spacer(Modifier.height(16.dp))
+    val summaryCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
@@ -1672,52 +1648,84 @@ private fun OwnerDocumentDetailsScreen(
             elevation = 5.dp,
         ) {
             Column(Modifier.padding(20.dp)) {
-                Text(document.title, style = MaterialTheme.typography.titleLarge)
-                Text("Recipient: ${document.recipientLabel}", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary)
-                DetailValueRow("Created", formatServerTimestamp(document.createdAt))
-                DetailValueRow("Document ID", document.documentId)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFE7F0FF)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Description, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(document.title, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Recipient: ${document.recipientLabel}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
                 if (document.ownerNote.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
                     Text("Note shared with recipient", style = MaterialTheme.typography.labelLarge)
-                    Text(document.ownerNote, style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        document.ownerNote,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Column {
-                        Text("PAGES", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text(document.pageCount.toString(), style = MaterialTheme.typography.titleLarge)
-                    }
-                    Column {
-                        Text("FILE SIZE", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text(formatBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.titleLarge)
-                    }
-                    Column {
-                        Text("DEVICES", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text(document.boundDevices.size.toString(), style = MaterialTheme.typography.titleLarge)
-                    }
+                Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 15.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OwnerDocumentMetric("Pages", document.pageCount.toString(), Modifier.weight(1f))
+                    OwnerDocumentMetric("File size", formatBytes(document.fileSizeBytes.toLong()), Modifier.weight(1f))
+                    OwnerDocumentMetric("Devices", document.boundDevices.size.toString(), Modifier.weight(1f))
                 }
+                Spacer(Modifier.height(10.dp))
+                DetailValueRow("Created", formatServerTimestamp(document.createdAt))
+                DetailValueRow("Document ID", document.documentId)
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+
+    val accessControlCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.card,
             fill = Color(0xF7FFFFFF),
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text("Access control", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Policy, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Access control", style = MaterialTheme.typography.titleMedium)
+                }
                 Text(
-                    if (document.isEnabled) "The recipient's document access is currently enabled." else "The recipient cannot open this document while access is disabled.",
+                    if (document.isEnabled) {
+                        "The recipient's document access is currently enabled."
+                    } else {
+                        "The recipient cannot open this document while access is disabled."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(if (document.isEnabled) "Enabled" else "Disabled", style = MaterialTheme.typography.labelLarge)
+                    Column(Modifier.weight(1f)) {
+                        Text(if (document.isEnabled) "Enabled" else "Disabled", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "Server-controlled recipient access",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkMuted,
+                        )
+                    }
                     Switch(
                         checked = document.isEnabled,
                         onCheckedChange = { pendingAccessChange = it },
@@ -1727,27 +1735,39 @@ private fun OwnerDocumentDetailsScreen(
                 Button(
                     onClick = onIssueCode,
                     enabled = !busy && document.isEnabled,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     Icon(Icons.Default.Key, contentDescription = null)
                     Spacer(Modifier.width(7.dp))
-                    Text("Generate one-time activation code")
+                    Text("Generate one-time code")
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+
+    val activationCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.card,
             fill = Color(0xF7FFFFFF),
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text("Latest activation", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VpnKey, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Latest activation", style = MaterialTheme.typography.titleMedium)
+                }
                 val activation = document.latestActivation
                 if (activation == null) {
-                    Text("No activation has been issued for this document.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        "No activation has been issued for this document.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 } else {
+                    Spacer(Modifier.height(8.dp))
                     val status = when {
                         activation.isInvalidated -> "Invalidated"
                         activation.isConsumed -> "Consumed"
@@ -1756,11 +1776,15 @@ private fun OwnerDocumentDetailsScreen(
                     StatusLabel(status, activation.isInvalidated)
                     DetailValueRow("Reference", activation.activationRef)
                     DetailValueRow("Expires", formatServerTimestamp(activation.expiresAt))
-                    activation.consumedAt?.let { DetailValueRow("Consumed at", formatServerTimestamp(it)) }
+                    activation.consumedAt?.let {
+                        DetailValueRow("Consumed at", formatServerTimestamp(it))
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+
+    val boundDevicesCard: @Composable () -> Unit = {
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.card,
@@ -1768,37 +1792,52 @@ private fun OwnerDocumentDetailsScreen(
         ) {
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(8.dp))
                     Text("Bound devices", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
-                    Text(document.boundDevices.size.toString(), style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary)
+                    Text(
+                        document.boundDevices.size.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
                 }
                 if (document.boundDevices.isEmpty()) {
-                    Text("No recipient device has activated this document yet.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 7.dp))
+                    Text(
+                        "No recipient device has activated this document yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioVaultPalette.InkSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 } else {
                     document.boundDevices.forEach { device ->
-                        Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 10.dp))
+                        Divider(color = FolioVaultPalette.Mist, modifier = Modifier.padding(vertical = 11.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.CoreBlue)
-                            Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(device.deviceLabel, style = MaterialTheme.typography.titleSmall)
-                                Text(device.keySecurityLevel, style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+                                Text(
+                                    device.keySecurityLevel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FolioVaultPalette.InkSecondary,
+                                )
                             }
                             StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
                         }
-                        Text("Key algorithm: ${device.keyAlgorithm}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
-                        Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text("Bound: ${formatServerTimestamp(device.createdAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        Text("Last seen: ${formatServerTimestamp(device.lastSeenAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                        device.revokedAt?.let { revokedAt ->
-                            Text("Revoked: ${formatServerTimestamp(revokedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.Danger)
+                        DetailValueRow("Key algorithm", device.keyAlgorithm)
+                        DetailValueRow("Fingerprint", device.keyFingerprint)
+                        DetailValueRow("Bound", formatServerTimestamp(device.createdAt))
+                        DetailValueRow("Last seen", formatServerTimestamp(device.lastSeenAt))
+                        device.revokedAt?.let {
+                            DetailValueRow("Revoked", formatServerTimestamp(it))
                         }
                         if (!device.isRevoked) {
                             TextButton(
                                 onClick = { pendingDevice = device.deviceId to device.deviceLabel },
                                 enabled = !busy,
-                                modifier = Modifier.align(Alignment.End),
+                                modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
                             ) {
+                                Icon(Icons.Default.LinkOff, contentDescription = null, tint = FolioVaultPalette.Danger)
+                                Spacer(Modifier.width(6.dp))
                                 Text("Revoke device", color = FolioVaultPalette.Danger)
                             }
                         }
@@ -1808,46 +1847,148 @@ private fun OwnerDocumentDetailsScreen(
         }
     }
 
+    Column(
+        modifier = Modifier
+            .widthIn(max = 1120.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        TextButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
+        ) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("Back to documents")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Document details", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Owner-managed protected document",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FolioVaultPalette.InkSecondary,
+                )
+            }
+            StatusLabel(if (document.isEnabled) "Enabled" else "Disabled", !document.isEnabled)
+        }
+        actionError?.let { InlineNotice(it, true) }
+        listLoadError?.let {
+            InlineNotice("Showing previously loaded document details. Refresh failed: $it", true)
+        }
+        statusMessage?.let { InlineNotice(it, false) }
+
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 680.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier.weight(1.08f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        summaryCard()
+                        activationCard()
+                    }
+                    Column(
+                        Modifier.weight(0.92f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        accessControlCard()
+                        boundDevicesCard()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    summaryCard()
+                    accessControlCard()
+                    activationCard()
+                    boundDevicesCard()
+                }
+            }
+        }
+    }
+
     pendingAccessChange?.let { nextEnabled ->
         AlertDialog(
-            onDismissRequest = { pendingAccessChange = null },
+            onDismissRequest = { if (!busy) pendingAccessChange = null },
             title = { Text(if (nextEnabled) "Enable document access?" else "Disable document access?") },
             text = {
                 Text(
-                    if (nextEnabled) "The recipient will be able to access this document again, subject to the existing device authorization."
-                    else "The recipient will no longer be able to open this document. Existing authorization remains recorded but access is disabled."
+                    if (nextEnabled) {
+                        "The recipient will be able to access this document again, subject to the existing device authorization."
+                    } else {
+                        "The recipient will no longer be able to open this document. Existing authorization remains recorded but access is disabled."
+                    },
                 )
             },
             confirmButton = {
                 TextButton(
-                    onClick = { pendingAccessChange = null; onToggleAccess(nextEnabled) },
+                    onClick = {
+                        pendingAccessChange = null
+                        onToggleAccess(nextEnabled)
+                    },
                     enabled = !busy,
                 ) {
                     Text(if (nextEnabled) "Enable access" else "Disable access")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAccessChange = null }, enabled = !busy) { Text("Cancel") }
+                TextButton(onClick = { pendingAccessChange = null }, enabled = !busy) {
+                    Text("Cancel")
+                }
             },
         )
     }
 
     pendingDevice?.let { (deviceId, label) ->
         AlertDialog(
-            onDismissRequest = { pendingDevice = null },
+            onDismissRequest = { if (!busy) pendingDevice = null },
             title = { Text("Revoke device access?") },
-            text = { Text("The server will revoke the device binding for $label. This cannot be undone here.") },
+            text = {
+                Text("The server will revoke the device binding for $label. This cannot be undone here.")
+            },
             confirmButton = {
                 TextButton(
-                    onClick = { pendingDevice = null; onRevokeDevice(deviceId) },
+                    onClick = {
+                        pendingDevice = null
+                        onRevokeDevice(deviceId)
+                    },
                     enabled = !busy,
                 ) {
                     Text("Revoke", color = FolioVaultPalette.Danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDevice = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDevice = null }, enabled = !busy) {
+                    Text("Cancel")
+                }
             },
+        )
+    }
+}
+
+@Composable
+private fun OwnerDocumentMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(FolioVaultShape.control)
+            .background(Color(0xFFEAF2F9))
+            .padding(horizontal = 11.dp, vertical = 12.dp),
+    ) {
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            color = FolioVaultPalette.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
