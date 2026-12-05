@@ -1679,7 +1679,14 @@ private fun OwnerSecurityV2(
         confirm = ""
         viewModel.setSensitiveCredentialInputPresent(false)
     }
-    DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
+    DisposableEffect(Unit) {
+        onDispose {
+            current = ""
+            next = ""
+            confirm = ""
+            viewModel.setSensitiveCredentialInputPresent(false)
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
