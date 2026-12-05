@@ -59,6 +59,7 @@ from app.renderer import (
     _cache_decrypted_pdf,
     get_cached_decrypted_pdf,
     get_cached_watermarked_page_png,
+    cache_watermarked_page_png,
     inspect_pdf_page_count,
     purge_document_page_cache,
     purge_watermarked_page_cache,
@@ -2533,11 +2534,50 @@ async def get_watermarked_page_image(
             PdfPreparation.device_id == device.id,
         )
     )
-    if job is None or job.status != "ready" or job.pages_ready != job.page_count:
+    if job is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"code": "PDF_NOT_READY", "message": "The entire PDF must finish preparation before pages can be opened."},
+            detail={"code": "PDF_NOT_READY", "message": "PDF preparation has not been started for this device."},
         )
+    if page_number > job.pages_ready:
+        if job.status == "failed":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "PAGE_PREPARATION_FAILED",
+                    "message": "This page could not be prepared. Reopen the document to resume from the first unfinished page.",
+                },
+            )
+        raise HTTPException(
+            status_code=425,
+            detail={
+                "code": "PAGE_PREPARING",
+                "message": "This page is still being prepared. FolioVault will retry automatically.",
+            },
+            headers={"Retry-After": "2"},
+        )
+
+    cache_key = f"{doc.id}:{grant.id}:{device.id}"
+    cached_png = get_cached_watermarked_page_png(
+        cache_key,
+        page_number,
+        grant.recipient_label,
+        device.activation_ref,
+        settings,
+    )
+    if cached_png is not None:
+        return Response(
+            content=cached_png,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "X-Content-Type-Options": "nosniff",
+                "X-FolioVault-Page-Cache": "HIT",
+                "X-FolioVault-PDF-Cache": "PREPARED",
+            },
+        )
+
     blob_key = prepared_page_blob_key(doc.id, grant.id, device.id, page_number)
     store = get_blob_store(settings)
     try:
@@ -2568,7 +2608,8 @@ async def get_watermarked_page_image(
         ) from exc
 
     try:
-        png_bytes = decrypt_prepared_page(
+        png_bytes = await asyncio.to_thread(
+            decrypt_prepared_page,
             payload=encrypted_page,
             settings=settings,
             document_id=doc.id,
@@ -2576,6 +2617,14 @@ async def get_watermarked_page_image(
             device_id=device.id,
             activation_ref=device.activation_ref,
             page_number=page_number,
+        )
+        cache_watermarked_page_png(
+            cache_key,
+            page_number,
+            grant.recipient_label,
+            device.activation_ref,
+            settings,
+            png_bytes,
         )
     except Exception as exc:
         job.status = "failed"
@@ -2595,7 +2644,7 @@ async def get_watermarked_page_image(
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
-            "X-FolioVault-Page-Cache": "PREPARED",
+            "X-FolioVault-Page-Cache": "MISS",
             "X-FolioVault-PDF-Cache": "PREPARED",
         },
     )
