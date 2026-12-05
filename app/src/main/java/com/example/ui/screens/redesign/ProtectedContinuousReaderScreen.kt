@@ -78,6 +78,16 @@ fun ProtectedContinuousReaderScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = FolioVaultPalette.InkSecondary,
                     )
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Close protected reader")
+                    }
                 }
             }
         }
