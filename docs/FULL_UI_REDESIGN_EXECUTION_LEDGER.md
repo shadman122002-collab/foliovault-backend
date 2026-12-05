@@ -262,3 +262,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Source commit: `422413d8479fe8096daaddd9bda545ac1fb3c37d`.
 - This is a focused interaction-safety correction; it does not complete the Owner UI pass.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner batch-upload cancellation refinement — 5 December 2026
+- Corrected the Stop batch interaction so it requests cancellation but does not clear the active Job reference or reset progress before the coroutine has actually unwound. The coroutine's existing `finally` block remains the single place that clears the active job and progress state, preventing a second upload from starting while cancellation is still in flight.
+- Source commit: `a521b1334a07a6388c7fd7591100c8abdc97ff2a`.
+- Together with the preceding sign-out guard (`422413d8479fe8096daaddd9bda545ac1fb3c37d`), Owner session exit and batch upload now respect the active upload lifecycle.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
