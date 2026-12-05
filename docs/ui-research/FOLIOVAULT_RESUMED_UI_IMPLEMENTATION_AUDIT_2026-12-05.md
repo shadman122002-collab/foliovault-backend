@@ -445,3 +445,7 @@ Recent commits:
 - Existing `signOut` handles remote logout failure by completing local sign-out and displaying a remote-unconfirmed warning.
 - Recipient `initialize` catches storage exceptions and enters `BootstrapFailed`; `unlinkDevice` catches local removal errors, resets busy state and explicitly keeps server-side authorization unchanged.
 - This was a source scan/read-back. No test, build or device run.
+## 39. Owner Security masked-field reset — 2026-12-05
+
+- The credential-version/auth-state LaunchedEffect and screen-disposal DisposableEffect now both clear `current`, `next` and `confirm`, reset `showCurrent`/`showNext` to false, and clear the ViewModel sensitive-input flag.
+- Commit `300b2131a3db55987e751d59729ece8b2857ef15`; Root read-back SHA `2551156ec5271525242f514b57f6496052e705e6`.
