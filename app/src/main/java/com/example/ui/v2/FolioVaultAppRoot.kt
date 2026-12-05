@@ -1429,9 +1429,11 @@ private fun OwnerUploadDialogV2(
                         null
                     }
                 }
-                selectedFileLabel = displayName?.takeIf { it.isNotBlank() }
-                    ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-                    ?: "document.pdf"
+                if (selectedUri == uri) {
+                    selectedFileLabel = displayName?.takeIf { it.isNotBlank() }
+                        ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                        ?: "document.pdf"
+                }
             }
         }
     }
@@ -1461,7 +1463,12 @@ private fun OwnerUploadDialogV2(
         },
         confirmButton = {
             Button(
-                enabled = !busy && selectedUri != null && title.isNotBlank() && recipient.isNotBlank(),
+                enabled = !busy &&
+                    selectedUri != null &&
+                    selectedFileLabel.isNotBlank() &&
+                    selectedFileLabel != "Reading file name…" &&
+                    title.isNotBlank() &&
+                    recipient.isNotBlank(),
                 onClick = {
                     val uri = selectedUri ?: return@Button
                     scope.launch {
