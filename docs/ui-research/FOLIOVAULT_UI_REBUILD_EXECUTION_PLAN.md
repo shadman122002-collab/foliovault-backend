@@ -613,3 +613,8 @@ Current capability correction:
 - Recipient Library resolves its selected grant from the current filtered result set. If the parent-selected grant is filtered out, the first matching result becomes the current selection and is synchronized back to the workspace state.
 - The split-pane detail view, selected row state, and selected Read/Renew/Unlink actions all use the same filtered selection. A search with zero results shows the no-match state without leaving a stale detail pane visible.
 - Source commit `6ae169d7dfba23a4c027a69c8d947de7c65b980f`; read-back SHA `3b6a90f9ba11dc52d9ed20a89ad19e0d47ad71f1`. No UI runtime test has run.
+## 31. Owner portrait operation navigation guard — 2026-12-05
+
+- Owner portrait picker decoding, local size-limit re-encoding and delete operations now show a non-dismissible busy dialog while work is running. This prevents the parent Workspace header or back navigation from disposing the profile composition while its source/avatar bitmap is being read or written.
+- During crop save, the existing crop dialog remains modal and non-dismissible while busy; the extra portrait busy dialog is not stacked over it.
+- The existing private-file store remains responsible for byte-size enforcement and atomic temp/backup file handling.
