@@ -276,3 +276,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Source commit: `e39a5b36e4c09c7d90840eb198face88c8ee9d8e`.
 - This preserves original names for individual multi-select uploads and folder imports; it is not a completion claim for the full upload UI or backend processing.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner profile crop accessibility — 5 December 2026
+- Added explicit screen-reader labels and live percentage state descriptions to the horizontal and vertical Owner profile-photo crop sliders. The controls retain their existing test tags and crop behavior.
+- Source commit: `b7c8f9c0d113bf3d47f45b079696ea959364488c`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
