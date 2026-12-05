@@ -657,3 +657,8 @@ Current capability correction:
 - Token renewal clears the RAM token if its updated encrypted binding cannot be persisted. The Recipient UI snapshot also removes that token from its active-token badge state.
 - Document metadata refresh persistence errors return a typed `VaultResult.Failure` rather than escaping as an unhandled coroutine exception.
 - Unexpected local-storage exceptions in activation, manual token renewal and protected-document open now release the busy state; `CancellationException` is rethrown to preserve structured cancellation.
+## 37. Owner/Recipient chat coroutine and partial-success handling — 2026-12-05
+
+- Owner and Recipient chat inbox/timeline, request creation/decision and message-send ViewModel coroutines now rethrow `CancellationException` and catch ordinary exceptions so `isChatBusy` is released and an actionable `chatError` is set.
+- Request creation and accept/reject operations track whether the server mutation has already succeeded. If the subsequent timeline/inbox refresh throws, UI status explicitly says the request/decision was completed but refresh failed; it does not tell the user to repeat the mutation.
+- Owner/Recipient chat send/load paths retain their existing API-backed DTO state and retry entry points.
