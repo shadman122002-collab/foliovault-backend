@@ -131,11 +131,26 @@ def _cache_watermarked_page_png(
             _PAGE_CACHE_BYTES -= len(oldest_payload)
 
 
+def cache_watermarked_page_png(
+    cache_key: str,
+    page_number: int,
+    recipient_label: str,
+    activation_ref: str,
+    settings: Settings,
+    payload: bytes,
+) -> None:
+    """Cache one watermarked page under its exact grant/device identity."""
+    _cache_watermarked_page_png(
+        _page_cache_key(cache_key, page_number, recipient_label, activation_ref, settings),
+        payload,
+    )
+
+
 def purge_watermarked_page_cache(cache_key: str) -> None:
     global _PAGE_CACHE_BYTES
     with _PAGE_CACHE_LOCK:
         for key in list(_PAGE_CACHE.keys()):
-            if key[0] == cache_key:
+            if key[0] == cache_key or key[0].startswith(f"{cache_key}:"):
                 _, payload = _PAGE_CACHE.pop(key)
                 _PAGE_CACHE_BYTES -= len(payload)
 
