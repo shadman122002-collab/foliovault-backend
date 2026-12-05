@@ -361,6 +361,54 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `owner avatar failed replacement retains last known good backup`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        listOf(temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
+        if (target.exists()) {
+            if (target.isDirectory) {
+                target.listFiles()?.forEach { it.delete() }
+            }
+            assertTrue(target.delete())
+        }
+
+        val previous = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val replacement = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
+        val previousBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(previous.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        previous.recycle()
+
+        try {
+            assertTrue("Corrupt target directory fixture should be created", target.mkdir())
+            assertTrue("Non-empty target fixture prevents destructive replacement", File(target, "keep").writeText("block") > 0)
+            backup.writeBytes(previousBytes)
+
+            assertFalse("Save must fail when the existing target cannot be safely replaced", store.save(replacement))
+            assertTrue("Last known-good backup must remain intact after a failed commit", backup.isFile)
+            assertTrue("Blocked target must not be deleted recursively", target.isDirectory)
+            assertFalse("Failed temporary write must be cleaned up", temporary.exists())
+            val recoverable = checkNotNull(LocalOwnerAvatarStore(context).load()) {
+                "The backup must remain usable after replacement failure"
+            }
+            assertEquals(64, recoverable.width)
+            assertEquals(64, recoverable.height)
+            recoverable.recycle()
+        } finally {
+            previousBytes.fill(0)
+            replacement.recycle()
+            File(target, "keep").takeIf { it.exists() }?.delete()
+            if (target.exists()) target.delete()
+            if (backup.exists()) backup.delete()
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    @Test
     fun `owner avatar saves within configured private storage limit`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalOwnerAvatarStore(context)
