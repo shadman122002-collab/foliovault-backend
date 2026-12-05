@@ -124,7 +124,7 @@ class FolioVaultRobolectricTest {
     private fun openOwnerLibrary() {
         composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("owner_library_tab_folders").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("owner_library_navigation").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
     }
@@ -1470,7 +1470,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Use the Owner sign-in action to access private conversations.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Use the Owner sign-in action to access private conversations.", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -2350,6 +2350,9 @@ class FolioVaultRobolectricTest {
 
         openOwnerLibrary()
         composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("owner_folder_search").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
         composeRule.onNodeWithText("Course Pack", useUnmergedTree = true).assertIsDisplayed()
@@ -2897,6 +2900,11 @@ class FolioVaultRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_section_tab_activity").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("owner_section_tab_activity").fetchSemanticsNodes().any {
+                it.config.getOrNull(SemanticsProperties.Selected) == true
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("owner_notification_open_owner-renewal-notification")
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -3042,7 +3050,7 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("PDF A").assertIsDisplayed()
         composeRule.onNodeWithTag("viewer_close_button").performClick()
         composeRule.onNodeWithText("Two PDF folder").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("recipient_folder_open_folder_folder-multi").performScrollTo().performClick()
+        // Closing the first PDF returns to the already-open folder; open the next PDF directly.
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-B").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF B").assertIsDisplayed()
     }
