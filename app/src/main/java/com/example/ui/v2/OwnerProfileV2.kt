@@ -411,7 +411,7 @@ private fun cropAvatar(source: Bitmap, x: Float, y: Float, zoom: Float): Bitmap?
         val top = ((source.height - cropEdge) * y.coerceIn(0f, 1f)).roundToInt()
             .coerceIn(0, source.height - cropEdge)
         val crop = Bitmap.createBitmap(source, left, top, cropEdge, cropEdge)
-        if (crop === source) crop.copy(Bitmap.Config.ARGB_8888, false) ?: crop else crop
+        if (crop === source) crop.copy(Bitmap.Config.ARGB_8888, false) ?: return null else crop
     } catch (_: Exception) {
         null
     }
