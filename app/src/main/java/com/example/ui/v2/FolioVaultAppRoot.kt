@@ -359,7 +359,7 @@ private fun VaultWelcomeV2(
             progress = 0f,
             cameraApproach = cameraApproach.value,
             modifier = Modifier.fillMaxSize(),
-            allowOrbit = true,
+            allowOrbit = cameraApproach.value >= 0.995f,
         )
         Box(
             Modifier
