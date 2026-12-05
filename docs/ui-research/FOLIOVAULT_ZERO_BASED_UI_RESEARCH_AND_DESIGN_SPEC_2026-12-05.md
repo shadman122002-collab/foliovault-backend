@@ -676,3 +676,6 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 
 - During reader close or privacy veil, controls that change or fetch protected page state are disabled: Previous/Next, zoom controls, gestures, page retry and newly composed page requests.
 - Lamp retraction remains the prerequisite for closing the Reader; no page data or authorization is moved client-side.
+## 36. Explicit confirmation for unavailable Recipient grant cleanup — 2026-12-05
+
+- Removing a Disabled/Revoked grant from the Recipient device now requires explicit local-removal confirmation, states its local-only effect and is blocked while a storage operation is busy.
