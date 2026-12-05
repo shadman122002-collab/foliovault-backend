@@ -289,6 +289,7 @@ fun FolioVaultRedesignedShell(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
             val wideLayout = widthClass == FolioVaultWindowWidthClass.EXPANDED
+            val recipientSplitLayout = maxWidth >= 1000.dp
             val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
                 !recipientState.isAddingDocument
             val shouldShowNavigation =
@@ -397,7 +398,44 @@ fun FolioVaultRedesignedShell(
                                         val selectedGrant = selectedRecipientDeviceId?.let { id ->
                                             grants.bindings.firstOrNull { it.deviceId == id }
                                         }
-                                        if (selectedGrant != null) {
+                                        if (selectedGrant != null && recipientSplitLayout) {
+                                            Row(
+                                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Box(Modifier.weight(0.94f).fillMaxHeight()) {
+                                                    RecipientLibraryScreen(
+                                                state = recipientState,
+                                                selectedDeviceId = selectedRecipientDeviceId,
+                                                onAddDocument = {
+                                                    hasShownRecipientReveal = false
+                                                    onAddDocument()
+                                                },
+                                                onOpenDocument = onOpenDocument,
+                                                onUnlinkDevice = onUnlinkDevice,
+                                                onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
+                                            )
+                                                }
+                                                Box(Modifier.weight(1.06f).fillMaxHeight()) {
+                                                    RecipientDocumentDetailsScreen(
+                                                binding = selectedGrant,
+                                                tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
+                                                tokenActive = selectedGrant.deviceId in grants.activeTokenDeviceIds,
+                                                accessIssue = grants.accessIssues[selectedGrant.deviceId],
+                                                actionError = recipientState.errorBanner,
+                                                statusMessage = recipientState.statusBanner,
+                                                busy = recipientState.isBusy,
+                                                onBack = { selectedRecipientDeviceId = null },
+                                                onRead = { onOpenDocument(selectedGrant) },
+                                                onRenew = { onRenewToken(selectedGrant) },
+                                                onUnlink = {
+                                                    onUnlinkDevice(selectedGrant)
+                                                    selectedRecipientDeviceId = null
+                                                },
+                                            )
+                                                }
+                                            }
+                                        } else if (selectedGrant != null) {
                                             RecipientDocumentDetailsScreen(
                                                 binding = selectedGrant,
                                                 tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
@@ -416,7 +454,8 @@ fun FolioVaultRedesignedShell(
                                             )
                                         } else {
                                             RecipientLibraryScreen(
-                                                recipientState,
+                                                state = recipientState,
+                                                selectedDeviceId = selectedRecipientDeviceId,
                                                 onAddDocument = {
                                                     hasShownRecipientReveal = false
                                                     onAddDocument()
@@ -1079,6 +1118,7 @@ private fun RecipientActivationScreen(
 @Composable
 private fun RecipientLibraryScreen(
     state: RecipientUiState,
+    selectedDeviceId: String?,
     onAddDocument: () -> Unit,
     onOpenDocument: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
@@ -1177,6 +1217,7 @@ private fun RecipientLibraryScreen(
                         accessIssue = grants.accessIssues[binding.deviceId],
                         tokenActive = binding.deviceId in grants.activeTokenDeviceIds,
                         busy = state.isBusy,
+                        selected = binding.deviceId == selectedDeviceId,
                         onOpen = { onOpenDocument(binding) },
                         onOpenDetails = { onOpenDetails(binding) },
                         onUnlink = { pendingUnlink = binding },
@@ -1222,6 +1263,7 @@ private fun RecipientGrantCard(
     accessIssue: String?,
     tokenActive: Boolean,
     busy: Boolean,
+    selected: Boolean,
     onOpen: () -> Unit,
     onOpenDetails: () -> Unit,
     onUnlink: () -> Unit,
@@ -1230,7 +1272,8 @@ private fun RecipientGrantCard(
         Modifier.fillMaxWidth(),
         shape = FolioVaultShape.card,
         fill = Color(0xF7FFFFFF),
-        elevation = 4.dp,
+        edge = if (selected) FolioVaultPalette.CoreBlue.copy(alpha = 0.55f) else FolioVaultPalette.GlassEdge,
+        elevation = if (selected) 7.dp else 4.dp,
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
