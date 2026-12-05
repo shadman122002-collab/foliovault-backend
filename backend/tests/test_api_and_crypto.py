@@ -803,3 +803,146 @@ def test_owner_storage_check_never_succeeds_if_cleanup_fails(monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "STORAGE_CLEANUP_FAILED"
+
+
+def _activate_recipient_grant(client: TestClient, owner_token: str):
+    document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token)
+    private_key, public_key = _generate_ec_keypair()
+    activation = client.post(
+        "/api/v1/activate",
+        json={
+            "activation_code": activation_code,
+            "public_key_spki_b64": public_key,
+            "key_algorithm": "EC_P256_SHA256",
+            "key_security_level": "TEE",
+            "device_label": "Chat Test Recipient",
+        },
+    )
+    assert activation.status_code == 200, activation.text
+    return document_id, activation.json()["device_id"], activation.json()["access_token"], private_key
+
+
+def test_owner_recipient_chat_request_accept_message_and_presence_flow():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(client, owner_token)
+
+        # Owner creates the first-contact request against the active bound device grant.
+        create = client.post(
+            f"/api/v1/owner/chat/grants/{device_id}/requests",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"initial_message": "Hello Alex, I have a question about this document."},
+        )
+        assert create.status_code == 201, create.text
+        request_item = create.json()
+        conversation_id = request_item["conversation_id"]
+        request_id = request_item["id"]
+        assert request_item["status"] == "pending"
+        assert request_item["initial_message"]["body"].startswith("Hello Alex")
+
+        # The Recipient can see the opening request, but cannot send normal messages before accepting.
+        timeline_path = f"/api/v1/documents/{document_id}/chat"
+        recipient_timeline = client.get(
+            timeline_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "GET", timeline_path),
+        )
+        assert recipient_timeline.status_code == 200, recipient_timeline.text
+        timeline_data = recipient_timeline.json()
+        assert timeline_data["request_status"] == "pending"
+        assert timeline_data["requests"][0]["id"] == request_id
+        assert any(message["id"] == request_item["initial_message"]["id"] for message in timeline_data["messages"])
+
+        blocked_send_path = f"/api/v1/documents/{document_id}/chat/messages"
+        blocked_send = client.post(
+            blocked_send_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", blocked_send_path),
+            json={"body": "I will reply after I accept."},
+        )
+        assert blocked_send.status_code == 403
+        assert blocked_send.json()["detail"]["code"] == "CHAT_NOT_ACCEPTED"
+
+        accept_path = f"/api/v1/documents/{document_id}/chat/requests/{request_id}/accept"
+        accepted = client.post(
+            accept_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", accept_path),
+        )
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["status"] == "accepted"
+
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        owner_timeline_path = f"/api/v1/owner/chat/conversations/{conversation_id}"
+        owner_timeline = client.get(owner_timeline_path, headers=owner_headers)
+        assert owner_timeline.status_code == 200, owner_timeline.text
+        assert owner_timeline.json()["request_status"] == "accepted"
+
+        owner_message_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_send = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "Thank you. Please check the summary on page two."},
+        )
+        assert owner_send.status_code == 201, owner_send.text
+        assert owner_send.json()["sender_role"] == "owner"
+
+        recipient_refresh = client.get(
+            timeline_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "GET", timeline_path),
+        )
+        assert recipient_refresh.status_code == 200, recipient_refresh.text
+        refreshed = recipient_refresh.json()
+        assert any(message["body"].startswith("Thank you.") for message in refreshed["messages"])
+        assert refreshed["presence"]["online_window_seconds"] == 120
+
+        owner_inbox = client.get("/api/v1/owner/chat/conversations", headers=owner_headers)
+        assert owner_inbox.status_code == 200, owner_inbox.text
+        assert any(item["id"] == conversation_id for item in owner_inbox.json()["conversations"])
+
+
+def test_chat_policy_ban_blocks_device_and_owner_can_reset_policy():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(client, owner_token)
+        request_path = f"/api/v1/documents/{document_id}/chat/requests"
+        request_headers = _sign_pop_headers(private_key, device_id, recipient_token, "POST", request_path)
+
+        for warning_number in (1, 2):
+            blocked = client.post(
+                request_path,
+                headers=request_headers if warning_number == 1 else _sign_pop_headers(
+                    private_key, device_id, recipient_token, "POST", request_path
+                ),
+                json={"initial_message": "This contains sh1t language."},
+            )
+            assert blocked.status_code == 422
+            assert blocked.json()["detail"]["code"] == "CHAT_LANGUAGE_WARNING"
+            assert f"Warning {warning_number} of 3" in blocked.json()["detail"]["message"]
+
+        third = client.post(
+            request_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", request_path),
+            json={"initial_message": "This contains sh1t language again."},
+        )
+        assert third.status_code == 403
+        assert third.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        protected_page_path = f"/api/v1/documents/{document_id}/pages/1"
+        denied = client.get(
+            protected_page_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "GET", protected_page_path),
+        )
+        assert denied.status_code == 403
+        assert denied.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        reset = client.post(
+            f"/api/v1/owner/devices/{device_id}/policy-reset",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert reset.status_code == 200, reset.text
+        assert reset.json()["status"] == "device_policy_reset"
+        assert reset.json()["affected_records"] == 1
+
+        restored = client.get(
+            protected_page_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "GET", protected_page_path),
+        )
+        assert restored.status_code == 200, restored.text
