@@ -322,3 +322,11 @@ Recent commits:
 - Sidebar and bottom tabs use selectable semantics with Role.Tab and selected state. Decorative bottom icons no longer repeat the visible text label in their content description.
 - Default Owner avatar has a TalkBack content description; selected user portrait continues to have an image description.
 - Source read-back confirms the navigation/header changes in FolioVaultAppRoot.kt and the avatar semantics in OwnerProfileV2.kt. Runtime interaction, TalkBack, large text and actual device contrast are still pending.
+## 19. Owner chat/document source correction — 2026-12-05
+
+- OwnerChatThreadPaneV2 previously contained an invalid retry reference to `target` and a Recipient-only ViewModel method. It now retries with `openChatConversation(timeline.conversationId)`, which is the method actually exposed by OwnerViewModel.
+- Owner inbox has distinct initial loading, no-conversation, error and retry states; conversation retry uses the currently selected conversation ID, while inbox retry refreshes the inbox.
+- Initial Owner inbox fetch waits until any existing chat operation becomes idle before issuing the first request.
+- Tapping a recent document on Overview now opens that specific document's detail. Cached document/device data displays an explicit warning after refresh failure, including when it is used for the Owner chat start-request choices.
+- Health server time, Recipient/Owner presence last-active timestamps and token expiry labels use the shared device-locale formatter.
+- GitHub read-back confirmed the updated root source. No build, lint, CI, test, emulator or device run was performed.
