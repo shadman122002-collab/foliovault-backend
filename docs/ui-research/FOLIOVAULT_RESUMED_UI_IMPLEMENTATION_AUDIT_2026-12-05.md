@@ -404,3 +404,9 @@ Recent commits:
 
 - Added `selectableGroup()` to both the adaptive sidebar and compact bottom-navigation parent containers. Child items retain `Role.Tab`, selected state and visible text labels.
 - Commit `40efab923495d50404538f7d0078c413b60d6bc7`; Root read-back SHA `986464f3062d0cc9d8587b5faee2342531f8024c`.
+## 33. Vault cyan band and rose-metal hardware — 2026-12-05
+
+- `FolioVault3DPortalV2.kt` adds a restrained translucent cyan horizontal band and larger faint halo across the blue crystalline core and inner frame. The band remains behind the translucent hinged door.
+- PBR lock rings, eight retracting pins, hinge barrels and frame fasteners now use a soft rose-metal color (`#D4A8B9`) with high metallic response. It replaces the previous gold hardware, aligning more closely with the approved blue-core reference board.
+- Commit `d33202899f3c9e53c0f690b598a5c4bf5ceedc6c`; read-back SHA `b3ae6c1cd35dfdddf89e84a6959b13cc10a01af0`.
+- No emulator render or physical-device visual acceptance was run; actual band visibility through the translucent door remains a later visual-review item.
