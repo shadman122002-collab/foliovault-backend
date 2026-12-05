@@ -430,3 +430,11 @@ Recent commits:
 - The revoked/disabled handler updates the immutable grant snapshot immediately after clearing a RAM token, before trying to reload DataStore. This prevents the UI continuing to display a stale active-token badge if local reads fail.
 - Commit Repository `92c762b5162f936a11b77092de38ea8538f0f702`; read-back SHA `740b6d1651a1cfad03869bae48eb028d32d5135f`. Commit RecipientViewModel `59b3bf69846bbe11e64f626cd748dbbec8fa704b`; read-back SHA `327de3dcaaf668242d834fdf24b65815e25e13d7`.
 - No runtime or build verification was run.
+## 37. Chat coroutine exceptions and mutation partial success — 2026-12-05
+
+- Added cancellation rethrow and ordinary exception handling to Owner `refreshChatInbox`, `openChatConversation`, `createChatRequest`, `decideChatRequest`, `sendChatMessage`; Recipient `loadChatTimeline`, `startChatRequest`, `decideChatRequest`, `sendChatMessage`.
+- All these catch paths release `isChatBusy` and show a useful error instead of leaving the UI in a permanent spinner state.
+- Owner and Recipient create-request/decision operations set `serverMutationSucceeded` immediately after the server success response. If the follow-up timeline/inbox request throws, the UI states that the mutation completed and only refresh failed, preventing misleading “request failed” feedback that could encourage duplicate requests.
+- Owner ViewModel commit `330bc542752b26a280591626eb78bf13a79b45f8`; Recipient ViewModel commit `ea40e60e1a090042a72adfad5ddba7946f183ae8`.
+- Partial-success refinement commits: Owner `2189ad188c2c8b9927da621cba2073e86b1ea4e4`; Recipient `5420927a8ca4d3879207ad24c4192bdc7587ce18`.
+- GitHub read-back SHAs: Owner `45b75d139a5308c19bb2c0754dd6a65da0b71da3`; Recipient `324228b827a615c948a366c148641e09589faa27`. This is source read-back only; no compile, test or runtime verification was run.
