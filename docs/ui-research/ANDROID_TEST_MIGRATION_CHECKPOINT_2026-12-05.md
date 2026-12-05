@@ -19,7 +19,7 @@ The Robolectric test class now contains nine tests covering:
 8. Challenge signing payload uses UTF-8 byte lengths for non-ASCII device/document identifiers.
 9. Generated request nonces use the expected 128-bit lowercase hexadecimal representation; key-security API labels cannot promote unknown values to a hardware-backed classification.
 
-The backend suite also has two matching Android/server golden-vector tests for request proof and challenge payload byte parity.
+The backend suite has two matching Android/server golden-vector tests in the isolated pure-crypto file `backend/tests/test_crypto_vectors.py`, avoiding the API/DB integration fixture for these deterministic vectors.
 
 The previous placeholder instrumented test has also been replaced with five Android instrumented tests, including three `MainActivity` emulator route/entry tests:
 - Welcome workspace renders and starts without a stale `FLAG_SECURE` flag.
