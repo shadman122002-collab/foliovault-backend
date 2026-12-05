@@ -791,46 +791,57 @@ private fun OwnerDocumentsV2(
             it.ownerNote.contains(query, ignoreCase = true)
     }
 
-    if (selected != null) {
-        OwnerDocumentDetailV2(
-            doc = selected,
-            state = state,
-            viewModel = viewModel,
-            onBack = { onDocumentSelect(null) },
-        )
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Button(onClick = { showUpload = true }, enabled = !state.isBusy) { Text("Upload PDF") }
-                }
-            }
-            item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Search documents") },
-                    singleLine = true,
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val splitPane = maxWidth >= 720.dp
+        if (splitPane) {
+            Row(
+                Modifier.fillMaxSize().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OwnerDocumentListPaneV2(
+                    state = state,
+                    viewModel = viewModel,
+                    query = query,
+                    onQueryChange = { query = it },
+                    filtered = filtered,
+                    onUpload = { showUpload = true },
+                    onSelect = { onDocumentSelect(it) },
+                    modifier = Modifier.width(340.dp).fillMaxHeight(),
                 )
-            }
-            if (state.isLoadingDocuments && state.documents.isEmpty()) {
-                item { LoadingPanelV2("Loading documents…") }
-            } else if (state.documentsLoadError != null && state.documents.isEmpty()) {
-                item { MessagePanelV2("Could not load documents", state.documentsLoadError, "Retry", viewModel::refreshDocuments) }
-            } else if (filtered.isEmpty()) {
-                item { MessagePanelV2("No matching documents", "Try another title, recipient label or shared note.") }
-            } else {
-                items(filtered, key = { it.documentId }) { doc ->
-                    DocumentRowV2(doc, onClick = { onDocumentSelect(doc.documentId) })
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    if (selected != null) {
+                        OwnerDocumentDetailV2(
+                            doc = selected,
+                            state = state,
+                            viewModel = viewModel,
+                            onBack = { onDocumentSelect(null) },
+                        )
+                    } else {
+                        MessagePanelV2(
+                            title = "Select a document",
+                            body = "Choose a document from the list to inspect its recipient, access status and bound devices.",
+                        )
+                    }
                 }
             }
-            item { TextButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) { Text("Refresh list") } }
+        } else if (selected != null) {
+            OwnerDocumentDetailV2(
+                doc = selected,
+                state = state,
+                viewModel = viewModel,
+                onBack = { onDocumentSelect(null) },
+            )
+        } else {
+            OwnerDocumentListPaneV2(
+                state = state,
+                viewModel = viewModel,
+                query = query,
+                onQueryChange = { query = it },
+                filtered = filtered,
+                onUpload = { showUpload = true },
+                onSelect = { onDocumentSelect(it) },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 
@@ -843,6 +854,61 @@ private fun OwnerDocumentsV2(
             viewModel.uploadPdf(bytes, fileName, title, recipient, note)
         },
     )
+}
+
+@Composable
+private fun OwnerDocumentListPaneV2(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filtered: List<OwnerDocumentItemDto>,
+    onUpload: () -> Unit,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Documents",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = onUpload, enabled = !state.isBusy) { Text("Upload PDF") }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search documents") },
+                singleLine = true,
+            )
+        }
+        if (state.isLoadingDocuments && state.documents.isEmpty()) {
+            item { LoadingPanelV2("Loading documents…") }
+        } else if (state.documentsLoadError != null && state.documents.isEmpty()) {
+            item { MessagePanelV2("Could not load documents", state.documentsLoadError, "Retry", viewModel::refreshDocuments) }
+        } else if (filtered.isEmpty()) {
+            item { MessagePanelV2("No matching documents", "Try another title, recipient label or shared note.") }
+        } else {
+            items(filtered, key = { it.documentId }) { doc ->
+                DocumentRowV2(doc, onClick = { onSelect(doc.documentId) })
+            }
+        }
+        item {
+            TextButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) {
+                Text("Refresh list")
+            }
+        }
+    }
 }
 
 @Composable
