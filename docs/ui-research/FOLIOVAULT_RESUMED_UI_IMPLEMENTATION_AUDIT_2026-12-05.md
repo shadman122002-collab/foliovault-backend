@@ -352,3 +352,11 @@ Recent commits:
 - OwnerViewModel stores the active upload buffer only as a private identity reference, zeroes it in `finally`, and also zeroes a new buffer passed while another operation is busy.
 - Static typed-call audit: 0 mismatched Owner/Recipient ViewModel calls across the root's typed composables. This is not a build or compiler check.
 - No build/test/CI/emulator/device QA was run.
+## 23. Sensitive data and upload cancellation cleanup — 2026-12-05
+
+- OwnerSecurityV2 onDispose now empties its transient `current`, `next` and `confirm` passphrase Compose states, then calls `setSensitiveCredentialInputPresent(false)`.
+- OwnerViewModel.uploadPdf has one `CancellationException` catch that rethrows; `finally` still calls `pdfBytes.fill(0)` and clears `activeUploadBuffer` only if the identity matches. If an upload is submitted while another operation is busy, the incoming distinct buffer is zeroed immediately.
+- RecipientGrantListPaneV2 selected-tab state now uses `selected?.deviceId`; the invalid `target` identifier is absent from that function.
+- OwnerUploadDialogV2 dismisses only when `busy == false`; document access and device revoke confirmations already had the same guard.
+- Read-back SHAs: Root `d515acd89620b66b20a49dcf908069d3e81e9342`; OwnerViewModel `062ffae65c8c2f557bf675196c37f9296a8052cd`.
+- No compile, build, lint, test, CI, emulator or device validation was run.
