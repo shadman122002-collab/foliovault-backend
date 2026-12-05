@@ -386,9 +386,21 @@ private fun RecipientWorkspaceV2(
                     onAction = viewModel::initialize,
                 )
                 RecipientScreenState.NeedsActivation -> RecipientActivationV2(state, viewModel)
-                is RecipientScreenState.BoundVault,
-                is RecipientScreenState.Disabled,
-                is RecipientScreenState.Revoked -> {
+                is RecipientScreenState.Disabled -> RecipientUnavailableGrantV2(
+                    title = "Document access is disabled",
+                    body = screen.reason,
+                    binding = screen.binding,
+                    busy = state.isBusy,
+                    onRemove = { viewModel.unlinkDevice(screen.binding) },
+                )
+                is RecipientScreenState.Revoked -> RecipientUnavailableGrantV2(
+                    title = "This device has been revoked",
+                    body = screen.reason,
+                    binding = screen.binding,
+                    busy = state.isBusy,
+                    onRemove = { viewModel.unlinkDevice(screen.binding) },
+                )
+                is RecipientScreenState.BoundVault -> {
                     Row(Modifier.weight(1f).fillMaxWidth()) {
                         if (expanded) {
                             AreaSidebarV2(
@@ -417,6 +429,36 @@ private fun RecipientWorkspaceV2(
                             onSelect = onAreaChange,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientUnavailableGrantV2(
+    title: String,
+    body: String,
+    binding: PersistedDeviceBinding,
+    busy: Boolean,
+    onRemove: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        TintedContentPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = FolioVaultPalette.Danger)
+                Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+                Text(body, color = FolioVaultPalette.InkMuted)
+                Text(
+                    "Removing this local record does not change the Owner's server-side decision.",
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(onClick = onRemove, enabled = !busy) {
+                    Text("Remove local grant")
                 }
             }
         }
@@ -1094,6 +1136,13 @@ private fun OwnerMessagesV2(
             }
         } else {
             item { Text("Conversation · ${timeline.conversationId}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted) }
+            item {
+                PresenceLineV2(
+                    label = "Recipient",
+                    online = timeline.presence.recipientOnline,
+                    lastActiveAt = timeline.presence.recipientLastActiveAt,
+                )
+            }
             items(timeline.requests, key = { it.id }) { request ->
                 if (request.status == "pending" && request.senderRole == "recipient") {
                     TintedContentPanel(Modifier.fillMaxWidth()) {
@@ -1396,6 +1445,13 @@ private fun RecipientMessagesV2(
             }
         }
         if (timeline != null) {
+            item {
+                PresenceLineV2(
+                    label = "Owner",
+                    online = timeline.presence.ownerOnline,
+                    lastActiveAt = timeline.presence.ownerLastActiveAt,
+                )
+            }
             items(timeline.requests, key = { it.id }) { request ->
                 if (request.status == "pending" && request.senderRole == "owner") {
                     TintedContentPanel(Modifier.fillMaxWidth()) {
@@ -1644,6 +1700,31 @@ private fun ConversationRowV2(
             Text(conversation.recipientLabel, color = FolioVaultPalette.InkMuted)
             Text(conversation.lastMessage?.body ?: "No approved message preview", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
             Text("${conversation.status} · ${conversation.unreadCount} unread", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep)
+        }
+    }
+}
+
+@Composable
+private fun PresenceLineV2(
+    label: String,
+    online: Boolean,
+    lastActiveAt: String?,
+) {
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(8.dp).clip(CircleShape)
+                    .background(if (online) FolioVaultPalette.Success else FolioVaultPalette.InkMuted),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (online) "$label currently active" else "$label · last active ${lastActiveAt ?: "not reported"}",
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
