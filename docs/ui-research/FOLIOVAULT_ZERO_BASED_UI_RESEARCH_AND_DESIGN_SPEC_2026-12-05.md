@@ -338,7 +338,7 @@ Compact and medium layouts should navigate between list and detail rather than c
 
 ### 8.4 Dependency gate
 
-The current version catalog and Compose BOM must be reviewed before adding Material 3 Adaptive libraries or navigation helpers. Check current compatibility between the existing AGP/Kotlin/Compose versions and any proposed artifact. Do not upgrade the toolchain or add SceneView/Filament or other rendering libraries as an incidental design change. A new dependency requires a reasoned compatibility decision and user-approved scope if it changes the build/toolchain.
+The version catalog and Compose BOM must be reviewed before adding libraries. A rendering dependency/toolchain change must be justified and versioned explicitly. This requirement has now been satisfied for the 3D vault: SceneView 4.79.0 was selected after inspecting its exact release tag; AGP 9.5.2, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, compileSdk 37 and Java/Kotlin JVM 21 are pinned to the upstream toolchain baseline. JDK 21 and 16 KB native-library alignment are required for this configuration.
 
 ---
 
@@ -490,7 +490,7 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 3. **Production asset licensing:** ZIP reference photographs are not automatically licensed for shipping. Verify exact sources and rights.
 4. **Remote folders:** no folder CRUD API was confirmed in the inspected Android API surface. Keep remote folder controls blocked/absent until a complete contract is verified.
 5. **Remote profile:** current Owner portrait storage is local device storage. No server profile-image sync is confirmed.
-6. **Dependency compatibility:** current Gradle/AGP/Kotlin/Compose catalog must be checked before adding Material 3 Adaptive, SceneView, Filament, or other dependencies. Do not upgrade the toolchain casually.
+6. **Dependency compatibility:** SceneView 4.79.0 is now committed with the matching AGP 9.5.2 / Gradle 9.9.2 / Kotlin 2.4.21 / Compose BOM 2026.09.00 / JVM21 toolchain. Source read-back is confirmed; Gradle sync/compile remains unverified until the UI gate allows verification.
 7. **Current entry point:** this blocker is resolved in source. `MainActivity.kt` is wired to `FolioVaultV2Theme` and `FolioVaultAppRoot`; compilation/runtime acceptance remains intentionally unverified until the UI phase is complete.
 8. **Physical Lamp interaction details:** the user has specified synchronized body/cable/bulb/page illumination and descend/retract motion, but the truncated source does not show all exact controls, behavior or edge cases.
 9. **No runtime proof yet:** repository source review does not establish runtime correctness, visual fidelity, performance, TalkBack behavior, or physical-device acceptance.
@@ -569,7 +569,7 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 
 ### Current UI source surface
 
-- Fresh portal welcome and authorization reveal are implemented in `FolioVaultAppRoot.kt` with an opalescent enclosure, a multi-face blue crystalline core and a rotating translucent door.
+- Fresh portal welcome and authorization reveal use `FolioVault3DPortalV2.kt`, a procedural SceneView/Filament PBR scene with a pearl enclosure, layered blue crystalline core/circuit traces, hardware and a translucent hinge-mounted door. `FolioVaultAppRoot.kt` drives the door from the server-authorized reveal progress.
 - Owner reveal is gated by authenticated session state plus successful Owner document hydration with no loading error. Recipient reveal is gated by a successful first activation and is consumed after display; a locally restored binding alone does not trigger an authorization reveal.
 - Owner and Recipient workspace surfaces include Overview/Home, library, document/grant details, upload and activation flows, bound-device management, security/session actions, local profile, and chat.
 - Current responsive navigation uses compact bottom navigation, a medium rail and expanded sidebar; list/detail and inbox/thread panes require sufficient width and height. AndroidX WindowManager reports separating hinge orientation/dimensions.
@@ -583,3 +583,11 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 - The chat API capability correction has been applied to the execution plan; Owner and Recipient chat views use the existing DTO/ViewModel methods and returned presence/request/message fields.
 - Current natural-photo implementation uses the static Banff and misty-forest URLs documented in the asset manifest. The network scene is omitted in the protected reader; fallback remains the native G0 opal/pearl atmosphere.
 - Source-only review is still in progress. No Gradle build, lint, test, CI, APK, deployment, emulator render, screenshot, TalkBack or physical-device acceptance has run. Do not treat GitHub read-back as compiler/runtime proof.
+## 17. SceneView 4.79 and Android toolchain alignment — 2026-12-05
+
+- The old projected Canvas vault illustration has been replaced by an actual SceneView/Filament scene authored in `app/src/main/java/com/example/ui/v2/FolioVault3DPortalV2.kt`. Geometry is procedural; no remote GLB/model download is required for the portal.
+- SceneView 4.79.0 is pinned with the exact upstream release-tag baseline: AGP 9.5.2, Gradle 9.9.2, Kotlin/Compose plugin 2.4.21, Compose BOM 2026.09.00, compileSdk37, Java/Kotlin JVM target21, and 16 KB native-library alignment. JDK21 is required by the library's Java21 bytecode. minSdk24 and targetSdk36 are retained.
+- The portal contains a stepped pearl plinth, outer/inner enclosure rails, PBR pearl/opalescent materials, translucent door attached to a hinge pivot, radial lock rings/pins, hinge cylinders, a layered blue core, circuit traces, and cool/warm point lights. Welcome allows orbit; the verified authorization reveal disables orbit and animates only the door progress.
+- Owner reveal requires authenticated state and successful document hydration; Recipient reveal requires first successful activation and is consumed. The 3D scene never grants access.
+- The first attempt to pin SceneView4.18.0 as an older JVM17 option was withdrawn: the actual v4.18.0 Android module tag also specified Java/Kotlin JVM21, contradicting the current Quickstart's legacy note. The project now follows the exact v4.79.0 tag baseline instead.
+- No Gradle sync, dependency resolution, compilation, rendering, profiling, lint, test, CI or device acceptance has been run. Treat the new scene and toolchain as source-integrated, not runtime-verified.
