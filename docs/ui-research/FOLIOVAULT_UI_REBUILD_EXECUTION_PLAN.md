@@ -716,3 +716,8 @@ Horizontal tabletop bounds are still captured but not yet used for coordinate-ac
 - `requestViewerPage` handles repository exceptions separately from normal `VaultResult` failures. It rethrows cancellation and checks that the same reader is still open, not privacy-veiled, and still bound to the exact same server/device/document before writing a page error.
 - If a page renewal fails because refreshed local binding metadata cannot be saved, the RAM token is already cleared by the Repository and the ViewModel removes the token ID/expiry from the global grant snapshot before applying reader-specific result state.
 - This prevents a late exception from a closed/veiled/replaced document from mutating a newer reader state and prevents an unpersisted token from appearing active in Recipient Profile.
+## 41. Owner sign-in transient secret lifecycle — 2026-12-05
+
+- Owner sign-in now rethrows coroutine cancellation and releases `isBusy` on ordinary repository exceptions. On failure the passphrase remains in the current screen for deliberate retry; it is not reported as success.
+- Successful sign-in clears the passphrase and `hasSensitiveCredentialInput` as the authenticated state is established.
+- Leaving the Owner sign-in surface clears `OwnerViewModel.passphraseInput` and resets the sensitive-input flag. The sign-in screen's local visibility state is not saveable across re-entry.
