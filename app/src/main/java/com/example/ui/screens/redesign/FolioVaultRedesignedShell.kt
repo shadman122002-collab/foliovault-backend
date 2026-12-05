@@ -1705,7 +1705,9 @@ private fun OwnerOverviewScreen(
                 Icon(Icons.Default.Refresh, contentDescription = "Refresh documents")
             }
         }
-        state.errorBanner?.let { InlineNotice(it, true) }
+        state.errorBanner
+            ?.takeIf { it != state.documentsLoadError }
+            ?.let { InlineNotice(it, true) }
         state.statusBanner?.let { InlineNotice(it, false) }
         OwnerServiceHealthCard(
             health = state.serviceHealth,
