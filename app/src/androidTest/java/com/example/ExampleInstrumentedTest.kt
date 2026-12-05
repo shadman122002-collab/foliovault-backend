@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
 import java.security.KeyStore
+import java.security.interfaces.ECPublicKey
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
@@ -96,6 +97,8 @@ class FolioVaultStartupInstrumentedTest {
             val publicKeyBytes = Base64.decode(metadata.publicKeySpkiB64, Base64.DEFAULT)
             val publicKey = KeyFactory.getInstance("EC")
                 .generatePublic(X509EncodedKeySpec(publicKeyBytes))
+            assertTrue("Registered signing key must be an elliptic-curve key", publicKey is ECPublicKey)
+            assertEquals("P-256 public key must use a 256-bit curve order", 256, (publicKey as ECPublicKey).params.order.bitLength())
             val verifier = Signature.getInstance("SHA256withECDSA")
             verifier.initVerify(publicKey)
             verifier.update(payload)
