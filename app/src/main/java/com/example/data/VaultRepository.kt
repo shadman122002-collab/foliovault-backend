@@ -428,11 +428,19 @@ class VaultRepository(
 
     suspend fun ownerLogout(serverUrl: String): VaultResult<Unit> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
+        // Local sign-out must not depend on network availability.
         tokenVault.clearOwnerSession()
         if (token == null) return@withContext VaultResult.Success(Unit)
-        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrNull() ?: return@withContext VaultResult.Success(Unit)
-        safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }
-        VaultResult.Success(Unit)
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure(
+                "INVALID_URL",
+                it.message ?: "The local session was cleared, but remote logout could not be confirmed.",
+            )
+        }
+        when (val result = safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }) {
+            is VaultResult.Failure -> result
+            is VaultResult.Success -> VaultResult.Success(Unit)
+        }
     }
 
     suspend fun ownerRevokeAllSessions(serverUrl: String): VaultResult<Int> = withContext(Dispatchers.IO) {
