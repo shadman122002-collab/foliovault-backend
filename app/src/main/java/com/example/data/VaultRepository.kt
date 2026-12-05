@@ -132,7 +132,16 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        bindingStore.saveServerUrl(normalizedUrl)
+        try {
+            bindingStore.saveServerUrl(normalizedUrl)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_STORAGE_ERROR",
+                "This device could not save the Recipient server setting. Check local storage and try again.",
+            )
+        }
 
         val keyMeta = try {
             keyManager.getOrCreateDeviceKey()
@@ -162,30 +171,43 @@ class VaultRepository(
             is VaultResult.Failure -> response
             is VaultResult.Success -> {
                 val body = response.data
-                body.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                // If this is a replacement grant for a document already listed locally,
-                // discard the old device token before replacing the encrypted record.
-                bindingStore.loadBindings()
-                    .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
-                    .forEach { tokenVault.clearRecipientToken(it.deviceId) }
-                val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
-                tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
+                try {
+                    body.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                    // If this is a replacement grant for a document already listed locally,
+                    // discard the old device token before replacing the encrypted record.
+                    bindingStore.loadBindings()
+                        .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
+                        .forEach { tokenVault.clearRecipientToken(it.deviceId) }
+                    val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
+                    tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
 
-                val binding = PersistedDeviceBinding(
-                    serverUrl = normalizedUrl,
-                    deviceId = body.deviceId,
-                    documentId = body.document.documentId,
-                    activationRef = body.activationRef,
-                    recipientLabel = body.document.recipientLabel,
-                    documentTitle = body.document.title,
-                    ownerNote = body.document.ownerNote,
-                    pageCount = body.document.pageCount,
-                    keyFingerprint = body.keyFingerprint,
-                    keySecurityLevel = body.keySecurityLevel,
-                    keyAlias = keyMeta.alias,
-                )
-                bindingStore.saveBinding(binding)
-                VaultResult.Success(binding)
+                    val binding = PersistedDeviceBinding(
+                        serverUrl = normalizedUrl,
+                        deviceId = body.deviceId,
+                        documentId = body.document.documentId,
+                        activationRef = body.activationRef,
+                        recipientLabel = body.document.recipientLabel,
+                        documentTitle = body.document.title,
+                        ownerNote = body.document.ownerNote,
+                        pageCount = body.document.pageCount,
+                        keyFingerprint = body.keyFingerprint,
+                        keySecurityLevel = body.keySecurityLevel,
+                        keyAlias = keyMeta.alias,
+                    )
+                    bindingStore.saveBinding(binding)
+                    VaultResult.Success(binding)
+                } catch (cancelled: CancellationException) {
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The one-time activation was accepted by the server, but without an
+                    // encrypted local binding this device must not retain the new token.
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_SAVE_FAILED",
+                        "The server accepted activation, but this device could not save the encrypted grant. Ask the Owner to issue a new one-time code after local storage is available.",
+                    )
+                }
             }
         }
     }
@@ -238,20 +260,32 @@ class VaultRepository(
                 is VaultResult.Failure -> exchangeResult
                 is VaultResult.Success -> {
                     val data = exchangeResult.data
-                    data.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                    tokenVault.setRecipientToken(
-                        binding.deviceId,
-                        data.accessToken,
-                        parseIsoEpochSeconds(data.tokenExpiresAt),
-                    )
-                    val updated = binding.copy(
-                        documentTitle = data.document.title,
-                        recipientLabel = data.document.recipientLabel,
-                        ownerNote = data.document.ownerNote,
-                        pageCount = data.document.pageCount,
-                    )
-                    bindingStore.saveBinding(updated)
-                    VaultResult.Success(updated)
+                    try {
+                        data.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                        tokenVault.setRecipientToken(
+                            binding.deviceId,
+                            data.accessToken,
+                            parseIsoEpochSeconds(data.tokenExpiresAt),
+                        )
+                        val updated = binding.copy(
+                            documentTitle = data.document.title,
+                            recipientLabel = data.document.recipientLabel,
+                            ownerNote = data.document.ownerNote,
+                            pageCount = data.document.pageCount,
+                        )
+                        bindingStore.saveBinding(updated)
+                        VaultResult.Success(updated)
+                    } catch (cancelled: CancellationException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Do not leave a fresh RAM token attached to an unpersisted binding state.
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_SAVE_FAILED",
+                            "The server renewed access, but this device could not update the encrypted grant. Check local storage and retry renewal.",
+                        )
+                    }
                 }
             }
         }
@@ -314,8 +348,17 @@ class VaultRepository(
                         ownerNote = doc.ownerNote,
                         pageCount = doc.pageCount,
                     )
-                    bindingStore.saveBinding(updated)
-                    VaultResult.Success(updated)
+                    try {
+                        bindingStore.saveBinding(updated)
+                        VaultResult.Success(updated)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        VaultResult.Failure(
+                            "LOCAL_METADATA_SAVE_FAILED",
+                            "Server access was confirmed, but the refreshed document details could not be saved locally. Check storage and retry.",
+                        )
+                    }
                 }
             }
         }
