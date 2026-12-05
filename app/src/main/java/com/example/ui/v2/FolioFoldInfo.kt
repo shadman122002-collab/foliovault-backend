@@ -21,6 +21,11 @@ internal data class FolioFoldInfo(
     val state: FoldingFeature.State,
     val hingeWidth: Dp,
     val hingeHeight: Dp,
+    /** Absolute hinge bounds converted from the app-window coordinate space. */
+    val hingeLeft: Dp,
+    val hingeTop: Dp,
+    val hingeRight: Dp,
+    val hingeBottom: Dp,
 )
 
 @Composable
@@ -47,6 +52,10 @@ internal fun rememberFolioFoldInfo(): FolioFoldInfo? {
             state = it.state,
             hingeWidth = with(density) { it.bounds.width().toDp() },
             hingeHeight = with(density) { it.bounds.height().toDp() },
+            hingeLeft = with(density) { it.bounds.left.toDp() },
+            hingeTop = with(density) { it.bounds.top.toDp() },
+            hingeRight = with(density) { it.bounds.right.toDp() },
+            hingeBottom = with(density) { it.bounds.bottom.toDp() },
         )
     }
 }
