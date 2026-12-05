@@ -365,3 +365,9 @@ Recent commits:
 - Added progress panels for cached-record refresh in Overview, Documents list/detail, Bound Devices and chat's device-choice section.
 - Initial loading still uses the empty-cache loading panel. Cached refresh uses a distinct “Refreshing…” message and leaves old records visible. Failed refresh displays the stale-record warning.
 - Commit `a6b8caddefa8b0539787fee4e8750765c7ecb6fd`; GitHub read-back confirmed all five refresh strings in the active Root file.
+## 25. G0 water-droplet glass detail — 2026-12-05
+
+- Added five subtle lens-like droplets to the G0 atmospheric Canvas in `FolioVaultTheme.kt`; each uses a low-alpha radial body, thin rim, compact specular highlight and subtle refraction arc.
+- The droplets are edge-positioned and remain underneath the actual UI hierarchy. Stable G3 content panels and the matte Reader canvas cover the G0 layer rather than allowing droplet texture to impair information legibility.
+- Commit `b85d84081484f8c692c34e9a1a469903f68b3af7`; read-back SHA `644130ddf1ba6788b9207530c6e216dbeb3d8557`.
+- The visual effect has not been rendered on an emulator/device, so density/contrast/placement acceptance remains pending.
