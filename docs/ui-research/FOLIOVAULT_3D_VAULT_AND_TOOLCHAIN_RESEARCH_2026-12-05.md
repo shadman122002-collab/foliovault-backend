@@ -111,6 +111,18 @@ This work is **source-level only**. GitHub file read-back confirms the current s
 The next eventual verification phase must check, in order, Gradle sync/dependency resolution and compile, SceneView API linkage, portal renders on a real API 24+ device/emulator, alpha composition, camera touch, open/close animation, reduced-motion behaviour, 16 KB native alignment, and mid/low-tier GPU performance. The user has explicitly prohibited running verification before the complete Owner/Recipient UI redesign is finished, so none of those checks is run now.
 ## 8. Source-level API and resource-lifecycle audit — 2026-12-05
 
+## 9. Vault motion sequence traced to the master specification — 2026-12-05
+
+The master specification's motion note at lines 465–469 explicitly names a distant-to-near vault camera move, authentication, mechanical unlocking, then door opening. The current source implements that order:
+
+1. **Welcome approach:** SceneView camera starts at Z=9.0 and animates toward Z=5.7 over 2.6 seconds using a reduced-motion-aware timing. Orbit input is disabled during the move and enabled when the approach completes.
+2. **Authentication gate:** Owner reveal starts only after authenticated session plus successful Owner document hydration. Recipient reveal starts only after first successful activation; the activation cue is consumed after display.
+3. **Mechanical unlock:** one reveal progress drives two counter-rotating lock rings and retracts the eight radial pins. A short hold follows the pin retraction.
+4. **Door opening:** after the unlock stage, the translucent door rotates on its hinge pivot. The radial lock and door hardware are children of the same pivot, preserving physical attachment.
+5. **Reduced motion:** if system animator motion is disabled, the camera approach and unlock/open transition snap to their final states rather than playing sequential animation.
+
+The sequence remains a UI presentation. Owner and Recipient server authorization is performed by the existing ViewModels/Repository and is not delegated to the 3D scene. These dimensions/timings are implementation parameters chosen to realize the source's sequence; the source does not prescribe exact camera distance, seconds, ring turns or door angle.
+
 Exact SceneView 4.79.0 source was inspected for the following signatures used by FolioVault:
 
 - SceneView composable: TextureSurface, alpha-capable isOpaque=false, engine/camera-node and camera-manipulator parameters.
