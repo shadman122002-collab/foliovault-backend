@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Base64
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,9 +17,11 @@ import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
 import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
+import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.v2.FolioVaultV2Theme
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
@@ -30,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -267,6 +271,38 @@ class FolioVaultRobolectricTest {
         assertEquals(KeySecurityLevel.SOFTWARE, KeySecurityLevel.fromApi("software"))
         assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi("unexpected"))
         assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi(null))
+    }
+
+    @Test
+    fun `owner avatar loader recovers valid backup when primary image is corrupted`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        listOf(target, temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
+
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val backupBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        bitmap.recycle()
+
+        try {
+            target.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03))
+            backup.writeBytes(backupBytes)
+
+            val restored = LocalOwnerAvatarStore(context).load()
+            assertNotNull("Last known-good avatar backup should be recoverable", restored)
+            assertEquals(64, restored!!.width)
+            assertEquals(64, restored.height)
+            assertTrue("Recovered portrait should be promoted to the primary file", target.isFile)
+            assertFalse("Consumed backup should be removed after successful recovery", backup.exists())
+            restored.recycle()
+        } finally {
+            backupBytes.fill(0)
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
+        }
     }
 
     @Test
