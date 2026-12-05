@@ -87,6 +87,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -3229,13 +3230,23 @@ private fun OwnerProfileCard(
                     Slider(
                         value = cropHorizontal,
                         onValueChange = { cropHorizontal = it },
-                        modifier = Modifier.testTag("owner_profile_crop_horizontal"),
+                        modifier = Modifier
+                            .testTag("owner_profile_crop_horizontal")
+                            .semantics {
+                                contentDescription = "Horizontal profile photo crop position"
+                                stateDescription = "${(cropHorizontal * 100).toInt()} percent"
+                            },
                     )
                     Text("Vertical position", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = cropVertical,
                         onValueChange = { cropVertical = it },
-                        modifier = Modifier.testTag("owner_profile_crop_vertical"),
+                        modifier = Modifier
+                            .testTag("owner_profile_crop_vertical")
+                            .semantics {
+                                contentDescription = "Vertical profile photo crop position"
+                                stateDescription = "${(cropVertical * 100).toInt()} percent"
+                            },
                     )
                     Text(
                         "Move the image to choose the visible square before saving.",
