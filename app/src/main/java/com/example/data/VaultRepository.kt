@@ -332,10 +332,10 @@ class VaultRepository(
                 is VaultResult.Failure -> {
                     if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED") {
                         syncServerTime(api)
-                        val renewed = renewAccessToken(binding)
-                        if (renewed is VaultResult.Success) {
-                            return@withContext renewed
-                        }
+                        // Preserve the renewal failure itself. A local encrypted
+                        // binding write failure or server revocation is more actionable
+                        // than returning the original expired-token response.
+                        return@withContext renewAccessToken(binding)
                     }
                     metaRes
                 }
