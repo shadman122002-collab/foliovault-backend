@@ -140,3 +140,36 @@ Additional evidence:
 - SceneView Architecture / resource lifecycle: https://sceneview.github.io/docs/architecture/
 - SceneView 4.79 MaterialLoader: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/loaders/MaterialLoader.kt
 - SceneView 4.79 CameraNode: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/node/CameraNode.kt
+
+## 10. Aspect-responsive camera and Reader Lamp requirement trace — 2026-12-05
+
+### Vault camera framing
+
+The camera approach is selected from the app-window aspect ratio in `vaultCameraDistanceV2(aspectRatio)` and passed to `FolioVault3DPortalV2`:
+
+| App-window aspect ratio | Fitted camera distance |
+|---|---:|
+| below 0.58 | 8.4 |
+| 0.58 to below 0.82 | 7.6 |
+| 0.82 to below 1.15 | 6.9 |
+| 1.15 or wider | 6.1 |
+
+The welcome approach animates `cameraApproach` from 0 to 1 over 2600 ms when system animations are enabled. In the 3D component, the live distance is `fittedDistance * (1.58 - 0.58 * approach)`. The camera manipulator uses the fitted distance as its home position. Orbit input is disabled during travel and enabled after the approach reaches its end threshold; reduced-motion mode snaps the approach to its final state.
+
+These thresholds and distances are implementation parameters, not numeric requirements from the user. Their rendered framing still needs review on portrait phones, landscape phones, folded/unfolded foldables and tablets.
+
+### Reader Lamp — exact user-source requirement mapped to code
+
+The uploaded master UI source (`Pasted text(2).txt`, motion note around lines 467–469) says the Reader Lamp must not be just a bulb-light animation. It explicitly requires **Lamp body, suspension cable, bulb state and PDF page illumination to be synchronized to the same state**, with a hanging Lamp descent/retraction.
+
+Current source mapping:
+
+- `ProtectedReaderV2` owns `lampEnabled` and one `Animatable(0f)` named `lampTravel`.
+- One `LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive)` selects a target of 1 when the Lamp is enabled and the Reader is active, or 0 when retracted, closing or privacy-veiled. The same `lampTravel.value` is passed to `ReaderLampLightV2`.
+- `ReaderLampLightV2(progress)` derives the suspension-cable endpoint and length from `66.dp * progress`; the shade/body top position is derived from that same cable length.
+- Connector, shade/body fill and highlight, bulb centre, bulb glow and bulb opacity all derive from the same progress value.
+- The PDF page-light radial gradient is drawn by the same Lamp renderer and its intensity is also multiplied by the same progress. Its alpha is deliberately low to preserve protected PDF text readability.
+- Retraction reverses the same progress toward zero; body, bulb, cable length and page illumination fade/retract together. If system animator motion is disabled, the progress snaps to its endpoint.
+- In book-fold Reader layout, Lamp controls are in the left control pane; the protected server-rendered PDF page workspace and Lamp/page-light overlay are in the right pane. Compact layout uses compact Reader controls and a full-width page area.
+
+**Source requirement vs implementation choice:** synchronized body/cable/bulb/page illumination and descent/retraction are explicit user requirements. The 66dp cable travel, bulb/shade dimensions, glow radius/intensity, spring damping/stiffness and exact motion timing are engineering choices because the supplied master TXT does not specify numeric values before it truncates with `Context window full`. They must not be described as exact user-specified values. No rendered visual or physical-device acceptance has been performed.
