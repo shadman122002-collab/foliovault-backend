@@ -11,6 +11,7 @@ name: Backend validation
       - foliovault-ui-continuation-20261203
       - foliovault-server-resilience-20261203
       - foliovault-vault-experience-20261203
+      - foliovault-full-ui-redesign-20261204
     paths:
       - "backend/**"
       - ".github/workflows/backend-validation.yml"
