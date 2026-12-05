@@ -112,3 +112,11 @@ The following focused defects were found during the Owner upload/profile source 
 Source commits: `422413d`, `a521b13`, `e39a5b3`, `b7c8f9c`.
 
 These are focused source fixes, not completion of the full Owner/Recipient redesign. The reference-by-reference screen pass, all responsive/accessibility states, and physical visual acceptance remain open. All section-wise and full verification gates remain untouched. **No CI, build, unit test, UI test, Android test, audit, APK, merge or deployment was run.**
+
+
+### Additional 5 December 2026 — batch upload interaction completion
+- Batch cancellation is now available during metadata preflight and destination-folder creation, with indeterminate progress until measured byte progress begins.
+- Generic Owner operation progress is suppressed during an active batch so the UI does not show duplicate progress indicators.
+- Successful upload/folder completion uses a success banner; batch/folder errors remain errors. A folder-filing failure after upload cannot be overwritten by a success message.
+- Source commits: `439ce37`, `0a644c3`, `ddb083e`.
+- These corrections improve the Owner upload flow but do not complete the full UI redesign. No verification stage has been run.
