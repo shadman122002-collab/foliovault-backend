@@ -784,7 +784,7 @@ private fun VaultUnlockRevealScreen(
 @Composable
 private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compactHeader = maxWidth < 380.dp
+        val compactHeader = maxWidth < 420.dp
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             FolioVaultGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
