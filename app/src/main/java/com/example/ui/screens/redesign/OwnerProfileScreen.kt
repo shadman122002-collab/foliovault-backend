@@ -263,7 +263,7 @@ fun OwnerProfileScreen(
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Default.Tune,
+                        Icons.Default.Settings,
                         contentDescription = null,
                         tint = FolioVaultPalette.CoreBlueDeep,
                     )
