@@ -142,8 +142,6 @@ fun ProtectedContinuousReaderScreen(
                     Text(
                         documentTitle,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
