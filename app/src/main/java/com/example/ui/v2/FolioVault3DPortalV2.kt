@@ -96,7 +96,7 @@ internal fun FolioVault3DPortalV2(
         } else {
             "Closed."
         }
-        progress < 0.46f -> "Mechanical lock unlocking."
+        progress < 0.48f -> "Mechanical lock unlocking."
         progress < 0.99f -> "Vault door opening."
         else -> "Open after the authorization sequence."
     }
