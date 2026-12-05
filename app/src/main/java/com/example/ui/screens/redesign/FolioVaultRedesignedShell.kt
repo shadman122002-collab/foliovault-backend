@@ -4197,19 +4197,19 @@ private fun OwnerSecurityScreen(
                             onCurrentPassphraseChange = { value ->
                                 currentPassphrase = value.take(256)
                                 onSensitiveCredentialInputChange(
-                                    value.isNotBlank() || newPassphrase.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                    value.isNotEmpty() || newPassphrase.isNotEmpty() || confirmNewPassphrase.isNotEmpty(),
                                 )
                             },
                             onNewPassphraseChange = { value ->
                                 newPassphrase = value.take(256)
                                 onSensitiveCredentialInputChange(
-                                    currentPassphrase.isNotBlank() || value.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                    currentPassphrase.isNotEmpty() || value.isNotEmpty() || confirmNewPassphrase.isNotEmpty(),
                                 )
                             },
                             onConfirmPassphraseChange = { value ->
                                 confirmNewPassphrase = value.take(256)
                                 onSensitiveCredentialInputChange(
-                                    currentPassphrase.isNotBlank() || newPassphrase.isNotBlank() || value.isNotBlank(),
+                                    currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty() || value.isNotEmpty(),
                                 )
                             },
                             onToggleCurrentVisibility = { showCurrentPassphrase = !showCurrentPassphrase },
