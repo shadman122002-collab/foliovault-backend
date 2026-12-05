@@ -290,6 +290,7 @@ fun FolioVaultRedesignedShell(
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
             val wideLayout = widthClass == FolioVaultWindowWidthClass.EXPANDED
             val recipientSplitLayout = maxWidth >= 1000.dp
+            val ownerSplitLayout = maxWidth >= 1000.dp
             val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
                 !recipientState.isAddingDocument
             val shouldShowNavigation =
@@ -482,7 +483,49 @@ fun FolioVaultRedesignedShell(
                                     val selectedDocument = selectedOwnerDocumentId?.let { id ->
                                         ownerState.documents.firstOrNull { it.documentId == id }
                                     }
-                                    if (selectedDocument != null) {
+                                    if (
+                                        selectedDocument != null &&
+                                        ownerSplitLayout &&
+                                        OwnerDestination.valueOf(ownerDestination) == OwnerDestination.DOCUMENTS
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Box(Modifier.weight(0.94f).fillMaxHeight()) {
+                                                OwnerDocumentsScreen(
+                                                    state = ownerState,
+                                                    selectedDocumentId = selectedOwnerDocumentId,
+                                                    onRefresh = onOwnerRefresh,
+                                                    onUpload = {
+                                                        pickedPdf = null
+                                                        pickError = null
+                                                        uploadFeedback = null
+                                                        uploadingPdfName = null
+                                                        uploadResultPending = false
+                                                        uploadHasStarted = false
+                                                        showUploadDialog = true
+                                                    },
+                                                    onGenerateCode = onGenerateCode,
+                                                    onToggleDocumentAccess = onToggleDocumentAccess,
+                                                    onOpenDocument = { selectedOwnerDocumentId = it.documentId },
+                                                )
+                                            }
+                                            Box(Modifier.weight(1.06f).fillMaxHeight()) {
+                                                OwnerDocumentDetailsScreen(
+                                            document = selectedDocument,
+                                            busy = ownerState.isBusy,
+                                            actionError = ownerState.errorBanner?.takeIf { it != ownerState.documentsLoadError },
+                                            listLoadError = ownerState.documentsLoadError,
+                                            statusMessage = ownerState.statusBanner,
+                                            onBack = { selectedOwnerDocumentId = null },
+                                            onIssueCode = { onGenerateCode(selectedDocument.documentId) },
+                                            onToggleAccess = { onToggleDocumentAccess(selectedDocument.documentId, it) },
+                                            onRevokeDevice = onRevokeDevice,
+                                        )
+                                            }
+                                        }
+                                    } else if (selectedDocument != null) {
                                         OwnerDocumentDetailsScreen(
                                             document = selectedDocument,
                                             busy = ownerState.isBusy,
@@ -513,9 +556,10 @@ fun FolioVaultRedesignedShell(
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
                                             )
                                             OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
-                                                ownerState,
-                                                onOwnerRefresh,
-                                                {
+                                                state = ownerState,
+                                                selectedDocumentId = selectedOwnerDocumentId,
+                                                onRefresh = onOwnerRefresh,
+                                                onUpload = {
                                                     pickedPdf = null
                                                     pickError = null
                                                     uploadFeedback = null
@@ -524,8 +568,8 @@ fun FolioVaultRedesignedShell(
                                                     uploadHasStarted = false
                                                     showUploadDialog = true
                                                 },
-                                                onGenerateCode,
-                                                onToggleDocumentAccess,
+                                                onGenerateCode = onGenerateCode,
+                                                onToggleDocumentAccess = onToggleDocumentAccess,
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
                                             )
                                             OwnerDestination.DEVICES -> OwnerDevicesScreen(
@@ -544,7 +588,8 @@ fun FolioVaultRedesignedShell(
                                                 onRevokeAllSessions, onOwnerSignOut,
                                             )
                                             OwnerDestination.PROFILE -> OwnerProfileScreen(
-                                                ownerState, onOwnerSignOut,
+                                                ownerState,
+                                                onOwnerSignOut,
                                             )
                                         }
                                     }
@@ -2196,6 +2241,7 @@ private fun OwnerServiceHealthCard(
 @Composable
 private fun OwnerDocumentsScreen(
     state: OwnerUiState,
+    selectedDocumentId: String?,
     onRefresh: () -> Unit,
     onUpload: () -> Unit,
     onGenerateCode: (String) -> Unit,
@@ -2335,6 +2381,7 @@ private fun OwnerDocumentsScreen(
                         OwnerDocumentManagementCard(
                             document,
                             state.isBusy,
+                            selected = document.documentId == selectedDocumentId,
                             { onGenerateCode(document.documentId) },
                             { onToggleDocumentAccess(document.documentId, it) },
                             { onOpenDocument(document) },
@@ -2350,12 +2397,19 @@ private fun OwnerDocumentsScreen(
 private fun OwnerDocumentManagementCard(
     document: OwnerDocumentItemDto,
     busy: Boolean,
+    selected: Boolean,
     onGenerateCode: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onOpenDetails: () -> Unit,
 ) {
     var pendingAccessChange by remember(document.documentId) { mutableStateOf<Boolean?>(null) }
-    FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF), elevation = 4.dp) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.card,
+        fill = Color(0xF7FFFFFF),
+        edge = if (selected) FolioVaultPalette.CoreBlue.copy(alpha = 0.55f) else FolioVaultPalette.GlassEdge,
+        elevation = if (selected) 7.dp else 4.dp,
+    ) {
         Column(Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
