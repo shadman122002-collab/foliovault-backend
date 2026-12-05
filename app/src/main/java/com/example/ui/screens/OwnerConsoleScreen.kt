@@ -3149,7 +3149,7 @@ private fun OwnerSecurityDialog(
             onDismissRequest = { showRotateConfirmation = false },
             title = { Text("Rotate Owner credential?") },
             text = {
-                Text("This replaces the current Owner credential and invalidates all active Owner sessions. You must sign in again using the new passphrase. Recipient PDF grants are not changed.")
+                Text("This replaces the current Owner credential and invalidates all active Owner sessions. Any in-progress Owner upload or operation will be interrupted. You must sign in again using the new passphrase. Recipient PDF grants are not changed.")
             },
             confirmButton = {
                 TextButton(
@@ -3170,7 +3170,7 @@ private fun OwnerSecurityDialog(
             onDismissRequest = { showRevokeAllConfirmation = false },
             title = { Text("Revoke all Owner sessions?") },
             text = {
-                Text("Every active Owner session, including this one, will be invalidated. You will need to sign in again. Recipient PDF and chat access are not changed.")
+                Text("Every active Owner session, including this one, will be invalidated. Any in-progress Owner upload or operation will be interrupted. You will need to sign in again. Recipient PDF and chat access are not changed.")
             },
             confirmButton = {
                 TextButton(
