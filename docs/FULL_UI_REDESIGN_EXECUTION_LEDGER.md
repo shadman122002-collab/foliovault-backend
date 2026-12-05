@@ -308,3 +308,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added an explicit empty state to the Recipient Profile when no document/device bindings are stored on the installation. The copy explains that a PDF appears after Owner assignment and device activation; no fabricated binding data is shown.
 - Source commit: `0572f31fefc5345262184d604b213e1ce058a140`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Batch completion feedback de-duplication — 5 December 2026
+- When the local batch-completion status is present, suppress the per-file Owner upload success banner so a completed batch does not stack duplicate success messages. Other Owner status feedback remains visible when no batch completion message is active.
+- Source commit: `097efdf1c0f080fa8d8a23762b876a3e436a8e1b`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
