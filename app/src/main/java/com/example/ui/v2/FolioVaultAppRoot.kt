@@ -1,10 +1,13 @@
 package com.example.ui.v2
 
 import android.content.ClipData
+import android.animation.ValueAnimator
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -2160,6 +2163,22 @@ private fun RecipientChatThreadPaneV2(
     }
 }
 
+private fun areSystemAnimationsEnabled(context: Context): Boolean {
+    return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ValueAnimator.areAnimatorsEnabled()
+        } else {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) > 0f
+        }
+    } catch (_: Exception) {
+        true
+    }
+}
+
 @Composable
 private fun ProtectedReaderV2(
     foldInfo: FolioFoldInfo?,
@@ -2176,16 +2195,21 @@ private fun ProtectedReaderV2(
     var lampEnabled by rememberSaveable { mutableStateOf(true) }
     var readerZoom by rememberSaveable { mutableStateOf(1f) }
     val lampTravel = remember { Animatable(0f) }
+    val context = LocalContext.current
 
     LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive) {
         val target = if (lampEnabled && !closeRequested && !viewer.isPrivacyVeilActive) 1f else 0f
-        lampTravel.animateTo(
-            targetValue = target,
-            animationSpec = spring(
-                dampingRatio = 0.76f,
-                stiffness = Spring.StiffnessLow,
-            ),
-        )
+        if (areSystemAnimationsEnabled(context)) {
+            lampTravel.animateTo(
+                targetValue = target,
+                animationSpec = spring(
+                    dampingRatio = 0.76f,
+                    stiffness = Spring.StiffnessLow,
+                ),
+            )
+        } else {
+            lampTravel.snapTo(target)
+        }
         if (closeRequested && lampTravel.value <= 0.001f) onClosed()
     }
 
@@ -2262,9 +2286,12 @@ private fun ProtectedReaderV2(
                 onClick = { navigateToPage(viewer.currentPage + 1) },
                 enabled = !closeRequested && !viewer.isPrivacyVeilActive && viewer.currentPage < viewer.totalPages,
             ) { Text("Next page") }
-            Divider(
-                modifier = Modifier.height(24.dp).width(1.dp),
-                color = FolioVaultPalette.Line,
+            Box(
+                Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(24.dp)
+                    .background(FolioVaultPalette.Line),
             )
             TextButton(
                 onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
@@ -2362,71 +2389,108 @@ private fun ReaderLampLightV2(
         if (travel <= 0.001f) return@Canvas
 
         val x = size.width * 0.80f
-        val top = 12.dp.toPx()
-        val drop = 44.dp.toPx() * travel
-        val shadeTop = top + drop
-        val shadeWidth = 54.dp.toPx()
-        val shadeHeight = 16.dp.toPx()
-        val bulbCenter = androidx.compose.ui.geometry.Offset(x, shadeTop + shadeHeight + 3.dp.toPx())
+        val cableTop = 0f
+        val cableLength = 66.dp.toPx() * travel
+        val shadeTop = cableTop + cableLength
+        val shadeWidth = 62.dp.toPx()
+        val shadeHeight = 19.dp.toPx()
+        val connectorHeight = 9.dp.toPx()
+        val bulbCenter = androidx.compose.ui.geometry.Offset(
+            x,
+            shadeTop + shadeHeight + connectorHeight + 3.dp.toPx(),
+        )
 
-        // Warm page illumination is drawn first so the physical lamp remains crisp above it.
+        // The light field remains deliberately low intensity so PDF text stays legible.
+        // It is driven by the same progress as the cable, fixture body and bulb.
         val pageGlow = Brush.radialGradient(
             colors = listOf(
-                Color(0xFFFFEBC6).copy(alpha = 0.19f * travel),
-                Color(0xFFFFF6E6).copy(alpha = 0.10f * travel),
+                Color(0xFFFFEBC6).copy(alpha = 0.075f * travel),
+                Color(0xFFFFF6E6).copy(alpha = 0.035f * travel),
                 Color.Transparent,
             ),
-            center = androidx.compose.ui.geometry.Offset(
-                x - ((currentPage - 1) % 3 - 1) * 8.dp.toPx(),
-                shadeTop + 86.dp.toPx(),
-            ),
-            radius = (size.width * 0.48f).coerceAtLeast(120.dp.toPx()),
+            center = androidx.compose.ui.geometry.Offset(x, shadeTop + 108.dp.toPx()),
+            radius = (size.width * 0.40f).coerceAtLeast(120.dp.toPx()),
         )
         drawRect(pageGlow)
 
         drawLine(
-            color = Color(0xFF73889A).copy(alpha = 0.72f * travel),
-            start = androidx.compose.ui.geometry.Offset(x, 0f),
+            color = Color(0xFF73889A).copy(alpha = 0.80f * travel),
+            start = androidx.compose.ui.geometry.Offset(x, cableTop),
             end = androidx.compose.ui.geometry.Offset(x, shadeTop),
             strokeWidth = 1.8.dp.toPx(),
+        )
+
+        val connector = androidx.compose.ui.geometry.Rect(
+            x - 6.dp.toPx(),
+            shadeTop - connectorHeight,
+            x + 6.dp.toPx(),
+            shadeTop + 2.dp.toPx(),
+        )
+        drawRoundRect(
+            color = Color(0xFFD6E0E7).copy(alpha = travel),
+            topLeft = connector.topLeft,
+            size = connector.size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.90f * travel),
+            topLeft = connector.topLeft,
+            size = connector.size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
         )
 
         val shadePath = androidx.compose.ui.graphics.Path().apply {
             moveTo(x - shadeWidth * 0.5f, shadeTop)
             lineTo(x + shadeWidth * 0.5f, shadeTop)
             lineTo(x + shadeWidth * 0.34f, shadeTop + shadeHeight)
-            lineTo(x - shadeWidth * 0.34f, shadeTop + shadeHeight)
+            quadraticTo(
+                x,
+                shadeTop + shadeHeight + 4.dp.toPx(),
+                x - shadeWidth * 0.34f,
+                shadeTop + shadeHeight,
+            )
             close()
         }
         drawPath(
             path = shadePath,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFFFDFCF9), Color(0xFFDCE8EE), Color(0xFFF7EEDC)),
+                colors = listOf(
+                    Color(0xFFFCFDFC),
+                    Color(0xFFD9E5EA),
+                    Color(0xFFF8F0E3),
+                ),
                 startY = shadeTop,
-                endY = shadeTop + shadeHeight,
+                endY = shadeTop + shadeHeight + 4.dp.toPx(),
             ),
             alpha = travel,
         )
         drawPath(
             path = shadePath,
-            color = Color.White.copy(alpha = 0.86f * travel),
+            color = Color.White.copy(alpha = 0.92f * travel),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
+        drawLine(
+            color = Color(0xFFB6C7D1).copy(alpha = 0.72f * travel),
+            start = androidx.compose.ui.geometry.Offset(x - shadeWidth * 0.34f, shadeTop + shadeHeight),
+            end = androidx.compose.ui.geometry.Offset(x + shadeWidth * 0.34f, shadeTop + shadeHeight),
+            strokeWidth = 1.1.dp.toPx(),
         )
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
                     Color(0xFFFFF4D7).copy(alpha = 0.72f * travel),
-                    Color(0xFFFFD98F).copy(alpha = 0.38f * travel),
+                    Color(0xFFFFD98F).copy(alpha = 0.30f * travel),
                     Color.Transparent,
                 ),
                 center = bulbCenter,
-                radius = 28.dp.toPx(),
+                radius = 26.dp.toPx(),
             ),
-            radius = 28.dp.toPx(),
+            radius = 26.dp.toPx(),
             center = bulbCenter,
         )
         drawCircle(
-            color = Color(0xFFFFF6DF).copy(alpha = 0.94f * travel),
+            color = Color(0xFFFFF6DF).copy(alpha = 0.96f * travel),
             radius = 4.5.dp.toPx(),
             center = bulbCenter,
         )
