@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import coil.compose.AsyncImage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -97,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -124,6 +126,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val BANFF_LAKE_BACKGROUND =
+    "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
+
+private const val MISTY_FOREST_BACKGROUND =
+    "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 
 private enum class OwnerArea(val label: String) {
     OVERVIEW("Overview"),
@@ -190,6 +198,40 @@ fun FolioVaultAppRoot(
     }
 
     FolioVaultAtmosphere {
+        if (!recipientState.viewer.isOpen) {
+            val sceneUrl = if (entry == "welcome") {
+                BANFF_LAKE_BACKGROUND
+            } else {
+                MISTY_FOREST_BACKGROUND
+            }
+            AsyncImage(
+                model = sceneUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (entry == "welcome") 0.54f else 0.20f
+                },
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        colors = if (entry == "welcome") {
+                            listOf(
+                                Color(0xFFF8FAFC).copy(alpha = 0.48f),
+                                Color(0xFFF8F7F3).copy(alpha = 0.64f),
+                                Color(0xFFF8F7F3).copy(alpha = 0.82f),
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFFF8F7F3).copy(alpha = 0.72f),
+                                Color(0xFFF8F7F3).copy(alpha = 0.88f),
+                                Color(0xFFF8F7F3).copy(alpha = 0.94f),
+                            )
+                        },
+                    ),
+                ),
+            )
+        }
         if (recipientState.viewer.isOpen) {
             ProtectedReaderV2(
                 foldInfo = foldInfo,
