@@ -566,3 +566,8 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Owner Documents list and detail show separate refresh progress when a cached list/detail is still displayed; the empty-cache initial-load panel remains the only indicator in that case.
 - Bound Devices and Owner Messages' Start-a-conversation device selector also show refresh progress while preserving cached choices. Refresh failure shows the previously recorded stale-data warning instead.
 - This keeps old records visible rather than blanking the UI during refresh and distinguishes initial loading, refresh-in-progress and refresh-failure states.
+## 25. G0 natural-atmosphere microdetail — 2026-12-05
+
+- The G0 atmosphere now includes five low-opacity, edge-positioned water-droplet/lens details drawn behind content: soft radial body/refraction, fine rim, small specular highlight and restrained arc.
+- The droplets are part of `FolioVaultTheme.kt`'s background Canvas only. They are not applied over G1 controls, opaque G3 lists/forms, or the matte PDF reader surface.
+- The source file was read back from `main` after commit `b85d84081484f8c692c34e9a1a469903f68b3af7`. Appearance over the real lake/forest images remains a runtime visual review item.
