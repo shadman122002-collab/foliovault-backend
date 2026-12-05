@@ -154,13 +154,13 @@ internal fun FolioVault3DPortalV2(
             type = LightManager.Type.POINT,
             intensity = 1500f,
             position = Position(-2.2f, 1.9f, 2.2f),
-            color = SceneColor(0.72f, 0.88f, 1f),
+            color = SceneColor(0.72f, 0.88f, 1f, 1f),
         )
         LightNode(
             type = LightManager.Type.POINT,
             intensity = 720f,
             position = Position(2.4f, -0.9f, 1.9f),
-            color = SceneColor(1f, 0.82f, 0.63f),
+            color = SceneColor(1f, 0.82f, 0.63f, 1f),
         )
 
         // A stepped plinth and four independent rails create a hollow, tangible enclosure.
