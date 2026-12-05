@@ -434,19 +434,38 @@ class RecipientViewModel(
     }
 
     fun unlinkDevice(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
         val shouldCloseViewer = _uiState.value.viewer.documentBinding?.deviceId == binding.deviceId
         if (shouldCloseViewer) closeProtectedViewer()
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                errorBanner = null,
+                statusBanner = null,
+            )
+        }
         viewModelScope.launch {
-            repository.unlinkBinding(binding)
-            val bindings = repository.loadBindings()
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    errorBanner = null,
-                    statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
-                    screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
-                    isAddingDocument = false,
-                )
+            try {
+                repository.unlinkBinding(binding)
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = null,
+                        statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
+                        screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                        isAddingDocument = false,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = "This device binding could not be removed from local storage. Try again.",
+                    )
+                }
             }
         }
     }
