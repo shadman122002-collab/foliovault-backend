@@ -196,11 +196,16 @@ fun OwnerProfileScreen(
                             scope.launch {
                                 isSaving = true
                                 try {
-                                    withContext(Dispatchers.IO) { store.delete() }
-                                    savedAvatar?.takeIf { !it.isRecycled }?.recycle()
-                                    savedAvatar = null
-                                    message = "Local profile photo removed."
+                                    message = null
                                     error = null
+                                    val deleted = withContext(Dispatchers.IO) { store.delete() }
+                                    if (deleted) {
+                                        savedAvatar?.takeIf { !it.isRecycled }?.recycle()
+                                        savedAvatar = null
+                                        message = "Local profile photo removed."
+                                    } else {
+                                        error = "The local profile photo could not be removed."
+                                    }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (_: Exception) {
@@ -241,6 +246,7 @@ fun OwnerProfileScreen(
                     onValueChangeFinished = {
                         store.updateMaxAvatarBytes(avatarLimitKb * 1024)
                     },
+                    enabled = !isSaving,
                     valueRange = 128f..1024f,
                     steps = 6,
                     modifier = Modifier.fillMaxWidth(),
@@ -347,6 +353,7 @@ fun OwnerProfileScreen(
                             offsetY = offsetY.coerceIn(-limitY, limitY)
                         },
                         valueRange = 1f..3f,
+                        enabled = !isSaving,
                     )
                     Text("Saved locally as a compressed square portrait (up to ${store.maxAvatarBytes / 1024} KB).", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
                 }
