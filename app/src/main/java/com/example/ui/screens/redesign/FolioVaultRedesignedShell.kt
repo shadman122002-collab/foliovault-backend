@@ -1176,7 +1176,7 @@ private fun RecipientGrantCard(
                     Text("Read")
                 }
                 IconButton(onClick = onUnlink, enabled = !busy) {
-                    Icon(Icons.Default.MoreHoriz, contentDescription = "More actions")
+                    Icon(Icons.Default.LinkOff, contentDescription = "Remove this grant from this device")
                 }
             }
         }
