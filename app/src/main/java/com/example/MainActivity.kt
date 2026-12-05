@@ -114,6 +114,7 @@ fun FolioVaultAppShell(
         onServerUrlChange = recipientViewModel::updateServerUrl,
         onActivationCodeChange = recipientViewModel::updateActivationCode,
         onActivate = recipientViewModel::activateDevice,
+        onRecipientRetryInitialize = recipientViewModel::initialize,
         // Always clear an unfinished one-time activation code when leaving Recipient mode.
         // cancelAddingDocument is safe for both the initial activation state and an additional grant flow.
         onCancelActivation = recipientViewModel::cancelAddingDocument,
