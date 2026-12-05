@@ -2349,7 +2349,14 @@ private fun RecipientGrantListPaneV2(
             items(bindings, key = { it.deviceId }) { binding ->
                 val active = selected?.deviceId == binding.deviceId
                 Surface(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onSelect(binding) },
+                    modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .selectable(
+                        selected = binding.deviceId == target?.deviceId,
+                        role = Role.Tab,
+                        onClick = { onSelect(binding) },
+                    ),
                     shape = RoundedCornerShape(20.dp),
                     color = if (active) Color(0xFFF2F7FC) else Color.White.copy(alpha = 0.94f),
                     border = androidx.compose.foundation.BorderStroke(
@@ -2604,10 +2611,28 @@ private fun RecipientMessagesV2(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         bindings.forEach { binding ->
-                            TextButton(onClick = { target = binding }) {
+                            val active = binding.deviceId == target?.deviceId
+                            Surface(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .selectable(
+                                        selected = active,
+                                        role = Role.Tab,
+                                        onClick = { target = binding },
+                                    ),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (active) FolioVaultPalette.Ice else Color.White.copy(alpha = 0.74f),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (active) FolioVaultPalette.Cobalt.copy(alpha = 0.48f) else FolioVaultPalette.Line,
+                                ),
+                            ) {
                                 Text(
-                                    if (binding.deviceId == target?.deviceId) "● ${binding.documentTitle}"
-                                    else binding.documentTitle,
+                                    binding.documentTitle,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.Ink,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
                                 )
                             }
                         }
