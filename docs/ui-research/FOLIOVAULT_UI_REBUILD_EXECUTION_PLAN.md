@@ -344,7 +344,7 @@ These are source-level UI changes only and remain pending the later authorized s
 
 ---
 
-## 9. Resumed UI work — 2026-12-05
+## 13. Resumed UI work — 2026-12-05
 
 The user clarified the two visual references and explicitly reaffirmed that the broader cross-platform OS research remains part of the design basis.
 
