@@ -8,13 +8,14 @@
 
 The obsolete Robolectric Compose tests referenced removed legacy UI classes under `com.example.ui.screens` and `com.example.ui.theme`. Those imports and screen tests have been removed from `app/src/test/java/com/example/FolioVaultRobolectricTest.kt`.
 
-The replacement test class now covers:
+The replacement Robolectric test class now contains five tests covering:
 1. Encrypted local grant metadata round-trip; persisted DataStore bytes are checked for absence of plaintext document titles, Recipient access tokens and Owner session tokens.
 2. Recipient and Owner session tokens remain available in their active in-memory vault but are absent from a fresh vault instance.
 3. Multiple independent recipient grants, same-document replacement semantics and per-device token removal.
 4. Remote HTTPS enforcement and the local Android emulator HTTP exception.
-5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input.
-6. A Compose smoke render using the current `FolioVaultV2Theme`.
+5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input, plus a Compose smoke render using the current `FolioVaultV2Theme`.
+
+The previous placeholder instrumented test has also been replaced with a `MainActivity` startup smoke test. It asserts that the actual welcome workspace is displayed on the emulator and that the window does not begin with a stale `FLAG_SECURE` flag.
 
 No production authentication, API, repository, cryptographic, or ViewModel code was changed for this migration.
 
@@ -25,8 +26,8 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 ## Deliberately not claimed
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
-- The full app root is not yet covered by Compose UI tests. Its welcome route initializes a SceneView/Filament 3D portal and the main route/screen composables are private; testing it as if it were a simple Robolectric screen would be unreliable. Add a deliberate test seam or instrumented emulator coverage before claiming Owner/Recipient screen-level acceptance.
-- The five tests are source-level replacements, not evidence of runtime correctness.
+- Owner and Recipient workspace sections are not yet covered by dedicated screen-level Compose tests. The new instrumented smoke test exercises the actual welcome route, including its SceneView/Filament 3D portal, but it does not claim full workspace acceptance.
+- The five Robolectric tests and one instrumented startup test are source-level additions, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
