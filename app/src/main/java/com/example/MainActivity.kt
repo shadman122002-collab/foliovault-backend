@@ -52,7 +52,8 @@ class MainActivity : ComponentActivity() {
                 val shouldSecureWindow =
                     recipientState.shouldEnforceFlagSecure ||
                         ownerState.latestGeneratedCode != null ||
-                        ownerState.passphraseInput.isNotBlank()
+                        ownerState.passphraseInput.isNotBlank() ||
+                        ownerState.hasSensitiveCredentialInput
                 SideEffect {
                     if (shouldSecureWindow) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
                     ownerState = ownerState,
                     recipientViewModel = recipientViewModel,
                     ownerViewModel = ownerViewModel,
+                    onSensitiveCredentialInputChange = ownerViewModel::setSensitiveCredentialInputPresent,
                 )
             }
         }
@@ -109,10 +111,12 @@ fun FolioVaultAppShell(
     ownerState: com.example.ui.viewmodel.OwnerUiState,
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
+    onSensitiveCredentialInputChange: (Boolean) -> Unit,
 ) {
     FolioVaultRedesignedShell(
         recipientState = recipientState,
         ownerState = ownerState,
+        onSensitiveCredentialInputChange = onSensitiveCredentialInputChange,
         onServerUrlChange = recipientViewModel::updateServerUrl,
         onActivationCodeChange = recipientViewModel::updateActivationCode,
         onActivate = recipientViewModel::activateDevice,
