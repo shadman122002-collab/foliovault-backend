@@ -963,6 +963,7 @@ private fun <T> AreaSidebarV2(
     }
 }
 
+@Composable
 private fun <T> AreaBottomBarV2(
     items: List<T>,
     selected: T,
