@@ -2220,7 +2220,7 @@ private fun ProtectedReaderV2(
                     Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Protected content is hidden", fontWeight = FontWeight.SemiBold)
                         Text("The page cache was cleared while the app was away from the foreground.", color = FolioVaultPalette.InkMuted)
-                        Button(onClick = onClose) { Text("Close protected reader") }
+                        Button(onClick = onRequestClose) { Text("Close protected reader") }
                     }
                 }
             }
