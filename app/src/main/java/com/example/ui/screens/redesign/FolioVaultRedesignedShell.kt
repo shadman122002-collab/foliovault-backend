@@ -927,8 +927,6 @@ private fun FolioVaultSidebarItem(
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
             color = if (enabled) foreground else FolioVaultPalette.InkMuted,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2117,8 +2115,6 @@ private fun RecipientHomeDocumentCard(
                     "Key: ${binding.keySecurityLevel}",
                     style = MaterialTheme.typography.labelSmall,
                     color = FolioVaultPalette.InkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             accessIssue?.let {
@@ -3642,14 +3638,12 @@ private fun OwnerServiceHealthCard(
                 Text("Vault service", style = MaterialTheme.typography.labelLarge)
                 when {
                     loading -> Text("Checking service status…", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-                    error != null -> Text(error, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.Danger, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    error != null -> Text(error, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.Danger)
                     health != null -> {
                         Text(
                             "Status: ${health.status} · Storage: ${health.storageBackend}",
                             style = MaterialTheme.typography.bodySmall,
                             color = FolioVaultPalette.InkSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     else -> Text("No health check result yet", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
@@ -4127,8 +4121,6 @@ private fun OwnerDevicesScreen(
                                                 document.title,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = FolioVaultPalette.InkSecondary,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                         StatusLabel(if (device.isRevoked) "Revoked" else "Active", device.isRevoked)
