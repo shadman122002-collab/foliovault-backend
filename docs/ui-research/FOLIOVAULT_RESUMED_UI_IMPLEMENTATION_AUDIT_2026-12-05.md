@@ -416,3 +416,8 @@ Recent commits:
 - Lazy page requests, pinch/bounded-pan input and page retry now respect that flag. Reset zoom also disables during privacy veil, matching zoom in/out.
 - The Lamp remains governed by one progress value and calls `onClosed()` only after retraction reaches its endpoint.
 - Commit `ec9b1887e10b731613c8bb9ab412a64858a8cf5d`; Root read-back SHA `51f863c705da3ec1ba70ad2a6ecb229ee5a0e8f4`.
+## 35. Recipient unavailable-grant removal safety — 2026-12-05
+
+- `RecipientUnavailableGrantV2` previously called `unlinkDevice` immediately. It now opens an explicit confirmation AlertDialog before local removal.
+- Dismiss/confirm/cancel respect `busy`; message explicitly states the operation removes the encrypted local binding and RAM token only, with no change to Owner-side server authorization.
+- Commit `06838b676560587235e3ebbabb49192eff03d1c1`; Root read-back SHA `622ac75a70f9891d8fa5b4a43b055765410db070`.
