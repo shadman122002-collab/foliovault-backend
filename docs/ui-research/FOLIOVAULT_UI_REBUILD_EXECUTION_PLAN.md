@@ -525,3 +525,12 @@ The prior 13.7 note described a historical typography mapping as if it were stil
 - The supplied master brief requests refined, professional, readable typography but does not specify those font families. No new font dependency or asset was added during this correction.
 
 This supersedes the historical wording in section 13.7; the old commits remain in Git history and are not evidence of active typography.
+## 19. Owner dashboard and messaging interaction correction — 2026-12-05
+
+- A source-level scope defect in OwnerChatThreadPaneV2 was corrected: retry now calls the actual OwnerViewModel.openChatConversation(timeline.conversationId) method; the invalid Recipient-style `target`/`loadChatTimeline` reference is gone from the Owner thread.
+- Owner inbox now distinguishes initial loading, empty inbox, API error and retry. If an individual conversation load fails, Retry conversation reopens the selected conversation ID; otherwise Retry inbox refreshes the inbox.
+- Initial inbox loading now waits for any pre-existing chat operation to finish before issuing the first inbox request. This avoids silently skipping initial load when the user enters Messages during an active operation.
+- The Owner Overview recent-document rows now open the selected document detail, rather than only navigating to the unfiltered Documents list.
+- Owner Overview, Documents list/detail, Bound Devices and Start-a-conversation device choices disclose when they are based on previously loaded records after a document refresh failure. Duplicate generic error banners are suppressed where the explicit stale-record warning is shown.
+- Service-health server time, token expiry and chat presence last-active timestamps use the shared device-local time formatter.
+- This source update has not been compiled or executed; the earlier undefined `target` is a static source defect, not a build transcript. Runtime verification remains held until the full UI is complete.
