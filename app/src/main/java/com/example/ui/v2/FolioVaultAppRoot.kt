@@ -3543,6 +3543,135 @@ private fun areSystemAnimationsEnabled(context: Context): Boolean {
 }
 
 @Composable
+private fun ReaderControlsV2(
+    compact: Boolean,
+    currentPage: Int,
+    totalPages: Int,
+    zoom: Float,
+    interactionEnabled: Boolean,
+    lampEnabled: Boolean,
+    closeEnabled: Boolean,
+    onNavigateToPage: (Int) -> Unit,
+    onZoomChange: (Float) -> Unit,
+    onToggleLamp: () -> Unit,
+    onClose: () -> Unit,
+) {
+    if (compact) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            TextButton(
+                onClick = { onNavigateToPage(currentPage - 1) },
+                enabled = interactionEnabled && currentPage > 1,
+            ) { Text("Previous page") }
+            TextButton(
+                onClick = { onNavigateToPage(currentPage + 1) },
+                enabled = interactionEnabled && currentPage < totalPages,
+            ) { Text("Next page") }
+            Box(
+                Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(24.dp)
+                    .background(FolioVaultPalette.Line),
+            )
+            TextButton(
+                onClick = { onZoomChange((zoom - 0.25f).coerceAtLeast(1f)) },
+                enabled = interactionEnabled && zoom > 1.001f,
+            ) { Text("Zoom out") }
+            Text(
+                "${(zoom * 100).toInt()}%",
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            TextButton(
+                onClick = { onZoomChange((zoom + 0.25f).coerceAtMost(3.5f)) },
+                enabled = interactionEnabled && zoom < 3.499f,
+            ) { Text("Zoom in") }
+            TextButton(
+                onClick = { onZoomChange(1f) },
+                enabled = interactionEnabled && zoom > 1.001f,
+            ) { Text("Reset zoom") }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Page navigation", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { onNavigateToPage(currentPage - 1) },
+                    enabled = interactionEnabled && currentPage > 1,
+                    modifier = Modifier.weight(1f),
+                ) { Text("Previous") }
+                Button(
+                    onClick = { onNavigateToPage(currentPage + 1) },
+                    enabled = interactionEnabled && currentPage < totalPages,
+                    modifier = Modifier.weight(1f),
+                ) { Text("Next") }
+            }
+            Text(
+                "Page $currentPage of $totalPages",
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Divider(color = FolioVaultPalette.Line)
+            Text("Reading scale", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(
+                    onClick = { onZoomChange((zoom - 0.25f).coerceAtLeast(1f)) },
+                    enabled = interactionEnabled && zoom > 1.001f,
+                ) { Text("−") }
+                Text(
+                    "${(zoom * 100).toInt()}%",
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                TextButton(
+                    onClick = { onZoomChange((zoom + 0.25f).coerceAtMost(3.5f)) },
+                    enabled = interactionEnabled && zoom < 3.499f,
+                ) { Text("+") }
+            }
+            TextButton(
+                onClick = { onZoomChange(1f) },
+                enabled = interactionEnabled && zoom > 1.001f,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Reset zoom") }
+            Divider(color = FolioVaultPalette.Line)
+            OutlinedButton(
+                onClick = onToggleLamp,
+                enabled = interactionEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (lampEnabled) "Retract reading lamp" else "Lower reading lamp")
+            }
+            Text(
+                if (lampEnabled) "Lamp lowered · illumination active" else "Lamp retracted · neutral reading light",
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(
+                onClick = onClose,
+                enabled = closeEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Close protected reader") }
+        }
+    }
+}
+
+@Composable
 private fun ProtectedReaderV2(
     foldInfo: FolioFoldInfo?,
     viewer: ViewerState,
@@ -3599,122 +3728,6 @@ private fun ProtectedReaderV2(
         scope.launch { listState.animateScrollToItem(page - 1) }
     }
 
-    @Composable
-    fun readerControls(compact: Boolean) {
-        if (compact) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                TextButton(
-                    onClick = { navigateToPage(viewer.currentPage - 1) },
-                    enabled = interactionEnabled && viewer.currentPage > 1,
-                ) { Text("Previous page") }
-                TextButton(
-                    onClick = { navigateToPage(viewer.currentPage + 1) },
-                    enabled = interactionEnabled && viewer.currentPage < viewer.totalPages,
-                ) { Text("Next page") }
-                Box(
-                    Modifier
-                        .padding(horizontal = 4.dp)
-                        .width(1.dp)
-                        .height(24.dp)
-                        .background(FolioVaultPalette.Line),
-                )
-                TextButton(
-                    onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
-                    enabled = interactionEnabled && readerZoom > 1.001f,
-                ) { Text("Zoom out") }
-                Text(
-                    "${(readerZoom * 100).toInt()}%",
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    color = FolioVaultPalette.InkMuted,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                TextButton(
-                    onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
-                    enabled = interactionEnabled && readerZoom < 3.499f,
-                ) { Text("Zoom in") }
-                TextButton(
-                    onClick = { readerZoom = 1f },
-                    enabled = interactionEnabled && readerZoom > 1.001f,
-                ) { Text("Reset zoom") }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Page navigation", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = { navigateToPage(viewer.currentPage - 1) },
-                        enabled = interactionEnabled && viewer.currentPage > 1,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Previous") }
-                    Button(
-                        onClick = { navigateToPage(viewer.currentPage + 1) },
-                        enabled = interactionEnabled && viewer.currentPage < viewer.totalPages,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Next") }
-                }
-                Text(
-                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
-                    color = FolioVaultPalette.InkMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Divider(color = FolioVaultPalette.Line)
-                Text("Reading scale", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TextButton(
-                        onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
-                        enabled = interactionEnabled && readerZoom > 1.001f,
-                    ) { Text("−") }
-                    Text(
-                        "${(readerZoom * 100).toInt()}%",
-                        modifier = Modifier.weight(1f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    TextButton(
-                        onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
-                        enabled = interactionEnabled && readerZoom < 3.499f,
-                    ) { Text("+") }
-                }
-                TextButton(
-                    onClick = { readerZoom = 1f },
-                    enabled = interactionEnabled && readerZoom > 1.001f,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Reset zoom") }
-                Divider(color = FolioVaultPalette.Line)
-                OutlinedButton(
-                    onClick = { lampEnabled = !lampEnabled },
-                    enabled = interactionEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (lampEnabled) "Retract reading lamp" else "Lower reading lamp")
-                }
-                Text(
-                    if (lampEnabled) "Lamp lowered · illumination active" else "Lamp retracted · neutral reading light",
-                    color = FolioVaultPalette.InkMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedButton(
-                    onClick = onRequestClose,
-                    enabled = !closeRequested,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Close protected reader") }
-            }
-        }
-    }
 
     BoxWithConstraints(
         Modifier
@@ -3745,7 +3758,19 @@ private fun ProtectedReaderV2(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text("Reading controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                readerControls(compact = false)
+                                ReaderControlsV2(
+                                    compact = false,
+                                    currentPage = viewer.currentPage,
+                                    totalPages = viewer.totalPages,
+                                    zoom = readerZoom,
+                                    interactionEnabled = interactionEnabled,
+                                    lampEnabled = lampEnabled,
+                                    closeEnabled = !closeRequested,
+                                    onNavigateToPage = ::navigateToPage,
+                                    onZoomChange = { readerZoom = it },
+                                    onToggleLamp = { lampEnabled = !lampEnabled },
+                                    onClose = onRequestClose,
+                                )
                             }
                         }
                     }
@@ -3805,7 +3830,19 @@ private fun ProtectedReaderV2(
                         }
                     }
                     Divider(color = FolioVaultPalette.Line)
-                    readerControls(compact = true)
+                    ReaderControlsV2(
+                        compact = true,
+                        currentPage = viewer.currentPage,
+                        totalPages = viewer.totalPages,
+                        zoom = readerZoom,
+                        interactionEnabled = interactionEnabled,
+                        lampEnabled = lampEnabled,
+                        closeEnabled = !closeRequested,
+                        onNavigateToPage = ::navigateToPage,
+                        onZoomChange = { readerZoom = it },
+                        onToggleLamp = { lampEnabled = !lampEnabled },
+                        onClose = onRequestClose,
+                    )
                     Divider(color = FolioVaultPalette.Line)
                     if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
                         Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
