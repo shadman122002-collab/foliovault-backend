@@ -638,3 +638,14 @@ Current capability correction:
 - The Disabled/Revoked Recipient fallback screen now asks for explicit confirmation before removing a local grant, matching the Profile and Library removal flows.
 - The dialog distinguishes local deletion from server-side access: it removes encrypted binding metadata and the in-memory token on this device only; it does not restore or revoke the Owner's server decision.
 - Busy state guards dialog dismissal and all actions.
+
+## 31. Continued source review and upload/privacy corrections — 2026-12-05
+
+- Owner PDF selection now has a distinct preparation state. While reading the provider URI, duplicate submit, metadata edits and modal dismissal are blocked. The file stream is capped at 20 MiB even if the provider reports an unknown size.
+- The bounded temporary read buffer is zeroed after the exact byte copy. A pending byte-array reference is zeroed in the dialog's `finally` block unless ownership has been transferred to OwnerViewModel. The ViewModel continues to zero its upload buffer in its own `finally` block. Coroutine cancellation is rethrown rather than swallowed by generic exception handling.
+- Compact Recipient Library now uses the filtered selection consistently for selected grant details and the inline Read/Renew/Unlink actions. This closes a mismatch where the visible search result and hidden action target could diverge.
+- Protected Reader Lamp/zoom controls are disabled while the privacy veil is active or the close transition is underway. Owner credential rotation uses password keyboard input and locks fields during the request; Recipient activation fields also lock while activation is running.
+- A source-only typed-call and declaration scan after the previous cleanup reported no unresolved Owner/Recipient ViewModel calls and no missing `@Composable` marker in the inspected active root. This is not compiler verification.
+- Official materials/adaptive/accessibility findings, source-colour contrast calculations and exact remaining fold-hinge limits are recorded in `docs/ui-research/FOLIOVAULT_CONTINUED_UI_SOURCE_REVIEW_AND_RESEARCH_ADDENDUM_2026-12-05.md` and the matching Library source file.
+
+**Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compile, lint, test, CI, APK, emulator, TalkBack or physical-device acceptance has been run.
