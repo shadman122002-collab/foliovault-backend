@@ -449,3 +449,10 @@ Recent commits:
 
 - The credential-version/auth-state LaunchedEffect and screen-disposal DisposableEffect now both clear `current`, `next` and `confirm`, reset `showCurrent`/`showNext` to false, and clear the ViewModel sensitive-input flag.
 - Commit `300b2131a3db55987e751d59729ece8b2857ef15`; Root read-back SHA `2551156ec5271525242f514b57f6496052e705e6`.
+## 40. Automatic renewal and protected-page error race guard — 2026-12-05
+
+- `VaultRepository.refreshDocumentMeta` now directly returns the result of the automatic `renewAccessToken(binding)` attempt when the token is expired. The actual renewal failure code/message is preserved.
+- `RecipientViewModel.requestViewerPage` rethrows `CancellationException`; ordinary repository exceptions are written to the page error only if the same viewer is still open, not veiled, and bound to the exact same server URL, device ID and document ID.
+- A `LOCAL_BINDING_SAVE_FAILED` page result clears the token from the global immutable grant snapshot because the Repository has already cleared the RAM token. This happens before the stale-reader check so hidden/closed page state cannot leave a false active-token badge.
+- Page loading slot cleanup is applied when the failure belongs to the active reader; late failures from obsolete page requests are ignored.
+- Source remains uncompiled/unexecuted. Runtime race and storage fault-injection verification are still pending.
