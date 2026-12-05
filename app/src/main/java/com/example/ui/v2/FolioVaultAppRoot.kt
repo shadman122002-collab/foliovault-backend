@@ -1072,6 +1072,7 @@ private fun RecipientActivationV2(
                     label = { Text("Vault server URL") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    enabled = !state.isBusy,
                 )
                 OutlinedTextField(
                     value = state.activationCodeInput,
@@ -1083,6 +1084,7 @@ private fun RecipientActivationV2(
                         capitalization = KeyboardCapitalization.Characters,
                         keyboardType = KeyboardType.Ascii,
                     ),
+                    enabled = !state.isBusy,
                 )
                 Button(
                     onClick = viewModel::activateDevice,
@@ -1846,17 +1848,17 @@ private fun OwnerSecurityV2(
                 OutlinedTextField(current, {
                     current = it.take(256)
                     viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
-                }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
-                TextButton(onClick = { showCurrent = !showCurrent }) { Text(if (showCurrent) "Hide current" else "Show current") }
+                }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), enabled = !state.isBusy)
+                TextButton(onClick = { showCurrent = !showCurrent }, enabled = !state.isBusy) { Text(if (showCurrent) "Hide current" else "Show current") }
                 OutlinedTextField(next, {
                     next = it.take(256)
                     viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
-                }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), enabled = !state.isBusy)
                 OutlinedTextField(confirm, {
                     confirm = it.take(256)
                     viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
-                }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-                TextButton(onClick = { showNext = !showNext }) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
+                }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), enabled = !state.isBusy)
+                TextButton(onClick = { showNext = !showNext }, enabled = !state.isBusy) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
                 Button(
                     onClick = {
                         viewModel.rotateCredential(current, next)
@@ -3170,7 +3172,7 @@ private fun ProtectedReaderV2(
             }
             TextButton(
                 onClick = { lampEnabled = !lampEnabled },
-                enabled = !closeRequested,
+                enabled = !closeRequested && !viewer.isPrivacyVeilActive,
                 modifier = Modifier.semantics {
                     stateDescription = if (lampEnabled) "Lamp lowered and on" else "Lamp retracted and off"
                 },
@@ -3207,7 +3209,7 @@ private fun ProtectedReaderV2(
             )
             TextButton(
                 onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
-                enabled = readerZoom > 1.001f && !closeRequested,
+                enabled = readerZoom > 1.001f && !closeRequested && !viewer.isPrivacyVeilActive,
             ) { Text("Zoom out") }
             Text(
                 "${(readerZoom * 100).toInt()}%",
@@ -3217,7 +3219,7 @@ private fun ProtectedReaderV2(
             )
             TextButton(
                 onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
-                enabled = readerZoom < 3.499f && !closeRequested,
+                enabled = readerZoom < 3.499f && !closeRequested && !viewer.isPrivacyVeilActive,
             ) { Text("Zoom in") }
             TextButton(
                 onClick = { readerZoom = 1f },
