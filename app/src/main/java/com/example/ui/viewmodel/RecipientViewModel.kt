@@ -56,7 +56,7 @@ data class RecipientUiState(
     val viewer: ViewerState = ViewerState(),
 ) {
     val shouldEnforceFlagSecure: Boolean
-        get() = viewer.isOpen
+        get() = viewer.isOpen || activationCodeInput.isNotBlank()
 }
 
 class RecipientViewModel(
