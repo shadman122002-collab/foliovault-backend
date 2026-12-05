@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -54,6 +55,15 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.activityRule.scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
             assertEquals("Sensitive Owner passphrase input must engage FLAG_SECURE", WindowManager.LayoutParams.FLAG_SECURE, secureFlag)
+        }
+
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            var unsecured = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                unsecured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0
+            }
+            unsecured
         }
     }
 
