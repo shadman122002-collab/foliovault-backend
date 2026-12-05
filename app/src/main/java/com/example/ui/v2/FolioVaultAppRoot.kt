@@ -814,8 +814,10 @@ private fun OwnerUploadDialogV2(
     var note by rememberSaveable { mutableStateOf("") }
     var fileError by rememberSaveable { mutableStateOf<String?>(null) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var sawBusyState by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(submitted, busy, successBanner) {
-        if (submitted && !busy && successBanner != null) onDismiss()
+        if (submitted && busy) sawBusyState = true
+        if (submitted && sawBusyState && !busy && successBanner != null) onDismiss()
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUri = uri
@@ -840,8 +842,8 @@ private fun OwnerUploadDialogV2(
                 OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note shared with Recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Text("Maximum PDF size: 20 MiB. The note is visible to the Recipient.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
                 if (fileError != null) StatusMessageV2(fileError ?: "", danger = true)
-                if (serverError != null) StatusMessageV2(serverError, danger = true)
-                if (submitted && !busy && serverError != null) {
+                if (submitted && serverError != null) StatusMessageV2(serverError, danger = true)
+                if (submitted && sawBusyState && !busy && serverError != null) {
                     Text("The upload buffer was cleared. Choose the PDF again to retry; the other fields remain available.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -869,8 +871,10 @@ private fun OwnerUploadDialogV2(
                                 loaded
                             }
                             submitted = true
+                            sawBusyState = false
                             val originalName = selectedFileLabel.ifBlank { "document.pdf" }
                             selectedUri = null
+                            selectedFileLabel = ""
                             onUpload(bytes, originalName, title.trim(), recipient.trim(), note.trim())
                         } catch (error: Exception) {
                             fileError = error.message ?: "The selected PDF could not be read. Choose it again."
