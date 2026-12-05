@@ -208,7 +208,7 @@ fun OwnerProfileScreen(
                 Button(
                     onClick = { imagePicker.launch("image/*") },
                     enabled = !isSaving && !isLoadingImage,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     if (isLoadingImage) {
