@@ -232,6 +232,19 @@ The UI redesign is still in progress. GitHub source read-back confirms these com
 
 ## 14. SceneView 4.79 / Android toolchain update — 2026-12-05
 
+## 15. Vault motion sequence and master-spec trace — 2026-12-05
+
+The supplied master TXT specifies: camera movement from a distance toward the vault; authentication; mechanical unlocking; door opening. Current source code implements that order:
+
+- Welcome starts at camera Z=9.0, then moves toward Z=5.7 over 2.6 seconds. Orbit becomes available only after the move completes.
+- Reveal begins only after the Owner server-backed auth + successful document hydration gate, or the Recipient first successful activation cue.
+- Lock rings rotate in opposite directions; eight radial pins retract. The door remains closed through the mechanical-unlock stage and a short hold.
+- The door then rotates around its hinge pivot; lock and fasteners are children of the door assembly.
+- With system animations disabled, approach/reveal snap to their endpoints.
+
+The source does not set exact seconds, camera distance, ring rotation or hinge angle. These values are current engineering decisions, not source-prescribed constants. The scene itself never grants access.
+
+
 The current committed rendering and toolchain state is:
 
 | Item | Value |
