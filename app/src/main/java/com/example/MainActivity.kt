@@ -3,13 +3,8 @@ package com.example
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
@@ -21,16 +16,10 @@ import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
-import com.example.ui.designsystem.FolioVaultLightGlassTheme
-import com.example.ui.designsystem.FolioVaultThemeMode
-import com.example.ui.settings.FolioVaultThemePreferenceStore
-import com.example.ui.screens.redesign.FolioVaultRedesignedShell
-import com.example.ui.screens.redesign.ProtectedContinuousReaderScreen
+import com.example.ui.v2.FolioVaultAppRoot
+import com.example.ui.v2.FolioVaultV2Theme
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientViewModel
-import kotlinx.coroutines.launch
-
-enum class AppRoleTab { RECIPIENT, OWNER }
 
 class MainActivity : ComponentActivity() {
 
@@ -48,32 +37,24 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            val themePreferenceStore = remember(applicationContext) {
-                FolioVaultThemePreferenceStore(applicationContext)
-            }
-            val themeScope = rememberCoroutineScope()
-            val themeMode by themePreferenceStore.themeMode.collectAsStateWithLifecycle(
-                initialValue = FolioVaultThemeMode.SYSTEM,
-            )
-            val resolvedDarkTheme = when (themeMode) {
-                FolioVaultThemeMode.SYSTEM -> isSystemInDarkTheme()
-                FolioVaultThemeMode.LIGHT -> false
-                FolioVaultThemeMode.DARK -> true
-            }
+            FolioVaultV2Theme {
+                val recipientViewModel: RecipientViewModel = viewModel {
+                    RecipientViewModel(repository)
+                }
+                val ownerViewModel: OwnerViewModel = viewModel {
+                    OwnerViewModel(repository)
+                }
 
-            FolioVaultLightGlassTheme(darkTheme = resolvedDarkTheme) {
-                val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
-                val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
+                val recipientState = recipientViewModel.uiState.collectAsStateWithLifecycle().value
+                val ownerState = ownerViewModel.uiState.collectAsStateWithLifecycle().value
 
-                val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
-                val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
-
-                // Protect the reader and one-time activation credentials from screenshots (never user-toggleable).
+                // Protected content and one-time credentials are never user-toggleable.
                 val shouldSecureWindow =
                     recipientState.shouldEnforceFlagSecure ||
                         ownerState.latestGeneratedCode != null ||
                         ownerState.passphraseInput.isNotEmpty() ||
                         ownerState.hasSensitiveCredentialInput
+
                 SideEffect {
                     if (shouldSecureWindow) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -82,11 +63,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Veil and release RAM bitmaps immediately on backgrounding or focus loss
+                // Keep the protected-reader privacy veil connected to Activity lifecycle
+                // and window focus. Page bitmaps are handled by the existing ViewModel.
                 val lifecycleOwner = LocalLifecycleOwner.current
-                DisposableEffect(lifecycleOwner) {
-                    onFocusLostCallback = { recipientViewModel.onViewerPausedOrBackgrounded() }
-                    onFocusGainedCallback = { recipientViewModel.onViewerResumed() }
+                DisposableEffect(lifecycleOwner, recipientViewModel) {
+                    onFocusLostCallback = {
+                        recipientViewModel.onViewerPausedOrBackgrounded()
+                    }
+                    onFocusGainedCallback = {
+                        recipientViewModel.onViewerResumed()
+                    }
 
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
@@ -97,6 +83,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)
+
                     onDispose {
                         lifecycleOwner.lifecycle.removeObserver(observer)
                         onFocusLostCallback = null
@@ -104,16 +91,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                FolioVaultAppShell(
-                    recipientState = recipientState,
+                FolioVaultAppRoot(
                     ownerState = ownerState,
-                    recipientViewModel = recipientViewModel,
+                    recipientState = recipientState,
                     ownerViewModel = ownerViewModel,
-                    onSensitiveCredentialInputChange = ownerViewModel::setSensitiveCredentialInputPresent,
-                    themeMode = themeMode,
-                    onThemeModeChange = { selectedMode ->
-                        themeScope.launch { themePreferenceStore.setThemeMode(selectedMode) }
-                    },
+                    recipientViewModel = recipientViewModel,
                 )
             }
         }
@@ -121,75 +103,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) {
-            onFocusLostCallback?.invoke()
-        } else {
+        if (hasFocus) {
             onFocusGainedCallback?.invoke()
+        } else {
+            onFocusLostCallback?.invoke()
         }
     }
-}
-
-@Composable
-fun FolioVaultAppShell(
-    recipientState: com.example.ui.viewmodel.RecipientUiState,
-    ownerState: com.example.ui.viewmodel.OwnerUiState,
-    recipientViewModel: RecipientViewModel,
-    ownerViewModel: OwnerViewModel,
-    onSensitiveCredentialInputChange: (Boolean) -> Unit,
-    themeMode: FolioVaultThemeMode,
-    onThemeModeChange: (FolioVaultThemeMode) -> Unit,
-) {
-    FolioVaultRedesignedShell(
-        recipientState = recipientState,
-        ownerState = ownerState,
-        onSensitiveCredentialInputChange = onSensitiveCredentialInputChange,
-        themeMode = themeMode,
-        onThemeModeChange = onThemeModeChange,
-        onServerUrlChange = recipientViewModel::updateServerUrl,
-        onActivationCodeChange = recipientViewModel::updateActivationCode,
-        onActivate = recipientViewModel::activateDevice,
-        onRecipientRetryInitialize = recipientViewModel::initialize,
-        // Always clear an unfinished one-time activation code when leaving Recipient mode.
-        // cancelAddingDocument is safe for both the initial activation state and an additional grant flow.
-        onCancelActivation = recipientViewModel::cancelAddingDocument,
-        onAddDocument = recipientViewModel::addAnotherDocument,
-        onRenewToken = recipientViewModel::renewTokenManually,
-        onOpenDocument = recipientViewModel::openProtectedDocument,
-        onUnlinkDevice = recipientViewModel::unlinkDevice,
-        onOwnerServerUrlChange = ownerViewModel::updateServerUrl,
-        onOwnerPassphraseChange = ownerViewModel::updatePassphrase,
-        onOwnerSignIn = ownerViewModel::signIn,
-        onOwnerRefresh = ownerViewModel::refreshDocuments,
-        onOwnerHealthRefresh = ownerViewModel::checkServiceHealth,
-        onOwnerUpload = ownerViewModel::uploadPdf,
-        onGenerateCode = ownerViewModel::generateActivationCode,
-        onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
-        onToggleDocumentAccess = ownerViewModel::toggleDocumentEnabled,
-        onRevokeDevice = ownerViewModel::revokeDevice,
-        onRotateCredential = ownerViewModel::rotateCredential,
-        onRevokeAllSessions = ownerViewModel::revokeAllSessions,
-        onOwnerSignOut = ownerViewModel::signOut,
-        onOwnerChatRefresh = ownerViewModel::refreshChatInbox,
-        onOwnerChatOpen = ownerViewModel::openChatConversation,
-        onOwnerChatCreateRequest = ownerViewModel::createChatRequest,
-        onOwnerChatDecision = ownerViewModel::decideChatRequest,
-        onOwnerChatSend = ownerViewModel::sendChatMessage,
-        onOwnerChatResetPolicy = ownerViewModel::resetDeviceChatPolicy,
-        onRecipientChatLoad = recipientViewModel::loadChatTimeline,
-        onRecipientChatStart = recipientViewModel::startChatRequest,
-        onRecipientChatDecision = recipientViewModel::decideChatRequest,
-        onRecipientChatSend = recipientViewModel::sendChatMessage,
-        onRecipientChatClear = recipientViewModel::clearChatState,
-        protectedViewer = {
-            val binding = recipientState.viewer.documentBinding
-            ProtectedContinuousReaderScreen(
-                documentTitle = binding?.documentTitle ?: "Protected document",
-                viewer = recipientState.viewer,
-                onClose = recipientViewModel::closeProtectedViewer,
-                onRequestPage = recipientViewModel::requestViewerPage,
-                onPageVisible = recipientViewModel::markViewerPageVisible,
-                onRetryPage = recipientViewModel::retryViewerPage,
-            )
-        },
-    )
 }
