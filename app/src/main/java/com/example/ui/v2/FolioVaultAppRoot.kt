@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.Offset
@@ -789,10 +788,11 @@ private fun OwnerDocumentsV2(
 
     if (showUpload) OwnerUploadDialogV2(
         busy = state.isBusy,
+        serverError = state.errorBanner,
+        successBanner = state.statusBanner?.takeIf { it.startsWith("Prepared '") },
         onDismiss = { if (!state.isBusy) showUpload = false },
-        onUpload = { bytes, title, recipient, note ->
-            showUpload = false
-            viewModel.uploadPdf(bytes, title, recipient, note)
+        onUpload = { bytes, fileName, title, recipient, note ->
+            viewModel.uploadPdf(bytes, fileName, title, recipient, note)
         },
     )
 }
@@ -800,8 +800,10 @@ private fun OwnerDocumentsV2(
 @Composable
 private fun OwnerUploadDialogV2(
     busy: Boolean,
+    serverError: String?,
+    successBanner: String?,
     onDismiss: () -> Unit,
-    onUpload: (ByteArray, String, String, String) -> Unit,
+    onUpload: (ByteArray, String, String, String, String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -811,6 +813,10 @@ private fun OwnerUploadDialogV2(
     var recipient by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var fileError by rememberSaveable { mutableStateOf<String?>(null) }
+    var submitted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(submitted, busy, successBanner) {
+        if (submitted && !busy && successBanner != null) onDismiss()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUri = uri
         selectedFileLabel = uri?.lastPathSegment?.substringAfterLast('/') ?: "PDF selected"
@@ -834,6 +840,10 @@ private fun OwnerUploadDialogV2(
                 OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note shared with Recipient (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Text("Maximum PDF size: 20 MiB. The note is visible to the Recipient.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
                 if (fileError != null) StatusMessageV2(fileError ?: "", danger = true)
+                if (serverError != null) StatusMessageV2(serverError, danger = true)
+                if (submitted && !busy && serverError != null) {
+                    Text("The upload buffer was cleared. Choose the PDF again to retry; the other fields remain available.", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
@@ -858,7 +868,10 @@ private fun OwnerUploadDialogV2(
                                 }
                                 loaded
                             }
-                            onUpload(bytes, title.trim(), recipient.trim(), note.trim())
+                            submitted = true
+                            val originalName = selectedFileLabel.ifBlank { "document.pdf" }
+                            selectedUri = null
+                            onUpload(bytes, originalName, title.trim(), recipient.trim(), note.trim())
                         } catch (error: Exception) {
                             fileError = error.message ?: "The selected PDF could not be read. Choose it again."
                         }
