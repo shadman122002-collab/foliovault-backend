@@ -73,6 +73,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -145,7 +148,11 @@ fun FolioVaultAppRoot(
     var recipientArea by rememberSaveable { mutableStateOf(RecipientArea.HOME.name) }
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var closeReaderRequested by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(recipientState.viewer.isOpen) {
+        if (!recipientState.viewer.isOpen) closeReaderRequested = false
+    }
     val foldInfo = rememberFolioFoldInfo()
     val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
         ?.grants?.bindings.orEmpty()
@@ -154,7 +161,7 @@ fun FolioVaultAppRoot(
 
     BackHandler(enabled = entry != "welcome" || recipientState.viewer.isOpen) {
         when {
-            recipientState.viewer.isOpen -> recipientViewModel.closeProtectedViewer()
+            recipientState.viewer.isOpen -> closeReaderRequested = true
             entry == "owner" && selectedOwnerDocumentId != null -> {
                 selectedOwnerDocumentId = null
             }
@@ -179,7 +186,9 @@ fun FolioVaultAppRoot(
             ProtectedReaderV2(
                 foldInfo = foldInfo,
                 viewer = recipientState.viewer,
-                onClose = recipientViewModel::closeProtectedViewer,
+                closeRequested = closeReaderRequested,
+                onRequestClose = { closeReaderRequested = true },
+                onClosed = recipientViewModel::closeProtectedViewer,
                 onRequestPage = recipientViewModel::requestViewerPage,
                 onMarkPageVisible = recipientViewModel::markViewerPageVisible,
                 onRetryPage = recipientViewModel::retryViewerPage,
@@ -1953,12 +1962,29 @@ private fun RecipientChatThreadPaneV2(
 private fun ProtectedReaderV2(
     foldInfo: FolioFoldInfo?,
     viewer: ViewerState,
-    onClose: () -> Unit,
+    closeRequested: Boolean,
+    onRequestClose: () -> Unit,
+    onClosed: () -> Unit,
     onRequestPage: (Int) -> Unit,
     onMarkPageVisible: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    var lampEnabled by rememberSaveable { mutableStateOf(true) }
+    val lampTravel = remember { Animatable(0f) }
+
+    LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive) {
+        val target = if (lampEnabled && !closeRequested && !viewer.isPrivacyVeilActive) 1f else 0f
+        lampTravel.animateTo(
+            targetValue = target,
+            animationSpec = spring(
+                dampingRatio = 0.76f,
+                stiffness = Spring.StiffnessLow,
+            ),
+        )
+        if (closeRequested && lampTravel.value <= 0.001f) onClosed()
+    }
+
     LaunchedEffect(listState, viewer.isPrivacyVeilActive) {
         if (!viewer.isPrivacyVeilActive) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
@@ -1981,7 +2007,10 @@ private fun ProtectedReaderV2(
                 Text(viewer.documentBinding?.documentTitle ?: "Protected document", fontWeight = FontWeight.SemiBold)
                 Text("Page ${viewer.currentPage} of ${viewer.totalPages}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
             }
-            TextButton(onClick = onClose) { Text("Close reader") }
+            TextButton(onClick = { lampEnabled = !lampEnabled }) {
+                Text(if (lampEnabled) "Lamp on" else "Lamp off")
+            }
+            TextButton(onClick = onRequestClose, enabled = !closeRequested) { Text("Close reader") }
         }
         Divider(color = FolioVaultPalette.Line)
         if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
@@ -1998,21 +2027,30 @@ private fun ProtectedReaderV2(
                 }
             }
         } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(viewer.totalPages) { index ->
-                    val page = index + 1
-                    LaunchedEffect(page) { onRequestPage(page) }
-                    ProtectedPdfPageV2(
-                        page = page,
-                        bitmap = viewer.pageBitmaps[page],
-                        loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
-                        error = viewer.pageErrors[page],
-                        onRetry = { onRetryPage(page) },
+            Box(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(viewer.totalPages) { index ->
+                        val page = index + 1
+                        LaunchedEffect(page) { onRequestPage(page) }
+                        ProtectedPdfPageV2(
+                            page = page,
+                            bitmap = viewer.pageBitmaps[page],
+                            loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
+                            error = viewer.pageErrors[page],
+                            onRetry = { onRetryPage(page) },
+                        )
+                    }
+                }
+                if (lampTravel.value > 0.01f) {
+                    ReaderLampLightV2(
+                        progress = lampTravel.value,
+                        currentPage = viewer.currentPage,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -2020,6 +2058,88 @@ private fun ProtectedReaderV2(
     }
 }
 
+
+@Composable
+private fun ReaderLampLightV2(
+    progress: Float,
+    currentPage: Int,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val travel = progress.coerceIn(0f, 1f)
+        if (travel <= 0.001f) return@Canvas
+
+        val x = size.width * 0.80f
+        val top = 12.dp.toPx()
+        val drop = 44.dp.toPx() * travel
+        val shadeTop = top + drop
+        val shadeWidth = 54.dp.toPx()
+        val shadeHeight = 16.dp.toPx()
+        val bulbCenter = androidx.compose.ui.geometry.Offset(x, shadeTop + shadeHeight + 3.dp.toPx())
+
+        // Warm page illumination is drawn first so the physical lamp remains crisp above it.
+        val pageGlow = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFFFFEBC6).copy(alpha = 0.19f * travel),
+                Color(0xFFFFF6E6).copy(alpha = 0.10f * travel),
+                Color.Transparent,
+            ),
+            center = androidx.compose.ui.geometry.Offset(
+                x - ((currentPage - 1) % 3 - 1) * 8.dp.toPx(),
+                shadeTop + 86.dp.toPx(),
+            ),
+            radius = (size.width * 0.48f).coerceAtLeast(120.dp.toPx()),
+        )
+        drawRect(pageGlow)
+
+        drawLine(
+            color = Color(0xFF73889A).copy(alpha = 0.72f * travel),
+            start = androidx.compose.ui.geometry.Offset(x, 0f),
+            end = androidx.compose.ui.geometry.Offset(x, shadeTop),
+            strokeWidth = 1.8.dp.toPx(),
+        )
+
+        val shadePath = androidx.compose.ui.graphics.Path().apply {
+            moveTo(x - shadeWidth * 0.5f, shadeTop)
+            lineTo(x + shadeWidth * 0.5f, shadeTop)
+            lineTo(x + shadeWidth * 0.34f, shadeTop + shadeHeight)
+            lineTo(x - shadeWidth * 0.34f, shadeTop + shadeHeight)
+            close()
+        }
+        drawPath(
+            path = shadePath,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFFFDFCF9), Color(0xFFDCE8EE), Color(0xFFF7EEDC)),
+                startY = shadeTop,
+                endY = shadeTop + shadeHeight,
+            ),
+            alpha = travel,
+        )
+        drawPath(
+            path = shadePath,
+            color = Color.White.copy(alpha = 0.86f * travel),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFFFF4D7).copy(alpha = 0.72f * travel),
+                    Color(0xFFFFD98F).copy(alpha = 0.38f * travel),
+                    Color.Transparent,
+                ),
+                center = bulbCenter,
+                radius = 28.dp.toPx(),
+            ),
+            radius = 28.dp.toPx(),
+            center = bulbCenter,
+        )
+        drawCircle(
+            color = Color(0xFFFFF6DF).copy(alpha = 0.94f * travel),
+            radius = 4.5.dp.toPx(),
+            center = bulbCenter,
+        )
+    }
+}
 
 @Composable
 private fun ProtectedPdfPageV2(
