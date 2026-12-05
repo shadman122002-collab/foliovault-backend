@@ -704,3 +704,11 @@ The implementation addendum also records recent fixes to PDF upload preparation/
 
 - Owner and Recipient chat asynchronous operations distinguish coroutine cancellation from ordinary repository exceptions; cancellation propagates and ordinary exceptions clear the chat-busy state.
 - If a server-side request/decision is confirmed but the subsequent timeline/inbox refresh throws, the user sees a completed-mutation/failed-refresh message instead of a generic failure that could cause duplicate server requests.
+
+## 24. Coordinate-aware foldable book posture and protected Reader — 2026-12-05
+
+The uploaded source specifies an unfolded Foldable two-pane experience and a compact interface when folded. It also specifies width/height-driven adaptation rather than device-name branching. The current source implements a separating vertical-fold book posture using absolute `FoldingFeature.bounds`: a safe-inset-adjusted left navigation/context pane, a hinge-width gutter and a right task pane. Owner and Recipient headers are split at that same gutter. Reader places document/page controls, zoom and Lamp actions on the left and protected server-rendered pages on the right. Shared zoom state is updated by both explicit controls and pinch gestures. Four nested list/detail/inbox split-pane paths are disabled during a vertical book posture to avoid a second split crossing the hinge.
+
+Folded/non-separating windows use the normal width-based compact fallback. Tablet windows without a separating vertical hinge keep the existing adaptive sidebar and internal split panes.
+
+**Remaining limits:** absolute horizontal hinge coordinates are collected but tabletop top/bottom positioning is not yet implemented; current horizontal-fold spacing is a fallback only. Dialogs and some system windows may still span the book hinge. Source read-back/static scans do not prove compilation or physical behavior. Detailed implementation record: `FOLIOVAULT_FOLDABLE_BOOK_POSTURE_AND_READER_UPDATE_2026-12-05.md`.
