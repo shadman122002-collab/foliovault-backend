@@ -234,6 +234,8 @@ class OwnerViewModel(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 _uiState.update {
                     it.copy(
