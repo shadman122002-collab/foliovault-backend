@@ -70,3 +70,17 @@ A design is aligned when:
 ## Source provenance
 
 The two source images were uploaded by the user in this conversation on 2026-12-05. They remain the authoritative visual references. This document records their intended interpretation; it is not a substitute for storing the original image files in the repository or reference-image library.
+
+---
+
+## 6. Natural-scene atmosphere integration (2026-12-05)
+
+The Light Glass app now uses two authentic Unsplash photographs as decorative atmospheric layers, with a native opalescent gradient fallback:
+
+- **Vault welcome — Banff alpine lake:** Sergey Pesterev, https://unsplash.com/photos/snow-capped-mountain-near-body-of-water-and-trees-ARCmSc41EHM. Loaded at a stronger veiled opacity to establish a calm, cinematic opening environment.
+- **Authorization reveal and workspace — misty evergreen forest:** Martina Nette, https://unsplash.com/photos/misty-evergreen-forest-on-a-foggy-day-uBjBr9CvNiw. Used more subtly behind controls and information surfaces.
+- Both source pages identify the photographs as free to use under the Unsplash License. The license allows free commercial and non-commercial use without required attribution, while attribution is appreciated; see https://unsplash.com/license.
+- The current implementation loads only these public static image URLs through the existing Coil Compose 2.7.0 catalogue dependency. It sends no FolioVault documents, tokens, device IDs, recipient labels or Owner data. The CDN still receives normal connection metadata, including the client's IP address and request headers.
+- The app retains a soft pearl/cream gradient and low-opacity optical accents if the CDN image cannot load. This current delivery is CDN-backed, not a bundled first-launch-offline asset pack.
+
+Reader pages, document rows, message content, forms and dense details remain on stable G3/G4 surfaces; nature imagery never becomes the content surface.
