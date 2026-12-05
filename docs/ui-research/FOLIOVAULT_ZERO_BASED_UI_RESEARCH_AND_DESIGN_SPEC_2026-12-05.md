@@ -694,3 +694,9 @@ The official research update is preserved in `FOLIOVAULT_CONTINUED_UI_SOURCE_REV
 The implementation addendum also records recent fixes to PDF upload preparation/cancellation/byte zeroization, compact Recipient Library filtered selection, privacy-veiled Reader controls and sensitive-field busy-state behavior. Source-readback is not compile/runtime proof.
 
 **Known adaptive limitation:** `FolioFoldInfo` currently observes separating orientation/state and hinge width/height, then inserts layout gutters. It does not yet use absolute hinge start/end coordinates or occlusion type to align all screens exactly. Do not declare physical book/tabletop posture support complete until this is refined and accepted on real hardware.
+
+## 37. Recipient local binding/token write failure behavior — 2026-12-05
+
+- A successful server activation is not treated as a completed local Recipient grant until its encrypted binding is stored. If persistence fails, the corresponding RAM-only token is cleared; user copy explains that a new one-time activation code may be required.
+- A token obtained through successful renewal is also cleared if its refreshed binding metadata cannot be persisted. The UI removes that token from its local active-token snapshot.
+- Local DataStore read/write errors during activation, token renewal or document metadata refresh no longer leave the corresponding Recipient interaction indefinitely busy; coroutine cancellation still propagates.
