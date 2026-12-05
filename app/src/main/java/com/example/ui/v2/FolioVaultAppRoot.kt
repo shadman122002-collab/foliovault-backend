@@ -1541,7 +1541,14 @@ private fun RecipientAddGrantDialogV2(
     onDismiss: () -> Unit,
 ) {
     var server by rememberSaveable { mutableStateOf(state.serverUrl) }
-    var code by rememberSaveable { mutableStateOf("") }
+    // Activation codes are credentials: keep them out of saved-instance state.
+    var code by remember { mutableStateOf("") }
+    var activationSubmitted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isAddingDocument, state.isBusy, state.errorBanner) {
+        if (activationSubmitted && !state.isAddingDocument && !state.isBusy && state.errorBanner == null) {
+            onDismiss()
+        }
+    }
     AlertDialog(
         onDismissRequest = { if (!state.isBusy) { viewModel.cancelAddingDocument(); onDismiss() } },
         title = { Text("Add another document") },
@@ -1556,8 +1563,8 @@ private fun RecipientAddGrantDialogV2(
             Button(enabled = !state.isBusy && code.isNotBlank(), onClick = {
                 viewModel.updateServerUrl(server)
                 viewModel.updateActivationCode(code)
+                activationSubmitted = true
                 viewModel.activateDevice()
-                onDismiss()
             }) { Text("Activate") }
         },
         dismissButton = { TextButton(onClick = { viewModel.cancelAddingDocument(); onDismiss() }, enabled = !state.isBusy) { Text("Cancel") } },
