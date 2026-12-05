@@ -84,6 +84,7 @@ class OwnerViewModel(
 
     fun signIn() {
         val current = _uiState.value
+        if (current.isBusy) return
         if (current.passphraseInput.length < 8) {
             _uiState.update { it.copy(errorBanner = "Enter your Owner Admin Passphrase (at least 8 characters).") }
             return
@@ -291,6 +292,7 @@ class OwnerViewModel(
     }
 
     fun rotateCredential(currentPassphrase: String, newPassphrase: String) {
+        if (_uiState.value.isBusy) return
         if (currentPassphrase.length !in 8..256) {
             _uiState.update { it.copy(errorBanner = "Current passphrase must be between 8 and 256 characters.") }
             return
@@ -323,6 +325,7 @@ class OwnerViewModel(
     }
 
     fun revokeAllSessions() {
+        if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
@@ -348,6 +351,7 @@ class OwnerViewModel(
     }
 
     fun signOut() {
+        if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
