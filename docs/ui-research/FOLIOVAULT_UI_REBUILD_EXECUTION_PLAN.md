@@ -508,3 +508,10 @@ The Recipient navigation now includes a Profile destination. Because the current
 - Static source cleanup removed unused imports and the unused Reader Lamp current-page parameter; the Lamp cable, shade/body, bulb and page-light field remain driven by one travel-progress state.
 - Read-back confirmed the updated Root, 3D portal and Owner profile source, Recipient navigation/profile route, MainActivity to ui.v2 wiring, FLAG_SECURE and lifecycle/window-focus privacy-veil hooks.
 - No build, test, lint, CI, emulator/device render, TalkBack run, APK or deployment was performed. Runtime and visual acceptance remain pending after the complete UI redesign.
+## 17. Compact navigation, shared header and accessibility semantics — 2026-12-05
+
+- Workspace header now uses a restrained translucent pearl G1 surface with a soft edge and low shadow; dense lists/forms remain on the opaque G3 TintedContentPanel.
+- Compact bottom navigation no longer uses a horizontally scrolling fixed-width row. Each tab shares available width, keeps a minimum 52dp height, and uses short phone labels (Owner Overview→Home, Documents→Docs, Messages→Chat).
+- Sidebar and compact bottom navigation use Compose selectable semantics with Role.Tab and a selected boolean, while visible labels supply the spoken tab names. The bottom icon is decorative to avoid announcing the same label twice.
+- Owner default portrait canvas has an explicit accessible description; the user-selected portrait continues to expose its image content description.
+- These are source-level changes. Actual TalkBack order, enlarged font scaling, narrow-device layout and contrast after atmospheric photo compositing remain unverified until the permitted runtime acceptance phase.
