@@ -302,3 +302,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Cleared stale local success status when a new picker/upload operation starts or the Owner signs out.
 - Source commit: `ddb083e805cbe0f967a45f0a8285a27fb3776746`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Recipient profile empty state — 5 December 2026
+- Added an explicit empty state to the Recipient Profile when no document/device bindings are stored on the installation. The copy explains that a PDF appears after Owner assignment and device activation; no fabricated binding data is shown.
+- Source commit: `0572f31fefc5345262184d604b213e1ce058a140`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
