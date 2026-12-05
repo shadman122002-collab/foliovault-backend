@@ -72,6 +72,7 @@ private data class PickedPdf(val name: String, val bytes: ByteArray)
 fun FolioVaultRedesignedShell(
     recipientState: RecipientUiState,
     ownerState: OwnerUiState,
+    onSensitiveCredentialInputChange: (Boolean) -> Unit,
     onServerUrlChange: (String) -> Unit,
     onActivationCodeChange: (String) -> Unit,
     onActivate: () -> Unit,
@@ -614,8 +615,11 @@ fun FolioVaultRedesignedShell(
                                                 onRefresh = onOwnerRefresh,
                                             )
                                             OwnerDestination.SECURITY -> OwnerSecurityScreen(
-                                                ownerState, onRotateCredential,
-                                                onRevokeAllSessions, onOwnerSignOut,
+                                                state = ownerState,
+                                                onSensitiveCredentialInputChange = onSensitiveCredentialInputChange,
+                                                onRotateCredential = onRotateCredential,
+                                                onRevokeAllSessions = onRevokeAllSessions,
+                                                onSignOut = onOwnerSignOut,
                                             )
                                             OwnerDestination.PROFILE -> OwnerProfileScreen(
                                                 ownerState,
@@ -3607,6 +3611,7 @@ private fun OwnerDeviceSummaryPanel(
 @Composable
 private fun OwnerSecurityScreen(
     state: OwnerUiState,
+    onSensitiveCredentialInputChange: (Boolean) -> Unit,
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onSignOut: () -> Unit,
@@ -3626,6 +3631,7 @@ private fun OwnerSecurityScreen(
             currentPassphrase = ""
             newPassphrase = ""
             confirmNewPassphrase = ""
+            onSensitiveCredentialInputChange(false)
         }
     }
 
@@ -3634,6 +3640,7 @@ private fun OwnerSecurityScreen(
             currentPassphrase = ""
             newPassphrase = ""
             confirmNewPassphrase = ""
+            onSensitiveCredentialInputChange(false)
             previousCredentialVersion = state.credentialVersion
         }
     }
@@ -3687,9 +3694,24 @@ private fun OwnerSecurityScreen(
                             showCurrentPassphrase = showCurrentPassphrase,
                             showNewPassphrase = showNewPassphrase,
                             showConfirmPassphrase = showConfirmPassphrase,
-                            onCurrentPassphraseChange = { currentPassphrase = it.take(256) },
-                            onNewPassphraseChange = { newPassphrase = it.take(256) },
-                            onConfirmPassphraseChange = { confirmNewPassphrase = it.take(256) },
+                            onCurrentPassphraseChange = { value ->
+                                currentPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    value.isNotBlank() || newPassphrase.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                )
+                            },
+                            onNewPassphraseChange = { value ->
+                                newPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    currentPassphrase.isNotBlank() || value.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                )
+                            },
+                            onConfirmPassphraseChange = { value ->
+                                confirmNewPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    currentPassphrase.isNotBlank() || newPassphrase.isNotBlank() || value.isNotBlank(),
+                                )
+                            },
                             onToggleCurrentVisibility = { showCurrentPassphrase = !showCurrentPassphrase },
                             onToggleNewVisibility = { showNewPassphrase = !showNewPassphrase },
                             onToggleConfirmVisibility = { showConfirmPassphrase = !showConfirmPassphrase },
@@ -3714,9 +3736,24 @@ private fun OwnerSecurityScreen(
                         showCurrentPassphrase = showCurrentPassphrase,
                         showNewPassphrase = showNewPassphrase,
                         showConfirmPassphrase = showConfirmPassphrase,
-                        onCurrentPassphraseChange = { currentPassphrase = it.take(256) },
-                        onNewPassphraseChange = { newPassphrase = it.take(256) },
-                        onConfirmPassphraseChange = { confirmNewPassphrase = it.take(256) },
+                        onCurrentPassphraseChange = { value ->
+                                currentPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    value.isNotBlank() || newPassphrase.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                )
+                            },
+                        onNewPassphraseChange = { value ->
+                                newPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    currentPassphrase.isNotBlank() || value.isNotBlank() || confirmNewPassphrase.isNotBlank(),
+                                )
+                            },
+                        onConfirmPassphraseChange = { value ->
+                                confirmNewPassphrase = value.take(256)
+                                onSensitiveCredentialInputChange(
+                                    currentPassphrase.isNotBlank() || newPassphrase.isNotBlank() || value.isNotBlank(),
+                                )
+                            },
                         onToggleCurrentVisibility = { showCurrentPassphrase = !showCurrentPassphrase },
                         onToggleNewVisibility = { showNewPassphrase = !showNewPassphrase },
                         onToggleConfirmVisibility = { showConfirmPassphrase = !showConfirmPassphrase },
