@@ -480,6 +480,7 @@ fun FolioVaultRedesignedShell(
                                                 hasShownRecipientReveal = false
                                                 addAction()
                                             },
+                                            showAddAccessAction = !wideLayout,
                                             onOpenDocumentDetails = { binding ->
                                                 recipientDestination = RecipientDestination.LIBRARY.name
                                                 selectedRecipientDeviceId = binding.deviceId
@@ -504,6 +505,7 @@ fun FolioVaultRedesignedShell(
                                                             hasShownRecipientReveal = false
                                                             onAddDocument()
                                                         },
+                                                        showAddAction = !wideLayout,
                                                         onOpenDocument = onOpenDocument,
                                                         onUnlinkDevice = onUnlinkDevice,
                                                         onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
@@ -553,6 +555,7 @@ fun FolioVaultRedesignedShell(
                                                     hasShownRecipientReveal = false
                                                     onAddDocument()
                                                 },
+                                                showAddAction = !wideLayout,
                                                 onOpenDocument = onOpenDocument,
                                                 onUnlinkDevice = { binding ->
                                                     onUnlinkDevice(binding)
@@ -603,6 +606,7 @@ fun FolioVaultRedesignedShell(
                                                         uploadHasStarted = false
                                                         showUploadDialog = true
                                                     },
+                                                    showUploadAction = !wideLayout,
                                                     onGenerateCode = onGenerateCode,
                                                     onToggleDocumentAccess = onToggleDocumentAccess,
                                                     onOpenDocument = { selectedOwnerDocumentId = it.documentId },
@@ -651,6 +655,7 @@ fun FolioVaultRedesignedShell(
                                                 onOwnerRefresh,
                                                 onHealthRefresh = onOwnerHealthRefresh,
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
+                                                showUploadAction = !wideLayout,
                                             )
                                             OwnerDestination.DOCUMENTS -> OwnerDocumentsScreen(
                                                 state = ownerState,
@@ -665,6 +670,7 @@ fun FolioVaultRedesignedShell(
                                                     uploadHasStarted = false
                                                     showUploadDialog = true
                                                 },
+                                                showUploadAction = !wideLayout,
                                                 onGenerateCode = onGenerateCode,
                                                 onToggleDocumentAccess = onToggleDocumentAccess,
                                                 onOpenDocument = { selectedOwnerDocumentId = it.documentId },
