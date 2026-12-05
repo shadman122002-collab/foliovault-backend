@@ -1578,7 +1578,7 @@ private fun OwnerDocumentsV2(
     BackHandler(enabled = selected != null) { onDocumentSelect(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
+        val splitPane = foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL && maxWidth >= 640.dp && maxHeight >= 520.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
@@ -2253,7 +2253,7 @@ private fun OwnerMessagesV2(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
+        val splitPane = foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL && maxWidth >= 640.dp && maxHeight >= 520.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
@@ -2787,7 +2787,7 @@ private fun RecipientLibraryV2(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
+        val splitPane = foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL && maxWidth >= 640.dp && maxHeight >= 520.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
@@ -3171,7 +3171,7 @@ private fun RecipientMessagesV2(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
+        val splitPane = foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL && maxWidth >= 640.dp && maxHeight >= 520.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
