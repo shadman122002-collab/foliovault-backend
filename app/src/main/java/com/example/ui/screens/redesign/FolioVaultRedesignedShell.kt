@@ -507,6 +507,19 @@ fun FolioVaultRedesignedShell(
                                             },
                                             onReadDocument = onOpenDocument,
                                         )
+                                    } else if (recipientDestination == RecipientDestination.MESSAGES.name) {
+                                        RecipientMessagesScreen(
+                                            bindings = state.grants.bindings,
+                                            selectedDeviceId = recipientState.chatBindingDeviceId,
+                                            timeline = recipientState.chatTimeline,
+                                            busy = recipientState.isChatBusy,
+                                            error = recipientState.chatError,
+                                            status = recipientState.chatStatus,
+                                            onSelectBinding = onRecipientChatLoad,
+                                            onStartRequest = onRecipientChatStart,
+                                            onDecision = onRecipientChatDecision,
+                                            onSendMessage = onRecipientChatSend,
+                                        )
                                     } else {
                                         val grants = state.grants
                                         val selectedGrant = selectedRecipientDeviceId?.let { id ->
@@ -706,6 +719,16 @@ fun FolioVaultRedesignedShell(
                                                 onRevokeDevice = onRevokeDevice,
                                                 onRefresh = onOwnerRefresh,
                                             )
+                                            OwnerDestination.CHAT -> OwnerChatScreen(
+                                                state = ownerState,
+                                                documents = ownerState.documents,
+                                                onRefresh = onOwnerChatRefresh,
+                                                onOpenConversation = onOwnerChatOpen,
+                                                onCreateRequest = onOwnerChatCreateRequest,
+                                                onDecision = onOwnerChatDecision,
+                                                onSendMessage = onOwnerChatSend,
+                                                onResetDevicePolicy = onOwnerChatResetPolicy,
+                                            )
                                             OwnerDestination.SECURITY -> OwnerSecurityScreen(
                                                 state = ownerState,
                                                 onSensitiveCredentialInputChange = onSensitiveCredentialInputChange,
@@ -840,7 +863,6 @@ private fun FolioVaultSideNavigation(
                         val (label, icon) = when (destination) {
                             RecipientDestination.HOME -> "Home" to Icons.Default.Home
                             RecipientDestination.LIBRARY -> "Library" to Icons.Default.MenuBook
-                            RecipientDestination.MESSAGES -> "Messages" to Icons.Default.Chat
                             RecipientDestination.MESSAGES -> "Messages" to Icons.Default.Chat
                         }
                         FolioVaultSidebarItem(
@@ -1496,6 +1518,7 @@ private fun FolioVaultNavigation(
                         val (label, icon) = when (destination) {
                             RecipientDestination.HOME -> "Home" to Icons.Default.Home
                             RecipientDestination.LIBRARY -> "Library" to Icons.Default.MenuBook
+                            RecipientDestination.MESSAGES -> "Messages" to Icons.Default.Chat
                         }
                         NavigationBarItem(
                             selected = recipientDestination == destination.name,
