@@ -315,7 +315,12 @@ fun FolioVaultRedesignedShell(
                     FolioVaultHeader(
                         role = activeRole,
                         enabled = roleSwitchEnabled,
-                        onRoleChange = { activeRole = it },
+                        onRoleChange = { nextRole ->
+                            if (activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER) {
+                                onCancelActivation?.invoke()
+                            }
+                            activeRole = nextRole
+                        },
                     )
                 },
                 bottomBar = {
