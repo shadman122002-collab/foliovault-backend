@@ -2303,28 +2303,43 @@ private fun RecipientGrantCard(
                 InlineNotice(accessIssue, true)
             }
             Spacer(Modifier.height(13.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onOpenDetails,
-                    enabled = !busy,
-                    shape = FolioVaultShape.capsule,
+            if (selected) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Details")
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        "Details open alongside the library",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioVaultPalette.CoreBlueDeep,
+                    )
                 }
-                Button(
-                    onClick = onOpen,
-                    enabled = !busy && accessIssue == null,
-                    modifier = Modifier.weight(1f),
-                    shape = FolioVaultShape.capsule,
-                ) {
-                    Icon(Icons.Default.MenuBook, contentDescription = null)
-                    Spacer(Modifier.width(5.dp))
-                    Text("Read")
-                }
-                IconButton(onClick = onUnlink, enabled = !busy) {
-                    Icon(Icons.Default.LinkOff, contentDescription = "Remove this grant from this device")
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onOpenDetails,
+                        enabled = !busy,
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Details")
+                    }
+                    Button(
+                        onClick = onOpen,
+                        enabled = !busy && accessIssue == null,
+                        modifier = Modifier.weight(1f),
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.MenuBook, contentDescription = null)
+                        Spacer(Modifier.width(5.dp))
+                        Text("Read")
+                    }
+                    IconButton(onClick = onUnlink, enabled = !busy) {
+                        Icon(Icons.Default.LinkOff, contentDescription = "Remove this grant from this device")
+                    }
                 }
             }
         }
@@ -3739,41 +3754,56 @@ private fun OwnerDocumentManagementCard(
                 }
                 Text(label, style = MaterialTheme.typography.labelMedium, color = FolioVaultPalette.InkSecondary)
             }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Document access", style = MaterialTheme.typography.labelLarge)
-                    Text(if (document.isEnabled) "Recipients can open this grant" else "Recipient access is disabled", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
-                }
-                Switch(
-                    checked = document.isEnabled,
-                    onCheckedChange = { pendingAccessChange = it },
-                    enabled = !busy,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onOpenDetails,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                    shape = FolioVaultShape.capsule,
+            if (selected) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = null)
-                    Spacer(Modifier.width(5.dp))
-                    Text("Details")
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        "Details and access controls open alongside the list",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.CoreBlueDeep,
+                    )
                 }
-                Button(
-                    onClick = onGenerateCode,
-                    enabled = !busy && document.isEnabled,
-                    modifier = Modifier.weight(1f),
-                    shape = FolioVaultShape.capsule,
-                ) { Text("Issue code") }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Document access", style = MaterialTheme.typography.labelLarge)
+                        Text(if (document.isEnabled) "Recipients can open this grant" else "Recipient access is disabled", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkSecondary)
+                    }
+                    Switch(
+                        checked = document.isEnabled,
+                        onCheckedChange = { pendingAccessChange = it },
+                        enabled = !busy,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenDetails,
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                        shape = FolioVaultShape.capsule,
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = null)
+                        Spacer(Modifier.width(5.dp))
+                        Text("Details")
+                    }
+                    Button(
+                        onClick = onGenerateCode,
+                        enabled = !busy && document.isEnabled,
+                        modifier = Modifier.weight(1f),
+                        shape = FolioVaultShape.capsule,
+                    ) { Text("Issue code") }
+                }
             }
         }
     }
