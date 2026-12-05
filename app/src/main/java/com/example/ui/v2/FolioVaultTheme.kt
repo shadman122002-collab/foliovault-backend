@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -52,10 +57,21 @@ private val FolioVaultLightColors = lightColorScheme(
     onError = Color.White,
 )
 
+private val FolioVaultTypography = Typography().let { base ->
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
+        displayMedium = base.displayMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
+        headlineLarge = base.headlineLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium),
+        headlineMedium = base.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium),
+        headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium),
+    )
+}
+
 @Composable
 fun FolioVaultV2Theme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = FolioVaultLightColors,
+        typography = FolioVaultTypography,
         content = content,
     )
 }
@@ -78,8 +94,38 @@ fun FolioVaultAtmosphere(content: @Composable BoxScope.() -> Unit) {
                     ),
                 ),
             ),
-        content = content,
-    )
+    ) {
+        // Ambient light is kept behind content, with low-opacity color so it never
+        // competes with labels, PDF pages or dense information surfaces.
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val firstGlow = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.66f), Color.Transparent),
+                center = Offset(size.width * 0.16f, size.height * 0.12f),
+                radius = size.minDimension * 0.82f,
+            )
+            val secondGlow = Brush.radialGradient(
+                colors = listOf(FolioVaultPalette.OpalCyan.copy(alpha = 0.18f), Color.Transparent),
+                center = Offset(size.width * 0.94f, size.height * 0.56f),
+                radius = size.minDimension * 0.74f,
+            )
+            val thirdGlow = Brush.radialGradient(
+                colors = listOf(FolioVaultPalette.OpalRose.copy(alpha = 0.20f), Color.Transparent),
+                center = Offset(size.width * 0.14f, size.height * 0.92f),
+                radius = size.minDimension * 0.62f,
+            )
+            drawRect(firstGlow)
+            drawRect(secondGlow)
+            drawRect(thirdGlow)
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.16f),
+                topLeft = Offset(size.width * 0.04f, size.height * 0.045f),
+                size = androidx.compose.ui.geometry.Size(size.width * 0.92f, size.height * 0.91f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(36.dp.toPx()),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize(), content = content)
+    }
 }
 
 /**
