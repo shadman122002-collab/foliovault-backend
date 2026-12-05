@@ -1,5 +1,6 @@
 package com.example
 
+import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,10 +12,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.security.AndroidKeystoreAesGcmCipher
+import com.example.security.AndroidKeystoreDeviceKeyManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.nio.charset.StandardCharsets
+import java.security.KeyFactory
+import java.security.KeyStore
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class FolioVaultStartupInstrumentedTest {
@@ -69,6 +80,60 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.onNodeWithTag("owner_passphrase_input").performTextClearance()
         waitForSecureWindow(false)
         assertSecureWindow(false)
+    }
+
+    @Test
+    fun androidKeystoreP256KeySignsAndVerifiesRequestPayload() {
+        val alias = "foliovault_test_ec_${UUID.randomUUID().toString().replace("-", "")}"
+        val manager = AndroidKeystoreDeviceKeyManager()
+        try {
+            val metadata = manager.getOrCreateDeviceKey(alias)
+            assertEquals("EC_P256_SHA256", metadata.algorithm)
+            assertTrue(metadata.publicKeySpkiB64.isNotBlank())
+
+            val payload = "FolioVault Android Keystore proof".toByteArray(StandardCharsets.UTF_8)
+            val signatureB64 = manager.signPayload(payload, alias)
+            val publicKeyBytes = Base64.decode(metadata.publicKeySpkiB64, Base64.DEFAULT)
+            val publicKey = KeyFactory.getInstance("EC")
+                .generatePublic(X509EncodedKeySpec(publicKeyBytes))
+            val verifier = Signature.getInstance("SHA256withECDSA")
+            verifier.initVerify(publicKey)
+            verifier.update(payload)
+            assertTrue("Signature from Android Keystore must verify with its registered public key", verifier.verify(Base64.decode(signatureB64, Base64.DEFAULT)))
+
+            verifier.initVerify(publicKey)
+            verifier.update("modified payload".toByteArray(StandardCharsets.UTF_8))
+            assertFalse("Signature must not verify for a different request payload", verifier.verify(Base64.decode(signatureB64, Base64.DEFAULT)))
+        } finally {
+            manager.deleteDeviceKey(alias)
+        }
+    }
+
+    @Test
+    fun androidKeystoreAesGcmCipherRoundTripsAndRejectsTampering() {
+        val alias = "foliovault_test_aes_${UUID.randomUUID().toString().replace("-", "")}"
+        val cipher = AndroidKeystoreAesGcmCipher(alias)
+        val plaintext = "Encrypted FolioVault binding metadata".toByteArray(StandardCharsets.UTF_8)
+        try {
+            val encrypted = cipher.encrypt(plaintext)
+            assertFalse("Encrypted payload must not equal the plaintext representation", encrypted == String(plaintext, StandardCharsets.UTF_8))
+            assertEquals(String(plaintext, StandardCharsets.UTF_8), String(cipher.decrypt(encrypted), StandardCharsets.UTF_8))
+            assertFalse("Randomized AES-GCM encryption should use a fresh nonce", encrypted == cipher.encrypt(plaintext))
+
+            val tamperedBytes = Base64.decode(encrypted, Base64.NO_WRAP)
+            tamperedBytes[tamperedBytes.lastIndex] = (tamperedBytes.last().toInt() xor 1).toByte()
+            val tampered = Base64.encodeToString(tamperedBytes, Base64.NO_WRAP)
+            var tamperRejected = false
+            try {
+                cipher.decrypt(tampered)
+            } catch (_: Exception) {
+                tamperRejected = true
+            }
+            assertTrue("AES-GCM must reject modified ciphertext/tag bytes", tamperRejected)
+        } finally {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+        }
     }
 
     @Test
