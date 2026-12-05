@@ -389,6 +389,9 @@ Commits:
 - Research brief update: b48b17236800b95f1f9edb4662aa15039a39dfb8
 - Explicit Pop!_OS / COSMIC research note: 2e8caacbe4e2df370e3faaa04088cb260e5bc657
 - Opalescent design-system tokens: 73ef229be60daee41a3097135d5689849dcffab4
+- Lavender/cream balance in opalescent surfaces: bc2aa28f78aab541b8eacc665c6ebf7046fb9b28
+- Explicit Pop!_OS / COSMIC research note: 2e8caacbe4e2df370e3faaa04088cb260e5bc657
+- Natural-photo source/license manifest (candidates only): 6f6e3d365923af9a738b23d18b83e703bd648227
 - Opalescent vault shell and blue circuit core: 29a012b8313dbce57f440d4c5ea48994ffbde7d8
 
 ### 13.5 Verification boundary and remaining work
@@ -397,5 +400,5 @@ Commits:
 - The cross-platform research and original G0–G4 material hierarchy remain active.
 - Source changes have not been compiled or rendered in an emulator/device. No build, test, lint, CI, APK, or deployment was run; this remains intentionally blocked until the entire UI redesign is complete.
 - Continue source-only review and implementation across the complete Owner and Recipient UI. Keep unsupported folders/messaging features non-functional/blocked unless backend/API scope is separately approved.
-- Natural-scene photography remains a separate asset task: source authentic, properly licensed photographs, record creator/source/license/checksum/crop metadata, and integrate them without obscuring dense content.
+- Natural-scene photography remains a separate asset task. A source/license manifest now records two Unsplash candidates (Martina Nette's misty evergreen forest; Sergey Pesterev's Banff lake reflection) and the rights/integration gate. These are candidates only: the original binaries have not been downloaded, checksummed, or bundled; do not claim the nature-photo integration is complete. Integrate authentic, properly licensed files without obscuring dense content.
 - Complete the vault material and system-core treatment, all remaining screen compositions and responsive/accessibility behavior, then perform the user-approved visual acceptance. Verification follows only after UI completion.
