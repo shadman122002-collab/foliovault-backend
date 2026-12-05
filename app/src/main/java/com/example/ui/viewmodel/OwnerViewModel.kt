@@ -3,6 +3,9 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
+import com.example.data.ChatConversationItemDto
+import com.example.data.ChatMessageItemDto
+import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
@@ -33,6 +36,12 @@ data class OwnerUiState(
     val hasLoadedDocuments: Boolean = false,
     val isLoadingDocuments: Boolean = false,
     val documentsLoadError: String? = null,
+    val chatConversations: List<ChatConversationItemDto> = emptyList(),
+    val selectedChatTimeline: ChatTimelineResponseDto? = null,
+    val selectedChatConversationId: String? = null,
+    val isChatBusy: Boolean = false,
+    val chatError: String? = null,
+    val chatStatus: String? = null,
 )
 
 class OwnerViewModel(
@@ -355,6 +364,11 @@ class OwnerViewModel(
                             isLoadingDocuments = false,
                             documentsLoadError = null,
                             latestGeneratedCode = null,
+                            chatConversations = emptyList(),
+                            selectedChatTimeline = null,
+                            selectedChatConversationId = null,
+                            isChatBusy = false,
+                            chatError = null,
                             sessionExpiresAtEpoch = 0L,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
@@ -397,6 +411,161 @@ class OwnerViewModel(
                     },
                     errorBanner = remoteLogoutError,
                 )
+            }
+        }
+    }
+
+
+    fun refreshChatInbox() {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatBusy) return
+        val serverUrl = current.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null) }
+            when (val result = repository.ownerChatInbox(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(isChatBusy = false, chatConversations = result.data.conversations)
+                }
+            }
+        }
+    }
+
+    fun openChatConversation(conversationId: String) {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatBusy) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isChatBusy = true,
+                    selectedChatConversationId = conversationId,
+                    selectedChatTimeline = null,
+                    chatError = null,
+                    chatStatus = null,
+                )
+            }
+            when (val result = repository.ownerChatTimeline(current.serverUrl, conversationId)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(isChatBusy = false, selectedChatTimeline = result.data)
+                }
+            }
+        }
+    }
+
+    fun clearSelectedChat() {
+        _uiState.update {
+            it.copy(
+                selectedChatConversationId = null,
+                selectedChatTimeline = null,
+                chatError = null,
+                chatStatus = null,
+            )
+        }
+    }
+
+    fun createChatRequest(grantId: String, initialMessage: String) {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatBusy) return
+        if (initialMessage.isBlank()) {
+            _uiState.update { it.copy(chatError = "Write a short opening message first.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            when (val result = repository.ownerCreateChatRequest(current.serverUrl, grantId, initialMessage)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isChatBusy = false,
+                            selectedChatConversationId = result.data.conversationId,
+                            chatStatus = "Message request sent to the bound Recipient device.",
+                        )
+                    }
+                    refreshChatInbox()
+                    openChatConversation(result.data.conversationId)
+                }
+            }
+        }
+    }
+
+    fun decideChatRequest(requestId: String, accept: Boolean) {
+        val current = _uiState.value
+        val conversationId = current.selectedChatConversationId ?: return
+        if (!current.isAuthenticated || current.isChatBusy) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            val result = if (accept) {
+                repository.ownerAcceptChatRequest(current.serverUrl, conversationId, requestId)
+            } else {
+                repository.ownerRejectChatRequest(current.serverUrl, conversationId, requestId)
+            }
+            when (result) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isChatBusy = false,
+                            chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
+                        )
+                    }
+                    openChatConversation(conversationId)
+                    refreshChatInbox()
+                }
+            }
+        }
+    }
+
+    fun sendChatMessage(body: String) {
+        val current = _uiState.value
+        val conversationId = current.selectedChatConversationId ?: return
+        if (!current.isAuthenticated || current.isChatBusy) return
+        if (body.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            when (val result = repository.ownerSendChatMessage(current.serverUrl, conversationId, body)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        val timeline = it.selectedChatTimeline
+                        it.copy(
+                            isChatBusy = false,
+                            selectedChatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                            chatStatus = "Message sent.",
+                        )
+                    }
+                    refreshChatInbox()
+                }
+            }
+        }
+    }
+
+    fun resetDeviceChatPolicy(deviceId: String) {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatBusy) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null) }
+            when (val result = repository.ownerResetDevicePolicy(current.serverUrl, deviceId)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatStatus = "Messaging policy reset for this device.",
+                    )
+                }
             }
         }
     }
