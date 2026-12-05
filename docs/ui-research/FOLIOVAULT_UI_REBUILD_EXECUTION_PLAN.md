@@ -101,7 +101,7 @@ Screen compositions are mapped from the retrieved boards. Board 1 supplies scree
 
 ### Gate B — rendering feasibility
 
-The current project uses compileSdk 36 minor API 1, AGP 9.1.1, Kotlin 2.4.21, and Java target 11. Current SceneView Android documentation lists higher compile SDK / AGP / JVM requirements. Do not add the latest SceneView dependency or upgrade the build toolchain without a separate compatibility decision.
+The current project has now been deliberately aligned with the official SceneView 4.79.0 release tag: AGP 9.5.2, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, compileSdk 37, Java/Kotlin JVM target 21 and 16 KB native-library alignment. SceneView 4.79.0 is the active Filament renderer dependency. JDK 21 is required to compile and consume its Java 21 bytecode. This was a reasoned toolchain decision, not an incidental visual dependency change. Existing minSdk 24 and targetSdk 36 remain unchanged.
 
 Compose `Modifier.blur` is surface blur, not automatic backdrop blur. Default to controlled translucent/tinted materials unless a bounded, compatible backdrop technique is proven.
 
@@ -206,7 +206,7 @@ This design system is isolated from the rejected legacy theme. The new code is n
 
 ### Deliberate limits / not yet complete
 
-- The selected implementation is the Compose Canvas projected-geometry vault: a perspective-projected blue cube inside a layered translucent glass enclosure, with depth-sorted faces, pearl plinth, subtle refractive accents and authorization-progress-driven opening panels. This is **stylized projected 3D geometry**, not a physically based rendering engine scene or photoreal cinematic asset. The SceneView/Filament dependency route is closed for this redesign under the current toolchain; reconsider it only as a separately approved future change.
+- The selected implementation is now a SceneView/Filament 4.79.0 procedural PBR vault scene. It uses an opalescent pearl enclosure, translucent hinge-mounted door, radial lock, blue crystalline core with circuit traces, and cool/warm point lighting. The door progress remains tied to server-authorized reveal state; the old Canvas-projected vault was removed.
 - Source-level implementations now cover every currently supported Owner and Recipient screen/state: vault welcome and authorization reveal, Owner sign-in, Overview, Documents/list-detail, Bound Devices, Security & Sessions, local Profile/avatar, upload and activation-code dialogs, Recipient activation, Home, Library/list-detail, document details and protected continuous reader. Compact, medium and expanded compositions are defined; primary actions are deduplicated between expanded sidebar and page content; long-text action heights, selected navigation semantics, polite status announcements, security-input screenshot protection, and local bootstrap/unlink failure paths have been refined. Features with no backend contract (messaging, folders, remote profile sync and fabricated recent/sync data) remain intentionally absent. The next gate is a final repository/source audit followed by the user-authorized section-wise build/UI verification phase; no build, test, lint, CI or APK work has been run during this redesign.
 - Messaging/folders/sync remain absent from operational navigation because the current Android API has no supporting contracts.
 
@@ -227,19 +227,39 @@ The repository ownership change is explicitly acknowledged:
 
 Verified against GitHub repository metadata on 2026-12-04. The repository is private and active (not archived).
 
-## 10. Updated 3D-rendering compatibility decision
+## 10. Updated 3D-rendering compatibility decision — 2026-12-05
 
-The latest SceneView Android quick-start documents a current dependency baseline of compileSdk 37, AGP 9.4.0+, Kotlin 2.3+, JVM target 21 and JDK 21+. It also documents an older SceneView 4.18.0 option for projects on compileSdk 36 / AGP 8.x / Kotlin 2.2 / JVM 17.
+The first exploratory pin to SceneView 4.18.0 was withdrawn after inspecting the exact tag's Android module build file: despite the current Quickstart's legacy-toolchain note, that tag's source config also sets Java/Kotlin target 21. FolioVault therefore aligns with the current SceneView 4.79.0 release tag.
 
-FolioVault currently uses compileSdk 36 (minor API 1), AGP 9.1.1, Kotlin 2.4.21, and Java target 11. The documented older compatibility route still requires JVM 17, while the current route requires JVM 21 and newer AGP/SDK. Therefore **neither documented route is compatible with the current project configuration as-is**.
+Committed toolchain baseline:
+- SceneView 4.79.0
+- AGP 9.5.2
+- Gradle wrapper 9.9.2
+- Kotlin / Compose compiler plugin 2.4.21
+- Compose BOM 2026.09.00
+- compileSdk 37
+- Java and Kotlin JVM target 21; JDK 21 build runtime
+- 16 KB native-library alignment
+- Existing minSdk 24 and targetSdk 36 retained
 
-Final implementation decision (2026-12-05):
-- Keep the existing Compose Canvas projection as the shipping vault scene for this redesign. It uses perspective-projected 3D vertices, depth-sorted translucent enclosure faces, an inner glass frame, a luminous blue cube, a slim pearl plinth, restrained refraction details and authorization-progress-driven opening panels. It stays within the checked-in Android toolchain and preserves the reduced-motion path.
-- Do not add SceneView/Filament or upgrade AGP, compile SDK or JVM target as part of this UI completion. Neither documented SceneView compatibility route matches the current compileSdk 36 / AGP 9.1.1 / Kotlin 2.4.21 / JVM 11 configuration.
-- Describe the shipped artwork accurately as **stylized projected 3D geometry**, not a physically based or photoreal 3D-engine scene. This closes the current implementation choice without claiming visual fidelity the code does not provide.
-- Reconsider a PBR engine or pre-rendered cinematic scene only as a separate, explicitly approved future change with its own dependency/asset-license, memory, reduced-motion and performance review.
+The values were cross-checked against the exact SceneView 4.79.0 release tag's version catalog, wrapper and Android module build file, alongside Android AGP 9.5 compatibility notes. SceneView 4.79.0 is the actual Filament renderer dependency.
 
-Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
+Current source implementation:
+- FolioVault3DPortalV2.kt builds a procedural PBR Filament scene: pearl enclosure/plinth, translucent hinge-mounted door, radial lock hardware, blue layered crystalline core with circuit traces, and cool/warm point lights.
+- FolioVaultAppRoot.kt places the scene on the welcome surface and drives the door pivot from progress during the server-authorized reveal. Camera orbit is enabled on welcome and disabled during reveal.
+- The previous Canvas-projected vault has been removed. The remaining Canvas in the reader is used only for the Lamp light field.
+
+Verification boundary: source/configuration changes only. No Gradle sync, dependency resolution, compilation, lint, tests, CI, emulator render, screenshot, APK, or physical-device acceptance has run. Runtime verification remains deferred until the full Owner/Recipient UI redesign is complete.
+
+Primary sources:
+- SceneView 4.79.0 changelog: https://sceneview.github.io/docs/changelog/4.79/
+- SceneView 4.79.0 release: https://github.com/sceneview/sceneview/releases/tag/v4.79.0
+- SceneView 4.79.0 versions: https://github.com/sceneview/sceneview/blob/v4.79.0/gradle/libs.versions.toml
+- SceneView 4.79.0 Android module build: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/build.gradle
+- SceneView 4.79.0 SceneScope API: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/SceneScope.kt
+- SceneView 4.79.0 SceneView API: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/SceneView.kt
+- Android AGP 9.5 release notes: https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- Android AGP compatibility table: https://developer.android.com/build/releases/about-agp
 
 ## 11. Current active work state
 
@@ -409,7 +429,7 @@ Commits:
 - **Existing Coil alias enabled:** `coil-compose` 2.7.0 was already defined in `gradle/libs.versions.toml`; its existing dependency alias is now enabled. No new library version or Android toolchain upgrade was introduced.
 - **Light Mode platform alignment:** the Android window theme now uses `Theme.Material.Light.NoActionBar` and matches the Compose Light Glass palette instead of inheriting device-default dark styling.
 - **Signature glass navigation:** the expanded workspace sidebar, header, and bottom navigation now use the translucent pearl surface token and restrained cool edge accent; dense list/detail content remains stable and highly tinted.
-- **Blue computational core:** circuit details now span the front, top, and right projected faces, with a layered front processor outline and contact pins. The vault remains stylized projected 3D geometry, not a physically based render-engine scene.
+- **Blue computational core:** the current vault scene is now procedural Filament PBR geometry with layered blue/cyan crystalline primitives and circuit traces, behind a translucent hinge-mounted door. This supersedes the earlier Canvas-projected illustration.
 - **Source-only state:** these changes have been committed and fetched back from GitHub. No Gradle build, emulator render, screenshot, tests, lint, CI, APK or deployment was run.
 
 
@@ -455,3 +475,12 @@ Commits:
 - Protected reader includes continuous server-rendered pages, Previous/Next navigation, zoom in/out/reset and pinch/bounded pan. The synchronized Lamp progress drives suspension cable, body/shade, bulb and low-opacity page illumination; system-disabled animations snap directly to the target state. Exact Lamp placement/timing/persistence requirements are not recoverable from the truncated user TXT, so current dimensions/timing are implementation choices pending review.
 - Natural photography is loaded by Coil in FolioVaultAppRoot using static Unsplash lake/forest URLs with pearl overlays. It is omitted while the protected reader is open. Dense data and PDF pages remain on stable matte/tinted surfaces.
 - This is still source-only. No Gradle build, lint, unit/UI/Android test, CI, APK, deployment, emulator screenshot, TalkBack test or physical-device acceptance has been performed. The full UI redesign remains in progress.
+
+### 13.9 SceneView 4.79 Filament vault and toolchain (2026-12-05)
+
+- The active welcome/reveal renderer is FolioVault3DPortalV2.kt, a procedural SceneView/Filament PBR scene; the earlier Canvas vault illustration is removed.
+- Current toolchain: SceneView 4.79.0, AGP 9.5.2, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, compileSdk 37, Java/Kotlin JVM target 21 and 16 KB native alignment. minSdk 24 and targetSdk 36 remain.
+- The exact upstream v4.79.0 release tag was used for the version catalog, wrapper and Android module compile/JVM settings.
+- Geometry includes a pearl frame/plinth, translucent hinge-mounted door, lock rings/pins, hinge barrels, layered blue core, circuit traces and PBR fill lights. Welcome camera orbit is enabled; verified reveal disables orbit.
+- Owner/Recipient authorization gates remain as previously specified. The 3D scene does not grant access or replace server authorization.
+- No Gradle sync/build or runtime rendering was performed. The scene is source-integrated only and remains unverified until full UI completion.
