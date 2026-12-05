@@ -326,6 +326,7 @@ fun FolioVaultRedesignedShell(
                     FolioVaultHeader(
                         role = activeRole,
                         enabled = roleSwitchEnabled,
+                        expandedWorkspace = wideLayout && shouldShowNavigation,
                         onRoleChange = { nextRole ->
                             when {
                                 activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER -> {
@@ -1163,11 +1164,12 @@ private fun VaultUnlockRevealScreen(
 private fun FolioVaultHeader(
     role: AppRoleTab,
     enabled: Boolean,
+    expandedWorkspace: Boolean,
     onRoleChange: (AppRoleTab) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactHeader = maxWidth < 420.dp
-        val hasSidebar = maxWidth >= 840.dp
+        val hasSidebar = expandedWorkspace && maxWidth >= 840.dp
         Column(
             Modifier
                 .fillMaxWidth()
