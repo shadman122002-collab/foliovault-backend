@@ -339,3 +339,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Updated both credential-rotation and revoke-all-session confirmation copy to explicitly disclose that in-progress Owner uploads/operations will be interrupted, while clarifying that Recipient PDF grants are not changed.
 - Source commit: `9ca20914c31099d45e2f244a20ad8371d42b2110`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner avatar save failure handling — 5 December 2026
+- Made local avatar persistence exception-safe: filesystem/bitmap save failures now return to the profile UI as a recoverable error instead of escaping the coroutine, and the temporary image byte buffer is cleared in a `finally` block even if saving fails or the coroutine is cancelled.
+- Source commit: `59786ab7acac174cf356afb443246adb09924a80`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
