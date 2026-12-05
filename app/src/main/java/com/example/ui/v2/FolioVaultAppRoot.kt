@@ -2864,7 +2864,6 @@ private fun ProtectedReaderV2(
                 if (lampTravel.value > 0.01f) {
                     ReaderLampLightV2(
                         progress = lampTravel.value,
-                        currentPage = viewer.currentPage,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -2877,7 +2876,6 @@ private fun ProtectedReaderV2(
 @Composable
 private fun ReaderLampLightV2(
     progress: Float,
-    currentPage: Int,
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.foundation.Canvas(modifier) {
