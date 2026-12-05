@@ -1470,7 +1470,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Use the Owner sign-in action to access private conversations.", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("owner_chat_auth_required").assertIsDisplayed()
     }
 
     @Test
