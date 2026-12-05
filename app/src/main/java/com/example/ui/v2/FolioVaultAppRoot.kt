@@ -1048,17 +1048,17 @@ private fun OwnerSecurityV2(
     onSignOut: () -> Unit,
     onRevokeAll: () -> Unit,
 ) {
-    var current by rememberSaveable { mutableStateOf("") }
-    var next by rememberSaveable { mutableStateOf("") }
-    var confirm by rememberSaveable { mutableStateOf("") }
+    // Credential strings remain in transient Compose memory; never put them in saved instance state.
+    var current by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     var showCurrent by rememberSaveable { mutableStateOf(false) }
     var showNext by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.credentialVersion, state.isAuthenticated) {
-        if (!state.isAuthenticated) { current = ""; next = ""; confirm = "" }
-        else { current = ""; next = ""; confirm = "" }
-    }
-    LaunchedEffect(current, next, confirm) {
-        viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
+        current = ""
+        next = ""
+        confirm = ""
+        viewModel.setSensitiveCredentialInputPresent(false)
     }
     DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
     Column(
@@ -1074,10 +1074,19 @@ private fun OwnerSecurityV2(
                 Text("Credential", fontWeight = FontWeight.SemiBold)
                 Text("Credential version: ${state.credentialVersion}")
                 Text("Session expiry (server epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-                OutlinedTextField(current, { current = it.take(256) }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(current, {
+                    current = it.take(256)
+                    viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
+                }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showCurrent = !showCurrent }) { Text(if (showCurrent) "Hide current" else "Show current") }
-                OutlinedTextField(next, { next = it.take(256) }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
-                OutlinedTextField(confirm, { confirm = it.take(256) }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(next, {
+                    next = it.take(256)
+                    viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
+                }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(confirm, {
+                    confirm = it.take(256)
+                    viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
+                }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showNext = !showNext }) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
                 Button(
                     onClick = {
