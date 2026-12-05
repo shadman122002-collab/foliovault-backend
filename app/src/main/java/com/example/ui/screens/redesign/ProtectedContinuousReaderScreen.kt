@@ -324,17 +324,22 @@ private fun ProtectedReaderPage(
                             .clip(RoundedCornerShape(14.dp)),
                     )
                     if (zoomState.floatValue > 1.01f) {
-                        Text(
-                            "Double-tap to reset",
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(10.dp)
-                                .clip(FolioVaultShape.capsule)
-                                .background(Color(0xDFFFFFFF))
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FolioVaultPalette.InkSecondary,
-                        )
+                        OutlinedButton(
+                            onClick = {
+                                zoomState.floatValue = 1f
+                                offsetState.value = Offset.Zero
+                            },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(9.dp).heightIn(min = 48.dp),
+                            shape = FolioVaultShape.capsule,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color(0xEFFFFFFF),
+                                contentColor = FolioVaultPalette.Ink,
+                            ),
+                        ) {
+                            Icon(Icons.Default.ZoomOutMap, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Reset zoom")
+                        }
                     }
                 }
             }
