@@ -13,6 +13,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,6 +26,7 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -139,23 +141,33 @@ private val FolioVaultColorScheme = lightColorScheme(
     onErrorContainer = FolioVaultPalette.Danger,
 )
 
+private val FolioVaultUiFont = FontFamily(
+    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
+)
+private val FolioVaultEditorialFont = FontFamily(
+    Font(R.font.newsreader, FontWeight.Normal),
+)
+private val FolioVaultMonoFont = FontFamily(
+    Font(R.font.jetbrains_mono, FontWeight.Normal),
+)
+
 private val FolioVaultTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultEditorialFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 32.sp,
+        fontSize = 36.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.5).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultEditorialFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
+        fontSize = 29.sp,
         lineHeight = 32.sp,
         letterSpacing = (-0.25).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 27.sp,
@@ -167,7 +179,7 @@ private val FolioVaultTypography = Typography(
         lineHeight = 23.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -179,7 +191,7 @@ private val FolioVaultTypography = Typography(
         lineHeight = 21.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FolioVaultUiFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -192,7 +204,7 @@ private val FolioVaultTypography = Typography(
         letterSpacing = 0.15.sp,
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.Monospace,
+        fontFamily = FolioVaultMonoFont,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 15.sp,
