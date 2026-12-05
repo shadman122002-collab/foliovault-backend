@@ -148,6 +148,7 @@ fun ProtectedPageViewerScreen(
     onNavigatePage: (Int) -> Unit,
     onRetryPage: () -> Unit,
     onClose: () -> Unit,
+    onRetryPreparation: () -> Unit = onClose,
     onRequestPage: (Int) -> Unit = onNavigatePage,
     onPageVisible: (Int) -> Unit = onNavigatePage,
     modifier: Modifier = Modifier,
@@ -240,7 +241,23 @@ fun ProtectedPageViewerScreen(
             }
     }
 
+    LaunchedEffect(activePage, safeTotalPages, viewer.pageBitmaps, viewer.loadingPages, viewer.pageErrors) {
+        val lastPrefetchPage = minOf(safeTotalPages, activePage + 2)
+        for (pageNumber in activePage..lastPrefetchPage) {
+            if (
+                pageNumber !in viewer.pageBitmaps &&
+                pageNumber !in viewer.loadingPages &&
+                pageNumber !in viewer.pageErrors
+            ) {
+                onRequestPage(pageNumber)
+            }
+        }
+    }
+
     Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(readerBackground)    Column(
         modifier = modifier
             .fillMaxSize()
             .background(readerBackground)
@@ -638,6 +655,12 @@ fun ProtectedPageViewerScreen(
                                 Icon(Icons.Outlined.Refresh, contentDescription = null)
                                 Spacer(Modifier.size(8.dp))
                                 Text("Retry this page")
+                            }
+                            TextButton(
+                                onClick = onRetryPreparation,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Resume preparation")
                             }
                         }
                     }
