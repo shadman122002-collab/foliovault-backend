@@ -166,6 +166,16 @@ fun FolioVaultAppRoot(
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var closeReaderRequested by rememberSaveable { mutableStateOf(false) }
+    var showOwnerReveal by rememberSaveable { mutableStateOf(false) }
+    var showRecipientReveal by rememberSaveable { mutableStateOf(false) }
+    val recipientAuthorized = recipientState.screenState is RecipientScreenState.BoundVault
+
+    LaunchedEffect(entry, ownerState.isAuthenticated) {
+        showOwnerReveal = entry == "owner" && ownerState.isAuthenticated
+    }
+    LaunchedEffect(entry, recipientAuthorized) {
+        showRecipientReveal = entry == "recipient" && recipientAuthorized
+    }
 
     LaunchedEffect(recipientState.viewer.isOpen) {
         if (!recipientState.viewer.isOpen) closeReaderRequested = false
@@ -247,7 +257,13 @@ fun FolioVaultAppRoot(
             )
         } else {
             when (entry) {
-                "owner" -> OwnerWorkspaceV2(
+                "owner" -> if (showOwnerReveal) {
+                    VaultAuthorizationRevealV2(
+                        label = "Owner access verified",
+                        detail = "The vault session is authenticated. Opening your protected workspace.",
+                        onComplete = { showOwnerReveal = false },
+                    )
+                } else OwnerWorkspaceV2(
                     state = ownerState,
                     viewModel = ownerViewModel,
                     foldInfo = foldInfo,
@@ -257,7 +273,13 @@ fun FolioVaultAppRoot(
                     onDocumentSelect = { selectedOwnerDocumentId = it },
                     onBack = { ownerViewModel.updatePassphrase(""); ownerViewModel.setSensitiveCredentialInputPresent(false); ownerViewModel.dismissGeneratedCode(); entry = "welcome" },
                 )
-                "recipient" -> RecipientWorkspaceV2(
+                "recipient" -> if (showRecipientReveal) {
+                    VaultAuthorizationRevealV2(
+                        label = "Device access verified",
+                        detail = "The server confirmed this device's document grants.",
+                        onComplete = { showRecipientReveal = false },
+                    )
+                } else RecipientWorkspaceV2(
                     state = recipientState,
                     viewModel = recipientViewModel,
                     foldInfo = foldInfo,
@@ -282,35 +304,44 @@ private fun VaultWelcomeV2(
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        Column(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "A PRIVATE SPACE FOR YOUR DOCUMENTS",
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.6.sp,
+            color = FolioVaultPalette.InkMuted,
+        )
+        VaultPortalArtworkV2(
+            progress = 0f,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = maxHeight)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-        BlueCoreMark(Modifier.size(210.dp))
+                .weight(1f)
+                .heightIn(min = 210.dp, max = 430.dp),
+        )
         Text(
             "FolioVault",
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.SemiBold,
             color = FolioVaultPalette.Ink,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             "A quieter space for protected documents.",
             color = FolioVaultPalette.InkMuted,
             style = MaterialTheme.typography.bodyLarge,
         )
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(22.dp))
         OpalGlassPanel(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("Choose your workspace", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                 Button(onClick = onOwner, modifier = Modifier.fillMaxWidth()) {
@@ -321,79 +352,304 @@ private fun VaultWelcomeV2(
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             "Private by design · Access follows verified authorization",
             color = FolioVaultPalette.InkMuted,
             fontSize = 12.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        }
     }
 }
 
 @Composable
-private fun BlueCoreMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.48f
-        val unit = size.minDimension * 0.30f
-        val top = androidx.compose.ui.geometry.Offset(cx, cy - unit)
-        val left = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy - unit * 0.48f)
-        val right = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy - unit * 0.48f)
-        val front = androidx.compose.ui.geometry.Offset(cx, cy + unit * 0.52f)
-        val lowerLeft = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy + unit * 0.02f)
-        val lowerRight = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy + unit * 0.02f)
-        val archTopLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.60f, cy - unit * 1.52f)
-        val archSize = androidx.compose.ui.geometry.Size(unit * 3.20f, unit * 3.18f)
-        val archCorner = androidx.compose.ui.geometry.CornerRadius(unit * 0.42f)
-        drawRoundRect(
-            brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.84f),
-                    Color(0xFFE4EFF5).copy(alpha = 0.52f),
-                    Color(0xFFECE8F6).copy(alpha = 0.48f),
+private fun VaultAuthorizationRevealV2(
+    label: String,
+    detail: String,
+    onComplete: () -> Unit,
+) {
+    val context = LocalContext.current
+    val progress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        if (areSystemAnimationsEnabled(context)) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.88f,
+                    stiffness = Spring.StiffnessLow,
                 ),
-                start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            )
+        } else {
+            progress.snapTo(1f)
+        }
+        onComplete()
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "AUTHORIZATION CONFIRMED",
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.5.sp,
+            color = FolioVaultPalette.Success,
+        )
+        VaultPortalArtworkV2(
+            progress = progress.value,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 240.dp, max = 480.dp),
+        )
+        Text(label, style = MaterialTheme.typography.headlineMedium, color = FolioVaultPalette.Ink)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            detail,
+            color = FolioVaultPalette.InkMuted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun VaultPortalArtworkV2(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val reveal = progress.coerceIn(0f, 1f)
+        val min = size.minDimension
+        val unit = (min * 0.215f).coerceAtLeast(26.dp.toPx())
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.47f
+
+        val outer = androidx.compose.ui.geometry.Rect(
+            cx - unit * 1.78f,
+            cy - unit * 1.60f,
+            cx + unit * 1.78f,
+            cy + unit * 1.60f,
+        )
+        val inner = androidx.compose.ui.geometry.Rect(
+            cx - unit * 1.47f,
+            cy - unit * 1.34f,
+            cx + unit * 1.47f,
+            cy + unit * 1.30f,
+        )
+        val portalGlow = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFF8EDCF1).copy(alpha = 0.28f + 0.34f * reveal),
+                FolioVaultPalette.OpalCyan.copy(alpha = 0.12f),
+                Color.Transparent,
             ),
-            topLeft = archTopLeft,
-            size = archSize,
-            cornerRadius = archCorner,
+            center = androidx.compose.ui.geometry.Offset(cx, cy),
+            radius = unit * 3.2f,
+        )
+        drawCircle(
+            brush = portalGlow,
+            radius = unit * 3.2f,
+            center = androidx.compose.ui.geometry.Offset(cx, cy),
+        )
+
+        // Soft cast shadow and luminous plinth establish a grounded enclosure.
+        drawOval(
+            color = FolioVaultPalette.Ink.copy(alpha = 0.11f),
+            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.8f, cy + unit * 1.54f),
+            size = androidx.compose.ui.geometry.Size(unit * 3.6f, unit * 0.35f),
+        )
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFFFFFFFF), Color(0xFFDDE8EE), Color(0xFFECE9F4)),
+                startY = cy + unit * 1.22f,
+                endY = cy + unit * 1.67f,
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.62f, cy + unit * 1.22f),
+            size = androidx.compose.ui.geometry.Size(unit * 3.24f, unit * 0.45f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.18f),
         )
         drawRoundRect(
             color = Color.White.copy(alpha = 0.92f),
-            topLeft = archTopLeft,
-            size = archSize,
-            cornerRadius = archCorner,
+            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.62f, cy + unit * 1.22f),
+            size = androidx.compose.ui.geometry.Size(unit * 3.24f, unit * 0.45f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.18f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+        )
+
+        // Milky opalescent outer vault frame.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.96f),
+                    Color(0xFFE5EDF2).copy(alpha = 0.90f),
+                    Color(0xFFF0EAF2).copy(alpha = 0.92f),
+                    Color(0xFFDCEEF1).copy(alpha = 0.94f),
+                ),
+                start = androidx.compose.ui.geometry.Offset(outer.left, outer.top),
+                end = androidx.compose.ui.geometry.Offset(outer.right, outer.bottom),
+            ),
+            topLeft = outer.topLeft,
+            size = outer.size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.45f),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.96f),
+            topLeft = outer.topLeft,
+            size = outer.size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.45f),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
         )
         drawRoundRect(
-            color = Color(0xFF9CCDE0).copy(alpha = 0.44f),
-            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.25f, cy - unit * 1.18f),
-            size = androidx.compose.ui.geometry.Size(unit * 2.50f, unit * 2.34f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.32f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()),
+            color = Color(0xFFAFCBD9).copy(alpha = 0.64f),
+            topLeft = inner.topLeft,
+            size = inner.size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.34f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
         )
-        drawLine(
-            Color.White.copy(alpha = 0.64f),
-            androidx.compose.ui.geometry.Offset(cx - unit * 1.38f, cy + unit * 1.15f),
-            androidx.compose.ui.geometry.Offset(cx + unit * 1.38f, cy + unit * 1.15f),
-            strokeWidth = 2.dp.toPx(),
+        drawRoundRect(
+            color = Color(0xFFECCFE0).copy(alpha = 0.38f),
+            topLeft = androidx.compose.ui.geometry.Offset(inner.left + unit * 0.10f, inner.top + unit * 0.10f),
+            size = androidx.compose.ui.geometry.Size(inner.width - unit * 0.20f, inner.height - unit * 0.20f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.27f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
         )
-        val glow = Color(0xFF64B8E8).copy(alpha = 0.22f)
-        drawCircle(glow, radius = unit * 1.34f, center = androidx.compose.ui.geometry.Offset(cx, cy))
-        drawLine(Color(0xFF8EDDF2), top, left, strokeWidth = 5.dp.toPx())
-        drawLine(Color(0xFF8EDDF2), top, right, strokeWidth = 5.dp.toPx())
-        drawLine(Color(0xFFB8E9F5), left, front, strokeWidth = 5.dp.toPx())
-        drawLine(Color(0xFF72BCEB), front, right, strokeWidth = 5.dp.toPx())
-        drawLine(Color(0xFF72BCEB), left, lowerLeft, strokeWidth = 4.dp.toPx())
-        drawLine(Color(0xFF72BCEB), right, lowerRight, strokeWidth = 4.dp.toPx())
-        drawLine(Color(0xFFB8E9F5), lowerLeft, front, strokeWidth = 4.dp.toPx())
-        drawLine(Color(0xFFB8E9F5), front, lowerRight, strokeWidth = 4.dp.toPx())
-        drawLine(Color(0xFF3988D8), top, front, strokeWidth = 3.dp.toPx())
-        drawLine(Color(0xFF3988D8), left, right, strokeWidth = 2.dp.toPx())
-        drawCircle(Color.White.copy(alpha = 0.85f), radius = 4.dp.toPx(), center = top)
-        drawCircle(Color(0xFF72C9F0), radius = 4.dp.toPx(), center = front)
+
+        // A transparent blue crystalline core with three distinct projected faces.
+        val core = unit * 0.72f
+        val top = androidx.compose.ui.geometry.Offset(cx, cy - core)
+        val left = androidx.compose.ui.geometry.Offset(cx - core * 0.86f, cy - core * 0.48f)
+        val right = androidx.compose.ui.geometry.Offset(cx + core * 0.86f, cy - core * 0.48f)
+        val center = androidx.compose.ui.geometry.Offset(cx, cy)
+        val front = androidx.compose.ui.geometry.Offset(cx, cy + core * 0.92f)
+        val lowerLeft = androidx.compose.ui.geometry.Offset(cx - core * 0.86f, cy + core * 0.44f)
+        val lowerRight = androidx.compose.ui.geometry.Offset(cx + core * 0.86f, cy + core * 0.44f)
+
+        val topFace = androidx.compose.ui.graphics.Path().apply {
+            moveTo(top.x, top.y)
+            lineTo(right.x, right.y)
+            lineTo(center.x, center.y)
+            lineTo(left.x, left.y)
+            close()
+        }
+        val leftFace = androidx.compose.ui.graphics.Path().apply {
+            moveTo(left.x, left.y)
+            lineTo(center.x, center.y)
+            lineTo(front.x, front.y)
+            lineTo(lowerLeft.x, lowerLeft.y)
+            close()
+        }
+        val rightFace = androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x, center.y)
+            lineTo(right.x, right.y)
+            lineTo(lowerRight.x, lowerRight.y)
+            lineTo(front.x, front.y)
+            close()
+        }
+        drawPath(
+            topFace,
+            Brush.linearGradient(
+                listOf(Color(0xFFB8F2FB).copy(alpha = 0.72f), Color(0xFF4F9ED9).copy(alpha = 0.48f)),
+                start = top,
+                end = center,
+            ),
+        )
+        drawPath(
+            leftFace,
+            Brush.linearGradient(
+                listOf(Color(0xFF8FE0F2).copy(alpha = 0.64f), Color(0xFF2C6FBD).copy(alpha = 0.54f)),
+                start = left,
+                end = front,
+            ),
+        )
+        drawPath(
+            rightFace,
+            Brush.linearGradient(
+                listOf(Color(0xFF5CB9E9).copy(alpha = 0.62f), Color(0xFF1B4F9D).copy(alpha = 0.72f)),
+                start = right,
+                end = front,
+            ),
+        )
+        drawPath(topFace, Color(0xFFB7F3FC).copy(alpha = 0.94f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx()))
+        drawPath(leftFace, Color(0xFF9DE8F5).copy(alpha = 0.94f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx()))
+        drawPath(rightFace, Color(0xFF70C4EE).copy(alpha = 0.94f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx()))
+
+        // Circuit traces are intentionally sparse so the core remains legible at phone scale.
+        val traceColor = Color(0xFFB9F4FF).copy(alpha = 0.88f)
+        drawLine(traceColor, androidx.compose.ui.geometry.Offset(cx - core * 0.55f, cy - core * 0.15f), androidx.compose.ui.geometry.Offset(cx - core * 0.22f, cy + core * 0.04f), strokeWidth = 1.5.dp.toPx())
+        drawLine(traceColor, androidx.compose.ui.geometry.Offset(cx - core * 0.22f, cy + core * 0.04f), androidx.compose.ui.geometry.Offset(cx - core * 0.22f, cy + core * 0.36f), strokeWidth = 1.5.dp.toPx())
+        drawLine(traceColor, androidx.compose.ui.geometry.Offset(cx + core * 0.22f, cy - core * 0.08f), androidx.compose.ui.geometry.Offset(cx + core * 0.50f, cy + core * 0.08f), strokeWidth = 1.5.dp.toPx())
+        drawLine(traceColor, androidx.compose.ui.geometry.Offset(cx + core * 0.50f, cy + core * 0.08f), androidx.compose.ui.geometry.Offset(cx + core * 0.50f, cy + core * 0.34f), strokeWidth = 1.5.dp.toPx())
+        drawCircle(Color.White.copy(alpha = 0.94f), radius = 2.4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx - core * 0.22f, cy + core * 0.04f))
+        drawCircle(Color(0xFFB8F5FF), radius = 2.4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx + core * 0.50f, cy + core * 0.08f))
+        drawCircle(Color.White.copy(alpha = 0.70f), radius = core * 0.10f, center = center)
+
+        // The outer door remains translucent while closed and rotates away only after real authorization.
+        val doorWidth = unit * 2.20f
+        val doorHeight = unit * 2.36f
+        val doorLeft = cx - doorWidth * 0.50f
+        val doorTop = cy - doorHeight * 0.50f
+        val hinge = androidx.compose.ui.geometry.Offset(doorLeft, cy)
+        withTransform({
+            rotate(degrees = -72f * reveal, pivot = hinge)
+        }) {
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.22f - 0.14f * reveal),
+                        Color(0xFFDDEBF2).copy(alpha = 0.30f - 0.18f * reveal),
+                        Color(0xFFEADDEC).copy(alpha = 0.24f - 0.14f * reveal),
+                    ),
+                    start = androidx.compose.ui.geometry.Offset(doorLeft, doorTop),
+                    end = androidx.compose.ui.geometry.Offset(doorLeft + doorWidth, doorTop + doorHeight),
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(doorLeft, doorTop),
+                size = androidx.compose.ui.geometry.Size(doorWidth, doorHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.20f),
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.92f - 0.25f * reveal),
+                topLeft = androidx.compose.ui.geometry.Offset(doorLeft, doorTop),
+                size = androidx.compose.ui.geometry.Size(doorWidth, doorHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.20f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+            )
+            drawCircle(
+                color = Color(0xFF7DBDDE).copy(alpha = 0.75f - 0.45f * reveal),
+                radius = unit * 0.30f,
+                center = androidx.compose.ui.geometry.Offset(cx, cy),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.88f - 0.35f * reveal),
+                radius = unit * 0.19f,
+                center = androidx.compose.ui.geometry.Offset(cx, cy),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+            )
+            for (spoke in 0 until 8) {
+                val angle = Math.toRadians(spoke * 45.0)
+                val innerRadius = unit * 0.31f
+                val outerRadius = unit * 0.45f
+                drawLine(
+                    color = Color.White.copy(alpha = 0.78f - 0.32f * reveal),
+                    start = androidx.compose.ui.geometry.Offset(
+                        cx + kotlin.math.cos(angle).toFloat() * innerRadius,
+                        cy + kotlin.math.sin(angle).toFloat() * innerRadius,
+                    ),
+                    end = androidx.compose.ui.geometry.Offset(
+                        cx + kotlin.math.cos(angle).toFloat() * outerRadius,
+                        cy + kotlin.math.sin(angle).toFloat() * outerRadius,
+                    ),
+                    strokeWidth = 1.2.dp.toPx(),
+                )
+            }
+            drawCircle(
+                color = Color(0xFF6B9DBB).copy(alpha = 0.82f - 0.35f * reveal),
+                radius = 5.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(doorLeft + doorWidth * 0.88f, cy),
+            )
+        }
     }
 }
 
