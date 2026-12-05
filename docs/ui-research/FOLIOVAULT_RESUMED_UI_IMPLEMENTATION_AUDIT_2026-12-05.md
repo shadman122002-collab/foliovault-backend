@@ -400,3 +400,7 @@ Recent commits:
 - Added a non-dismissible `Saving portrait` AlertDialog while the Owner profile performs picker decoding, private-store size-limit re-encoding or local deletion. This blocks parent header/back interactions that could otherwise dispose the screen while a bitmap is in use.
 - The square crop dialog is already modal and remains visible while crop/save is busy; the new guard appears only when busy and crop/delete confirmation are not active.
 - Commit `39a0b6d5cc6d2edd398fa15cf7b9461c08310844`; read-back SHA `53cf9d07a7c8784365e6edc5c78e0fb62dadbe3b`.
+## 32. Navigation tab-group semantics — 2026-12-05
+
+- Added `selectableGroup()` to both the adaptive sidebar and compact bottom-navigation parent containers. Child items retain `Role.Tab`, selected state and visible text labels.
+- Commit `40efab923495d50404538f7d0078c413b60d6bc7`; Root read-back SHA `986464f3062d0cc9d8587b5faee2342531f8024c`.
