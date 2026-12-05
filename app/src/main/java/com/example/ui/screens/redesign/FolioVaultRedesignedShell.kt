@@ -678,7 +678,10 @@ private fun FolioVaultSideNavigation(
         elevation = 8.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 17.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 15.dp, vertical = 17.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -751,7 +754,7 @@ private fun FolioVaultSideNavigation(
                 }
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(22.dp))
             Divider(color = FolioVaultPalette.Mist)
             Spacer(Modifier.height(14.dp))
             if (role == AppRoleTab.OWNER) {
@@ -810,9 +813,10 @@ private fun FolioVaultSidebarItem(
         Spacer(Modifier.width(11.dp))
         Text(
             label,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
             color = if (enabled) foreground else FolioVaultPalette.InkMuted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
