@@ -660,3 +660,7 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 
 - The selected grant is always resolved within the current filtered list. A selected item hidden by search cannot remain visible in the split-pane detail view or be the target of selected-item actions.
 - The first current match is selected when the previous selection is outside the filtered set; no-match state clears detail content. This uses local persisted grant data and does not imply a remote search endpoint.
+## 32. Owner portrait operation modal — 2026-12-05
+
+- Local portrait read/decode, resize/re-encode and delete operations block parent navigation with a non-dismissible busy dialog until their work completes. Crop/save remains inside the existing non-dismissible crop dialog.
+- This reduces the risk of disposing the profile screen while a source or avatar bitmap is being used by the local store.
