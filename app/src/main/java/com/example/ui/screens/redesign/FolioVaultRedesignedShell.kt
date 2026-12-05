@@ -1646,7 +1646,13 @@ private fun OwnerOverviewScreen(
     val documentCountText = if (documentDataUnavailable) "—" else state.documents.size.toString()
     val enabledDocumentCountText = if (documentDataUnavailable) "—" else enabledDocuments.toString()
     val activeBindingCountText = if (documentDataUnavailable) "—" else activeDevices.toString()
-    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(
+        Modifier
+            .widthIn(max = 960.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1721,7 +1727,7 @@ private fun OwnerOverviewScreen(
         }
         if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
             Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 LoadingPanel("Loading your protected documents")
@@ -1741,9 +1747,15 @@ private fun OwnerOverviewScreen(
                 onUpload,
             )
         } else {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(state.documents.take(4), key = { it.documentId }) { doc ->
-                    OwnerDocumentRow(doc, onClick = { onOpenDocument(doc) })
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                state.documents.take(4).forEach { document ->
+                    OwnerDocumentRow(
+                        document,
+                        onClick = { onOpenDocument(document) },
+                    )
                 }
             }
         }
