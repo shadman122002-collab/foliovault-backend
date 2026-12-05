@@ -103,6 +103,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -3429,18 +3430,82 @@ private fun ConversationRowV2(
     conversation: ChatConversationItemDto,
     onClick: () -> Unit,
 ) {
+    val hasUnread = conversation.unreadCount > 0
+    val isPending = conversation.status.equals("pending", ignoreCase = true)
+
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        color = Color.White.copy(alpha = 0.94f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
+        color = if (hasUnread) Color.White.copy(alpha = 0.98f) else Color.White.copy(alpha = 0.90f),
+        border = androidx.compose.foundation.BorderStroke(
+            if (hasUnread) 1.4.dp else 1.dp,
+            if (hasUnread) FolioVaultPalette.Cobalt.copy(alpha = 0.34f) else FolioVaultPalette.Line,
+        ),
     ) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(conversation.documentTitle, fontWeight = FontWeight.SemiBold)
-            Text(conversation.recipientLabel, color = FolioVaultPalette.InkMuted)
-            Text(conversation.lastMessage?.body ?: "No approved message preview", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-            Text("Updated ${formatIsoTimestampV2(conversation.updatedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-            Text("${conversation.status} · ${conversation.unreadCount} unread", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep)
+        Column(
+            Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    conversation.documentTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (hasUnread) {
+                    Surface(
+                        shape = CircleShape,
+                        color = FolioVaultPalette.CobaltDeep,
+                    ) {
+                        Text(
+                            conversation.unreadCount.toString(),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            Text(
+                conversation.recipientLabel,
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val preview = conversation.lastMessage
+            Text(
+                preview?.let { "${it.senderLabel}: ${it.body}" } ?: "No messages yet",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isPending) FolioVaultPalette.OpalRose else FolioVaultPalette.Ice,
+                ) {
+                    Text(
+                        if (isPending) "Request pending" else "Active",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = if (isPending) FolioVaultPalette.Danger else FolioVaultPalette.CobaltDeep,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    formatIsoTimestampV2(conversation.updatedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkMuted,
+                )
+            }
         }
     }
 }
