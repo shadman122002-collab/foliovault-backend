@@ -136,3 +136,11 @@ These are focused source fixes, not completion of the full Owner/Recipient redes
 - Owner session-revocation confirmation explicitly warns that in-progress Owner uploads/operations will be interrupted.
 - Source commits: `439ce37`, `0a644c3`, `ddb083e`, `097efdf`, `59786ab`, `524441f`, `555c7bc`, `9ca2091`.
 - These remain focused source improvements. Full screen-by-screen reference matching, responsive/accessibility review and visual acceptance are still open; no verification gate was run.
+
+
+### Additional 5 December 2026 — profile image lifecycle and final feedback boundaries
+- Owner profile image preview/save failures now resolve to recoverable UI errors; pending bytes are cleared on save, rejection, cancellation or screen disposal.
+- Avatar replacement is atomic in app-private storage, and decoded/cropped/scaled bitmaps plus temporary files are cleaned on all save paths.
+- Owner credential rotation/revoke-all confirmations explicitly warn that in-flight Owner operations will be interrupted.
+- Source commits: `9ca2091`, `59786ab`, `524441f`, `555c7bc`, `79e90dd`, `4100eca`.
+- This remains source-only implementation. No test/build/CI run has been initiated; full UI implementation and acceptance remain open.
