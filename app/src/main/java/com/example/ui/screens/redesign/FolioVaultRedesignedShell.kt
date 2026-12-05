@@ -1167,11 +1167,12 @@ private fun FolioVaultHeader(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactHeader = maxWidth < 420.dp
+        val hasSidebar = maxWidth >= 840.dp
         Column(
             Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = if (hasSidebar) 20.dp else 16.dp, vertical = 10.dp),
         ) {
             FolioVaultGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1179,56 +1180,85 @@ private fun FolioVaultHeader(
                 fill = Color(0xEFFFFFFF),
                 elevation = 6.dp,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compactHeader) 8.dp else 0.dp),
-                ) {
+                if (hasSidebar) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = if (compactHeader) Arrangement.Start else Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (role == AppRoleTab.OWNER) "Owner workspace" else "Recipient library",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                if (role == AppRoleTab.OWNER) {
+                                    "Manage protected document grants and device access"
+                                } else {
+                                    "Your device-bound protected documents"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioVaultPalette.InkSecondary,
+                            )
+                        }
+                        FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (compactHeader) 8.dp else 0.dp),
                     ) {
                         Row(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = if (compactHeader) {
+                                Arrangement.Start
+                            } else {
+                                Arrangement.SpaceBetween
+                            },
                         ) {
-                            Box(
-                                Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep),
-                                        ),
-                                    ),
-                                contentAlignment = Alignment.Center,
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = Color.White)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("FolioVault", style = MaterialTheme.typography.titleLarge)
-                                if (!compactHeader) {
-                                    Text(
-                                        "Your documents, your control",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = FolioVaultPalette.InkMuted,
-                                    )
+                                Box(
+                                    Modifier
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep),
+                                            ),
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = Color.White)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text("FolioVault", style = MaterialTheme.typography.titleLarge)
+                                    if (!compactHeader) {
+                                        Text(
+                                            "Your documents, your control",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = FolioVaultPalette.InkMuted,
+                                        )
+                                    }
                                 }
                             }
+                            if (!compactHeader) {
+                                FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                            }
                         }
-                        if (!compactHeader) {
-                            FolioVaultRoleSwitch(role, enabled, onRoleChange)
-                        }
-                    }
-                    if (compactHeader) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                        if (compactHeader) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                            }
                         }
                     }
                 }
