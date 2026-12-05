@@ -236,6 +236,12 @@ fun ProtectedContinuousReaderScreen(
                     color = FolioVaultPalette.CoreBlue,
                     trackColor = FolioVaultPalette.Mist,
                 )
+                Text(
+                    "Scroll to read · pinch to zoom · double-tap or Reset zoom to return",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioVaultPalette.InkMuted,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         }
     }
