@@ -1519,7 +1519,10 @@ private fun OwnerDocumentDetailV2(
             item { MessagePanelV2("No bound devices", "Devices will appear here after a Recipient activates this document.") }
         } else {
             items(doc.boundDevices, key = { it.deviceId }) { device ->
-                DeviceRowV2(device) {
+                DeviceRowV2(
+                    device = device,
+                    busy = state.isBusy,
+                ) {
                     viewModel.revokeDevice(device.deviceId)
                 }
             }
@@ -2382,7 +2385,7 @@ private fun RecipientChatGrantPaneV2(
         }
         items(bindings, key = { it.deviceId }) { binding ->
             Surface(
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(binding) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onSelect(binding) },
                 shape = RoundedCornerShape(16.dp),
                 color = if (binding.deviceId == target?.deviceId) Color.White else Color.White.copy(alpha = 0.62f),
                 border = if (binding.deviceId == target?.deviceId) {
@@ -2965,24 +2968,33 @@ private fun DocumentRowV2(doc: OwnerDocumentItemDto, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DeviceRowV2(device: DeviceSummaryDto, onRevoke: () -> Unit) {
+private fun DeviceRowV2(device: DeviceSummaryDto, busy: Boolean, onRevoke: () -> Unit) {
     var confirm by rememberSaveable(device.deviceId) { mutableStateOf(false) }
     TintedContentPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
             Text("${device.keyAlgorithm} · ${device.keySecurityLevel}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
             Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
-            if (!device.isRevoked) OutlinedButton(onClick = { confirm = true }) { Text("Revoke device…") }
+            Text("Bound: ${formatIsoTimestampV2(device.createdAt)}", style = MaterialTheme.typography.bodySmall)
+            Text("Last seen: ${formatIsoTimestampV2(device.lastSeenAt)}", style = MaterialTheme.typography.bodySmall)
+            if (device.revokedAt != null) {
+                Text("Revoked: ${formatIsoTimestampV2(device.revokedAt)}", color = FolioVaultPalette.Danger, style = MaterialTheme.typography.bodySmall)
+            }
+            if (!device.isRevoked) OutlinedButton(onClick = { confirm = true }, enabled = !busy) { Text("Revoke device…") }
             else Text("Revoked", color = FolioVaultPalette.Danger)
         }
     }
     if (confirm) {
         AlertDialog(
-            onDismissRequest = { confirm = false },
+            onDismissRequest = { if (!busy) confirm = false },
             title = { Text("Revoke device?") },
             text = { Text("The Owner's action revokes this device's access on the server.") },
-            confirmButton = { TextButton(onClick = { confirm = false; onRevoke() }) { Text("Revoke") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = { confirm = false; onRevoke() }) {
+                    Text(if (busy) "Revoking…" else "Revoke")
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }, enabled = !busy) { Text("Cancel") } },
         )
     }
 }
