@@ -288,3 +288,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Extended the Stop batch affordance to the entire batch lifecycle, including PDF metadata preflight and destination-folder creation. Those phases now show indeterminate progress with a truthful status label, and cancellation remains disabled only after a stop request is already in progress.
 - Source commit: `439ce37aecca21bcc5e15e6e30944e14d5e9fc2c`.
 - This closes the earlier gap where a long preflight could not be cancelled from the UI. No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Batch-upload progress hierarchy — 5 December 2026
+- Suppressed the generic Owner operation spinner while a batch job is active, so the new batch-preflight indicator and byte-progress indicator remain the single truthful progress surface instead of stacking duplicate progress messages.
+- Source commit: `0a644c31a5ac301d4259f416a61ec6d9e7c8bda8`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
