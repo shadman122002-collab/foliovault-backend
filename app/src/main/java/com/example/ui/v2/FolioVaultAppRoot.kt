@@ -933,6 +933,7 @@ private fun <T> AreaSidebarV2(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable { onSelect(item) },
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
