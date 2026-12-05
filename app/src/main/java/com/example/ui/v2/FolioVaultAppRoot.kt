@@ -2390,21 +2390,28 @@ private fun ProtectedReaderV2(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = !closeRequested,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(viewer.totalPages) { index ->
                         val page = index + 1
                         LaunchedEffect(page) { onRequestPage(page) }
-                        ProtectedPdfPageV2(
-                            page = page,
-                            bitmap = viewer.pageBitmaps[page],
-                            loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
-                            error = viewer.pageErrors[page],
-                            zoom = readerZoom,
-                            onZoomChange = { readerZoom = it },
-                            onRetry = { onRetryPage(page) },
-                        )
+                        Box(
+                            Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ProtectedPdfPageV2(
+                                page = page,
+                                bitmap = viewer.pageBitmaps[page],
+                                loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
+                                error = viewer.pageErrors[page],
+                                zoom = readerZoom,
+                                onZoomChange = { readerZoom = it },
+                                onRetry = { onRetryPage(page) },
+                                modifier = Modifier.fillMaxWidth().widthIn(max = 820.dp),
+                            )
+                        }
                     }
                 }
                 if (lampTravel.value > 0.01f) {
@@ -2548,6 +2555,7 @@ private fun ProtectedPdfPageV2(
     zoom: Float,
     onZoomChange: (Float) -> Unit,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var offset by remember(page) { mutableStateOf(Offset.Zero) }
     var viewport by remember(page) { mutableStateOf(IntSize.Zero) }
@@ -2568,7 +2576,7 @@ private fun ProtectedPdfPageV2(
         }
     }
 
-    TintedContentPanel(Modifier.fillMaxWidth()) {
+    TintedContentPanel(modifier.fillMaxWidth().widthIn(max = 820.dp)) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when {
                 bitmap != null && !bitmap.isRecycled -> {
