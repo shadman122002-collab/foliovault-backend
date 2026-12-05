@@ -90,6 +90,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -232,6 +235,7 @@ private fun FoldPaneHeaderV2(
         ) {
             Text(
                 title,
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 color = FolioVaultPalette.Ink,
                 fontWeight = FontWeight.SemiBold,
@@ -1235,7 +1239,12 @@ private fun WorkspaceHeaderV2(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text("Vault") }
             Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold, color = FolioVaultPalette.Ink)
+                Text(
+                    title,
+                    modifier = Modifier.semantics { heading() },
+                    fontWeight = FontWeight.SemiBold,
+                    color = FolioVaultPalette.Ink,
+                )
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
             }
             if (expanded) {
@@ -3657,7 +3666,11 @@ private fun ReaderControlsV2(
             OutlinedButton(
                 onClick = onToggleLamp,
                 enabled = interactionEnabled,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        stateDescription = if (lampEnabled) "Lamp lowered and on" else "Lamp retracted and off"
+                    },
             ) {
                 Text(if (lampEnabled) "Retract reading lamp" else "Lower reading lamp")
             }
@@ -4403,7 +4416,9 @@ private fun MessagePanelV2(
 @Composable
 private fun StatusMessageV2(message: String, danger: Boolean = false) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(14.dp),
         color = if (danger) Color(0xFFFFEEEE) else Color(0xFFEAF3F0),
     ) {
