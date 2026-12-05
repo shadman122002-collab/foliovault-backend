@@ -3558,6 +3558,8 @@ private fun ProtectedReaderV2(
     var readerZoom by rememberSaveable { mutableStateOf(1f) }
     val lampTravel = remember { Animatable(0f) }
     val context = LocalContext.current
+    val interactionEnabled = !closeRequested && !viewer.isPrivacyVeilActive
+    val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
 
     LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive) {
         val target = if (lampEnabled && !closeRequested && !viewer.isPrivacyVeilActive) 1f else 0f
@@ -3580,8 +3582,8 @@ private fun ProtectedReaderV2(
         listState.scrollToItem(0)
     }
 
-    LaunchedEffect(listState, viewer.isPrivacyVeilActive) {
-        if (!viewer.isPrivacyVeilActive) {
+    LaunchedEffect(listState, viewer.isPrivacyVeilActive, closeRequested) {
+        if (!viewer.isPrivacyVeilActive && !closeRequested) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
                 .filterNotNull()
                 .distinctUntilChanged()
@@ -3590,157 +3592,228 @@ private fun ProtectedReaderV2(
     }
 
     fun navigateToPage(page: Int) {
-        if (page !in 1..viewer.totalPages || closeRequested || viewer.isPrivacyVeilActive) return
+        if (page !in 1..viewer.totalPages || !interactionEnabled) return
         onRequestPage(page)
         onMarkPageVisible(page)
         scope.launch { listState.animateScrollToItem(page - 1) }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(FolioVaultPalette.Pearl)
-            .imePadding(),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    viewer.documentBinding?.documentTitle ?: "Protected document",
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+    @Composable
+    fun readerControls(compact: Boolean) {
+        if (compact) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                TextButton(
+                    onClick = { navigateToPage(viewer.currentPage - 1) },
+                    enabled = interactionEnabled && viewer.currentPage > 1,
+                ) { Text("Previous page") }
+                TextButton(
+                    onClick = { navigateToPage(viewer.currentPage + 1) },
+                    enabled = interactionEnabled && viewer.currentPage < viewer.totalPages,
+                ) { Text("Next page") }
+                Box(
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(FolioVaultPalette.Line),
                 )
+                TextButton(
+                    onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
+                    enabled = interactionEnabled && readerZoom > 1.001f,
+                ) { Text("Zoom out") }
                 Text(
-                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
-                    style = MaterialTheme.typography.bodySmall,
+                    "${(readerZoom * 100).toInt()}%",
+                    modifier = Modifier.padding(horizontal = 4.dp),
                     color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.labelMedium,
                 )
-            }
-            TextButton(
-                onClick = { lampEnabled = !lampEnabled },
-                enabled = !closeRequested && !viewer.isPrivacyVeilActive,
-                modifier = Modifier.semantics {
-                    stateDescription = if (lampEnabled) "Lamp lowered and on" else "Lamp retracted and off"
-                },
-            ) {
-                Text(if (lampEnabled) "Retract lamp" else "Lower lamp")
-            }
-            TextButton(onClick = onRequestClose, enabled = !closeRequested) {
-                Text("Close reader")
-            }
-        }
-        Divider(color = FolioVaultPalette.Line)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            TextButton(
-                onClick = { navigateToPage(viewer.currentPage - 1) },
-                enabled = !closeRequested && !viewer.isPrivacyVeilActive && viewer.currentPage > 1,
-            ) { Text("Previous page") }
-            TextButton(
-                onClick = { navigateToPage(viewer.currentPage + 1) },
-                enabled = !closeRequested && !viewer.isPrivacyVeilActive && viewer.currentPage < viewer.totalPages,
-            ) { Text("Next page") }
-            Box(
-                Modifier
-                    .padding(horizontal = 4.dp)
-                    .width(1.dp)
-                    .height(24.dp)
-                    .background(FolioVaultPalette.Line),
-            )
-            TextButton(
-                onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
-                enabled = readerZoom > 1.001f && !closeRequested && !viewer.isPrivacyVeilActive,
-            ) { Text("Zoom out") }
-            Text(
-                "${(readerZoom * 100).toInt()}%",
-                modifier = Modifier.padding(horizontal = 4.dp),
-                color = FolioVaultPalette.InkMuted,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            TextButton(
-                onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
-                enabled = readerZoom < 3.499f && !closeRequested && !viewer.isPrivacyVeilActive,
-            ) { Text("Zoom in") }
-            TextButton(
-                onClick = { readerZoom = 1f },
-                enabled = readerZoom > 1.001f && !closeRequested && !viewer.isPrivacyVeilActive,
-            ) { Text("Reset zoom") }
-        }
-        Divider(color = FolioVaultPalette.Line)
-        if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
-            Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
-        }
-        if (viewer.isPrivacyVeilActive) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(24.dp)
-                    .semantics {
-                        stateDescription = "Protected document pages hidden while app was not in foreground"
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                OpalGlassPanel(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text("Protected content is hidden", fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "The page cache was cleared while the app was away from the foreground.",
-                            color = FolioVaultPalette.InkMuted,
-                        )
-                        Button(onClick = onRequestClose, enabled = !closeRequested) {
-                            Text("Close protected reader")
-                        }
-                    }
-                }
+                TextButton(
+                    onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
+                    enabled = interactionEnabled && readerZoom < 3.499f,
+                ) { Text("Zoom in") }
+                TextButton(
+                    onClick = { readerZoom = 1f },
+                    enabled = interactionEnabled && readerZoom > 1.001f,
+                ) { Text("Reset zoom") }
             }
         } else {
-            Box(Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = !closeRequested,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Page navigation", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(viewer.totalPages) { index ->
-                        val page = index + 1
-                        LaunchedEffect(page, interactionEnabled) {
-                            if (interactionEnabled) onRequestPage(page)
-                        }
-                        Box(
-                            Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ProtectedPdfPageV2(
-                                page = page,
-                                bitmap = viewer.pageBitmaps[page],
-                                loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
-                                error = viewer.pageErrors[page],
-                                zoom = readerZoom,
-                                interactionEnabled = !closeRequested && !viewer.isPrivacyVeilActive,
-                                onZoomChange = { readerZoom = it },
-                                onRetry = { onRetryPage(page) },
-                                modifier = Modifier.fillMaxWidth().widthIn(max = 820.dp),
-                            )
+                    OutlinedButton(
+                        onClick = { navigateToPage(viewer.currentPage - 1) },
+                        enabled = interactionEnabled && viewer.currentPage > 1,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Previous") }
+                    Button(
+                        onClick = { navigateToPage(viewer.currentPage + 1) },
+                        enabled = interactionEnabled && viewer.currentPage < viewer.totalPages,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Next") }
+                }
+                Text(
+                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Divider(color = FolioVaultPalette.Line)
+                Text("Reading scale", style = MaterialTheme.typography.labelLarge, color = FolioVaultPalette.InkMuted)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TextButton(
+                        onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
+                        enabled = interactionEnabled && readerZoom > 1.001f,
+                    ) { Text("−") }
+                    Text(
+                        "${(readerZoom * 100).toInt()}%",
+                        modifier = Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    TextButton(
+                        onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
+                        enabled = interactionEnabled && readerZoom < 3.499f,
+                    ) { Text("+") }
+                }
+                TextButton(
+                    onClick = { readerZoom = 1f },
+                    enabled = interactionEnabled && readerZoom > 1.001f,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Reset zoom") }
+                Divider(color = FolioVaultPalette.Line)
+                OutlinedButton(
+                    onClick = { lampEnabled = !lampEnabled },
+                    enabled = interactionEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (lampEnabled) "Retract reading lamp" else "Lower reading lamp")
+                }
+                Text(
+                    if (lampEnabled) "Lamp lowered · illumination active" else "Lamp retracted · neutral reading light",
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(
+                    onClick = onRequestClose,
+                    enabled = !closeRequested,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Close protected reader") }
+            }
+        }
+    }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(FolioVaultPalette.Pearl),
+    ) {
+        val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
+        when {
+            bookMetrics != null -> {
+                Row(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .width(bookMetrics.leftPaneWidth)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .imePadding()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        FoldPaneHeaderV2(
+                            title = "Protected reader",
+                            subtitle = documentTitle,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TintedContentPanel(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text("Reading controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                readerControls(compact = false)
+                            }
                         }
                     }
+                    Spacer(
+                        Modifier
+                            .width(bookMetrics.hingeGutter)
+                            .fillMaxHeight()
+                            .background(Color(0xFFE7E8E4)),
+                    )
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        ReaderPageAreaV2(
+                            viewer = viewer,
+                            listState = listState,
+                            readerZoom = readerZoom,
+                            interactionEnabled = interactionEnabled,
+                            lampProgress = lampTravel.value,
+                            onRequestPage = onRequestPage,
+                            onRetryPage = onRetryPage,
+                        )
+                    }
                 }
-                if (lampTravel.value > 0.01f) {
-                    ReaderLampLightV2(
-                        progress = lampTravel.value,
-                        modifier = Modifier.fillMaxSize(),
+            }
+            foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+                MessagePanelV2(
+                    title = "Expand the reading window",
+                    body = "The current app window does not have enough space on both sides of the fold for protected reading controls and the PDF page workspace.",
+                )
+            }
+            else -> {
+                Column(Modifier.fillMaxSize().imePadding()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(documentTitle, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                            Text(
+                                "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioVaultPalette.InkMuted,
+                            )
+                        }
+                        TextButton(
+                            onClick = { lampEnabled = !lampEnabled },
+                            enabled = interactionEnabled,
+                            modifier = Modifier.semantics {
+                                stateDescription = if (lampEnabled) "Lamp lowered and on" else "Lamp retracted and off"
+                            },
+                        ) {
+                            Text(if (lampEnabled) "Retract lamp" else "Lower lamp")
+                        }
+                        TextButton(onClick = onRequestClose, enabled = !closeRequested) {
+                            Text("Close reader")
+                        }
+                    }
+                    Divider(color = FolioVaultPalette.Line)
+                    readerControls(compact = true)
+                    Divider(color = FolioVaultPalette.Line)
+                    if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+                        Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
+                    }
+                    ReaderPageAreaV2(
+                        viewer = viewer,
+                        listState = listState,
+                        readerZoom = readerZoom,
+                        interactionEnabled = interactionEnabled,
+                        lampProgress = lampTravel.value,
+                        onRequestPage = onRequestPage,
+                        onRetryPage = onRetryPage,
                     )
                 }
             }
@@ -3748,6 +3821,81 @@ private fun ProtectedReaderV2(
     }
 }
 
+@Composable
+private fun ReaderPageAreaV2(
+    viewer: ViewerState,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    readerZoom: Float,
+    interactionEnabled: Boolean,
+    lampProgress: Float,
+    onRequestPage: (Int) -> Unit,
+    onRetryPage: (Int) -> Unit,
+) {
+    if (viewer.isPrivacyVeilActive) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .semantics {
+                    stateDescription = "Protected document pages hidden while app was not in foreground"
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            OpalGlassPanel(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Protected content is hidden", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "The page cache was cleared while the app was away from the foreground.",
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                }
+            }
+        }
+    } else {
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = interactionEnabled,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(viewer.totalPages) { index ->
+                    val page = index + 1
+                    LaunchedEffect(page, interactionEnabled) {
+                        if (interactionEnabled) onRequestPage(page)
+                    }
+                    Box(
+                        Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ProtectedPdfPageV2(
+                            page = page,
+                            bitmap = viewer.pageBitmaps[page],
+                            loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
+                            error = viewer.pageErrors[page],
+                            zoom = readerZoom,
+                            interactionEnabled = interactionEnabled,
+                            onZoomChange = { /* the shared reader scale is controlled by the pane */ },
+                            onRetry = { onRetryPage(page) },
+                            modifier = Modifier.fillMaxWidth().widthIn(max = 820.dp),
+                        )
+                    }
+                }
+            }
+            if (lampProgress > 0.01f) {
+                ReaderLampLightV2(
+                    progress = lampProgress,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun ReaderLampLightV2(
