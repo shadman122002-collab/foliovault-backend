@@ -69,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -3213,6 +3214,11 @@ private fun OwnerProfileCard(
     var avatarError by remember { mutableStateOf<String?>(null) }
     var pendingAvatarBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingAvatarPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            pendingAvatarBytes?.fill(0)
+        }
+    }
     var cropHorizontal by remember { mutableStateOf(0.5f) }
     var cropVertical by remember { mutableStateOf(0.5f) }
     val profileScope = rememberCoroutineScope()
