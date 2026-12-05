@@ -257,9 +257,6 @@ fun ProtectedPageViewerScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(readerBackground)    Column(
-        modifier = modifier
-            .fillMaxSize()
             .background(readerBackground)
             .statusBarsPadding()
             .navigationBarsPadding(),
