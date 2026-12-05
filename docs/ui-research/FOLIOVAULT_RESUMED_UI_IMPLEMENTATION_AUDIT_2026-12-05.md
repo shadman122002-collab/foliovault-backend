@@ -421,3 +421,12 @@ Recent commits:
 - `RecipientUnavailableGrantV2` previously called `unlinkDevice` immediately. It now opens an explicit confirmation AlertDialog before local removal.
 - Dismiss/confirm/cancel respect `busy`; message explicitly states the operation removes the encrypted local binding and RAM token only, with no change to Owner-side server authorization.
 - Commit `06838b676560587235e3ebbabb49192eff03d1c1`; Root read-back SHA `622ac75a70f9891d8fa5b4a43b055765410db070`.
+## 36. Recipient activation and token persistence error handling — 2026-12-05
+
+- `VaultRepository.activateDevice` now catches server-URL preference write failure before making the activation request. After a successful server activation, any local encrypted-binding load/save failure clears the newly issued RAM-only token and returns `LOCAL_BINDING_SAVE_FAILED`.
+- This failure message explicitly warns that the one-time code may already have been consumed and instructs the Owner to issue a new code after local storage is available.
+- `renewAccessToken` now clears a just-issued RAM token if the updated encrypted binding cannot be saved; `refreshDocumentMeta` returns `LOCAL_METADATA_SAVE_FAILED` on local metadata persistence failure.
+- `RecipientViewModel.activateDevice`, `renewTokenManually` and `openProtectedDocument` all release `isBusy` on ordinary exceptions and rethrow `CancellationException`.
+- The revoked/disabled handler updates the immutable grant snapshot immediately after clearing a RAM token, before trying to reload DataStore. This prevents the UI continuing to display a stale active-token badge if local reads fail.
+- Commit Repository `92c762b5162f936a11b77092de38ea8538f0f702`; read-back SHA `740b6d1651a1cfad03869bae48eb028d32d5135f`. Commit RecipientViewModel `59b3bf69846bbe11e64f626cd748dbbec8fa704b`; read-back SHA `327de3dcaaf668242d834fdf24b65815e25e13d7`.
+- No runtime or build verification was run.
