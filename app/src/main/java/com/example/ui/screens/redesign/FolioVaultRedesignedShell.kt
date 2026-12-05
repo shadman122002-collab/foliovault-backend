@@ -327,8 +327,13 @@ fun FolioVaultRedesignedShell(
                         role = activeRole,
                         enabled = roleSwitchEnabled,
                         onRoleChange = { nextRole ->
-                            if (activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER) {
-                                onCancelActivation?.invoke()
+                            when {
+                                activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER -> {
+                                    onCancelActivation?.invoke()
+                                }
+                                activeRole == AppRoleTab.OWNER && nextRole == AppRoleTab.RECIPIENT -> {
+                                    onOwnerPassphraseChange("")
+                                }
                             }
                             activeRole = nextRole
                         },
@@ -3301,6 +3306,14 @@ private fun OwnerSecurityScreen(
     var previousCredentialVersion by remember { mutableIntStateOf(state.credentialVersion) }
     var confirmRotate by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentPassphrase = ""
+            newPassphrase = ""
+            confirmNewPassphrase = ""
+        }
+    }
 
     LaunchedEffect(state.credentialVersion) {
         if (state.credentialVersion != previousCredentialVersion) {
