@@ -240,6 +240,8 @@ Decision:
 
 Primary source: [SceneView Android quick-start requirements](https://sceneview.github.io/docs/quickstart/).
 
+- **Owner dashboard refinement (2026-12-05):** the Owner Overview now uses a responsive two-column composition at expanded widths, separating service health, document metrics and upload action from the recent-document list; compact windows retain the single-column flow. The health-card refresh is explicitly wired to its independent health endpoint callback, separate from document-list refresh. This is source-level implementation only; it remains pending the later authorized UI verification gate.
+
 ## 11. Current active work state
 
 - Repository owner corrected and verified as `shadman122001`.
