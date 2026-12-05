@@ -474,7 +474,12 @@ fun FolioVaultRedesignedShell(
                                                     onAddDocument()
                                                 },
                                                 onOpenDocument = onOpenDocument,
-                                                onUnlinkDevice = onUnlinkDevice,
+                                                onUnlinkDevice = { binding ->
+                                                    onUnlinkDevice(binding)
+                                                    if (selectedRecipientDeviceId == binding.deviceId) {
+                                                        selectedRecipientDeviceId = null
+                                                    }
+                                                },
                                                 onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
                                             )
                                         }
