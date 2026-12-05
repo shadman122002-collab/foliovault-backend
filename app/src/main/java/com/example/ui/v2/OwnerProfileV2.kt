@@ -61,45 +61,176 @@ import kotlin.math.roundToInt
 private fun DefaultOwnerPortraitV2(modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier) {
         val center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f)
-        val radius = size.minDimension * 0.39f
+        val unit = size.minDimension
+
+        // Pearlescent medallion keeps the default avatar aligned with the app's Light Glass identity.
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color.White, FolioVaultPalette.OpalLilac, FolioVaultPalette.OpalCyan),
+                colors = listOf(
+                    Color.White,
+                    FolioVaultPalette.OpalLilac,
+                    FolioVaultPalette.OpalCyan,
+                ),
                 center = center,
-                radius = radius * 1.8f,
+                radius = unit * 0.56f,
             ),
-            radius = radius * 1.8f,
+            radius = unit * 0.49f,
             center = center,
         )
         drawCircle(
             color = Color.White.copy(alpha = 0.94f),
-            radius = radius * 1.26f,
+            radius = unit * 0.465f,
             center = center,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx()),
         )
-        val top = androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 0.72f)
-        val left = androidx.compose.ui.geometry.Offset(center.x - radius * 0.66f, center.y - radius * 0.22f)
-        val right = androidx.compose.ui.geometry.Offset(center.x + radius * 0.66f, center.y - radius * 0.22f)
-        val bottom = androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 0.82f)
-        val gem = androidx.compose.ui.graphics.Path().apply {
-            moveTo(top.x, top.y)
-            lineTo(right.x, right.y)
-            lineTo(bottom.x, bottom.y)
-            lineTo(left.x, left.y)
+        drawCircle(
+            color = Color(0xFFD6B782).copy(alpha = 0.50f),
+            radius = unit * 0.425f,
+            center = center,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
+        )
+
+        // Stylised shoulders and jacket, kept abstract so this is an avatar treatment,
+        // not a depiction of a real person.
+        val shoulders = androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x - unit * 0.37f, center.y + unit * 0.39f)
+            cubicTo(
+                center.x - unit * 0.35f, center.y + unit * 0.19f,
+                center.x - unit * 0.17f, center.y + unit * 0.13f,
+                center.x, center.y + unit * 0.13f,
+            )
+            cubicTo(
+                center.x + unit * 0.18f, center.y + unit * 0.13f,
+                center.x + unit * 0.35f, center.y + unit * 0.19f,
+                center.x + unit * 0.37f, center.y + unit * 0.39f,
+            )
             close()
         }
         drawPath(
-            path = gem,
+            path = shoulders,
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFBFE7F1), Color(0xFF6EA7D5), Color(0xFFB6A8DC)),
-                start = top,
-                end = bottom,
+                colors = listOf(Color(0xFF789FC9), Color(0xFF3F6497), Color(0xFF7E79AD)),
+                start = androidx.compose.ui.geometry.Offset(center.x - unit * 0.32f, center.y + unit * 0.16f),
+                end = androidx.compose.ui.geometry.Offset(center.x + unit * 0.30f, center.y + unit * 0.43f),
             ),
         )
-        drawLine(Color.White.copy(alpha = 0.96f), top, bottom, strokeWidth = 1.8.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.88f), left, right, strokeWidth = 1.6.dp.toPx())
-        drawCircle(Color.White.copy(alpha = 0.86f), radius = 3.dp.toPx(), center = top)
-        drawCircle(Color(0xFF477FBA).copy(alpha = 0.75f), radius = 2.5.dp.toPx(), center = bottom)
+        drawPath(
+            path = shoulders,
+            color = Color.White.copy(alpha = 0.72f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
+
+        // Neck and hair silhouette frame a warm neutral face.
+        drawRoundRect(
+            color = Color(0xFFE5C7AF),
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - unit * 0.065f, center.y + unit * 0.03f),
+            size = androidx.compose.ui.geometry.Size(unit * 0.13f, unit * 0.18f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.035f),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF263C5D), Color(0xFF52668C), Color(0xFF334B70)),
+                start = androidx.compose.ui.geometry.Offset(center.x - unit * 0.20f, center.y - unit * 0.29f),
+                end = androidx.compose.ui.geometry.Offset(center.x + unit * 0.20f, center.y + unit * 0.15f),
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - unit * 0.205f, center.y - unit * 0.30f),
+            size = androidx.compose.ui.geometry.Size(unit * 0.41f, unit * 0.49f),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFE8D4), Color(0xFFE8C9B2), Color(0xFFDAB79F)),
+                start = androidx.compose.ui.geometry.Offset(center.x - unit * 0.14f, center.y - unit * 0.20f),
+                end = androidx.compose.ui.geometry.Offset(center.x + unit * 0.14f, center.y + unit * 0.14f),
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - unit * 0.145f, center.y - unit * 0.205f),
+            size = androidx.compose.ui.geometry.Size(unit * 0.29f, unit * 0.36f),
+        )
+
+        // A soft swept fringe and side locks add portrait depth without facial detail.
+        val fringe = androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x - unit * 0.15f, center.y - unit * 0.10f)
+            cubicTo(
+                center.x - unit * 0.17f, center.y - unit * 0.25f,
+                center.x - unit * 0.06f, center.y - unit * 0.30f,
+                center.x + unit * 0.03f, center.y - unit * 0.23f,
+            )
+            cubicTo(
+                center.x + unit * 0.10f, center.y - unit * 0.25f,
+                center.x + unit * 0.14f, center.y - unit * 0.20f,
+                center.x + unit * 0.15f, center.y - unit * 0.11f,
+            )
+            cubicTo(
+                center.x + unit * 0.06f, center.y - unit * 0.15f,
+                center.x - unit * 0.04f, center.y - unit * 0.13f,
+                center.x - unit * 0.15f, center.y - unit * 0.10f,
+            )
+            close()
+        }
+        drawPath(path = fringe, color = Color(0xFF2A4266))
+        drawRoundRect(
+            color = Color(0xFF344D72),
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - unit * 0.19f, center.y - unit * 0.12f),
+            size = androidx.compose.ui.geometry.Size(unit * 0.055f, unit * 0.25f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.03f),
+        )
+        drawRoundRect(
+            color = Color(0xFF344D72),
+            topLeft = androidx.compose.ui.geometry.Offset(center.x + unit * 0.135f, center.y - unit * 0.12f),
+            size = androidx.compose.ui.geometry.Size(unit * 0.055f, unit * 0.25f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.03f),
+        )
+
+        // Fine collar accents and a restrained central gemstone make the default treatment feel premium.
+        val collar = androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x - unit * 0.13f, center.y + unit * 0.15f)
+            lineTo(center.x, center.y + unit * 0.27f)
+            lineTo(center.x + unit * 0.13f, center.y + unit * 0.15f)
+            lineTo(center.x + unit * 0.085f, center.y + unit * 0.13f)
+            lineTo(center.x, center.y + unit * 0.20f)
+            lineTo(center.x - unit * 0.085f, center.y + unit * 0.13f)
+            close()
+        }
+        drawPath(path = collar, color = Color(0xFFF6F7F8))
+        drawPath(
+            path = collar,
+            color = Color(0xFFC4D5E1),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFE8B8), Color(0xFFD6B782), Color(0xFFB99865)),
+                start = androidx.compose.ui.geometry.Offset(center.x - 4.dp.toPx(), center.y + unit * 0.23f),
+                end = androidx.compose.ui.geometry.Offset(center.x + 4.dp.toPx(), center.y + unit * 0.30f),
+            ),
+            radius = unit * 0.028f,
+            center = androidx.compose.ui.geometry.Offset(center.x, center.y + unit * 0.235f),
+        )
+
+        // Small crown-like crest is a decorative mark, not an identity or status indicator.
+        val crest = androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x - unit * 0.14f, center.y - unit * 0.31f)
+            lineTo(center.x - unit * 0.12f, center.y - unit * 0.40f)
+            lineTo(center.x - unit * 0.045f, center.y - unit * 0.345f)
+            lineTo(center.x, center.y - unit * 0.415f)
+            lineTo(center.x + unit * 0.055f, center.y - unit * 0.345f)
+            lineTo(center.x + unit * 0.12f, center.y - unit * 0.40f)
+            lineTo(center.x + unit * 0.14f, center.y - unit * 0.31f)
+            close()
+        }
+        drawPath(
+            path = crest,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFE9BD), Color(0xFFD6B782), Color(0xFFB58B54)),
+                start = androidx.compose.ui.geometry.Offset(center.x, center.y - unit * 0.42f),
+                end = androidx.compose.ui.geometry.Offset(center.x, center.y - unit * 0.30f),
+            ),
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.94f),
+            start = androidx.compose.ui.geometry.Offset(center.x - unit * 0.14f, center.y - unit * 0.30f),
+            end = androidx.compose.ui.geometry.Offset(center.x + unit * 0.14f, center.y - unit * 0.30f),
+            strokeWidth = 1.dp.toPx(),
+        )
     }
 }
 
