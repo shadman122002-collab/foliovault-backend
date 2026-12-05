@@ -286,8 +286,16 @@ class OwnerViewModel(
     }
 
     fun rotateCredential(currentPassphrase: String, newPassphrase: String) {
-        if (newPassphrase.length < 14) {
-            _uiState.update { it.copy(errorBanner = "New passphrase must be at least 14 characters.") }
+        if (currentPassphrase.length !in 8..256) {
+            _uiState.update { it.copy(errorBanner = "Current passphrase must be between 8 and 256 characters.") }
+            return
+        }
+        if (newPassphrase.length !in 14..256) {
+            _uiState.update { it.copy(errorBanner = "New passphrase must be between 14 and 256 characters.") }
+            return
+        }
+        if (currentPassphrase == newPassphrase) {
+            _uiState.update { it.copy(errorBanner = "New passphrase must differ from the current passphrase.") }
             return
         }
         val serverUrl = _uiState.value.serverUrl
