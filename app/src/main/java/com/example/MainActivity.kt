@@ -660,6 +660,10 @@ fun FolioVaultAppShell(
             onNavigatePage = recipientViewModel::navigateToPage,
             onRetryPage = recipientViewModel::retryCurrentPage,
             onClose = recipientViewModel::closeProtectedViewer,
+            onRetryPreparation = {
+                if (bound != null) recipientViewModel.openProtectedDocument(bound)
+                else recipientViewModel.closeProtectedViewer()
+            },
             onRequestPage = recipientViewModel::requestViewerPage,
             onPageVisible = recipientViewModel::setCurrentVisiblePage,
         )
