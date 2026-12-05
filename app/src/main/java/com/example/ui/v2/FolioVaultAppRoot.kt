@@ -1878,9 +1878,19 @@ private fun OwnerChatThreadPaneV2(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val conversation = state.chatConversations.firstOrNull { it.id == timeline.conversationId }
                 Column(Modifier.weight(1f)) {
-                    Text("Conversation", fontWeight = FontWeight.SemiBold)
-                    Text(timeline.conversationId, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                    Text(
+                        conversation?.documentTitle ?: "Conversation",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (conversation != null) {
+                        Text(
+                            conversation.recipientLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioVaultPalette.InkMuted,
+                        )
+                    }
                 }
                 if (showBack) TextButton(onClick = viewModel::clearSelectedChat) { Text("Inbox") }
             }
@@ -1907,7 +1917,14 @@ private fun OwnerChatThreadPaneV2(
             }
         }
         items(timeline.messages, key = { it.id }) { message ->
-            MessageBubbleV2(message.senderLabel, message.body, message.senderRole == "owner", message.moderationStatus)
+            MessageBubbleV2(
+                sender = message.senderLabel,
+                body = message.body,
+                isMine = message.senderRole == "owner",
+                moderationStatus = message.moderationStatus,
+                createdAt = message.createdAt,
+                readAt = message.readAt,
+            )
         }
         item {
             OutlinedTextField(
@@ -2768,10 +2785,12 @@ private fun RecipientChatThreadPaneV2(
             }
             items(timeline.messages, key = { it.id }) { message ->
                 MessageBubbleV2(
-                    message.senderLabel,
-                    message.body,
-                    message.senderRole == "recipient",
-                    message.moderationStatus,
+                    sender = message.senderLabel,
+                    body = message.body,
+                    isMine = message.senderRole == "recipient",
+                    moderationStatus = message.moderationStatus,
+                    createdAt = message.createdAt,
+                    readAt = message.readAt,
                 )
             }
             item {
@@ -3314,6 +3333,7 @@ private fun ConversationRowV2(
             Text(conversation.documentTitle, fontWeight = FontWeight.SemiBold)
             Text(conversation.recipientLabel, color = FolioVaultPalette.InkMuted)
             Text(conversation.lastMessage?.body ?: "No approved message preview", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+            Text("Updated ${formatIsoTimestampV2(conversation.updatedAt)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
             Text("${conversation.status} · ${conversation.unreadCount} unread", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep)
         }
     }
@@ -3350,6 +3370,8 @@ private fun MessageBubbleV2(
     body: String,
     isMine: Boolean,
     moderationStatus: String,
+    createdAt: String,
+    readAt: String?,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start) {
         Surface(
@@ -3361,6 +3383,18 @@ private fun MessageBubbleV2(
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(sender, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
                 Text(body)
+                Text(
+                    "Sent ${formatIsoTimestampV2(createdAt)}",
+                    color = FolioVaultPalette.InkMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                if (isMine && moderationStatus == "approved" && readAt != null) {
+                    Text(
+                        "Read ${formatIsoTimestampV2(readAt)}",
+                        color = FolioVaultPalette.CobaltDeep,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
                 Text(moderationStatus, color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.labelSmall)
             }
         }
