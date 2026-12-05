@@ -1213,6 +1213,7 @@ private fun FolioVaultHeader(
     role: AppRoleTab,
     enabled: Boolean,
     expandedWorkspace: Boolean,
+    recipientDestination: String,
     onRoleChange: (AppRoleTab) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -1238,12 +1239,18 @@ private fun FolioVaultHeader(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (role == AppRoleTab.OWNER) "Owner workspace" else "Recipient library",
+                                when {
+                                    role == AppRoleTab.OWNER -> "Owner workspace"
+                                    recipientDestination == RecipientDestination.HOME.name -> "Recipient home"
+                                    else -> "Recipient library"
+                                },
                                 style = MaterialTheme.typography.titleLarge,
                             )
                             Text(
                                 if (role == AppRoleTab.OWNER) {
                                     "Manage protected document grants and device access"
+                                } else if (recipientDestination == RecipientDestination.HOME.name) {
+                                    "A clear view of your saved device-bound grants"
                                 } else {
                                     "Your device-bound protected documents"
                                 },
