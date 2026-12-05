@@ -8,12 +8,18 @@
 
 The obsolete Robolectric Compose tests referenced removed legacy UI classes under `com.example.ui.screens` and `com.example.ui.theme`. Those imports and screen tests have been removed from `app/src/test/java/com/example/FolioVaultRobolectricTest.kt`.
 
-The replacement Robolectric test class now contains five tests covering:
+The Robolectric test class now contains nine tests covering:
 1. Encrypted local grant metadata round-trip; persisted DataStore bytes are checked for absence of plaintext document titles, Recipient access tokens and Owner session tokens.
 2. Recipient and Owner session tokens remain available in their active in-memory vault but are absent from a fresh vault instance.
 3. Multiple independent recipient grants, same-document replacement semantics and per-device token removal.
 4. Remote HTTPS enforcement and the local Android emulator HTTP exception.
-5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input, plus a Compose smoke render using the current `FolioVaultV2Theme`.
+5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input.
+6. Compose smoke rendering with the current `FolioVaultV2Theme`.
+7. Android canonical request signing matches a fixed UTF-8 golden vector, including token hashing and RFC 3986 query canonicalization.
+8. Challenge signing payload uses UTF-8 byte lengths for non-ASCII device/document identifiers.
+9. Generated request nonces use the expected 128-bit lowercase hexadecimal representation; key-security API labels cannot promote unknown values to a hardware-backed classification.
+
+The backend suite also has two matching Android/server golden-vector tests for request proof and challenge payload byte parity.
 
 The previous placeholder instrumented test has also been replaced with three `MainActivity` emulator smoke tests:
 - Welcome workspace renders and starts without a stale `FLAG_SECURE` flag.
@@ -30,7 +36,7 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
 - Owner and Recipient route-entry and initial access-gate states now have screen-level smoke coverage, but their authenticated workflows, document lifecycle, library filters, messaging, profile editing and protected reader interactions still need dedicated tests.
-- The five Robolectric tests and three instrumented route-entry tests are source-level additions, not evidence of runtime correctness.
+- The nine Robolectric tests, three instrumented route-entry tests and two backend golden-vector tests are source-level additions, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
