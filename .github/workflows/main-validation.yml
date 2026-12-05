@@ -8,8 +8,18 @@ on:
         required: true
         type: boolean
         default: false
+      run_android_unit_tests:
+        description: "Run Android lint, Robolectric tests and debug APK build"
+        required: true
+        type: boolean
+        default: false
+      run_android_instrumented_tests:
+        description: "Run Android emulator instrumented tests"
+        required: true
+        type: boolean
+        default: false
       run_android_tests:
-        description: "Run Android lint, unit tests, emulator tests and debug APK build only"
+        description: "Run both Android validation sections"
         required: true
         type: boolean
         default: false
@@ -30,7 +40,8 @@ jobs:
       run_final_tests: true
 
   android:
-    if: inputs.run_android_tests == true || inputs.run_final_tests == true
+    if: inputs.run_android_unit_tests == true || inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true
     uses: ./.github/workflows/android-validation.yml
     with:
-      run_final_tests: true
+      run_unit_tests: ${{ inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
+      run_instrumented_tests: ${{ inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
