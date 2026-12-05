@@ -623,3 +623,9 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 - Owner credential rotation fields are transient (not saveable), cleared when the Security surface leaves composition, and the sensitive-input flag is reset on disposal. The Activity's `FLAG_SECURE` remains driven by sensitive input state.
 - Owner PDF bytes are held in a bounded buffer (20 MiB max) and zeroed by OwnerViewModel after upload completion/cancellation/failure; a buffer submitted during another busy operation is zeroed immediately.
 - These source-level changes have been read back from GitHub. No compile/test/runtime validation has been run.
+## 24. Credential and upload buffer disposal rules — 2026-12-05
+
+- The Owner Security UI keeps current/new/confirmation passphrase strings in non-saveable Compose state. Leaving the screen clears the strings and resets sensitive-input state; `FLAG_SECURE` remains driven by state in MainActivity.
+- Owner PDF upload propagates coroutine cancellation and zeroes the source byte array in a `finally` block. Busy-operation rejection zeroes any distinct incoming byte array without taking ownership of the current upload buffer.
+- Async/destructive dialogs refuse back/outside dismissal while an operation is active. The code path remains server-authoritative; UI dismissal does not imply a server operation was cancelled or rolled back.
+- These are static source/read-back observations only; memory forensics, actual cancellation timing and UI behavior remain unverified.
