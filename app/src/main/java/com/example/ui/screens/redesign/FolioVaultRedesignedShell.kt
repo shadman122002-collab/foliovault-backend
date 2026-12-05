@@ -296,8 +296,8 @@ fun FolioVaultRedesignedShell(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val widthClass = classifyFolioVaultWindowWidth(maxWidth)
             val wideLayout = widthClass == FolioVaultWindowWidthClass.EXPANDED
-            val recipientSplitLayout = maxWidth >= 1000.dp
-            val ownerSplitLayout = maxWidth >= 1000.dp
+            val recipientSplitLayout = maxWidth >= 1160.dp
+            val ownerSplitLayout = maxWidth >= 1160.dp
             val recipientHasLibrary = recipientState.screenState is RecipientScreenState.BoundVault &&
                 !recipientState.isAddingDocument
             val shouldShowNavigation =
@@ -366,6 +366,7 @@ fun FolioVaultRedesignedShell(
                         FolioVaultSideNavigation(
                             role = activeRole,
                             recipientBusy = recipientState.isBusy,
+                            ownerBusy = ownerState.isBusy || uploadResultPending,
                             ownerDestination = ownerDestination,
                             onOwnerDestination = {
                                 selectedOwnerDocumentId = null
@@ -662,6 +663,7 @@ fun FolioVaultRedesignedShell(
 private fun FolioVaultSideNavigation(
     role: AppRoleTab,
     recipientBusy: Boolean,
+    ownerBusy: Boolean,
     ownerDestination: String,
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
@@ -669,58 +671,152 @@ private fun FolioVaultSideNavigation(
     FolioVaultGlassSurface(
         modifier = Modifier
             .fillMaxHeight()
-            .padding(start = 10.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
-            .width(88.dp),
+            .padding(start = 12.dp, top = 8.dp, end = 10.dp, bottom = 8.dp)
+            .width(224.dp),
         shape = FolioVaultShape.panel,
-        fill = Color(0xF5FFFFFF),
+        fill = Color(0xF7FFFFFF),
         elevation = 8.dp,
     ) {
-        NavigationRail(
-            containerColor = Color.Transparent,
-            header = {
-                Box(Modifier.padding(top = 12.dp)) {
-                    Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = FolioVaultPalette.CoreBlue)
-                }
-            },
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 17.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = Color.White)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("FolioVault", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Protected documents",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(28.dp))
+            Text(
+                if (role == AppRoleTab.OWNER) "OWNER WORKSPACE" else "RECIPIENT WORKSPACE",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+            Spacer(Modifier.height(7.dp))
+
             if (role == AppRoleTab.RECIPIENT) {
-                NavigationRailItem(
+                FolioVaultSidebarItem(
+                    label = "Library",
+                    icon = Icons.Default.MenuBook,
                     selected = true,
                     onClick = {},
-                    icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                    label = { Text("Library") },
-                    alwaysShowLabel = true,
                 )
-                NavigationRailItem(
+                Spacer(Modifier.height(5.dp))
+                FolioVaultSidebarItem(
+                    label = "Add access",
+                    icon = Icons.Default.Add,
                     selected = false,
-                    onClick = onAddDocument,
                     enabled = !recipientBusy,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    label = { Text("Add access") },
-                    alwaysShowLabel = true,
+                    onClick = onAddDocument,
                 )
             } else {
                 OwnerDestination.values().forEach { destination ->
                     val (label, icon) = when (destination) {
-                        OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
-                        OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
-                        OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
-                        OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
+                        OwnerDestination.OVERVIEW -> "Overview" to Icons.Default.Home
+                        OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
+                        OwnerDestination.DEVICES -> "Bound devices" to Icons.Default.Devices
+                        OwnerDestination.SECURITY -> "Security & sessions" to Icons.Default.Security
                         OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
                     }
-                    NavigationRailItem(
+                    FolioVaultSidebarItem(
+                        label = label,
+                        icon = icon,
                         selected = ownerDestination == destination.name,
                         onClick = { onOwnerDestination(destination) },
-                        icon = { Icon(icon, contentDescription = null) },
-                        label = { Text(label) },
-                        alwaysShowLabel = true,
                     )
+                    Spacer(Modifier.height(5.dp))
                 }
+            }
+
+            Spacer(Modifier.weight(1f))
+            Divider(color = FolioVaultPalette.Mist)
+            Spacer(Modifier.height(14.dp))
+            if (role == AppRoleTab.OWNER) {
+                Button(
+                    onClick = onAddDocument,
+                    enabled = !ownerBusy,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.UploadFile, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Upload PDF")
+                }
+            } else {
+                Text(
+                    "Device-bound access",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = FolioVaultPalette.Ink,
+                )
+                Text(
+                    "Protected pages are requested from your vault service.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }
 }
 
+@Composable
+private fun FolioVaultSidebarItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val background = if (selected) Color(0xFFE7F0FF) else Color.Transparent
+    val foreground = if (selected) FolioVaultPalette.CoreBlueDeep else FolioVaultPalette.InkSecondary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(FolioVaultShape.control)
+            .background(background)
+            .clickable(
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(11.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) foreground else FolioVaultPalette.InkMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun VaultWelcomeScreen(
