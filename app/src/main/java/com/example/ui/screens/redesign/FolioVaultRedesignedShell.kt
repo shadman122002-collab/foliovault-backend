@@ -65,6 +65,7 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 
 private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, SECURITY, PROFILE }
+private enum class RecipientDestination { HOME, LIBRARY }
 
 private data class PickedPdf(val name: String, val bytes: ByteArray)
 
@@ -100,6 +101,7 @@ fun FolioVaultRedesignedShell(
     var activeRole by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
     var hasEnteredVault by rememberSaveable { mutableStateOf(false) }
     var ownerDestination by rememberSaveable { mutableStateOf(OwnerDestination.OVERVIEW.name) }
+    var recipientDestination by rememberSaveable { mutableStateOf(RecipientDestination.HOME.name) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var hasShownOwnerReveal by rememberSaveable { mutableStateOf(false) }
@@ -170,9 +172,16 @@ fun FolioVaultRedesignedShell(
     val isRecipientInitialActivation = hasEnteredVault && activeRole == AppRoleTab.RECIPIENT &&
         recipientState.screenState is RecipientScreenState.NeedsActivation &&
         !recipientState.isAddingDocument
-    BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation) {
+    val isRecipientLibrarySubsection = hasEnteredVault &&
+        activeRole == AppRoleTab.RECIPIENT &&
+        recipientState.screenState is RecipientScreenState.BoundVault &&
+        !recipientState.isAddingDocument &&
+        recipientDestination == RecipientDestination.LIBRARY.name &&
+        selectedRecipientDeviceId == null
+    BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation || isRecipientLibrarySubsection) {
         when {
             isOwnerSubsection -> ownerDestination = OwnerDestination.OVERVIEW.name
+            isRecipientLibrarySubsection -> recipientDestination = RecipientDestination.HOME.name
             isOwnerSignIn -> {
                 onOwnerPassphraseChange("")
                 hasEnteredVault = false
@@ -312,6 +321,8 @@ fun FolioVaultRedesignedShell(
             val addAction = {
                 if (activeRole == AppRoleTab.RECIPIENT) {
                     hasShownRecipientReveal = false
+                    recipientDestination = RecipientDestination.LIBRARY.name
+                    selectedRecipientDeviceId = null
                     onAddDocument()
                 } else {
                     pickedPdf = null
@@ -333,6 +344,7 @@ fun FolioVaultRedesignedShell(
                         role = activeRole,
                         enabled = roleSwitchEnabled,
                         expandedWorkspace = wideLayout && shouldShowNavigation,
+                        recipientDestination = recipientDestination,
                         onRoleChange = { nextRole ->
                             when {
                                 activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER -> {
@@ -351,6 +363,11 @@ fun FolioVaultRedesignedShell(
                         FolioVaultNavigation(
                             role = activeRole,
                             recipientBusy = recipientState.isBusy,
+                            recipientDestination = recipientDestination,
+                            onRecipientDestination = {
+                                selectedRecipientDeviceId = null
+                                recipientDestination = it.name
+                            },
                             ownerDestination = ownerDestination,
                             onOwnerDestination = {
                                 selectedOwnerDocumentId = null
@@ -358,6 +375,7 @@ fun FolioVaultRedesignedShell(
                             },
                             onAddDocument = {
                                 selectedRecipientDeviceId = null
+                                recipientDestination = RecipientDestination.LIBRARY.name
                                 addAction()
                             },
                         )
@@ -374,6 +392,11 @@ fun FolioVaultRedesignedShell(
                             role = activeRole,
                             recipientBusy = recipientState.isBusy,
                             ownerBusy = ownerState.isBusy || uploadResultPending,
+                            recipientDestination = recipientDestination,
+                            onRecipientDestination = {
+                                selectedRecipientDeviceId = null
+                                recipientDestination = it.name
+                            },
                             ownerDestination = ownerDestination,
                             onOwnerDestination = {
                                 selectedOwnerDocumentId = null
@@ -381,6 +404,7 @@ fun FolioVaultRedesignedShell(
                             },
                             onAddDocument = {
                                 selectedRecipientDeviceId = null
+                                recipientDestination = RecipientDestination.LIBRARY.name
                                 addAction()
                             },
                         )
