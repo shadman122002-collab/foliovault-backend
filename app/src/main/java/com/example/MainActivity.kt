@@ -424,6 +424,7 @@ fun FolioVaultAppShell(
         )
     }
     var previousChatFeedback by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var previousChatFeedbackRole by remember { mutableStateOf<Boolean?>(null) }
     var pendingChatLaunch by remember { mutableStateOf<ChatThreadLaunch?>(null) }
 
     // Centralized action feedback: all Owner/Recipient operations that publish
@@ -451,15 +452,24 @@ fun FolioVaultAppShell(
         previousFeedback = current
     }
 
-    LaunchedEffect(chatState.recipientThreads, chatState.ownerThreads) {
+    LaunchedEffect(chatState.recipientThreads, chatState.ownerThreads, isOwnerWorkspace) {
+        if (previousChatFeedbackRole != isOwnerWorkspace) {
+            // Do not replay or surface the other workspace's cached chat feedback
+            // when the user explicitly changes authenticated workspaces.
+            previousChatFeedback = emptyMap()
+            previousChatFeedbackRole = isOwnerWorkspace
+        }
         val current = buildMap {
-            chatState.recipientThreads.forEach { (key, thread) ->
-                thread.status?.let { put("recipient:$key:status", it) }
-                thread.error?.let { put("recipient:$key:error", it) }
-            }
-            chatState.ownerThreads.forEach { (key, thread) ->
-                thread.status?.let { put("owner:$key:status", it) }
-                thread.error?.let { put("owner:$key:error", it) }
+            if (isOwnerWorkspace) {
+                chatState.ownerThreads.forEach { (key, thread) ->
+                    thread.status?.let { put("owner:$key:status", it) }
+                    thread.error?.let { put("owner:$key:error", it) }
+                }
+            } else {
+                chatState.recipientThreads.forEach { (key, thread) ->
+                    thread.status?.let { put("recipient:$key:status", it) }
+                    thread.error?.let { put("recipient:$key:error", it) }
+                }
             }
         }
         current.entries.filter { (key, value) -> previousChatFeedback[key] != value }
