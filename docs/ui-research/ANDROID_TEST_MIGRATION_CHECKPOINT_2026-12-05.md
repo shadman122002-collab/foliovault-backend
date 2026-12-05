@@ -41,4 +41,9 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 
 ## Current workflow entry point
 
-`.github/workflows/main-validation.yml` exposes a manual `workflow_dispatch` input named `run_final_tests`. The Android validation workflow is reusable and is invoked by that parent workflow. A successful commit does not itself prove that the manual validation workflow ran.
+`.github/workflows/main-validation.yml` exposes three independent manual inputs:
+- `run_backend_tests` runs the backend suite only.
+- `run_android_tests` runs Android lint, Robolectric tests, emulator tests and debug APK assembly only.
+- `run_final_tests` runs both reusable validation workflows.
+
+The Android and backend child workflows remain reusable. A successful commit does not itself prove that any manual workflow ran.
