@@ -108,6 +108,8 @@ fun FolioVaultRedesignedShell(
     onRecipientChatDecision: (PersistedDeviceBinding, String, Boolean) -> Unit,
     onRecipientChatSend: (PersistedDeviceBinding, String) -> Unit,
     onRecipientChatClear: () -> Unit,
+    themeMode: FolioVaultThemeMode,
+    onThemeModeChange: (FolioVaultThemeMode) -> Unit,
     protectedViewer: @Composable () -> Unit,
 ) {
     var activeRole by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
@@ -366,6 +368,8 @@ fun FolioVaultRedesignedShell(
                         expandedWorkspace = wideLayout && shouldShowNavigation,
                         ownerDestination = ownerDestination,
                         recipientDestination = recipientDestination,
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
                         onRoleChange = { nextRole ->
                             when {
                                 activeRole == AppRoleTab.RECIPIENT && nextRole == AppRoleTab.OWNER -> {
@@ -1325,6 +1329,8 @@ private fun FolioVaultHeader(
     expandedWorkspace: Boolean,
     ownerDestination: String,
     recipientDestination: String,
+    themeMode: FolioVaultThemeMode,
+    onThemeModeChange: (FolioVaultThemeMode) -> Unit,
     onRoleChange: (AppRoleTab) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -1387,7 +1393,13 @@ private fun FolioVaultHeader(
                                 color = FolioVaultPalette.InkSecondary,
                             )
                         }
-                        FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FolioVaultThemeSelector(themeMode, onThemeModeChange)
+                            FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                        }
                     }
                 } else {
                     Column(
@@ -1435,7 +1447,13 @@ private fun FolioVaultHeader(
                                 }
                             }
                             if (!compactHeader) {
-                                FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    FolioVaultThemeSelector(themeMode, onThemeModeChange)
+                                    FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                                }
                             }
                         }
                         if (compactHeader) {
@@ -1443,11 +1461,49 @@ private fun FolioVaultHeader(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.Center,
                             ) {
-                                FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    FolioVaultThemeSelector(themeMode, onThemeModeChange)
+                                    FolioVaultRoleSwitch(role, enabled, onRoleChange)
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioVaultThemeSelector(
+    selectedMode: FolioVaultThemeMode,
+    onModeChange: (FolioVaultThemeMode) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text("Appearance · " + selectedMode.name.lowercase().replaceFirstChar { it.uppercase() })
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            FolioVaultThemeMode.values().forEach { mode ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            mode.name.lowercase().replaceFirstChar { it.uppercase() } +
+                                if (mode == selectedMode) "  ✓" else "",
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onModeChange(mode)
+                    },
+                )
             }
         }
     }
