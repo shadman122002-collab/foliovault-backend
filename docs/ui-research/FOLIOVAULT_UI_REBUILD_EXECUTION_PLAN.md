@@ -694,3 +694,8 @@ The detailed source record is `docs/ui-research/FOLIOVAULT_FOLDABLE_BOOK_POSTURE
 - Document refresh keeps its previous cached list and sets the separate load-error state; health refresh keeps the last successful DTO and sets `healthError`.
 - Owner sign-out already clears the local session even when the server does not confirm remote logout, and reports that distinction instead of remaining busy.
 - Recipient bootstrap converts encrypted DataStore read failure into `BootstrapFailed` with retry. Local unlink releases busy state and reports local-store failure; it does not pretend remote revocation occurred.
+## 39. Owner Security visibility reset — 2026-12-05
+
+- Owner current/new/confirmation passphrase strings are cleared on credential-version/authentication state change and on Security screen disposal.
+- `showCurrent` and `showNext` visibility toggles are now reset to `false` at both boundaries, so returning to Security always begins with masked credential inputs.
+- The sensitive-input flag is reset in the same paths; the Activity can then recompute `FLAG_SECURE` from current protected/sensitive state.
