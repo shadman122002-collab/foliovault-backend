@@ -376,3 +376,14 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - The upload coroutine retains the folder URI until its own cleanup completes; screen disposal remains a fallback if the coroutine never starts or is cancelled during Owner exit.
 - Source commits: `55a9a9d68f5cfb8a5950a38224d8cbfff796297b`, `ef8eaacbd77948ef7b8e25ca7fc1b8676fbd80a6`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Final source-level UI review checkpoint — 5 December 2026
+- Completed the remaining source-level pass across the production Owner/Recipient shell and the active screen set: activation/vault, Recipient Home/library/folders/profile, Owner Dashboard/library/folders/grants/upload/profile/security, chat inbox/thread, PDF preparation and protected reader controls.
+- Confirmed that Owner folder CRUD, per-document recipient grants, Recipient folder/access states, chat request/review flows, protected-reader navigation/comfort controls, and empty/loading/error/retry surfaces are represented in the active source. No unsupported backend-only feature was fabricated.
+- Corrected chat-feedback role-switch handling so cached messages from the newly active workspace are established as a baseline rather than replayed as new snackbar events (commit `df907608a122bf6af204ba367d6ddc02ef5e4551`).
+- Corrected folder-picker permission handling on cancellation/provider switch, retaining the selected tree grant only through metadata review/upload cleanup (commit `943f8d33d1cb40556f408d1767500c825886e737`).
+- Corrected disposal callbacks to read the latest pending folder URI/avatar bytes rather than a stale initial Compose value (commit `d348dc22eb8a4dcfc228df6e59a684df9e666b6b`).
+- Source review is ready to move into compile/test verification. This does not claim runtime visual acceptance, successful compilation, passing tests, physical-device acceptance or release readiness.
+- The active branch is `foliovault-full-ui-redesign-20261204`; the branch is not merged to `main`.
+- No build, test, CI, APK, merge or deployment was run as part of this source review.
