@@ -4090,8 +4090,9 @@ private fun OwnerUploadDialog(
                 )
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
+                    onValueChange = { title = it.take(180) },
                     label = { Text("Document title") },
+                    supportingText = { Text("${title.length}/180") },
                     placeholder = { Text("e.g. Project proposal") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -4104,8 +4105,9 @@ private fun OwnerUploadDialog(
                 )
                 OutlinedTextField(
                     value = recipient,
-                    onValueChange = { recipient = it },
+                    onValueChange = { recipient = it.take(120) },
                     label = { Text("Recipient label") },
+                    supportingText = { Text("${recipient.length}/120") },
                     placeholder = { Text("Person or device recipient") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -4123,8 +4125,9 @@ private fun OwnerUploadDialog(
                 )
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = { note = it.take(500) },
                     label = { Text("Note shared with recipient (optional)") },
+                    supportingText = { Text("${note.length}/500") },
                     placeholder = { Text("Add context for the recipient") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
