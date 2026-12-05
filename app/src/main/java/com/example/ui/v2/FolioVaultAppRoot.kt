@@ -463,11 +463,12 @@ private fun <T> AreaSidebarV2(
             }
             val active = item == selected
             Surface(
-                modifier = Modifier.clickable { onSelect(item) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(item) },
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
                 border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color.White) else null,
-                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     label,
