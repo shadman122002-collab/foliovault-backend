@@ -633,3 +633,8 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 
 - Overview, Documents list/detail, Bound Devices and Owner Messages device choices distinguish initial load from refresh of already loaded records.
 - During refresh, cached records remain visible with a non-destructive progress panel. On failure, the UI identifies the records as the last successfully loaded version; it does not substitute fabricated or blank data.
+## 26. Restrained G0 droplet/refraction microdetail — 2026-12-05
+
+- The ambient background now has five low-opacity droplet-like lens forms with subtle refraction edges and specular highlights. They are intentionally confined to the G0 Canvas, away from the central content focus.
+- G1 controls and G3 data surfaces are later layers; the PDF reader uses its independent matte surface and omits the natural-photo scene. Droplet texture therefore does not become a content overlay.
+- This is an authored static atmosphere detail. Its real-world visual balance is still pending device rendering.
