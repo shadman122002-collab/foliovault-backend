@@ -608,3 +608,8 @@ Current capability correction:
 - The authorization animation uses a timed keyframe sequence: first the mechanical unlock progresses, then holds at the unlocked threshold, then the hinged door swings open; system-disabled animations snap to the open target.
 - TalkBack stage description now uses the actual door-swing threshold (`0.48`) rather than the end of the lock animation (`0.46`), so it continues to describe mechanical unlocking during the hold and only reports door opening once the swing stage begins.
 - Source commit `932f7dc69ba221226ee3e0dbdee7f3ccfa1c116c`; read-back SHA `0d60a1f69c9c371aeaa5b8521420128344c60971`. This does not establish physical-device motion quality.
+## 30. Recipient library filtered-selection consistency — 2026-12-05
+
+- Recipient Library resolves its selected grant from the current filtered result set. If the parent-selected grant is filtered out, the first matching result becomes the current selection and is synchronized back to the workspace state.
+- The split-pane detail view, selected row state, and selected Read/Renew/Unlink actions all use the same filtered selection. A search with zero results shows the no-match state without leaving a stale detail pane visible.
+- Source commit `6ae169d7dfba23a4c027a69c8d947de7c65b980f`; read-back SHA `3b6a90f9ba11dc52d9ed20a89ad19e0d47ad71f1`. No UI runtime test has run.
