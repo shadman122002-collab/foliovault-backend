@@ -986,61 +986,84 @@ private fun RecipientLibraryScreen(
             binding.recipientLabel.contains(searchQuery, ignoreCase = true) ||
             binding.ownerNote.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.widthIn(max = 920.dp).fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Your library", style = MaterialTheme.typography.headlineMedium)
-                Text("${grants.bindings.size} device-bound document grant(s)", color = FolioVaultPalette.InkSecondary)
-            }
-            FilledTonalButton(onClick = onAddDocument) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(4.dp))
-                Text("Add")
+
+    LazyColumn(
+        modifier = Modifier
+            .widthIn(max = 920.dp)
+            .fillMaxSize()
+            .padding(horizontal = 18.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "recipient-library-header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Your library", style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        "${grants.bindings.size} device-bound document grant(s)",
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = onAddDocument,
+                    enabled = !state.isBusy,
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add")
+                }
             }
         }
-        state.errorBanner?.let { InlineNotice(it, true) }
-        state.statusBanner?.let { InlineNotice(it, false) }
+        state.errorBanner?.let { message ->
+            item(key = "recipient-library-error") { InlineNotice(message, true) }
+        }
+        state.statusBanner?.let { message ->
+            item(key = "recipient-library-status") { InlineNotice(message, false) }
+        }
+
         if (grants.bindings.isEmpty()) {
-            EmptyStateCard(
-                "Your library is empty",
-                "Activate a document using the one-time code supplied by its owner.",
-                "Add a document",
-                onAddDocument,
-            )
-        } else {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                label = { Text("Search library") },
-                placeholder = { Text("Title, recipient or note") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = FolioVaultShape.capsule,
-            )
-            if (visibleBindings.isEmpty()) {
+            item(key = "recipient-library-empty") {
                 EmptyStateCard(
-                    "No matching documents",
-                    "Try another title, recipient label or note.",
-                    null,
-                    {},
+                    "Your library is empty",
+                    "Activate a document using the one-time code supplied by its owner.",
+                    "Add a document",
+                    onAddDocument,
                 )
+            }
+        } else {
+            item(key = "recipient-library-search") {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Search library") },
+                    placeholder = { Text("Title, recipient or note") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = FolioVaultShape.capsule,
+                )
+            }
+            if (visibleBindings.isEmpty()) {
+                item(key = "recipient-library-no-match") {
+                    EmptyStateCard(
+                        "No matching documents",
+                        "Try another title, recipient label or note.",
+                        null,
+                        {},
+                    )
+                }
             } else {
-                LazyColumn(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
                 items(visibleBindings, key = { it.deviceId }) { binding ->
                     RecipientGrantCard(
                         binding = binding,
@@ -1052,13 +1075,13 @@ private fun RecipientLibraryScreen(
                         onUnlink = { pendingUnlink = binding },
                     )
                 }
-                }
             }
         }
     }
+
     pendingUnlink?.let { binding ->
         AlertDialog(
-            onDismissRequest = { pendingUnlink = null },
+            onDismissRequest = { if (!state.isBusy) pendingUnlink = null },
             title = { Text("Remove this device binding?") },
             text = {
                 Text("This removes the grant from this app on this device only. The owner's server-side authorization remains active until the owner revokes it.")
@@ -1070,10 +1093,17 @@ private fun RecipientLibraryScreen(
                         onUnlinkDevice(binding)
                     },
                     enabled = !state.isBusy,
-                ) { Text("Remove locally") }
+                ) {
+                    Text("Remove locally")
+                }
             },
             dismissButton = {
-                TextButton(onClick = { pendingUnlink = null }, enabled = !state.isBusy) { Text("Cancel") }
+                TextButton(
+                    onClick = { pendingUnlink = null },
+                    enabled = !state.isBusy,
+                ) {
+                    Text("Cancel")
+                }
             },
         )
     }
