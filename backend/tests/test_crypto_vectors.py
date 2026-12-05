@@ -4,7 +4,7 @@ from app.crypto import build_canonical_request_payload, build_challenge_signing_
 def test_android_shared_request_proof_golden_vector():
     expected = """3:GET
 11:/v1/docs/é
-41:q=a%2Bb&q=space%20value&slash=%2F&tilde=~
+97:q=a%2Bb&q=space%20value&reserved=%21%2A%27%28%29~&slash=%2F&tilde=~&unicode=caf%C3%A9%20%E2%98%83
 8:device-1
 43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs
 10:1700000000
