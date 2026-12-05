@@ -313,6 +313,7 @@ private fun VaultWelcomeV2(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -327,8 +328,7 @@ private fun VaultWelcomeV2(
             progress = 0f,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
-                .heightIn(min = 210.dp, max = 430.dp),
+                .heightIn(min = 210.dp, max = 360.dp),
         )
         Text(
             "FolioVault",
