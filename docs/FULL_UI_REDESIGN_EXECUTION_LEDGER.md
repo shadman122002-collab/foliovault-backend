@@ -320,3 +320,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Tightened the workspace boundary at the app-shell/composable boundary: Owner Messages now receives an empty Recipient-thread map, while Recipient Messages receives an empty Owner-thread map and no Owner-session-expiry flag. The original ViewModel state remains available to the authenticated shell's lifecycle/security handling, but the inactive role's private chat collection is not passed into the active inbox UI.
 - Source commit: `efea5ebc9a5e50c21257e7362d00cacb743b976d`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Role-scoped chat feedback — 5 December 2026
+- Restricted chat status/error snackbars to the currently active authenticated workspace. The app shell no longer surfaces cached Owner chat feedback while Recipient is active or Recipient feedback while Owner is active; switching workspaces resets the comparison baseline so inactive-role messages are not replayed.
+- Source commit: `e07062d9d93da07c407b632dafb83c5879494d25`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
