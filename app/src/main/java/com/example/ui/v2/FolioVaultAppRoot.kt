@@ -642,6 +642,8 @@ private fun OwnerWorkspaceV2(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val mediumOrLarger = maxWidth >= 600.dp
         val expanded = maxWidth >= 840.dp
+        val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
+
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeaderV2(
                 title = "Owner workspace",
@@ -652,44 +654,119 @@ private fun OwnerWorkspaceV2(
             if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
                 Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
             }
-            if (!state.isAuthenticated) {
-                OwnerSignInV2(state, viewModel, Modifier.weight(1f))
-            } else {
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    if (mediumOrLarger) {
+
+            when {
+                !state.isAuthenticated && bookMetrics != null -> {
+                    FoldSinglePaneV2(
+                        metrics = bookMetrics,
+                        title = "Owner access",
+                        body = "Enter the Owner Admin Passphrase to authenticate with the configured vault server.",
+                    ) {
+                        OwnerSignInV2(state, viewModel, Modifier.fillMaxSize())
+                    }
+                }
+                !state.isAuthenticated && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+                    MessagePanelV2(
+                        title = "Resize this window",
+                        body = "Both sides of this separating fold are too narrow for the Owner sign-in form. Expand the app window to continue.",
+                    )
+                }
+                !state.isAuthenticated -> {
+                    OwnerSignInV2(state, viewModel, Modifier.weight(1f))
+                }
+                bookMetrics != null -> {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
                         AreaSidebarV2(
                             items = OwnerArea.values().toList(),
                             selected = area,
-                            compact = !expanded,
+                            compact = false,
                             onSelect = onAreaChange,
+                            widthOverride = bookMetrics.leftPaneWidth,
+                            footerContent = {
+                                TintedContentPanel(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(end = 14.dp),
+                                ) {
+                                    Column(
+                                        Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Text("YOUR VAULT", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.CobaltDeep, letterSpacing = 1.sp)
+                                        Text("${state.documents.size} documents", style = MaterialTheme.typography.bodySmall)
+                                        Text(
+                                            "${state.documents.sumOf { it.boundDevices.size }} bound devices",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = FolioVaultPalette.InkMuted,
+                                        )
+                                    }
+                                }
+                            },
                         )
-                    }
-                    if (mediumOrLarger && foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
-                        Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        when (area) {
-                            OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
-                            OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
-                                state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
-                            )
-                            OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
-                            OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel, foldInfo)
-                            OwnerArea.SECURITY -> OwnerSecurityV2(
-                                state, viewModel,
-                                onSignOut = viewModel::signOut,
-                                onRevokeAll = { showSessionRevokeConfirmation = true },
-                            )
-                            OwnerArea.PROFILE -> OwnerProfileV2(state)
+                        Spacer(
+                            Modifier
+                                .width(bookMetrics.hingeGutter)
+                                .fillMaxHeight()
+                                .background(Color(0xFFE7E8E4)),
+                        )
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            when (area) {
+                                OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
+                                OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
+                                    state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
+                                )
+                                OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
+                                OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel, foldInfo)
+                                OwnerArea.SECURITY -> OwnerSecurityV2(
+                                    state, viewModel,
+                                    onSignOut = viewModel::signOut,
+                                    onRevokeAll = { showSessionRevokeConfirmation = true },
+                                )
+                                OwnerArea.PROFILE -> OwnerProfileV2(state)
+                            }
                         }
                     }
                 }
-                if (!mediumOrLarger) {
-                    AreaBottomBarV2(
-                        items = OwnerArea.values().toList(),
-                        selected = area,
-                        onSelect = onAreaChange,
+                foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL -> {
+                    MessagePanelV2(
+                        title = "Resize this window",
+                        body = "The available panels are too narrow for a two-sided Owner workspace. Expand the app window to continue.",
                     )
+                }
+                else -> {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        if (mediumOrLarger) {
+                            AreaSidebarV2(
+                                items = OwnerArea.values().toList(),
+                                selected = area,
+                                compact = !expanded,
+                                onSelect = onAreaChange,
+                            )
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            when (area) {
+                                OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
+                                OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
+                                    state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
+                                )
+                                OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
+                                OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel, foldInfo)
+                                OwnerArea.SECURITY -> OwnerSecurityV2(
+                                    state, viewModel,
+                                    onSignOut = viewModel::signOut,
+                                    onRevokeAll = { showSessionRevokeConfirmation = true },
+                                )
+                                OwnerArea.PROFILE -> OwnerProfileV2(state)
+                            }
+                        }
+                    }
+                    if (!mediumOrLarger) {
+                        AreaBottomBarV2(
+                            items = OwnerArea.values().toList(),
+                            selected = area,
+                            onSelect = onAreaChange,
+                        )
+                    }
                 }
             }
         }
