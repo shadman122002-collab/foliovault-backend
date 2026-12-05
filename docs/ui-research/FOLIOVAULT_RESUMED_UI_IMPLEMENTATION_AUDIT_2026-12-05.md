@@ -376,3 +376,9 @@ Recent commits:
 - Owner Overview distinguishes first health request, refresh while cached health exists, and refresh failure with retained last-successful data.
 - ViewModel source confirms failures set `healthError` and `isHealthBusy=false` without clearing `serviceHealth`; the new UI explicitly marks the displayed response as last successful.
 - Commit `6752026f3fa7011ad269653464cb6b66b0efa280`; Root read-back SHA `75d21ba8b73077fb1dad84cae3466171c1fdb6d9`.
+## 28. Droplet layer z-order correction — 2026-12-05
+
+- Refactored the droplet Canvas into `FolioVaultAtmosphereDetails` and placed it after the Banff/forest photo and pearl veil, immediately before the main UI content box.
+- It is rendered only when `recipientState.viewer.isOpen == false`; protected PDF pages do not receive any droplet overlay.
+- Commits: theme `9bb2a171e2767e62664b7b2b70b0ea74feb207ec`; root `658fd6c7342fae8238e50338d3c09c879518a541`.
+- Read-back SHAs: theme `cc1960da13a1e04029585c0040daa3f54eb076d4`; root `c07dea7d32838a9daa006c88933c3e7192da48d4`. No device visual QA has been run.
