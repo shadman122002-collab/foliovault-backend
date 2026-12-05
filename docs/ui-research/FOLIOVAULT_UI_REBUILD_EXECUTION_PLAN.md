@@ -242,7 +242,10 @@ Primary source: [SceneView Android quick-start requirements](https://sceneview.g
 
 ## 11. Current active work state
 
-- **Owner dashboard refinement (2026-12-05):** the Owner Overview now uses a responsive two-column composition at expanded widths, separating service health, document metrics and upload action from the recent-document list; compact windows retain the single-column flow. The health-card refresh is explicitly wired to its independent health endpoint callback, separate from document-list refresh. This is source-level implementation only; it remains pending the later authorized UI verification gate.
+- **Owner dashboard refinement (2026-12-05):** the Owner Overview now uses a responsive two-column composition at expanded widths, separating service health, document metrics and upload action from the recent-document list; compact windows retain the single-column flow. The health-card refresh is explicitly wired to its independent health endpoint callback, separate from document-list refresh.
+- **Recipient library refinement (2026-12-05):** at wide window widths, the library and selected document details now remain visible in an adaptive list-detail split pane; compact and medium widths retain the focused full-screen detail flow. The selected grant receives a clear visual outline, while all document actions and status continue to use the existing Recipient ViewModel and repository contracts.
+
+Both are source-level UI changes only and remain pending the later authorized section-wise verification gate.
 
 
 - Repository owner corrected and verified as `shadman122001`.
