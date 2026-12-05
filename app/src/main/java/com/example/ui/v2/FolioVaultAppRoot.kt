@@ -2481,7 +2481,7 @@ private fun RecipientLibraryV2(
             RecipientGrantListPaneV2(
                 bindings = filtered,
                 allBindingsCount = bindings.size,
-                selected = selected,
+                selected = selectedInFilter,
                 query = query,
                 onQueryChange = { query = it },
                 onAdd = { viewModel.addAnotherDocument(); showAdd = true },
@@ -2494,9 +2494,9 @@ private fun RecipientLibraryV2(
                 statusBanner = state.statusBanner,
                 inlineDetails = true,
                 grants = grants,
-                onReadSelected = { selected?.let(viewModel::openProtectedDocument) },
-                onRenewSelected = { selected?.let(viewModel::renewTokenManually) },
-                onUnlinkSelected = { selected?.let { unlinkTarget = it } },
+                onReadSelected = { selectedInFilter?.let(viewModel::openProtectedDocument) },
+                onRenewSelected = { selectedInFilter?.let(viewModel::renewTokenManually) },
+                onUnlinkSelected = { selectedInFilter?.let { unlinkTarget = it } },
                 modifier = Modifier.fillMaxSize(),
             )
         }
