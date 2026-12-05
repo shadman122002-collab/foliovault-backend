@@ -3844,6 +3844,7 @@ private fun OwnerUploadDialog(
 private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember(code) { mutableStateOf(false) }
+
     DisposableEffect(code, clipboard) {
         onDispose {
             if (clipboard.getText()?.text == code) {
@@ -3851,47 +3852,107 @@ private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss
             }
         }
     }
+
     val dismissDialog = {
         if (copied && clipboard.getText()?.text == code) {
             clipboard.setText(AnnotatedString(""))
         }
         onDismiss()
     }
+
     AlertDialog(
         onDismissRequest = dismissDialog,
-        title = { Text("One-time activation code") },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE7F0FF)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Key, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("One-time activation code")
+                    Text(
+                        "Issued by the vault server",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Share this code privately with the intended recipient. It is single-use.")
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    code,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = FolioVaultPalette.CoreBlueDeep,
+                    "Share this code privately with the intended recipient. It can be used only once.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FolioVaultPalette.InkSecondary,
                 )
-                Text("Expires: ${formatServerTimestamp(expiresAt)}", style = MaterialTheme.typography.labelSmall)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(FolioVaultShape.panel)
+                        .background(Color(0xFFEAF2FF))
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "ACTIVATION CODE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                    Text(
+                        code,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        ),
+                        color = FolioVaultPalette.CoreBlueDeep,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Divider(color = FolioVaultPalette.GlassEdgeCool)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Expires",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                        Text(
+                            formatServerTimestamp(expiresAt),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = FolioVaultPalette.Ink,
+                        )
+                    }
+                }
                 OutlinedButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(code))
                         copied = true
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = FolioVaultShape.capsule,
                 ) {
                     Icon(
                         if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(7.dp))
-                    Text(if (copied) "Copied to clipboard" else "Copy code")
+                    Text(if (copied) "Copy again" else "Copy activation code")
                 }
                 if (copied) {
-                    Text(
-                        "The code is now on your clipboard. Share it only with the intended recipient, then clear the clipboard when finished.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FolioVaultPalette.Warning,
+                    InlineNotice(
+                        "Copied. Share it only with the intended recipient; the app clears this code from the clipboard when it is still present as you close this dialog.",
+                        false,
                     )
                     TextButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(""))
+                            if (clipboard.getText()?.text == code) {
+                                clipboard.setText(AnnotatedString(""))
+                            }
                             copied = false
                         },
                         modifier = Modifier.align(Alignment.End),
@@ -3901,7 +3962,14 @@ private fun OwnerActivationCodeDialog(code: String, expiresAt: String, onDismiss
                 }
             }
         },
-        confirmButton = { TextButton(onClick = dismissDialog) { Text("Done") } },
+        confirmButton = {
+            Button(
+                onClick = dismissDialog,
+                shape = FolioVaultShape.capsule,
+            ) {
+                Text("Done")
+            }
+        },
     )
 }
 
