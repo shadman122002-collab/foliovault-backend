@@ -709,3 +709,10 @@ The detailed source record is `docs/ui-research/FOLIOVAULT_FOLDABLE_BOOK_POSTURE
 - The right-pane width is now derived from absolute hinge bounds and used explicitly in Owner, Recipient, sign-in/activation context panes and the Reader. The measured left pane + hinge gutter + right pane therefore consume the available safe content width as a coordinated layout.
 
 Horizontal tabletop bounds are still captured but not yet used for coordinate-accurate top/bottom placement. Window-centered dialogs and physical hinge/IME posture changes still need device acceptance. No build or tests have run.
+
+## 40. Reader token-renewal and stale page-fetch recovery — 2026-12-05
+
+- When `refreshDocumentMeta` detects an expired Recipient token and attempts automatic renewal, it now returns the actual `renewAccessToken(binding)` result, including server revocation or local encrypted-binding persistence failure, rather than hiding a nested renewal failure behind the original `TOKEN_EXPIRED` result.
+- `requestViewerPage` handles repository exceptions separately from normal `VaultResult` failures. It rethrows cancellation and checks that the same reader is still open, not privacy-veiled, and still bound to the exact same server/device/document before writing a page error.
+- If a page renewal fails because refreshed local binding metadata cannot be saved, the RAM token is already cleared by the Repository and the ViewModel removes the token ID/expiry from the global grant snapshot before applying reader-specific result state.
+- This prevents a late exception from a closed/veiled/replaced document from mutating a newer reader state and prevents an unpersisted token from appearing active in Recipient Profile.
