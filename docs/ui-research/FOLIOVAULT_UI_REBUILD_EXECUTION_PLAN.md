@@ -341,3 +341,60 @@ These are source-level UI changes only and remain pending the later authorized s
 - The document reader cannot expose PDF bytes, keys, original file download, export or unprotected share.
 - Authentication or vault-unlock animation is presentation only; the app may reveal authorized workspace data only after its existing authentication/activation call succeeds.
 - Do not add a dependency or change toolchain as an incidental part of visual implementation.
+
+---
+
+## 9. Resumed UI work — 2026-12-05
+
+The user clarified the two visual references and explicitly reaffirmed that the broader cross-platform OS research remains part of the design basis.
+
+### 9.1 Newly saved visual references
+
+- Saved reference image: **FolioVault Reference 1 — Blue System Core**.
+- Saved reference image: **FolioVault Reference 2 — Milky Opalescent Vault**.
+- Both are stored in ChatGPT's saved reference-image collection as assets.
+- The source images remain distinct references: Reference 2 governs the preferred outer material/theme; Reference 1 governs the central technology-core identity.
+
+### 9.2 Current visual direction
+
+- **Outer surface/theme:** milky opalescent glass, pearlescent frosted acrylic, creamy diffusion, soft background blur, restrained pink/lavender/cyan iridescence, and gentle luminous edge highlights.
+- **Central core:** transparent blue crystalline cube, intricate circuit traces, layered electronic architecture, electric-blue/cyan pathways, and precise 3D depth. The user's *Ra.One* comparison is a visual analogy for the system-core impression.
+- **Combined identity:** a luxurious, soft opalescent world around a powerful blue computational core.
+- The app must not become uniformly blue/circuit-themed; the core must not become a pink decorative safe.
+
+### 9.3 Cross-platform research is retained
+
+The existing research remains mandatory and was not replaced by the two vault references:
+
+- macOS / Liquid Glass — functional glass control layer separated from content; avoid glass-on-glass stacking.
+- Windows 11 / Fluent 2 — transient Acrylic versus durable Mica-like base surfaces; coherent elevation and light direction.
+- KDE Plasma — workflow grouping, hierarchy, and spacing.
+- System76 COSMIC — modularity, coherent theming, performance, and readable defaults.
+- GNOME HIG — clear screen purpose, predictable navigation, and shallow hierarchy.
+- Android / Jetpack Compose — adaptive layouts based on available window size and posture, with measured rendering effects.
+- W3C WCAG 2.2 — contrast, readable type, focus/accessibility, and reduced motion.
+
+### 9.4 Source changes committed (source-only; not runtime-verified)
+
+- app/src/main/java/com/example/ui/designsystem/FolioVaultDesignSystem.kt
+  - Added warm pearl/opal base tokens and subtle rose/lavender/cyan undertones.
+  - Changed the default glass surface to a milky translucent fill and added a restrained multi-stop pearlescent gradient.
+  - Shifted the atmospheric base from cold blue to soft pearl/cream while retaining the separate blue technology accent.
+- app/src/main/java/com/example/ui/screens/redesign/FolioVaultRedesignedShell.kt
+  - Shifted the vault's outer enclosure, door glass, and plinth toward pearl/opal/rose/cyan materials.
+  - Preserved the blue core.
+  - Added fine projected circuit traces and a small processor outline to the blue cube so it reads more clearly as a computational core.
+
+Commits:
+- Research brief update: b48b17236800b95f1f9edb4662aa15039a39dfb8
+- Opalescent design-system tokens: 73ef229be60daee41a3097135d5689849dcffab4
+- Opalescent vault shell and blue circuit core: 29a012b8313dbce57f440d4c5ea48994ffbde7d8
+
+### 9.5 Verification boundary and remaining work
+
+- The two images were saved as ChatGPT reference images and their descriptions/decisions were committed to the repository's research documentation.
+- The cross-platform research and original G0–G4 material hierarchy remain active.
+- Source changes have not been compiled or rendered in an emulator/device. No build, test, lint, CI, APK, or deployment was run; this remains intentionally blocked until the entire UI redesign is complete.
+- Continue source-only review and implementation across the complete Owner and Recipient UI. Keep unsupported folders/messaging features non-functional/blocked unless backend/API scope is separately approved.
+- Natural-scene photography remains a separate asset task: source authentic, properly licensed photographs, record creator/source/license/checksum/crop metadata, and integrate them without obscuring dense content.
+- Complete the vault material and system-core treatment, all remaining screen compositions and responsive/accessibility behavior, then perform the user-approved visual acceptance. Verification follows only after UI completion.
