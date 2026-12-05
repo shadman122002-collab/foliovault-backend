@@ -1622,6 +1622,13 @@ private fun RecipientLibraryV2(
                     onSelect = { onDeviceSelect(it.deviceId) },
                     onUnlink = { unlinkTarget = it },
                     busy = state.isBusy,
+                    errorBanner = state.errorBanner,
+                    statusBanner = state.statusBanner,
+                    inlineDetails = false,
+                    grants = grants,
+                    onReadSelected = { selected?.let(viewModel::openProtectedDocument) },
+                    onRenewSelected = { selected?.let(viewModel::renewTokenManually) },
+                    onUnlinkSelected = { selected?.let { unlinkTarget = it } },
                     modifier = Modifier.width(280.dp).fillMaxHeight(),
                 )
                 if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
@@ -1658,13 +1665,17 @@ private fun RecipientLibraryV2(
                 onSelect = { onDeviceSelect(it.deviceId) },
                 onUnlink = { unlinkTarget = it },
                 busy = state.isBusy,
+                errorBanner = state.errorBanner,
+                statusBanner = state.statusBanner,
+                inlineDetails = true,
+                grants = grants,
+                onReadSelected = { selected?.let(viewModel::openProtectedDocument) },
+                onRenewSelected = { selected?.let(viewModel::renewTokenManually) },
+                onUnlinkSelected = { selected?.let { unlinkTarget = it } },
                 modifier = Modifier.fillMaxSize(),
             )
         }
     }
-
-    if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
-    if (state.statusBanner != null) StatusMessageV2(state.statusBanner)
 
     if (showAdd) RecipientAddGrantDialogV2(
         state = state,
@@ -1700,6 +1711,13 @@ private fun RecipientGrantListPaneV2(
     onSelect: (PersistedDeviceBinding) -> Unit,
     onUnlink: (PersistedDeviceBinding) -> Unit,
     busy: Boolean,
+    errorBanner: String?,
+    statusBanner: String?,
+    inlineDetails: Boolean,
+    grants: BoundGrantState?,
+    onReadSelected: () -> Unit,
+    onRenewSelected: () -> Unit,
+    onUnlinkSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -1756,6 +1774,20 @@ private fun RecipientGrantListPaneV2(
                 }
             }
         }
+        if (inlineDetails && selected != null) {
+            item {
+                RecipientGrantDetailsCardV2(
+                    binding = selected,
+                    grants = grants,
+                    busy = busy,
+                    onRead = onReadSelected,
+                    onRenew = onRenewSelected,
+                    onUnlink = onUnlinkSelected,
+                )
+            }
+        }
+        if (errorBanner != null) item { StatusMessageV2(errorBanner, danger = true) }
+        if (statusBanner != null) item { StatusMessageV2(statusBanner) }
     }
 }
 
@@ -1768,9 +1800,6 @@ private fun RecipientGrantDetailsPaneV2(
     onRenew: () -> Unit,
     onUnlink: () -> Unit,
 ) {
-    val issue = grants?.accessIssues?.get(binding.deviceId)
-    val activeToken = binding.deviceId in grants?.activeTokenDeviceIds.orEmpty()
-    val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
@@ -1780,35 +1809,59 @@ private fun RecipientGrantDetailsPaneV2(
             Text("Grant details", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         }
         item {
-            TintedContentPanel(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(binding.documentTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
-                    if (binding.ownerNote.isNotBlank()) Text(binding.ownerNote)
-                    Divider(color = FolioVaultPalette.Line)
-                    Text("${binding.pageCount} pages", color = FolioVaultPalette.InkMuted)
-                    Text("Device ID: ${binding.deviceId}", style = MaterialTheme.typography.bodySmall)
-                    Text("Activation reference: ${binding.activationRef}", style = MaterialTheme.typography.bodySmall)
-                    Text("Key security: ${binding.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
-                    Text("Key fingerprint: ${binding.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        if (activeToken) "Token active in app memory" else "Token renewal required",
-                        color = if (activeToken) FolioVaultPalette.Success else FolioVaultPalette.Warning,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    if (expiry > 0L) Text(
-                        "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FolioVaultPalette.InkMuted,
-                    )
-                    if (issue != null) StatusMessageV2(issue, danger = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onRead, enabled = !state.isBusy && issue == null) { Text("Read") }
-                        OutlinedButton(onClick = onRenew, enabled = !state.isBusy) { Text("Renew access") }
-                    }
-                    TextButton(onClick = onUnlink, enabled = !state.isBusy) { Text("Remove local grant") }
-                }
+            RecipientGrantDetailsCardV2(
+                binding = binding,
+                grants = grants,
+                busy = state.isBusy,
+                onRead = onRead,
+                onRenew = onRenew,
+                onUnlink = onUnlink,
+            )
+        }
+        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
+        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
+    }
+}
+
+@Composable
+private fun RecipientGrantDetailsCardV2(
+    binding: PersistedDeviceBinding,
+    grants: BoundGrantState?,
+    busy: Boolean,
+    onRead: () -> Unit,
+    onRenew: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    val issue = grants?.accessIssues?.get(binding.deviceId)
+    val activeToken = binding.deviceId in grants?.activeTokenDeviceIds.orEmpty()
+    val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(binding.documentTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
+            if (binding.ownerNote.isNotBlank()) Text(binding.ownerNote)
+            Divider(color = FolioVaultPalette.Line)
+            Text("${binding.pageCount} pages", color = FolioVaultPalette.InkMuted)
+            Text("Device ID: ${binding.deviceId}", style = MaterialTheme.typography.bodySmall)
+            Text("Activation reference: ${binding.activationRef}", style = MaterialTheme.typography.bodySmall)
+            Text("Key security: ${binding.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
+            Text("Key fingerprint: ${binding.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                if (activeToken) "Token active in app memory" else "Token renewal required",
+                color = if (activeToken) FolioVaultPalette.Success else FolioVaultPalette.Warning,
+                fontWeight = FontWeight.Medium,
+            )
+            if (expiry > 0L) Text(
+                "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkMuted,
+            )
+            if (issue != null) StatusMessageV2(issue, danger = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onRead, enabled = !busy && issue == null) { Text("Read") }
+                OutlinedButton(onClick = onRenew, enabled = !busy) { Text("Renew access") }
             }
+            TextButton(onClick = onUnlink, enabled = !busy) { Text("Remove local grant") }
         }
     }
 }
