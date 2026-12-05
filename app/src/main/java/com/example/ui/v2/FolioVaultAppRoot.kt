@@ -2348,6 +2348,14 @@ private fun RecipientLibraryV2(
         query.isBlank() || it.documentTitle.contains(query, true) ||
             it.recipientLabel.contains(query, true) || it.ownerNote.contains(query, true)
     }
+    val selectedInFilter = filtered.firstOrNull { it.deviceId == selected?.deviceId }
+        ?: filtered.firstOrNull()
+
+    LaunchedEffect(selectedInFilter?.deviceId) {
+        if (selectedInFilter?.deviceId != selected?.deviceId) {
+            onDeviceSelect(selectedInFilter?.deviceId)
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val splitPane = maxWidth >= 640.dp && maxHeight >= 520.dp
@@ -2359,7 +2367,7 @@ private fun RecipientLibraryV2(
                 RecipientGrantListPaneV2(
                     bindings = filtered,
                     allBindingsCount = bindings.size,
-                    selected = selected,
+                    selected = selectedInFilter,
                     query = query,
                     onQueryChange = { query = it },
                     onAdd = { viewModel.addAnotherDocument(); showAdd = true },
@@ -2372,23 +2380,23 @@ private fun RecipientLibraryV2(
                     statusBanner = state.statusBanner,
                     inlineDetails = false,
                     grants = grants,
-                    onReadSelected = { selected?.let(viewModel::openProtectedDocument) },
-                    onRenewSelected = { selected?.let(viewModel::renewTokenManually) },
-                    onUnlinkSelected = { selected?.let { unlinkTarget = it } },
+                    onReadSelected = { selectedInFilter?.let(viewModel::openProtectedDocument) },
+                    onRenewSelected = { selectedInFilter?.let(viewModel::renewTokenManually) },
+                    onUnlinkSelected = { selectedInFilter?.let { unlinkTarget = it } },
                     modifier = Modifier.width(280.dp).fillMaxHeight(),
                 )
                 if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
                     Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (selected != null) {
+                    if (selectedInFilter != null) {
                         RecipientGrantDetailsPaneV2(
-                            binding = selected,
+                            binding = selectedInFilter,
                             grants = grants,
                             state = state,
-                            onRead = { viewModel.openProtectedDocument(selected) },
-                            onRenew = { viewModel.renewTokenManually(selected) },
-                            onUnlink = { unlinkTarget = selected },
+                            onRead = { viewModel.openProtectedDocument(selectedInFilter) },
+                            onRenew = { viewModel.renewTokenManually(selectedInFilter) },
+                            onUnlink = { unlinkTarget = selectedInFilter },
                         )
                     } else {
                         MessagePanelV2(
