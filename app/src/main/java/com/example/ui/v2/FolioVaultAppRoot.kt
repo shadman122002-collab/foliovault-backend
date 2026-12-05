@@ -279,6 +279,7 @@ private fun OwnerWorkspaceV2(
     var showSessionRevokeConfirmation by rememberSaveable { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val mediumOrLarger = maxWidth >= 600.dp
         val expanded = maxWidth >= 840.dp
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeaderV2(
@@ -291,10 +292,11 @@ private fun OwnerWorkspaceV2(
                 OwnerSignInV2(state, viewModel, Modifier.weight(1f))
             } else {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    if (expanded) {
+                    if (mediumOrLarger) {
                         AreaSidebarV2(
                             items = OwnerArea.values().toList(),
                             selected = area,
+                            compact = !expanded,
                             onSelect = onAreaChange,
                         )
                     }
@@ -315,7 +317,7 @@ private fun OwnerWorkspaceV2(
                         }
                     }
                 }
-                if (!expanded) {
+                if (!mediumOrLarger) {
                     AreaBottomBarV2(
                         items = OwnerArea.values().toList(),
                         selected = area,
@@ -402,10 +404,11 @@ private fun RecipientWorkspaceV2(
                 )
                 is RecipientScreenState.BoundVault -> {
                     Row(Modifier.weight(1f).fillMaxWidth()) {
-                        if (expanded) {
+                        if (mediumOrLarger) {
                             AreaSidebarV2(
                                 items = RecipientArea.values().toList(),
                                 selected = area,
+                                compact = !expanded,
                                 onSelect = onAreaChange,
                             )
                         }
@@ -422,7 +425,7 @@ private fun RecipientWorkspaceV2(
                             }
                         }
                     }
-                    if (!expanded) {
+                    if (!mediumOrLarger) {
                         AreaBottomBarV2(
                             items = RecipientArea.values().toList(),
                             selected = area,
@@ -494,11 +497,12 @@ private fun WorkspaceHeaderV2(
 private fun <T> AreaSidebarV2(
     items: List<T>,
     selected: T,
+    compact: Boolean,
     onSelect: (T) -> Unit,
 ) where T : Enum<T> {
     Column(
         modifier = Modifier
-            .width(184.dp)
+            .width(if (compact) 112.dp else 184.dp)
             .fillMaxHeight()
             .padding(start = 14.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -523,6 +527,8 @@ private fun <T> AreaSidebarV2(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
                     color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = if (compact) 11.sp else 14.sp,
+                    maxLines = 2,
                 )
             }
         }
