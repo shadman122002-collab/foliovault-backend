@@ -34,7 +34,7 @@ The previous placeholder instrumented test has also been replaced with five Andr
 - Android Keystore P-256 key generation/signing verifies with the registered SPKI public key and confirms the actual 256-bit EC curve order; a modified payload must fail signature verification.
 - Android Keystore AES-256-GCM encrypt/decrypt round-trips, produces randomized ciphertext, and rejects a tampered ciphertext/tag.
 
-Production persistence hardening in this pass is limited to two local data paths:
+Production persistence and key-classification hardening in this pass covers three areas:
 - `SecureBindingStore`: current, legacy and migrated encrypted-grant decryption failures now propagate as a generic local-access error, and a concurrent unlink/clear during legacy migration can no longer resurrect a stale grant snapshot. This prevents corrupted or unverifiable saved grants from silently appearing as an empty vault.
 - `LocalOwnerAvatarStore`: the loader now verifies that the primary portrait decodes before deleting the backup; if the primary is corrupt, it attempts to restore the backup. Saving a new portrait first runs the same recovery path. The previous valid backup is retained until the replacement has been installed and successfully decoded.
 - `AndroidKeystoreDeviceKeyManager`: `SECURITY_LEVEL_UNKNOWN_SECURE` is no longer labelled as TEE. It is displayed as unknown because the Android Keystore API does not identify that secure boundary as a confirmed trusted execution environment.
@@ -46,13 +46,13 @@ These changes do not alter the encryption format, key aliases, request-proof pro
 The Android app compiles Java and Kotlin for JVM 21 and targets Android compile SDK 37. The toolchain is pinned to a mutually supported release set:
 - Android Gradle Plugin **9.3.1**.
 - Kotlin / Compose compiler plugin **2.4.21**.
-- Gradle Wrapper **9.7.0**, with the official binary ZIP SHA-256 in `gradle/wrapper/gradle-wrapper.properties`.
-- KSP **2.3.8**.
+- Gradle Wrapper **9.7.0**, with official `gradlew`, `gradlew.bat` and `gradle-wrapper.jar` files, plus the official binary ZIP SHA-256 in `gradle/wrapper/gradle-wrapper.properties`.
+- KSP **2.3.15**.
 - CI runs on JDK 21 and installs Android platforms 36 and 37 plus Build Tools 36.0.0.
 
 Compatibility rationale: Kotlin's official KGP matrix lists Kotlin 2.4.21 as fully supported through Gradle 9.7.0 and AGP 9.3.1. Android's AGP compatibility documentation lists API 37.0 support from AGP 9.1.1, so AGP 9.3.1 retains the project's API 37.0 compile target while avoiding the previous AGP 9.5.2 / Gradle 9.9.3 combination that sat outside Kotlin 2.4.21's fully supported range. The CI JDK is 21 to match the project's Java/Kotlin bytecode target; AGP itself does not require JDK 21.
 
-The reusable Android validation workflow uses `gradle/actions/setup-gradle@v6` with `validate-wrappers: true`; this validates the checked-in Wrapper JAR. The Wrapper's `distributionSha256Sum` separately verifies the Gradle ZIP. Its two independently selectable lanes are:
+The repository now includes the official Gradle 9.7.0 Wrapper launchers and JAR from the upstream `v9.7.0` source tag. The reusable Android validation workflow uses `gradle/actions/setup-gradle@v6` with `validate-wrappers: true`; this validates the checked-in Wrapper JAR. The Wrapper's `distributionSha256Sum` separately verifies the Gradle ZIP. Its two independently selectable lanes are:
 - Unit lane: `:app:lintDebug`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
 - Emulator lane: `:app:connectedDebugAndroidTest` on API 36; when selected alone, it first assembles the debug APK.
 
