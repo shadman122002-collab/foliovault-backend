@@ -34,6 +34,7 @@ data class OwnerActionResponseDto(
     val status: String,
     @Json(name = "revoked_sessions") val revokedSessions: Int = 0,
     @Json(name = "credential_version") val credentialVersion: Int? = null,
+    @Json(name = "affected_records") val affectedRecords: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)
