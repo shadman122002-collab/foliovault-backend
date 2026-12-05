@@ -284,6 +284,69 @@ fun FolioVaultAtmosphere(
                 end = Offset(size.width * 0.94f, size.height * 0.84f),
                 strokeWidth = 1.dp.toPx(),
             )
+            // Restrained liquid-glass ribbon: a single soft highlight remains behind all content.
+            val glassRibbon = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width * 0.03f, size.height * 0.88f)
+                cubicTo(
+                    size.width * 0.25f, size.height * 0.77f,
+                    size.width * 0.40f, size.height * 0.97f,
+                    size.width * 0.63f, size.height * 0.84f,
+                )
+                cubicTo(
+                    size.width * 0.78f, size.height * 0.76f,
+                    size.width * 0.90f, size.height * 0.91f,
+                    size.width * 1.04f, size.height * 0.79f,
+                )
+            }
+            drawPath(
+                path = glassRibbon,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0x1FFFFFFF),
+                        Color(0x1C8DC9EB),
+                        Color(0x27FFFFFF),
+                    ),
+                    start = Offset(0f, size.height * 0.80f),
+                    end = Offset(size.width, size.height * 0.91f),
+                ),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+            )
+
+            // Small refractive water drops sit near the edges; low opacity keeps text and controls clear.
+            fun drawGlassDrop(x: Float, y: Float, radiusDp: Float) {
+                val radius = radiusDp.dp.toPx()
+                val center = Offset(size.width * x, size.height * y)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x66FFFFFF),
+                            Color(0x238AC3E8),
+                            Color(0x0CFFFFFF),
+                            Color.Transparent,
+                        ),
+                        center = center - Offset(radius * 0.24f, radius * 0.28f),
+                        radius = radius * 1.25f,
+                    ),
+                    radius = radius,
+                    center = center,
+                )
+                drawCircle(
+                    color = Color(0x55FFFFFF),
+                    radius = radius,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
+                )
+                drawLine(
+                    color = Color(0x70FFFFFF),
+                    start = center + Offset(-radius * 0.28f, -radius * 0.40f),
+                    end = center + Offset(radius * 0.12f, -radius * 0.48f),
+                    strokeWidth = 0.8.dp.toPx(),
+                )
+            }
+            drawGlassDrop(0.10f, 0.23f, 8f)
+            drawGlassDrop(0.89f, 0.19f, 13f)
+            drawGlassDrop(0.94f, 0.49f, 6f)
+            drawGlassDrop(0.16f, 0.58f, 5f)
         }
         content()
     }
