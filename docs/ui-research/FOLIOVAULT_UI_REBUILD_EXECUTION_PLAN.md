@@ -421,6 +421,7 @@ Commits:
 - Opalescent launcher background: `d44a17207255c28e33bacd96fbf87613cabc99fb`; blue-core foreground: `586e94d5363743863d08249159aad8c526a2e1b5`; monochrome mark: `5dad13ee54e0e076ab6cf2ea3cc45facd849c94a`; adaptive launcher icon: `f6b07e7f31b076e6b85634a803cbe651bbb611c4`.
 - Repository reference-board previews: `4f515627dc80334c67ab05e81c3b16ac88ad1719`.
 - Final workspace photo-opacity balance: `ee1b2e9c6333d41adf543b98e82f79fa19515101`.
+- Final natural-photo manifest opacity/provenance update: `0b398ad9246d880e722e3d6696d805a65db73527`.
 
 ### 13.8 Verification boundary and remaining work
 
