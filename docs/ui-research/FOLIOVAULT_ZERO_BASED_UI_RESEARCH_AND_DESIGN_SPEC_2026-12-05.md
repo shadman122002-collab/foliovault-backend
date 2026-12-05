@@ -610,3 +610,9 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 - Expanded sidebar and compact bottom navigation are semantic selectable tabs with selected state; visible text labels remain the accessible names.
 - Workspace headers use translucent pearl surfaces; dense data and PDF pages stay on stable G3/matte surfaces. The default Owner bust portrait exposes an accessible description.
 - This is source implementation, not verified accessibility conformance. TalkBack, text scaling, keyboard/pointer operation and real composited contrast are still to be checked after the full UI implementation.
+## 22. Owner portrait EXIF normalization — 2026-12-05
+
+- Local Owner portrait ingestion samples large images to a maximum 1600px dimension and now normalizes EXIF orientations 2–8 before the crop-position interface appears.
+- The app uses the platform `android.media.ExifInterface(InputStream)` available at minSdk 24; a second content-resolver stream is used for pixel decoding.
+- Transformed source bitmap is recycled after orientation normalization. Existing local JPEG compression, private-file persistence and configurable byte cap remain unchanged.
+- Source read-back confirms the new decoder implementation; provider compatibility and actual memory behavior remain runtime verification items, not yet tested.
