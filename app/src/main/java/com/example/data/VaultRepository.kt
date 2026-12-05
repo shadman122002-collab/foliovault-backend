@@ -14,6 +14,7 @@ import java.io.IOException
 import java.net.URI
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
@@ -381,6 +382,8 @@ class VaultRepository(
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
@@ -599,6 +602,8 @@ class VaultRepository(
             if (res.isSuccessful) {
                 res.body()?.serverEpochSeconds?.let { syncClockOffset(it) }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
         }
     }
@@ -633,6 +638,8 @@ class VaultRepository(
             } else {
                 parseErrorBody(response.errorBody()?.string(), response.code())
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
