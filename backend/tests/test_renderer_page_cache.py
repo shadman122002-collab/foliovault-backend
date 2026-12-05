@@ -17,24 +17,35 @@ def _settings():
 def test_watermarked_page_cache_is_grant_scoped_and_purgeable():
     document_id = f"cache-test-{uuid4().hex}"
     grant_a_key = f"{document_id}:grant-a"
+    grant_a_device_one = f"{grant_a_key}:device-one"
+    grant_a_device_two = f"{grant_a_key}:device-two"
     grant_b_key = f"{document_id}:grant-b"
     settings = _settings()
 
-    key_a = _page_cache_key(grant_a_key, 1, "Recipient A", "REF-A", settings)
+    key_a1 = _page_cache_key(grant_a_device_one, 1, "Recipient A", "REF-A1", settings)
+    key_a2 = _page_cache_key(grant_a_device_two, 1, "Recipient A", "REF-A2", settings)
     key_b = _page_cache_key(grant_b_key, 1, "Recipient B", "REF-B", settings)
-    _cache_watermarked_page_png(key_a, b"watermarked-page-a")
+    _cache_watermarked_page_png(key_a1, b"watermarked-page-a1")
+    _cache_watermarked_page_png(key_a2, b"watermarked-page-a2")
     _cache_watermarked_page_png(key_b, b"watermarked-page-b")
 
     assert get_cached_watermarked_page_png(
-        grant_a_key, 1, "Recipient A", "REF-A", settings
-    ) == b"watermarked-page-a"
+        grant_a_device_one, 1, "Recipient A", "REF-A1", settings
+    ) == b"watermarked-page-a1"
+    assert get_cached_watermarked_page_png(
+        grant_a_device_two, 1, "Recipient A", "REF-A2", settings
+    ) == b"watermarked-page-a2"
     assert get_cached_watermarked_page_png(
         grant_b_key, 1, "Recipient B", "REF-B", settings
     ) == b"watermarked-page-b"
 
+    # Revoking a grant purges all device-specific descendants, not other grants.
     purge_watermarked_page_cache(grant_a_key)
     assert get_cached_watermarked_page_png(
-        grant_a_key, 1, "Recipient A", "REF-A", settings
+        grant_a_device_one, 1, "Recipient A", "REF-A1", settings
+    ) is None
+    assert get_cached_watermarked_page_png(
+        grant_a_device_two, 1, "Recipient A", "REF-A2", settings
     ) is None
     assert get_cached_watermarked_page_png(
         grant_b_key, 1, "Recipient B", "REF-B", settings
