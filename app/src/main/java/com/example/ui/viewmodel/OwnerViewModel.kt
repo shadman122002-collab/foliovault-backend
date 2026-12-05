@@ -117,6 +117,7 @@ class OwnerViewModel(
     }
 
     fun refreshDocuments() {
+        if (_uiState.value.isBusy) return
         checkServiceHealth()
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
@@ -160,6 +161,7 @@ class OwnerViewModel(
     }
 
     fun checkServiceHealth() {
+        if (_uiState.value.isHealthBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isHealthBusy = true, healthError = null) }
@@ -189,6 +191,10 @@ class OwnerViewModel(
         recipientLabel: String,
         ownerNote: String,
     ) {
+        if (_uiState.value.isBusy) {
+            pdfBytes.fill(0)
+            return
+        }
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -230,6 +236,7 @@ class OwnerViewModel(
     }
 
     fun generateActivationCode(documentId: String) {
+        if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
@@ -254,6 +261,7 @@ class OwnerViewModel(
     }
 
     fun toggleDocumentEnabled(documentId: String, enabled: Boolean) {
+        if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
@@ -273,6 +281,7 @@ class OwnerViewModel(
     }
 
     fun revokeDevice(deviceId: String) {
+        if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
