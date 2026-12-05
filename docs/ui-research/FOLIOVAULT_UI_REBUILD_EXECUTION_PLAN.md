@@ -70,11 +70,12 @@ Do not rewrite these layers merely to make the UI easier to draw. If a presentat
 
 ### Capabilities not currently exposed by the inspected API
 
-- Folder creation / rename / move / delete.
-- Chat inbox, threads, or messages.
-- A synchronized Owner profile-image endpoint.
+- Remote folder creation / rename / move / delete (folder CRUD).
+- A synchronized Owner profile-image endpoint; the current Owner portrait is stored locally with `LocalOwnerAvatarStore`.
 
-These must not be made to look server-functional with dummy records. If the approved UI boards include these areas, they will be recorded as blocked or explicitly local-only until the user approves the corresponding functional/API scope.
+### Messaging capability verified in current source
+
+Chat is not blocked: current `ApiModels.kt`, `FolioVaultApi.kt`, `VaultRepository.kt`, both ViewModels and backend chat routes expose real conversation requests, inbox/timeline, request decisions, message send and presence fields. Owner and Recipient messaging UI is being wired to those existing actions. Do not add fake conversations or invent server-side presence values; render only returned API fields.
 
 ## 4. Screen and flow work order
 
@@ -126,9 +127,11 @@ The reference-board blocker is resolved; both boards and the extracted reference
 The remaining implementation constraints are capability mismatches, not missing design input:
 
 - The current checked-in Android API contract exposes Owner authentication, Owner document upload/list/access controls, activation-code generation, device revocation, Recipient activation/grants, token renewal, document metadata, and protected page-image retrieval.
-- The checked-in API does not expose folder CRUD, favourites, trash, cloud sync, shared-document discovery, messaging threads/messages, or a server-synchronized Owner profile endpoint. These must not be rendered as working product features or populated with sample records.
+- The checked-in API does not expose folder CRUD, favourites, trash, cloud sync or shared-document discovery. Do not render these as working product features or populate them with sample records.
+- Chat threads/messages are supported in the current checked-in Android DTO/API/Repository/ViewModels and backend chat routes; the earlier no-chat statement in this plan is superseded.
+- A server-synchronized Owner profile endpoint is not present; Owner portrait storage remains local-device only.
 - Owner avatar selection requested for the app is a local-device preference only unless a profile API is separately approved; it must not imply server synchronization.
-- The Recipient ViewModel presentation contract has been extended to request individual server-rendered pages lazily, track per-page loading/errors, and retain a three-page in-memory cache. The new reader uses a continuous vertical list and has no Prev/Next or page-jump controls. It remains pending runtime verification after the entire UI is complete.
+- The Recipient ViewModel requests individual server-rendered pages lazily, tracks per-page loading/errors, and retains a three-page in-memory cache. The new reader uses a continuous vertical list plus explicit Previous/Next, zoom in/out/reset controls, pinch zoom and bounded pan. It remains pending runtime verification after the entire UI is complete.
 - No external social sign-in, signup, forgot-password flow, email/password Owner login, or persistent “remember me” control exists in the current Owner auth API. The Owner entry must use the actual passphrase-only contract; Recipient activation remains a separate one-time-code flow.
 
 Any new server capability requires separate product/API approval. No backend/schema/API change is part of this UI-only phase.
@@ -330,7 +333,7 @@ These are source-level UI changes only and remain pending the later authorized s
 | 11 | Bound-device management | Board 1 security/device detail intent | Actual bound-device IDs/labels, key security level, last seen/revocation state; Owner revoke action | G3 security list and explicit irreversible-action confirmation |
 | 12 | Owner security/session settings | Board 1 profile/settings hierarchy adapted to real actions | Credential rotation, revoke all sessions, local sign-out, credential version/session expiry | G3 readable settings; no fake notification/appearance/cloud settings |
 | 13 | Profile shell | Board 2 light profile hierarchy | Local Owner profile image preference only if implemented locally; identity remains server Owner identity and must not change auth | G3 profile surface; no claim of cloud synchronization |
-| 14 | Messaging / inbox | Board 1 and Board 2 messaging panels | No messaging API/models/actions in the current checked-in Android API | Exclude from operational navigation until API approval; no fake threads, contacts, presence, or message bubbles |
+| 14 | Messaging / inbox | Board 1 and Board 2 messaging panels | Existing chat API/DTO/ViewModel routes: request, inbox/timeline, accept/reject, messages and presence metadata | Display only real conversation/request/message/presence fields; no fabricated contacts, unread counts or online status |
 
 ### Cross-screen rules
 
@@ -428,10 +431,10 @@ Commits:
 - The two images were saved as ChatGPT reference images and their descriptions/decisions were committed to the repository's research documentation.
 - The cross-platform research and original G0–G4 material hierarchy remain active.
 - Source changes have not been compiled or rendered in an emulator/device. No build, test, lint, CI, APK, or deployment was run; this remains intentionally blocked until the entire UI redesign is complete.
-- Continue source-only review and implementation across the complete Owner and Recipient UI. Keep unsupported folders/messaging features non-functional/blocked unless backend/API scope is separately approved.
+- Continue source-only review and implementation across the complete Owner and Recipient UI. Keep remote folders blocked until a folder CRUD API is verified. Messaging is supported by current source and is being implemented with real API-backed state.
 - Natural-scene photography is integrated as decorative CDN-backed atmosphere through Coil Compose: the Banff lake appears on vault welcome, and the misty evergreen forest appears on authorization reveal and low-intensity workspace backgrounds. A pearl/cream fallback remains available when images cannot load. Creator/source/license provenance and the CDN privacy boundary are documented in `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`. This implementation is network-backed, not locally bundled/offline-first; the CDN receives normal connection metadata, but no FolioVault document data or credentials are included in the image request.
-- The implementation/documentation pass for every currently supported Owner and Recipient flow is source-complete and committed. Unsupported messaging/folders, remote profile sync and related screens remain intentionally absent because the current API has no supporting contract; do not render them as working features.
-- The final source-only audit confirmed that `MainActivity` uses `FolioVaultLightGlassTheme`, `FolioVaultRedesignedShell` and `ProtectedContinuousReaderScreen`; the new shell provides vault welcome/reveal, Recipient activation/Home/Library/details, Owner sign-in/Overview/Documents/details/Bound Devices/Security, upload and activation-code dialogs, plus local profile/avatar and protected PDF reader integration.
+- The new Owner and Recipient source surfaces are still being completed and reviewed. Chat screens are present and use the existing chat contracts; remote folders and remote profile sync remain blocked because their API contracts are not present.
+- The current entry point is `MainActivity.kt`, wired to `FolioVaultV2Theme` and `FolioVaultAppRoot` in `app/src/main/java/com/example/ui/v2/`; the new shell provides vault welcome/reveal, Recipient activation/Home/Library/details, Owner sign-in/Overview/Documents/details/Bound Devices/Security, upload and activation-code dialogs, plus local profile/avatar and protected PDF reader integration.
 - Legacy standalone screen/theme files remain in the repository only because the existing `FolioVaultRobolectricTest.kt` still imports those pre-redesign composables. They are not imported by the production `MainActivity` path. Migrate those tests after the UI phase before removing legacy files; no test file was executed or modified in this UI pass.
 - Static readback verified all three bundled font resources, Coil Compose 2.7.0 dependency wiring, the Light Mode platform theme, adaptive launcher foreground/background/monochrome resources, three atmosphere placements, two documented Unsplash scenes, multi-face blue-core circuit traces, and both committed reference-board preview paths. No TODO/FIXME/NotImplemented markers were found in the main redesign shell or shared design-system file during this pass.
 - Remaining acceptance is necessarily runtime/visual: compile and render the app, review each screen on representative compact/medium/expanded windows, confirm TalkBack and enlarged text behavior, and inspect the natural-photo opacity/material treatment on an actual device or emulator. These are post-UI verification actions, not claimed as complete. Do not infer runtime correctness from source review.
@@ -441,3 +444,14 @@ Commits:
 - `docs/ui-references/reference-boards/01-Full-App-Reference-preview.webp` — 480×320 optimized preview of the full app board. SHA-256: `64885ae2a68368e78b7a9b39a1bc59597b9907f7e1f625aec28f50d9d016b479`.
 - `docs/ui-references/reference-boards/02-Light-Mode-Reference-preview.webp` — 480×320 optimized preview of the Light Mode board. SHA-256: `b3bfe60b1c3fc03d9c47bd419074858f8d0b529dd8351bbcbf9302ced14d3959`.
 - The full-size originals remain in the Library and persistent reference-image collection; the repository previews are compressed for source-control convenience.
+
+
+## 14. Resumed implementation audit — 2026-12-05
+
+- The previous presentation deletion was already committed in 835bdd256f226e3f5f1179b4102fa28cb6694d72; it was not repeated. The active fresh presentation path is ui.v2 and is connected through MainActivity.kt.
+- The new vault welcome/reveal uses a milky opalescent enclosure, a multi-face blue crystalline core with circuit traces, a plinth/shadow and a translucent door that opens through a Canvas animation. The role-selection click itself does not authorize access. Owner reveal now requires authenticated state plus successful document-list hydration with no load error; Recipient reveal is tied to first successful one-time activation and consumed after display.
+- Adaptive navigation uses width-based compact/medium/expanded behavior, split panes require adequate width and height, and AndroidX WindowManager reports separating folds/hinges for posture-aware gutters.
+- Messaging is supported by the current API/ViewModels/backend chat routes. Owner inbox/thread, Recipient grant-specific conversations, request creation/decisions, message send, API presence fields and load retry are being wired. Remote folders remain unavailable until folder CRUD is verified.
+- Protected reader includes continuous server-rendered pages, Previous/Next navigation, zoom in/out/reset and pinch/bounded pan. The synchronized Lamp progress drives suspension cable, body/shade, bulb and low-opacity page illumination; system-disabled animations snap directly to the target state. Exact Lamp placement/timing/persistence requirements are not recoverable from the truncated user TXT, so current dimensions/timing are implementation choices pending review.
+- Natural photography is loaded by Coil in FolioVaultAppRoot using static Unsplash lake/forest URLs with pearl overlays. It is omitted while the protected reader is open. Dense data and PDF pages remain on stable matte/tinted surfaces.
+- This is still source-only. No Gradle build, lint, unit/UI/Android test, CI, APK, deployment, emulator screenshot, TalkBack test or physical-device acceptance has been performed. The full UI redesign remains in progress.
