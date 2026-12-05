@@ -191,12 +191,23 @@ class RecipientViewModel(
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
                         if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            val savedBindings = try {
+                                repository.loadBindings()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
+                            }
                             _uiState.update {
                                 it.copy(
                                     isBusy = false,
                                     activationCodeInput = "",
                                     isAddingDocument = false,
-                                    screenState = RecipientScreenState.BootstrapFailed(res.message),
+                                    screenState = savedBindings?.let {
+                                        screenStateFor(it, currentAccessIssues())
+                                    } ?: RecipientScreenState.BootstrapFailed(
+                                        "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
+                                    ),
                                     errorBanner = res.message,
                                 )
                             }
@@ -255,7 +266,12 @@ class RecipientViewModel(
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val res = repository.renewAccessToken(binding)) {
-                    is VaultResult.Failure -> handleVaultFailure(binding, res)
+                    is VaultResult.Failure -> {
+                        if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            clearTokenFromGrantSnapshot(binding.deviceId)
+                        }
+                        handleVaultFailure(binding, res)
+                    }
                     is VaultResult.Success -> {
                         val bindings = repository.loadBindings()
                         _uiState.update {
@@ -681,6 +697,21 @@ class RecipientViewModel(
 
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
+
+    private fun clearTokenFromGrantSnapshot(deviceId: String) {
+        _uiState.update { state ->
+            val bound = state.screenState as? RecipientScreenState.BoundVault
+                ?: return@update state
+            state.copy(
+                screenState = RecipientScreenState.BoundVault(
+                    bound.grants.copy(
+                        activeTokenDeviceIds = bound.grants.activeTokenDeviceIds - deviceId,
+                        tokenExpiresAtEpochSec = bound.grants.tokenExpiresAtEpochSec - deviceId,
+                    ),
+                ),
+            )
+        }
+    }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
         if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
