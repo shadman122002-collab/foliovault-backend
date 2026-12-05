@@ -4069,6 +4069,7 @@ private fun ProtectedReaderV2(
             .background(FolioVaultPalette.Pearl),
     ) {
         val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
+        val tabletopMetrics = rememberTabletopPaneMetricsV2(foldInfo, maxHeight)
         when {
             bookMetrics != null -> {
                 Row(Modifier.fillMaxSize()) {
@@ -4127,6 +4128,74 @@ private fun ProtectedReaderV2(
                         )
                     }
                 }
+            }
+            tabletopMetrics != null -> {
+                FoldTabletopLayoutV2(
+                    metrics = tabletopMetrics,
+                    topPane = {
+                        Column(Modifier.fillMaxSize()) {
+                            FoldPaneHeaderV2(
+                                title = documentTitle,
+                                subtitle = "Protected document · Page ${viewer.currentPage} of ${viewer.totalPages}",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                            ) {
+                                ReaderPageAreaV2(
+                                    viewer = viewer,
+                                    listState = listState,
+                                    readerZoom = readerZoom,
+                                    interactionEnabled = interactionEnabled,
+                                    lampProgress = lampTravel.value,
+                                    onZoomChange = { readerZoom = it },
+                                    onRequestPage = onRequestPage,
+                                    onRetryPage = onRetryPage,
+                                )
+                            }
+                        }
+                    },
+                    bottomPane = {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .imePadding()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                "Reading controls",
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            ReaderControlsV2(
+                                compact = false,
+                                currentPage = viewer.currentPage,
+                                totalPages = viewer.totalPages,
+                                zoom = readerZoom,
+                                interactionEnabled = interactionEnabled,
+                                lampEnabled = lampEnabled,
+                                closeEnabled = !closeRequested,
+                                onNavigateToPage = ::navigateToPage,
+                                onZoomChange = { readerZoom = it },
+                                onToggleLamp = { lampEnabled = !lampEnabled },
+                                onClose = onRequestClose,
+                            )
+                        }
+                    },
+                )
+            }
+            foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL && maxHeight >= 600.dp -> {
+                MessagePanelV2(
+                    title = "Expand the tabletop reading area",
+                    body = "The available top and bottom panels are too short for protected PDF pages and reading controls. Expand the app window or close the Reader.",
+                    action = "Close Reader",
+                    onAction = onRequestClose,
+                )
             }
             foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL && maxWidth >= 600.dp -> {
                 MessagePanelV2(
