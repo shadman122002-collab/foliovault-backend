@@ -23,8 +23,9 @@ The backend suite also has two matching Android/server golden-vector tests for r
 
 The previous placeholder instrumented test has also been replaced with three `MainActivity` emulator smoke tests:
 - Welcome workspace renders and starts without a stale `FLAG_SECURE` flag.
-- Owner route opens the passphrase gate without authenticating; entering a test-only passphrase must engage `FLAG_SECURE`.
-- Recipient route completes local bootstrap and displays the one-time activation form without submitting an activation code.
+- Owner route opens the passphrase gate without authenticating; entering a test-only passphrase engages `FLAG_SECURE`, and clearing the field releases it.
+- Recipient route completes local bootstrap and displays the one-time activation form without submitting an activation code; entering a test-only activation string engages `FLAG_SECURE`, and clearing the field releases it.
+- Both sensitive fields have stable Compose test tags so the assertions do not depend on label-node matching.
 
 No production authentication, API, repository, cryptographic, or ViewModel code was changed for this migration.
 
