@@ -329,6 +329,7 @@ fun FolioVaultRedesignedShell(
                     if (!wideLayout && shouldShowNavigation) {
                         FolioVaultNavigation(
                             role = activeRole,
+                            recipientBusy = recipientState.isBusy,
                             ownerDestination = ownerDestination,
                             onOwnerDestination = {
                                 selectedOwnerDocumentId = null
@@ -350,6 +351,7 @@ fun FolioVaultRedesignedShell(
                     if (wideLayout && shouldShowNavigation) {
                         FolioVaultSideNavigation(
                             role = activeRole,
+                            recipientBusy = recipientState.isBusy,
                             ownerDestination = ownerDestination,
                             onOwnerDestination = {
                                 selectedOwnerDocumentId = null
@@ -557,6 +559,7 @@ fun FolioVaultRedesignedShell(
 @Composable
 private fun FolioVaultSideNavigation(
     role: AppRoleTab,
+    recipientBusy: Boolean,
     ownerDestination: String,
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
@@ -589,6 +592,7 @@ private fun FolioVaultSideNavigation(
                 NavigationRailItem(
                     selected = false,
                     onClick = onAddDocument,
+                    enabled = !recipientBusy,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     label = { Text("Add access") },
                     alwaysShowLabel = true,
@@ -924,6 +928,7 @@ private fun RoleChoice(
 @Composable
 private fun FolioVaultNavigation(
     role: AppRoleTab,
+    recipientBusy: Boolean,
     ownerDestination: String,
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
@@ -942,7 +947,9 @@ private fun FolioVaultNavigation(
                     label = { Text("Library") },
                 )
                 NavigationBarItem(
-                    selected = false, onClick = onAddDocument,
+                    selected = false,
+                    onClick = onAddDocument,
+                    enabled = !recipientBusy,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     label = { Text("Add access") },
                 )
