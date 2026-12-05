@@ -167,7 +167,14 @@ fun FolioVaultRedesignedShell(
     BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation) {
         when {
             isOwnerSubsection -> ownerDestination = OwnerDestination.OVERVIEW.name
-            isOwnerSignIn || isRecipientInitialActivation -> hasEnteredVault = false
+            isOwnerSignIn -> {
+                onOwnerPassphraseChange("")
+                hasEnteredVault = false
+            }
+            isRecipientInitialActivation -> {
+                onCancelActivation?.invoke()
+                hasEnteredVault = false
+            }
         }
     }
 
