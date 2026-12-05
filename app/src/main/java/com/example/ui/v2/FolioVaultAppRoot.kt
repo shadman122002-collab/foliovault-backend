@@ -210,6 +210,44 @@ private fun FoldContextPaneV2(
 }
 
 @Composable
+private fun FoldPaneHeaderV2(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .heightIn(min = 60.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.90f), RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFFFDFCF9).copy(alpha = 0.90f),
+        tonalElevation = 1.dp,
+        shadowElevation = 3.dp,
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = FolioVaultPalette.Ink,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkMuted,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun FoldSinglePaneV2(
     metrics: FolioBookPaneMetricsV2,
     title: String,
@@ -643,12 +681,36 @@ private fun OwnerWorkspaceV2(
         val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
 
         Column(Modifier.fillMaxSize()) {
-            WorkspaceHeaderV2(
-                title = "Owner workspace",
-                subtitle = if (state.isAuthenticated) "Secure document administration" else "Owner authorization",
-                onBack = onBack,
-                expanded = expanded,
-            )
+            if (bookMetrics != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(bookMetrics.leftPaneWidth)) {
+                        WorkspaceHeaderV2(
+                            title = "Owner workspace",
+                            subtitle = "Secure document administration",
+                            onBack = onBack,
+                            expanded = true,
+                        )
+                    }
+                    Spacer(
+                        Modifier
+                            .width(bookMetrics.hingeGutter)
+                            .height(68.dp)
+                            .background(Color(0xFFE7E8E4)),
+                    )
+                    FoldPaneHeaderV2(
+                        title = if (state.isAuthenticated) area.label else "Owner access",
+                        subtitle = if (state.isAuthenticated) "Manage your protected vault" else "Server authentication",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                WorkspaceHeaderV2(
+                    title = "Owner workspace",
+                    subtitle = if (state.isAuthenticated) "Secure document administration" else "Owner authorization",
+                    onBack = onBack,
+                    expanded = expanded,
+                )
+            }
             if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
                 Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
             }
@@ -820,12 +882,44 @@ private fun RecipientWorkspaceV2(
         val bookMetrics = rememberBookPaneMetricsV2(foldInfo, maxWidth)
 
         Column(Modifier.fillMaxSize()) {
-            WorkspaceHeaderV2(
-                title = "Recipient space",
-                subtitle = "Documents shared with this device",
-                onBack = onBack,
-                expanded = expanded,
-            )
+            if (bookMetrics != null) {
+                val paneTitle = when (state.screenState) {
+                    RecipientScreenState.Bootstrapping -> "Checking access"
+                    is RecipientScreenState.BootstrapFailed -> "Local access unavailable"
+                    RecipientScreenState.NeedsActivation -> "Activate document"
+                    is RecipientScreenState.Disabled -> "Access disabled"
+                    is RecipientScreenState.Revoked -> "Access revoked"
+                    is RecipientScreenState.BoundVault -> area.label
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(bookMetrics.leftPaneWidth)) {
+                        WorkspaceHeaderV2(
+                            title = "Recipient space",
+                            subtitle = "This device's protected grants",
+                            onBack = onBack,
+                            expanded = true,
+                        )
+                    }
+                    Spacer(
+                        Modifier
+                            .width(bookMetrics.hingeGutter)
+                            .height(68.dp)
+                            .background(Color(0xFFE7E8E4)),
+                    )
+                    FoldPaneHeaderV2(
+                        title = paneTitle,
+                        subtitle = "Documents shared with this device",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                WorkspaceHeaderV2(
+                    title = "Recipient space",
+                    subtitle = "Documents shared with this device",
+                    onBack = onBack,
+                    expanded = expanded,
+                )
+            }
             if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
                 Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
             }
