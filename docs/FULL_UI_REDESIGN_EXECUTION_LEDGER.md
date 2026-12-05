@@ -294,3 +294,11 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Suppressed the generic Owner operation spinner while a batch job is active, so the new batch-preflight indicator and byte-progress indicator remain the single truthful progress surface instead of stacking duplicate progress messages.
 - Source commit: `0a644c31a5ac301d4259f416a61ec6d9e7c8bda8`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Batch-upload completion and error-state distinction — 5 December 2026
+- Separated local picker/upload success feedback from local errors. Successful single, multi-file and folder imports now use a non-error status banner; folder imports can report skipped non-PDF entries without showing a success message in the error style.
+- Prevented a folder-filed failure after the last byte upload from being overwritten by a success message: success is reported only when the full byte total completed and no local batch error remains.
+- Cleared stale local success status when a new picker/upload operation starts or the Owner signs out.
+- Source commit: `ddb083e805cbe0f967a45f0a8285a27fb3776746`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
