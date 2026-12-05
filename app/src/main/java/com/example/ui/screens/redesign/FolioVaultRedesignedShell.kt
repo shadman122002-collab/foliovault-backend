@@ -856,6 +856,7 @@ private fun VaultUnlockRevealScreen(
                         alpha = progress.coerceIn(0f, 1f)
                     },
                 yawDegrees = yaw,
+                openingProgress = progress,
             )
             Spacer(Modifier.height(18.dp))
             Text(
@@ -4035,6 +4036,7 @@ private fun StatusLabel(label: String, error: Boolean) {
 private fun VaultCoreGraphic(
     modifier: Modifier = Modifier,
     yawDegrees: Float = 16f,
+    openingProgress: Float = 0f,
 ) {
     Canvas(modifier) {
         data class ProjectedPoint(val point: Offset, val depth: Float)
@@ -4126,10 +4128,60 @@ private fun VaultCoreGraphic(
                 VaultFace(listOf(0, 4, 7, 3), listOf(Color(0x2AFFFFFF), Color(0x1879C9F5))),
                 VaultFace(listOf(1, 5, 6, 2), listOf(Color(0x227BC5F0), Color(0x0EFFFFFF))),
                 VaultFace(listOf(0, 1, 5, 4), listOf(Color(0x55FFFFFF), Color(0x187CCDF3))),
-                VaultFace(listOf(4, 5, 6, 7), listOf(Color(0x14FFFFFF), Color(0x287DCDF0))),
             ),
             edgeAlpha = 0.42f,
         )
+
+        // Two lightweight front-glass panels slide outward during the authorized reveal.
+        // Their movement is visual only; it never controls or implies authorization.
+        val doorShift = 23f * openingProgress.coerceIn(0f, 1f)
+        val leftDoor = listOf(
+            project(-91f - doorShift, -78f, 51f),
+            project(0f - doorShift, -78f, 51f),
+            project(0f - doorShift, 78f, 51f),
+            project(-91f - doorShift, 78f, 51f),
+        )
+        val rightDoor = listOf(
+            project(0f + doorShift, -78f, 51f),
+            project(91f + doorShift, -78f, 51f),
+            project(91f + doorShift, 78f, 51f),
+            project(0f + doorShift, 78f, 51f),
+        )
+        val doorGlass = listOf(
+            VaultFace(
+                listOf(0, 1, 2, 3),
+                listOf(Color(0x5CFFFFFF), Color(0x267BCDF0), Color(0x1AFFFFFF)),
+            ),
+        )
+        drawFaces(leftDoor, doorGlass, edgeAlpha = 0.72f)
+        drawFaces(rightDoor, doorGlass, edgeAlpha = 0.72f)
+
+        if (openingProgress > 0.02f) {
+            val leftSeamTop = project(-doorShift, -75f, 52f).point
+            val leftSeamBottom = project(-doorShift, 75f, 52f).point
+            val rightSeamTop = project(doorShift, -75f, 52f).point
+            val rightSeamBottom = project(doorShift, 75f, 52f).point
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xDFFFFFFF), Color(0x8878D8F4)),
+                    start = leftSeamTop,
+                    end = leftSeamBottom,
+                ),
+                start = leftSeamTop,
+                end = leftSeamBottom,
+                strokeWidth = 1.5f * unit,
+            )
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xDFFFFFFF), Color(0x8878D8F4)),
+                    start = rightSeamTop,
+                    end = rightSeamBottom,
+                ),
+                start = rightSeamTop,
+                end = rightSeamBottom,
+                strokeWidth = 1.5f * unit,
+            )
+        }
 
         // A softly lit inner frame gives the glass enclosure a visible depth boundary.
         val innerFrame = listOf(
