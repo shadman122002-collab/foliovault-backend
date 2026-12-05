@@ -728,3 +728,9 @@ The vertical-fold book layout is chosen only when both physical panes have suffi
 Reader controls are now a standalone `ReaderControlsV2` composable. The compact toolbar and book-side control panel share a single page/zoom/Lamp state; pinch zoom updates the same zoom value as the explicit controls. Right-side page rendering remains separate, continuous and server-backed. Absolute left/right hinge widths are used explicitly.
 
 Horizontal tabletop placement and modal-window hinge anchoring remain pending physical acceptance. Source read-back is not compilation or runtime proof.
+
+## 41. Protected page renewal and stale-result policy — 2026-12-05
+
+- Expired-token document metadata refresh propagates the true renewal result rather than returning only the original expiry error.
+- Page-fetch errors are applied only while the original server/device/document binding is still the active non-veiled reader. A late response for a closed or replaced document is discarded.
+- If automatic renewal produced a RAM token that could not be persisted to the encrypted grant, the Repository clears it and the ViewModel also removes its ID/expiry from the UI grant snapshot.
