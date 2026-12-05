@@ -394,7 +394,24 @@ class RecipientViewModel(
                     ),
                 )
             }
-            val result = repository.fetchProtectedPageBitmap(binding, pageNumber)
+            val result = try {
+                repository.fetchProtectedPageBitmap(binding, pageNumber)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = error.message ?: "This protected page could not be loaded. Check access and local storage, then retry."
+                _uiState.update { state ->
+                    state.copy(
+                        viewer = state.viewer.copy(
+                            loadingPages = state.viewer.loadingPages - pageNumber,
+                            pageErrors = state.viewer.pageErrors + (pageNumber to message),
+                            isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                            pageError = if (state.viewer.currentPage == pageNumber) message else state.viewer.pageError,
+                        ),
+                    )
+                }
+                return@launch
+            }
             val activeViewer = _uiState.value.viewer
             val activeBinding = activeViewer.documentBinding
             if (
@@ -417,6 +434,9 @@ class RecipientViewModel(
                         purgeMemoryPageCache()
                         handleVaultFailure(binding, result)
                     } else {
+                        if (result.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            clearTokenFromGrantSnapshot(binding.deviceId)
+                        }
                         _uiState.update { state ->
                             state.copy(
                                 viewer = state.viewer.copy(
