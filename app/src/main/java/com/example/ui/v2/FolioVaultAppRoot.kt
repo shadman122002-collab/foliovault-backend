@@ -129,6 +129,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -1911,8 +1912,37 @@ private fun OwnerChatThreadPaneV2(
     showBack: Boolean,
 ) {
     var draft by rememberSaveable(timeline.conversationId) { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    var hasInitialScroll by remember(timeline.conversationId) { mutableStateOf(false) }
+    val followLatest = remember(timeline.conversationId) { mutableStateOf(true) }
+    val latestMessageId = timeline.messages.lastOrNull()?.id
+
+    LaunchedEffect(listState, timeline.conversationId) {
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+            layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 2
+        }.distinctUntilChanged().collect { atLatest ->
+            if (hasInitialScroll) followLatest.value = atLatest
+        }
+    }
+    LaunchedEffect(timeline.conversationId, latestMessageId, timeline.requests.size) {
+        val itemCount = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        if (!hasInitialScroll) {
+            listState.scrollToItem(itemCount - 1)
+            hasInitialScroll = true
+            followLatest.value = true
+        } else if (followLatest.value) {
+            listState.animateScrollToItem(itemCount - 1)
+        }
+    }
+    LaunchedEffect(state.chatStatus) {
+        if (state.chatStatus == "Message sent.") draft = ""
+    }
+
     LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -1973,9 +2003,10 @@ private fun OwnerChatThreadPaneV2(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Message") },
                 minLines = 2,
+                enabled = !state.isChatBusy,
             )
             Button(
-                onClick = { viewModel.sendChatMessage(draft.trim()); draft = "" },
+                onClick = { viewModel.sendChatMessage(draft.trim()) },
                 enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Send message") }
@@ -2761,8 +2792,41 @@ private fun RecipientChatThreadPaneV2(
 ) {
     var opening by rememberSaveable(target?.deviceId) { mutableStateOf("") }
     var draft by rememberSaveable(target?.deviceId) { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val chatKey = timeline?.conversationId ?: target?.deviceId
+    var hasInitialScroll by remember(chatKey) { mutableStateOf(false) }
+    val followLatest = remember(chatKey) { mutableStateOf(true) }
+    val latestMessageId = timeline?.messages?.lastOrNull()?.id
+
+    LaunchedEffect(listState, chatKey) {
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+            layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 2
+        }.distinctUntilChanged().collect { atLatest ->
+            if (hasInitialScroll) followLatest.value = atLatest
+        }
+    }
+    LaunchedEffect(chatKey, latestMessageId, timeline?.requests?.size) {
+        if (timeline != null) {
+            val itemCount = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+            if (!hasInitialScroll) {
+                listState.scrollToItem(itemCount - 1)
+                hasInitialScroll = true
+                followLatest.value = true
+            } else if (followLatest.value) {
+                listState.animateScrollToItem(itemCount - 1)
+            }
+        }
+    }
+    LaunchedEffect(state.chatStatus, target?.deviceId) {
+        if (state.chatStatus == "Message sent.") draft = ""
+        if (state.chatStatus == "Chat request sent to the Owner.") opening = ""
+    }
+
     LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -2785,6 +2849,7 @@ private fun RecipientChatThreadPaneV2(
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Opening message") },
                             minLines = 2,
+                            enabled = !state.isChatBusy,
                         )
                         Button(
                             onClick = { viewModel.startChatRequest(target, opening.trim()) },
@@ -2840,9 +2905,10 @@ private fun RecipientChatThreadPaneV2(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Message") },
                     minLines = 2,
+                    enabled = !state.isChatBusy,
                 )
                 Button(
-                    onClick = { viewModel.sendChatMessage(target, draft.trim()); draft = "" },
+                    onClick = { viewModel.sendChatMessage(target, draft.trim()) },
                     enabled = !state.isChatBusy && draft.isNotBlank() && timeline.requestStatus == "accepted",
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Send message") }
