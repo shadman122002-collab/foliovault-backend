@@ -178,7 +178,12 @@ fun FolioVaultRedesignedShell(
         !recipientState.isAddingDocument &&
         recipientDestination == RecipientDestination.LIBRARY.name &&
         selectedRecipientDeviceId == null
-    BackHandler(enabled = isOwnerSubsection || isOwnerSignIn || isRecipientInitialActivation || isRecipientLibrarySubsection) {
+    BackHandler(
+        enabled = isOwnerSubsection ||
+            (isOwnerSignIn && !ownerState.isBusy && !ownerState.isCheckingSession) ||
+            (isRecipientInitialActivation && !recipientState.isBusy) ||
+            (isRecipientLibrarySubsection && !recipientState.isBusy),
+    ) {
         when {
             isOwnerSubsection -> ownerDestination = OwnerDestination.OVERVIEW.name
             isRecipientLibrarySubsection -> recipientDestination = RecipientDestination.HOME.name
@@ -1497,7 +1502,7 @@ private fun RecipientActivationScreen(
     onBack: (() -> Unit)?,
 ) {
     if (onBack != null) {
-        BackHandler(onBack = onBack)
+        BackHandler(enabled = !state.isBusy, onBack = onBack)
     }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
