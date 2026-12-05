@@ -238,11 +238,12 @@ private fun ProtectedReaderPage(
         if (bitmap == null && !loading && error == null) onRequest()
     }
 
-    FolioVaultGlassSurface(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        fill = Color(0xF7FFFFFF),
-        elevation = 4.dp,
+        color = Color.White,
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp,
     ) {
         when {
             bitmap != null && !bitmap.isRecycled -> {
@@ -389,7 +390,7 @@ private fun ReaderInfoPanel(
                 ReaderSecurityFact("Server-rendered page images")
                 ReaderSecurityFact("Watermarked document content")
                 ReaderSecurityFact("Device-bound access")
-                ReaderSecurityFact("No original PDF stored here")
+                ReaderSecurityFact("Original PDF bytes remain server-side")
             }
         }
     }
