@@ -1019,41 +1019,48 @@ private fun FolioVaultNavigation(
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
 ) {
-    FolioVaultGlassSurface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
-        shape = FolioVaultShape.panel,
-        fill = Color(0xF5FFFFFF),
-        elevation = 12.dp,
-    ) {
-        NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
-            if (role == AppRoleTab.RECIPIENT) {
-                NavigationBarItem(
-                    selected = true, onClick = {},
-                    icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                    label = { Text("Library") },
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onAddDocument,
-                    enabled = !recipientBusy,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    label = { Text("Add access") },
-                )
-            } else {
-                OwnerDestination.values().forEach { destination ->
-                    val (label, icon) = when (destination) {
-                        OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
-                        OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
-                        OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
-                        OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
-                        OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
-                    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compactOwnerNavigation = maxWidth < 420.dp
+        FolioVaultGlassSurface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
+            shape = FolioVaultShape.panel,
+            fill = Color(0xF5FFFFFF),
+            elevation = 12.dp,
+        ) {
+            NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                if (role == AppRoleTab.RECIPIENT) {
                     NavigationBarItem(
-                        selected = ownerDestination == destination.name,
-                        onClick = { onOwnerDestination(destination) },
-                        icon = { Icon(icon, contentDescription = null) },
-                        label = { Text(label) },
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                        label = { Text("Library") },
+                        alwaysShowLabel = true,
                     )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onAddDocument,
+                        enabled = !recipientBusy,
+                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        label = { Text("Add access") },
+                        alwaysShowLabel = true,
+                    )
+                } else {
+                    OwnerDestination.values().forEach { destination ->
+                        val (label, icon) = when (destination) {
+                            OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
+                            OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
+                            OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
+                            OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
+                            OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
+                        }
+                        NavigationBarItem(
+                            selected = ownerDestination == destination.name,
+                            onClick = { onOwnerDestination(destination) },
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { Text(label) },
+                            alwaysShowLabel = !compactOwnerNavigation,
+                        )
+                    }
                 }
             }
         }
