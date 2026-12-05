@@ -603,3 +603,10 @@ The current Recipient workspace now includes `Profile`, intentionally presented 
 - No token value, key alias, made-up identity, avatar URL, last-access timestamp or unsupported remote profile operation is displayed.
 
 Source read-back confirms the RecipientArea enum entry, route, navigation icon and `RecipientProfileV2` implementation in `FolioVaultAppRoot.kt`. No build/test/render was run; this is not runtime verification.
+
+## 19. Navigation semantics and compact-layout implementation — 2026-12-05
+
+- Compact bottom navigation uses equal-width tabs rather than requiring horizontal scrolling. Owner labels shorten to Home/Docs/Chat; Recipient labels retain Home/Library/Chat/Profile. Every tab keeps a minimum 52dp touch height.
+- Expanded sidebar and compact bottom navigation are semantic selectable tabs with selected state; visible text labels remain the accessible names.
+- Workspace headers use translucent pearl surfaces; dense data and PDF pages stay on stable G3/matte surfaces. The default Owner bust portrait exposes an accessible description.
+- This is source implementation, not verified accessibility conformance. TalkBack, text scaling, keyboard/pointer operation and real composited contrast are still to be checked after the full UI implementation.
