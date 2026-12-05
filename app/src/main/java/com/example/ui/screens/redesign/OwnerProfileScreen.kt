@@ -215,6 +215,8 @@ fun OwnerProfileScreen(
                     value = avatarLimitKb.toFloat(),
                     onValueChange = { value ->
                         avatarLimitKb = value.roundToInt()
+                    },
+                    onValueChangeFinished = {
                         store.updateMaxAvatarBytes(avatarLimitKb * 1024)
                     },
                     valueRange = 128f..1024f,
