@@ -388,3 +388,9 @@ Recent commits:
 - Authorization reveal keyframes move through mechanical lock rotation/pin withdrawal, hold at progress 0.46, then begin the door swing after 0.48. Reveal orbit remains disabled.
 - TalkBack stage boundary was aligned to the actual swing onset: `progress < 0.48` reports mechanical unlocking; 0.48 and above reports door opening unless the open endpoint is reached.
 - Commit `932f7dc69ba221226ee3e0dbdee7f3ccfa1c116c`; read-back SHA `0d60a1f69c9c371aeaa5b8521420128344c60971`. No render or motion test has run.
+## 30. Recipient Library search/selection state — 2026-12-05
+
+- Search now derives `selectedInFilter` from the current filtered grants; a previously selected grant outside the search result no longer remains open in the detail pane.
+- Parent selection is synchronized to the resolved current result. The split-pane list, selected-tab semantics, details pane and selected Read/Renew/Unlink actions use that same binding.
+- If the filter yields zero grants while the full local grant list is non-empty, the list shows “No matching grants” and detail content is cleared.
+- Commit `6ae169d7dfba23a4c027a69c8d947de7c65b980f`; Root read-back SHA `3b6a90f9ba11dc52d9ed20a89ad19e0d47ad71f1`.
