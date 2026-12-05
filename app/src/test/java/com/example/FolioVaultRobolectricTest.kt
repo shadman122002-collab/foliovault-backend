@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.VaultRepository
+import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
 import com.example.security.DeviceSigningBackend
@@ -270,6 +272,23 @@ class FolioVaultRobolectricTest {
         assertEquals(KeySecurityLevel.SOFTWARE, KeySecurityLevel.fromApi("software"))
         assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi("unexpected"))
         assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi(null))
+
+        assertEquals(
+            KeySecurityLevel.STRONGBOX,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_STRONGBOX),
+        )
+        assertEquals(
+            KeySecurityLevel.TEE,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT),
+        )
+        assertEquals(
+            KeySecurityLevel.SOFTWARE,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_SOFTWARE),
+        )
+        assertEquals(
+            KeySecurityLevel.UNKNOWN,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE),
+        )
     }
 
     @Test
