@@ -266,7 +266,7 @@ private fun FoldSinglePaneV2(
                 .fillMaxHeight()
                 .background(Color(0xFFE7E8E4)),
         )
-        Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+        Box(Modifier.width(metrics.rightPaneWidth).fillMaxHeight()) { content() }
     }
 }
 
@@ -1075,7 +1075,7 @@ private fun RecipientWorkspaceV2(
                                     .fillMaxHeight()
                                     .background(Color(0xFFE7E8E4)),
                             )
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                            Box(Modifier.width(bookMetrics.rightPaneWidth).fillMaxHeight()) {
                                 when (area) {
                                     RecipientArea.HOME -> RecipientHomeV2(bindings, grants, state, viewModel)
                                     RecipientArea.LIBRARY -> RecipientLibraryV2(
@@ -3780,7 +3780,7 @@ private fun ProtectedReaderV2(
                             .fillMaxHeight()
                             .background(Color(0xFFE7E8E4)),
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Box(Modifier.width(bookMetrics.rightPaneWidth).fillMaxHeight()) {
                         ReaderPageAreaV2(
                             viewer = viewer,
                             listState = listState,
