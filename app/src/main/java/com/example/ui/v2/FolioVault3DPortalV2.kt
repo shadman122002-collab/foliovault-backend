@@ -2,6 +2,7 @@ package com.example.ui.v2
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -69,14 +70,22 @@ private fun rememberUnlitMaterialInstanceV2(
 @Composable
 internal fun FolioVault3DPortalV2(
     progress: Float,
+    cameraApproach: Float = 1f,
     modifier: Modifier = Modifier,
     allowOrbit: Boolean = true,
 ) {
     val engine = rememberEngine()
+    val approach = cameraApproach.coerceIn(0f, 1f)
     val cameraNode = rememberCameraNode(engine) {
-        position = Position(0f, 0.02f, 5.7f)
+        position = Position(0f, 0.02f, 9f - (3.3f * approach))
     }
-    val cameraManipulator = rememberCameraManipulator(cameraNode.worldPosition)
+    val cameraManipulator = rememberCameraManipulator(
+        orbitHomePosition = Position(0f, 0.02f, 5.7f),
+        targetPosition = Position(0f, 0f, 0f),
+    )
+    LaunchedEffect(cameraNode, approach) {
+        cameraNode.position = Position(0f, 0.02f, 9f - (3.3f * approach))
+    }
 
     SceneView(
         modifier = modifier,
@@ -264,9 +273,16 @@ internal fun FolioVault3DPortalV2(
         }
 
         // Door pivot is fixed at the left hinge. The panel, lock and bolts rotate together.
+        // The first part of the reveal is mechanical unlocking. Only after the
+        // radial lock has rotated and its pins have withdrawn does the door swing.
+        val unlockProgress = (progress.coerceIn(0f, 0.46f) / 0.46f)
+        val easedUnlock = unlockProgress * unlockProgress * (3f - 2f * unlockProgress)
+        val doorProgress = ((progress - 0.48f) / 0.52f).coerceIn(0f, 1f)
+        val easedDoor = doorProgress * doorProgress * (3f - 2f * doorProgress)
+
         Node(
             position = Position(-1.16f, 0f, 0.44f),
-            rotation = Rotation(0f, -78f * progress.coerceIn(0f, 1f), 0f),
+            rotation = Rotation(0f, -78f * easedDoor, 0f),
         ) {
             CubeNode(
                 size = Size(2.32f, 2.69f, 0.15f),
@@ -305,6 +321,7 @@ internal fun FolioVault3DPortalV2(
                 minorSegments = 12,
                 materialInstance = warmHardware,
                 position = Position(1.74f, 0f, 0.17f),
+                rotation = Rotation(0f, 0f, 540f * easedUnlock),
             )
             TorusNode(
                 majorRadius = 0.20f,
@@ -313,6 +330,7 @@ internal fun FolioVault3DPortalV2(
                 minorSegments = 10,
                 materialInstance = opalTrim,
                 position = Position(1.74f, 0f, 0.19f),
+                rotation = Rotation(0f, 0f, -360f * easedUnlock),
             )
             SphereNode(
                 radius = 0.085f,
@@ -330,7 +348,7 @@ internal fun FolioVault3DPortalV2(
                     height = 0.10f,
                     sideCount = 16,
                     materialInstance = warmHardware,
-                    position = Position(px, py, 0.17f),
+                    position = Position(px, py, 0.17f - 0.12f * easedUnlock),
                     rotation = Rotation(90f, 0f, 0f),
                 )
             }
