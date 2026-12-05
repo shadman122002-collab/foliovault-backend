@@ -1816,135 +1816,230 @@ private fun OwnerOverviewScreen(
     val documentCountText = if (documentDataUnavailable) "—" else state.documents.size.toString()
     val enabledDocumentCountText = if (documentDataUnavailable) "—" else enabledDocuments.toString()
     val activeBindingCountText = if (documentDataUnavailable) "—" else activeDevices.toString()
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val expandedComposition = maxWidth >= 760.dp
+        Column(
+            Modifier
+                .widthIn(max = 1120.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Vault overview", style = MaterialTheme.typography.headlineMedium)
+                    Text("Owner workspace", color = FolioVaultPalette.InkSecondary)
+                }
+                IconButton(onClick = onRefresh, enabled = !state.isBusy) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh documents")
+                }
+            }
+            state.errorBanner
+                ?.takeIf { it != state.documentsLoadError }
+                ?.let { InlineNotice(it, true) }
+            state.documentsLoadError
+                ?.takeIf { state.documents.isNotEmpty() }
+                ?.let { message ->
+                    InlineNotice("Showing previously loaded documents. Refresh failed: $message", true)
+                }
+            state.statusBanner?.let { InlineNotice(it, false) }
+
+            if (expandedComposition) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1.08f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OwnerServiceHealthCard(
+                            health = state.serviceHealth,
+                            loading = state.isHealthBusy,
+                            error = state.healthError,
+                            onRefresh = onOwnerHealthRefresh,
+                        )
+                        OwnerOverviewSummaryCard(documentCountText)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OwnerOverviewMetric(
+                                label = "Enabled documents",
+                                value = enabledDocumentCountText,
+                                icon = Icons.Default.CheckCircle,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OwnerOverviewMetric(
+                                label = "Active bindings",
+                                value = activeBindingCountText,
+                                icon = Icons.Default.Devices,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                    }
+                    Column(
+                        modifier = Modifier.weight(0.92f),
+                    ) {
+                        OwnerRecentDocumentsSection(
+                            state = state,
+                            onOpenDocuments = onOpenDocuments,
+                            onUpload = onUpload,
+                            onRefresh = onRefresh,
+                            onOpenDocument = onOpenDocument,
+                        )
+                    }
+                }
+            } else {
+                OwnerServiceHealthCard(
+                    health = state.serviceHealth,
+                    loading = state.isHealthBusy,
+                    error = state.healthError,
+                    onRefresh = onOwnerHealthRefresh,
+                )
+                Spacer(Modifier.height(12.dp))
+                OwnerOverviewSummaryCard(documentCountText)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OwnerOverviewMetric(
+                        label = "Enabled documents",
+                        value = enabledDocumentCountText,
+                        icon = Icons.Default.CheckCircle,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OwnerOverviewMetric(
+                        label = "Active bindings",
+                        value = activeBindingCountText,
+                        icon = Icons.Default.Devices,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                OwnerRecentDocumentsSection(
+                    state = state,
+                    onOpenDocuments = onOpenDocuments,
+                    onUpload = onUpload,
+                    onRefresh = onRefresh,
+                    onOpenDocument = onOpenDocument,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerOverviewSummaryCard(documentCountText: String) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.panel,
+        fill = FolioVaultPalette.GlassBlue,
+        elevation = 6.dp,
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Protected documents", color = FolioVaultPalette.InkSecondary)
+                Text(documentCountText, style = MaterialTheme.typography.displaySmall)
+                Text("Current records from your vault", color = FolioVaultPalette.InkSecondary)
+            }
+            Box(
+                Modifier.size(70.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFDDEAFF)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Default.FolderOpen,
+                    contentDescription = null,
+                    tint = FolioVaultPalette.CoreBlueDeep,
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerOverviewUploadAction(onUpload: () -> Unit, enabled: Boolean) {
+    Button(
+        onClick = onUpload,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(52.dp),
+        shape = FolioVaultShape.capsule,
+    ) {
+        Icon(Icons.Default.UploadFile, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text("Upload a protected PDF")
+    }
+}
+
+@Composable
+private fun OwnerRecentDocumentsSection(
+    state: OwnerUiState,
+    onOpenDocuments: () -> Unit,
+    onUpload: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenDocument: (OwnerDocumentItemDto) -> Unit,
+) {
     Column(
-        Modifier
-            .widthIn(max = 960.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Vault overview", style = MaterialTheme.typography.headlineMedium)
-                Text("Owner workspace", color = FolioVaultPalette.InkSecondary)
-            }
-            IconButton(onClick = onRefresh, enabled = !state.isBusy) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh documents")
-            }
-        }
-        state.errorBanner
-            ?.takeIf { it != state.documentsLoadError }
-            ?.let { InlineNotice(it, true) }
-        state.documentsLoadError
-            ?.takeIf { state.documents.isNotEmpty() }
-            ?.let { message ->
-                InlineNotice("Showing previously loaded documents. Refresh failed: $message", true)
-            }
-        state.statusBanner?.let { InlineNotice(it, false) }
-        OwnerServiceHealthCard(
-            health = state.serviceHealth,
-            loading = state.isHealthBusy,
-            error = state.healthError,
-            onRefresh = onOwnerHealthRefresh,
-        )
-        Spacer(Modifier.height(12.dp))
-        FolioVaultGlassSurface(
             Modifier.fillMaxWidth(),
-            shape = FolioVaultShape.panel,
-            fill = FolioVaultPalette.GlassBlue,
-            elevation = 6.dp,
-        ) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Protected documents", color = FolioVaultPalette.InkSecondary)
-                    Text(documentCountText, style = MaterialTheme.typography.displaySmall)
-                    Text("Current records from your vault", color = FolioVaultPalette.InkSecondary)
-                }
-                Box(
-                    Modifier.size(70.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFDDEAFF)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Default.FolderOpen, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep, modifier = Modifier.size(34.dp))
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OwnerOverviewMetric(
-                label = "Enabled documents",
-                value = enabledDocumentCountText,
-                icon = Icons.Default.CheckCircle,
-                modifier = Modifier.weight(1f),
-            )
-            OwnerOverviewMetric(
-                label = "Active bindings",
-                value = activeBindingCountText,
-                icon = Icons.Default.Devices,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Button(
-            onClick = onUpload,
-            enabled = !state.isBusy,
-            modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
-            shape = FolioVaultShape.capsule,
-        ) {
-            Icon(Icons.Default.UploadFile, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Upload a protected PDF")
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Recent documents", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenDocuments) { Text("View all") }
         }
-        if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
-            Box(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingPanel("Loading your protected documents")
+        when {
+            state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments) -> {
+                Box(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingPanel("Loading your protected documents")
+                }
             }
-        } else if (state.documents.isEmpty() && state.documentsLoadError != null) {
-            EmptyStateCard(
-                "Documents unavailable",
-                "The vault could not return your document list. Check the connection and retry.",
-                "Retry",
-                onRefresh,
-            )
-        } else if (state.documents.isEmpty()) {
-            EmptyStateCard(
-                "No documents yet",
-                "Upload a PDF to create your first protected document grant.",
-                "Upload PDF",
-                onUpload,
-            )
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                state.documents.take(4).forEach { document ->
-                    OwnerDocumentRow(
-                        document,
-                        onClick = { onOpenDocument(document) },
-                    )
+            state.documents.isEmpty() && state.documentsLoadError != null -> {
+                EmptyStateCard(
+                    "Documents unavailable",
+                    "The vault could not return your document list. Check the connection and retry.",
+                    "Retry",
+                    onRefresh,
+                )
+            }
+            state.documents.isEmpty() -> {
+                EmptyStateCard(
+                    "No documents yet",
+                    "Upload a PDF to create your first protected document grant.",
+                    "Upload PDF",
+                    onUpload,
+                )
+            }
+            else -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    state.documents.take(5).forEach { document ->
+                        OwnerDocumentRow(
+                            document,
+                            onClick = { onOpenDocument(document) },
+                        )
+                    }
                 }
             }
         }
     }
 }
-
-
 
 @Composable
 private fun OwnerOverviewMetric(
