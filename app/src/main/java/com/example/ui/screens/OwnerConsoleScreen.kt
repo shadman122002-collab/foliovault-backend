@@ -641,7 +641,7 @@ fun OwnerConsoleScreen(
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
                 localPickerStatus?.let { BannerNotice(message = it, isError = false) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
-                uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
+                uiState.statusBanner?.takeIf { localPickerStatus == null }?.let { BannerNotice(message = it, isError = false) }
                 if (uiState.isBusy && batchUploadJob?.isActive != true && uiState.uploadProgressPercent == null) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().testTag("owner_operation_progress"),
