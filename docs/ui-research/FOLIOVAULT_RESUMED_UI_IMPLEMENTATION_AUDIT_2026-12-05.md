@@ -249,7 +249,7 @@ The current committed rendering and toolchain state is:
 
 These values match the SceneView 4.79.0 release tag's version catalog, wrapper and Android module configuration. The earlier SceneView 4.18.0/JVM17 attempt was superseded after the exact 4.18.0 tag's Android module build file was found to specify JVM21.
 
-The new scene is created from procedural nodes, not a downloaded model. The portal uses SceneView's TextureSurface with alpha blending, PBR material instances, camera manipulator on welcome, and a locked camera during reveal. The SceneScope geometry and LightNode APIs were checked against the 4.79.0 release-tag source.
+The new scene is created from procedural nodes, not a downloaded model. The portal uses SceneView's TextureSurface with alpha blending, PBR material instances, camera manipulator on welcome, and a locked camera during reveal. The exact v4.79.0 LightNode/CubeNode/SphereNode/CylinderNode/TorusNode/LineNode/Node and rememberCameraNode/rememberCameraManipulator signatures were read back; point-light colors use the Float4 RGBA form. All PBR/unlit MaterialInstance handles are destroyed through MaterialLoader.destroyMaterialInstance in Compose DisposableEffect cleanup. SceneView's native node lifecycle detaches and destroys nodes on composition removal. These are source-level API checks only.
 
 **Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compile, runtime render, frame-time/GPU profiling, lint, test, CI, APK, emulator screenshot, TalkBack or physical-device acceptance has been performed. GitHub source read-back does not prove compatibility or runtime correctness.
 
