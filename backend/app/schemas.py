@@ -200,3 +200,19 @@ class ChatPresenceResponse(BaseModel):
     owner_last_active_at: datetime | None
     recipient_last_active_at: datetime | None
     online_window_seconds: int = 120
+
+
+class ChatInboxResponse(BaseModel):
+    conversations: list[ChatConversationItem]
+
+
+class ChatTimelineResponse(BaseModel):
+    conversation_id: str
+    request_status: str | None = None
+    messages: list[ChatMessageItem]
+    requests: list[ChatRequestItem]
+    presence: ChatPresenceResponse
+
+
+class ChatMessageSendResponse(BaseModel):
+    message: ChatMessageItem
