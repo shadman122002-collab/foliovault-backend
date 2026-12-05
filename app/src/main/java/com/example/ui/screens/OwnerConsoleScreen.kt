@@ -485,10 +485,16 @@ fun OwnerConsoleScreen(
                     pendingFolderImportName = selection.rootName
                     pendingFolderSkippedCount = selection.skippedCount
                 } catch (cancelled: CancellationException) {
+                    if (pendingFolderTreeUri == treeUri) {
+                        releaseFolderReadPermission(context, treeUri)
+                        pendingFolderTreeUri = null
+                    }
                     throw cancelled
                 } catch (error: Exception) {
-                    releaseFolderReadPermission(context, pendingFolderTreeUri)
-                    pendingFolderTreeUri = null
+                    if (pendingFolderTreeUri == treeUri) {
+                        releaseFolderReadPermission(context, treeUri)
+                        pendingFolderTreeUri = null
+                    }
                     localPickerError = error.message ?: "Unable to read PDFs from the selected folder."
                 } finally {
                     if (pickerMetadataJob === currentCoroutineContext()[Job]) {
@@ -511,6 +517,13 @@ fun OwnerConsoleScreen(
                 localPickerError = "The same PDF was selected more than once."
             } else {
                 pickerMetadataJob?.cancel()
+                releaseFolderReadPermission(context, pendingFolderTreeUri)
+                pendingFolderTreeUri = null
+                pendingPdfUris = null
+                pendingPdfNames = emptyList()
+                pendingPdfTitles = emptyList()
+                pendingFolderImportName = null
+                pendingFolderSkippedCount = 0
                 isResolvingPickerMetadata = true
                 val metadataJob = uploadScope.launch {
                     try {
