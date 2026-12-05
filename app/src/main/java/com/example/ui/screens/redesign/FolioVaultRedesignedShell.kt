@@ -1052,7 +1052,7 @@ private fun VaultUnlockRevealScreen(
             }
             Text(
                 if (role == AppRoleTab.OWNER.name) {
-                    "Owner session authenticated"
+                    "Opening Owner workspace"
                 } else {
                     "Device grant located"
                 },
