@@ -102,6 +102,8 @@ fun OwnerProfileScreen(
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
+            message = null
+            error = null
             scope.launch {
                 val decoded = try {
                     withContext(Dispatchers.IO) { decodeBoundedImage(context, uri) }
@@ -376,12 +378,16 @@ fun OwnerProfileScreen(
                                 val success = withContext(Dispatchers.IO) { store.save(cropped) }
                                 if (success) {
                                     val loaded = withContext(Dispatchers.IO) { store.load() }
-                                    savedAvatar?.takeIf { !it.isRecycled }?.recycle()
-                                    savedAvatar = loaded
-                                    message = "Profile photo saved on this device."
-                                    error = null
-                                    selectedImage = null
-                                    if (!source.isRecycled) source.recycle()
+                                    if (loaded == null) {
+                                        error = "The photo was written, but the saved image could not be verified. Your current preview was kept."
+                                    } else {
+                                        savedAvatar?.takeIf { !it.isRecycled }?.recycle()
+                                        savedAvatar = loaded
+                                        message = "Profile photo saved on this device."
+                                        error = null
+                                        selectedImage = null
+                                        if (!source.isRecycled) source.recycle()
+                                    }
                                 } else {
                                     error = "The photo could not be compressed below ${store.maxAvatarBytes / 1024} KB. Choose a smaller image."
                                 }
