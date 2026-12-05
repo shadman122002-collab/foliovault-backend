@@ -1081,6 +1081,14 @@ private fun OwnerOverviewV2(
         contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (state.documentsLoadError != null && state.documents.isNotEmpty()) {
+            item {
+                StatusMessageV2(
+                    "Vault totals and recent documents reflect the last successfully loaded records. Refresh failed: ${state.documentsLoadError}",
+                    danger = true,
+                )
+            }
+        }
         item {
             TintedContentPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1104,7 +1112,7 @@ private fun OwnerOverviewV2(
                     } else if (health != null) {
                         Text("Status: ${health.status}")
                         Text("Storage: ${health.storageBackend}", color = FolioVaultPalette.InkMuted)
-                        Text("Server time: ${health.serverTime}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                        Text("Server time: ${formatIsoTimestampV2(health.serverTime)}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
                     } else {
                         Text(state.healthError ?: "Health has not been checked.", color = FolioVaultPalette.InkMuted)
                     }
@@ -1135,14 +1143,6 @@ private fun OwnerOverviewV2(
         } else if (state.documents.isEmpty()) {
             item { MessagePanelV2("No documents yet", "Uploaded documents will appear here after the server confirms them.") }
         } else {
-            if (state.documentsLoadError != null) {
-                item {
-                    StatusMessageV2(
-                        "Showing previously loaded document records. The latest refresh failed: ${state.documentsLoadError}",
-                        danger = true,
-                    )
-                }
-            }
             items(state.documents.take(4), key = { it.documentId }) { doc ->
                 DocumentRowV2(doc, onClick = {
                     onAreaChange(OwnerArea.DOCUMENTS)
@@ -1843,6 +1843,14 @@ private fun OwnerMessageInboxPaneV2(
             }
         }
         item { Text("Start a conversation", fontWeight = FontWeight.SemiBold) }
+        if (state.documentsLoadError != null && state.documents.isNotEmpty()) {
+            item {
+                StatusMessageV2(
+                    "The bound-device choices below use previously loaded records. The latest refresh failed: ${state.documentsLoadError}",
+                    danger = true,
+                )
+            }
+        }
         if (boundDevices.isEmpty()) {
             item { Text("No bound devices are available yet.", color = FolioVaultPalette.InkMuted) }
         } else {
@@ -2461,7 +2469,7 @@ private fun RecipientGrantDetailsCardV2(
                 fontWeight = FontWeight.Medium,
             )
             if (expiry > 0L) Text(
-                "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
+                "Token expiry: ${formatEpochTimestampV2(expiry)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = FolioVaultPalette.InkMuted,
             )
@@ -2537,7 +2545,7 @@ private fun RecipientGrantRowV2(
             )
             val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
             if (expiry > 0L) Text(
-                "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
+                "Token expiry: ${formatEpochTimestampV2(expiry)}",
                 color = FolioVaultPalette.InkMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -3328,7 +3336,7 @@ private fun PresenceLineV2(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (online) "$label currently active" else "$label · last active ${lastActiveAt ?: "not reported"}",
+                if (online) "$label currently active" else "$label · last active ${formatIsoTimestampV2(lastActiveAt)}",
                 color = FolioVaultPalette.InkMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
