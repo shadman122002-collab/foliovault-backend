@@ -351,3 +351,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Replaced delete-then-rename avatar persistence with same-filesystem POSIX atomic rename in app-private storage. If replacement fails, the temporary file is removed and the previous saved avatar remains intact rather than being deleted before the new file is committed.
 - Source commit: `524441fe20f3955f56ff81b3d6d35bf029be8b76`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner avatar bitmap lifecycle — 5 December 2026
+- Reworked avatar crop/save cleanup so decoded, cropped and scaled bitmaps are recycled on success, compression failure, atomic-rename failure and thrown I/O errors. Temporary output files are also removed on every exit path.
+- Source commit: `555c7bcb63fd8d96a3c55cf83efc438bac86b7c4`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
