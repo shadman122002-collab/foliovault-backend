@@ -36,6 +36,14 @@ sealed class VaultResult<out T> {
     ) : VaultResult<Nothing>()
 }
 
+private data class RecipientRequestProof(
+    val authorization: String,
+    val deviceId: String,
+    val timestamp: String,
+    val nonce: String,
+    val signature: String,
+)
+
 class VaultRepository(
     private val bindingStore: SecureBindingStore,
     private val keyManager: DeviceSigningBackend,
@@ -575,6 +583,199 @@ class VaultRepository(
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
         safeApiCall { buildApi(normalizedUrl).ownerRevokeDevice("Bearer $token", deviceId) }
+    }
+
+
+    // --- Owner / Recipient text chat ---
+    suspend fun ownerChatInbox(serverUrl: String): VaultResult<ChatInboxResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalized).ownerChatInbox("Bearer $token") }
+    }
+
+    suspend fun ownerCreateChatRequest(serverUrl: String, grantId: String, initialMessage: String): VaultResult<ChatRequestItemDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall {
+                buildApi(normalized).ownerCreateChatRequest(
+                    "Bearer $token", grantId, ChatRequestCreateDto(initialMessage.trim()),
+                )
+            }
+        }
+
+    suspend fun ownerChatTimeline(serverUrl: String, conversationId: String): VaultResult<ChatTimelineResponseDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalized).ownerChatTimeline("Bearer $token", conversationId) }
+        }
+
+    suspend fun ownerAcceptChatRequest(serverUrl: String, conversationId: String, requestId: String): VaultResult<ChatRequestItemDto> =
+        ownerChatRequestDecision(serverUrl, conversationId, requestId, accept = true)
+
+    suspend fun ownerRejectChatRequest(serverUrl: String, conversationId: String, requestId: String): VaultResult<ChatRequestItemDto> =
+        ownerChatRequestDecision(serverUrl, conversationId, requestId, accept = false)
+
+    private suspend fun ownerChatRequestDecision(
+        serverUrl: String,
+        conversationId: String,
+        requestId: String,
+        accept: Boolean,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            if (accept) buildApi(normalized).ownerAcceptChatRequest("Bearer $token", conversationId, requestId)
+            else buildApi(normalized).ownerRejectChatRequest("Bearer $token", conversationId, requestId)
+        }
+    }
+
+    suspend fun ownerSendChatMessage(serverUrl: String, conversationId: String, body: String): VaultResult<ChatMessageItemDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall {
+                buildApi(normalized).ownerSendChatMessage("Bearer $token", conversationId, ChatMessageCreateDto(body.trim()))
+            }
+        }
+
+    suspend fun ownerResetDevicePolicy(serverUrl: String, deviceId: String): VaultResult<OwnerActionResponseDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalized).ownerResetDevicePolicy("Bearer $token", deviceId) }
+        }
+
+    suspend fun recipientCreateChatRequest(
+        binding: PersistedDeviceBinding,
+        initialMessage: String,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val proof = recipientChatProof(binding, "POST", "/api/v1/documents/" + binding.documentId + "/chat/requests")
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientCreateChatRequest(
+                binding.documentId, ChatRequestCreateDto(initialMessage.trim()),
+                proof.data.authorization, proof.data.deviceId, proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientChatTimeline(binding: PersistedDeviceBinding): VaultResult<ChatTimelineResponseDto> =
+        withContext(Dispatchers.IO) {
+            val proof = recipientChatProof(binding, "GET", "/api/v1/documents/" + binding.documentId + "/chat")
+            if (proof is VaultResult.Failure) return@withContext proof
+            proof as VaultResult.Success
+            safeApiCall {
+                buildApi(binding.serverUrl).recipientChatTimeline(
+                    binding.documentId, proof.data.authorization, proof.data.deviceId,
+                    proof.data.timestamp, proof.data.nonce, proof.data.signature,
+                )
+            }
+        }
+
+    suspend fun recipientAcceptChatRequest(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = true)
+
+    suspend fun recipientRejectChatRequest(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = false)
+
+    private suspend fun recipientChatRequestDecision(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+        accept: Boolean,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val action = if (accept) "accept" else "reject"
+        val path = "/api/v1/documents/" + binding.documentId + "/chat/requests/" + requestId + "/" + action
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            val api = buildApi(binding.serverUrl)
+            if (accept) api.recipientAcceptChatRequest(
+                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
+                proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            ) else api.recipientRejectChatRequest(
+                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
+                proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientSendChatMessage(
+        binding: PersistedDeviceBinding,
+        body: String,
+    ): VaultResult<ChatMessageItemDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/" + binding.documentId + "/chat/messages"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientSendChatMessage(
+                binding.documentId, ChatMessageCreateDto(body.trim()),
+                proof.data.authorization, proof.data.deviceId, proof.data.timestamp,
+                proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    private suspend fun recipientChatProof(
+        binding: PersistedDeviceBinding,
+        method: String,
+        path: String,
+    ): VaultResult<RecipientRequestProof> {
+        val tokenResult = ensureValidRecipientToken(binding)
+        if (tokenResult is VaultResult.Failure) return tokenResult
+        val token = tokenVault.recipientToken(binding.deviceId)
+            ?: return VaultResult.Failure("TOKEN_MISSING", "Access token unavailable.")
+        val timestamp = adjustedEpochSeconds().toString()
+        val nonce = RequestProofSigner.generateNonceHex()
+        val payload = RequestProofSigner.buildCanonicalRequestPayload(
+            method = method,
+            path = path,
+            queryItems = emptyList(),
+            deviceId = binding.deviceId,
+            rawToken = token,
+            timestampSeconds = timestamp.toLong(),
+            nonce = nonce,
+        )
+        val signature = try {
+            keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: Exception) {
+            return VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
+        }
+        return VaultResult.Success(
+            RecipientRequestProof(
+                authorization = "Bearer $token",
+                deviceId = binding.deviceId,
+                timestamp = timestamp,
+                nonce = nonce,
+                signature = signature,
+            ),
+        )
     }
 
     suspend fun checkServiceHealth(serverUrl: String): VaultResult<HealthDto> =
