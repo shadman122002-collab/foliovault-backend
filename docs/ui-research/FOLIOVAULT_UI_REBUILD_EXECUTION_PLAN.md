@@ -699,3 +699,13 @@ The detailed source record is `docs/ui-research/FOLIOVAULT_FOLDABLE_BOOK_POSTURE
 - Owner current/new/confirmation passphrase strings are cleared on credential-version/authentication state change and on Security screen disposal.
 - `showCurrent` and `showNext` visibility toggles are now reset to `false` at both boundaries, so returning to Security always begins with masked credential inputs.
 - The sensitive-input flag is reset in the same paths; the Activity can then recompute `FLAG_SECURE` from current protected/sensitive state.
+
+## 33. Folded compact fallback and Reader controls consolidation — 2026-12-05
+
+- When a separating vertical fold produces valid two-pane metrics, Owner, Recipient and Reader use the coordinate-aligned book layout.
+- If a vertical fold is reported but the app window itself is below 600dp and the two-pane metrics do not meet the minimum left/right widths, Owner/Recipient now fall back to the normal compact navigation and Reader to the compact toolbar. This avoids showing a resize error on a genuinely folded compact window.
+- If a wide window (600dp or above) reports a vertical fold but cannot supply the minimum two-pane widths, the UI asks the user to expand the window rather than intentionally spanning important content across the hinge.
+- Reader controls have been extracted to a standalone `ReaderControlsV2` composable. Compact and book-pane variants share the same page navigation, zoom state, Lamp state and close callbacks. Pinch zoom writes to that shared zoom state through `ReaderPageAreaV2`.
+- The right-pane width is now derived from absolute hinge bounds and used explicitly in Owner, Recipient, sign-in/activation context panes and the Reader. The measured left pane + hinge gutter + right pane therefore consume the available safe content width as a coordinated layout.
+
+Horizontal tabletop bounds are still captured but not yet used for coordinate-accurate top/bottom placement. Window-centered dialogs and physical hinge/IME posture changes still need device acceptance. No build or tests have run.
