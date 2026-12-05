@@ -597,3 +597,8 @@ Current capability correction:
 - Plus Jakarta Sans/Newsreader/JetBrains Mono are historical, not bundled active fonts. Current theme uses Serif display roles and system/Material sans UI roles.
 
 **Completion boundary:** the UI redesign is still in progress. No Gradle sync/build, lint, unit/UI/Android test, CI, APK, emulator render, TalkBack run, deployment or physical-device acceptance has been performed.
+## 28. G0 droplet layer ordering adjustment — 2026-12-05
+
+- The five low-opacity droplet/lens details have been extracted into `FolioVaultAtmosphereDetails` and are now called after the natural-photo layer and pearl veil, but before the interactive Owner/Recipient UI.
+- The call is inside the `!recipientState.viewer.isOpen` branch; the protected reader therefore receives no droplet layer. The G0 base gradient remains separate.
+- This adjusts only atmospheric layering, not content-surface material or PDF page rendering. Source read-back confirmed the theme composable and root call.
