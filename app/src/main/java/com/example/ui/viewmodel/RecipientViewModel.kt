@@ -399,6 +399,18 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                val activeViewer = _uiState.value.viewer
+                val activeBinding = activeViewer.documentBinding
+                if (
+                    !activeViewer.isOpen ||
+                    activeViewer.isPrivacyVeilActive ||
+                    activeBinding == null ||
+                    activeBinding.serverUrl != binding.serverUrl ||
+                    activeBinding.deviceId != binding.deviceId ||
+                    activeBinding.documentId != binding.documentId
+                ) {
+                    return@launch
+                }
                 val message = error.message ?: "This protected page could not be loaded. Check access and local storage, then retry."
                 _uiState.update { state ->
                     state.copy(
@@ -411,6 +423,11 @@ class RecipientViewModel(
                     )
                 }
                 return@launch
+            }
+            if (result is VaultResult.Failure && result.code == "LOCAL_BINDING_SAVE_FAILED") {
+                // Repository has already cleared the RAM token; keep the global grant
+                // snapshot in sync even if this page request has since become stale.
+                clearTokenFromGrantSnapshot(binding.deviceId)
             }
             val activeViewer = _uiState.value.viewer
             val activeBinding = activeViewer.documentBinding
@@ -434,9 +451,6 @@ class RecipientViewModel(
                         purgeMemoryPageCache()
                         handleVaultFailure(binding, result)
                     } else {
-                        if (result.code == "LOCAL_BINDING_SAVE_FAILED") {
-                            clearTokenFromGrantSnapshot(binding.deviceId)
-                        }
                         _uiState.update { state ->
                             state.copy(
                                 viewer = state.viewer.copy(
