@@ -127,6 +127,7 @@ fun FolioVaultAppShell(
         onOwnerPassphraseChange = ownerViewModel::updatePassphrase,
         onOwnerSignIn = ownerViewModel::signIn,
         onOwnerRefresh = ownerViewModel::refreshDocuments,
+        onOwnerHealthRefresh = ownerViewModel::checkServiceHealth,
         onOwnerUpload = ownerViewModel::uploadPdf,
         onGenerateCode = ownerViewModel::generateActivationCode,
         onDismissGeneratedCode = ownerViewModel::dismissGeneratedCode,
