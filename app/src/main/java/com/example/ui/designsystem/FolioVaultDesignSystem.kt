@@ -16,8 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -31,6 +35,13 @@ import androidx.compose.ui.unit.sp
  * FolioVault's new Light Glass system. Tokens are isolated from the rejected UI.
  * Translucent surfaces use tint, edge light and elevation; no false backdrop-blur claim.
  */
+enum class FolioVaultAtmosphereScene { MISTY_FOREST, ALPINE_LAKE }
+
+private const val FOLIOVAULT_MISTY_FOREST_URL =
+    "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=2000&q=60"
+private const val FOLIOVAULT_ALPINE_LAKE_URL =
+    "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=2000&q=60"
+
 object FolioVaultPalette {
     // Opalescent base: warm pearl-white with restrained rose/lavender/cyan undertones.
     val Atmosphere = Color(0xFFF7F4F7)
@@ -242,6 +253,8 @@ fun FolioVaultGlassSurface(
 @Composable
 fun FolioVaultAtmosphere(
     modifier: Modifier = Modifier,
+    scene: FolioVaultAtmosphereScene = FolioVaultAtmosphereScene.MISTY_FOREST,
+    photoOpacity: Float = 0.12f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -258,7 +271,36 @@ fun FolioVaultAtmosphere(
                 ),
             ),
     ) {
-        // Quiet mist-and-water silhouettes: atmospheric only, never behind dense text.
+        // Decorative nature photography is loaded from the photographer's public Unsplash CDN URL.
+        // No app data, document identifiers, or user content are included in these image requests.
+        // The gradient below remains the offline fallback if the image is unavailable.
+        AsyncImage(
+            model = when (scene) {
+                FolioVaultAtmosphereScene.MISTY_FOREST -> FOLIOVAULT_MISTY_FOREST_URL
+                FolioVaultAtmosphereScene.ALPINE_LAKE -> FOLIOVAULT_ALPINE_LAKE_URL
+            },
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(photoOpacity.coerceIn(0f, 0.55f)),
+        )
+        // A light opal veil keeps the photographic scene atmospheric rather than wallpaper-like.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0x48FFFCFE),
+                            Color(0x22F3EAF2),
+                            Color(0x35FFFFFF),
+                        ),
+                    ),
+                ),
+        )
+        // Small optical details remain behind all information-dense surfaces.
         Canvas(Modifier.fillMaxSize()) {
             val distantRidge = androidx.compose.ui.graphics.Path().apply {
                 moveTo(0f, size.height * 0.70f)
@@ -272,7 +314,7 @@ fun FolioVaultAtmosphere(
                 lineTo(0f, size.height)
                 close()
             }
-            drawPath(distantRidge, Color(0x105C91B8))
+            drawPath(distantRidge, Color(0x075C91B8))
 
             val nearRidge = androidx.compose.ui.graphics.Path().apply {
                 moveTo(0f, size.height * 0.79f)
@@ -285,7 +327,7 @@ fun FolioVaultAtmosphere(
                 lineTo(0f, size.height)
                 close()
             }
-            drawPath(nearRidge, Color(0x0DFFFFFF))
+            drawPath(nearRidge, Color(0x06FFFFFF))
 
             drawOval(
                 color = Color(0x10FFFFFF),
