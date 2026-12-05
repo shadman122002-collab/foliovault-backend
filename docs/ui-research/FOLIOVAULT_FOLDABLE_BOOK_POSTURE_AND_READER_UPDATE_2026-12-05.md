@@ -97,3 +97,11 @@ The active root now distinguishes a narrow folded/compact window from a wide win
 - Reader controls were extracted to the standalone `ReaderControlsV2` composable. Compact and book-pane modes share page navigation, zoom, Lamp and close callbacks; pinch zoom writes to the same shared zoom state as explicit zoom controls.
 
 This preserves the source requirement that folded devices use compact UI while unfolded usable foldables use two panes. It remains source-only and still requires real folded/unfolded device acceptance.
+
+## 10. Accessibility and source-only consistency update — 2026-12-05
+
+- `StatusMessageV2` now exposes status and error text as a polite live region so changed server outcomes can be announced by assistive technology.
+- Fold-pane and workspace header titles expose heading semantics.
+- The book-side Reader Lamp control exposes a state description for lowered/on versus retracted/off.
+- The latest GitHub read-back source scan checked the Owner/Recipient ViewModel call names, `@Composable` declaration markers, three book-metrics call sites, four measured right-pane widths, four vertical-fold split guards, Reader shared zoom callback, privacy veil control gating, `FLAG_SECURE`, Recipient activation-code protection, Activity focus/lifecycle privacy hooks, AndroidX WindowManager dependency, SceneView dependency, compileSdk 37, JVM 21 and SceneView 4.79.0. All inspected source checks passed.
+- This remains static source inspection; it does not establish successful Kotlin/Compose compilation or runtime rendering.
