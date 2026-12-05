@@ -266,6 +266,43 @@ private fun BlueCoreMark(modifier: Modifier = Modifier) {
         val front = androidx.compose.ui.geometry.Offset(cx, cy + unit * 0.52f)
         val lowerLeft = androidx.compose.ui.geometry.Offset(cx - unit * 0.86f, cy + unit * 0.02f)
         val lowerRight = androidx.compose.ui.geometry.Offset(cx + unit * 0.86f, cy + unit * 0.02f)
+        val archTopLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.78f, cy - unit * 1.52f)
+        val archSize = androidx.compose.ui.geometry.Size(unit * 3.56f, unit * 3.18f)
+        val archCorner = androidx.compose.ui.geometry.CornerRadius(unit * 0.42f)
+        drawRoundRect(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.84f),
+                    Color(0xFFE4EFF5).copy(alpha = 0.52f),
+                    Color(0xFFECE8F6).copy(alpha = 0.48f),
+                ),
+                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            ),
+            topLeft = archTopLeft,
+            size = archSize,
+            cornerRadius = archCorner,
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.92f),
+            topLeft = archTopLeft,
+            size = archSize,
+            cornerRadius = archCorner,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = Color(0xFF9CCDE0).copy(alpha = 0.44f),
+            topLeft = androidx.compose.ui.geometry.Offset(cx - unit * 1.38f, cy - unit * 1.18f),
+            size = androidx.compose.ui.geometry.Size(unit * 2.76f, unit * 2.34f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.32f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()),
+        )
+        drawLine(
+            Color.White.copy(alpha = 0.64f),
+            androidx.compose.ui.geometry.Offset(cx - unit * 1.48f, cy + unit * 1.15f),
+            androidx.compose.ui.geometry.Offset(cx + unit * 1.48f, cy + unit * 1.15f),
+            strokeWidth = 2.dp.toPx(),
+        )
         val glow = Color(0xFF64B8E8).copy(alpha = 0.22f)
         drawCircle(glow, radius = unit * 1.34f, center = androidx.compose.ui.geometry.Offset(cx, cy))
         drawLine(Color(0xFF8EDDF2), top, left, strokeWidth = 5.dp.toPx())
