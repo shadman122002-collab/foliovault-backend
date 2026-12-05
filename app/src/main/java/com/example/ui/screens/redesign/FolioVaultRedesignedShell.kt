@@ -1655,8 +1655,8 @@ private fun RecipientHomeScreen(
 ) {
     val grants = (state.screenState as RecipientScreenState.BoundVault).grants
     val bindings = grants.bindings
-    val activeTokens = grants.activeTokenDeviceIds.size
-    val needsAttention = grants.accessIssues.size
+    val activeTokens = bindings.count { it.deviceId in grants.activeTokenDeviceIds }
+    val needsAttention = bindings.count { it.deviceId in grants.accessIssues }
     val quickAccess = bindings.take(3)
 
     val introCard: @Composable () -> Unit = {
