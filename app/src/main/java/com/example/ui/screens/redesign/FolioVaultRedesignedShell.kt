@@ -519,6 +519,7 @@ fun FolioVaultRedesignedShell(
                                             error = recipientState.chatError,
                                             status = recipientState.chatStatus,
                                             onSelectBinding = onRecipientChatLoad,
+                                            onClear = onRecipientChatClear,
                                             onStartRequest = onRecipientChatStart,
                                             onDecision = onRecipientChatDecision,
                                             onSendMessage = onRecipientChatSend,
@@ -1830,6 +1831,7 @@ private fun RecipientMessagesScreen(
     error: String?,
     status: String?,
     onSelectBinding: (PersistedDeviceBinding) -> Unit,
+    onClear: () -> Unit,
     onStartRequest: (PersistedDeviceBinding, String) -> Unit,
     onDecision: (PersistedDeviceBinding, String, Boolean) -> Unit,
     onSendMessage: (PersistedDeviceBinding, String) -> Unit,
@@ -1858,7 +1860,10 @@ private fun RecipientMessagesScreen(
                 )
             }
             if (binding != null) {
-                TextButton(onClick = { localSelectedDeviceId = null }) {
+                TextButton(onClick = {
+                    localSelectedDeviceId = null
+                    onClear()
+                }) {
                     Icon(Icons.Default.ArrowBack, contentDescription = null)
                     Text("Grants")
                 }
