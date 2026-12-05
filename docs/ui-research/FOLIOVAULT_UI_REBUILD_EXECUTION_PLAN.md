@@ -310,7 +310,7 @@ These are source-level UI changes only and remain pending the later authorized s
 - `02-Light-Mode-Reference.png` — use only the clearly white/light panels for Light Mode materials, density, color relationships and visual hierarchy. Ignore dark panels.
 - `FolioVault_UI_Reference_Pages.pdf` — the cover explicitly separates the vault storyboard from the app boards and says only the white/light panels (labelled 14–17) define Light Mode.
 - `FolioVault_UI_Reference_Atlas_12_Pages.pdf` — use its light-labelled wide/tablet panels (09–12) for responsive structure and Light Mode treatment.
-- **Repository asset check (2026-12-05):** the two reference-board entries remain in the user's Library folder `/FolioVault Design References/`, but are not present in the canonical Git tree. Their Library display names end in `.png`; materialized raw bytes currently identify as RIFF/WEBP, so a transfer must preserve the bytes and use a matching `.webp` filename (or recover a confirmed original PNG), not commit a mismatched extension. The exact reference-board binary transfer into `docs/ui-research/reference-boards/` remains outstanding and must not be marked complete until the files are present and verified on `main`.
+- **Repository asset check (2026-12-05):** both original reference boards remain preserved in the user's Library folder `/FolioVault Design References/` and in the persistent saved-reference collection. Their underlying file bytes are WebP despite `.png` display names. Optimized 480×320 WebP repository previews are now committed under `docs/ui-references/reference-boards/`: `01-Full-App-Reference-preview.webp` (Git blob `7dee2af8111285b519a148c7658ea776833202b7`) and `02-Light-Mode-Reference-preview.webp` (Git blob `58ae4962f7ab4cc9895d62aae9b145755292e4f7`). The originals remain in Library; the committed copies are reduced-size visual references, not replacements for the originals.
 - The storyboard's mechanical dark safe is only a camera/motion sequence reference. The product vault is the later-approved luminous blue geometric cube/core framed by a lightweight translucent glass architecture.
 
 ### Screen map
@@ -410,11 +410,23 @@ Commits:
 - **Blue computational core:** circuit details now span the front, top, and right projected faces, with a layered front processor outline and contact pins. The vault remains stylized projected 3D geometry, not a physically based render-engine scene.
 - **Source-only state:** these changes have been committed and fetched back from GitHub. No Gradle build, emulator render, screenshot, tests, lint, CI, APK or deployment was run.
 
+
+### 13.7 Typography and app identity polish (2026-12-05)
+
+- The Light Glass design system now uses the existing bundled font resources: Plus Jakarta Sans for UI text, Newsreader for display headings, and JetBrains Mono for technical labels. All styles are mapped through the shared Compose typography tokens.
+- The Android platform window theme is Light Mode aligned, and adaptive launcher icons now use the opalescent enclosure / blue computational core identity, including a monochrome vector variant.
+- The two repository reference-board previews are optimized copies only; their full-resolution originals remain preserved in the Library and saved-reference collection.
+
+Commits:
+- Bundled typography mapping: `52d0267a7cc088edeb3e55f4331c54865a0926b4`, corrected remaining UI font mapping: `b2c0771f9b95340e2a7dac21ac004daa4c6e0b1e`.
+- Opalescent launcher background: `d44a17207255c28e33bacd96fbf87613cabc99fb`; blue-core foreground: `586e94d5363743863d08249159aad8c526a2e1b5`; monochrome mark: `5dad13ee54e0e076ab6cf2ea3cc45facd849c94a`; adaptive launcher icon: `f6b07e7f31b076e6b85634a803cbe651bbb611c4`.
+- Repository reference-board previews: `4f515627dc80334c67ab05e81c3b16ac88ad1719`.
+
 ### 13.5 Verification boundary and remaining work
 
 - The two images were saved as ChatGPT reference images and their descriptions/decisions were committed to the repository's research documentation.
 - The cross-platform research and original G0–G4 material hierarchy remain active.
 - Source changes have not been compiled or rendered in an emulator/device. No build, test, lint, CI, APK, or deployment was run; this remains intentionally blocked until the entire UI redesign is complete.
 - Continue source-only review and implementation across the complete Owner and Recipient UI. Keep unsupported folders/messaging features non-functional/blocked unless backend/API scope is separately approved.
-- Natural-scene photography remains a separate asset task. A source/license manifest now records two Unsplash candidates (Martina Nette's misty evergreen forest; Sergey Pesterev's Banff lake reflection) and the rights/integration gate. These are candidates only: the original binaries have not been downloaded, checksummed, or bundled; do not claim the nature-photo integration is complete. Integrate authentic, properly licensed files without obscuring dense content.
-- Complete the vault material and system-core treatment, all remaining screen compositions and responsive/accessibility behavior, then perform the user-approved visual acceptance. Verification follows only after UI completion.
+- Natural-scene photography is integrated as decorative CDN-backed atmosphere through Coil Compose: the Banff lake appears on vault welcome, and the misty evergreen forest appears on authorization reveal and low-intensity workspace backgrounds. A pearl/cream fallback remains available when images cannot load. Creator/source/license provenance and the CDN privacy boundary are documented in `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`. This implementation is network-backed, not locally bundled/offline-first; the CDN receives normal connection metadata, but no FolioVault document data or credentials are included in the image request.
+- The implementation/documentation pass for the supported Owner and Recipient UI is recorded as source-complete; unsupported messaging/folders remain blocked by absent API contracts. Remaining pre-verification work is a final source-only audit of all changed paths and a user visual-acceptance review of the committed screenshots/rendered app after the user later authorizes building. Do not infer runtime correctness from source review.
