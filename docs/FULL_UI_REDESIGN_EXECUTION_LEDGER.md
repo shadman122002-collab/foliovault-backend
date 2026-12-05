@@ -357,3 +357,9 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Reworked avatar crop/save cleanup so decoded, cropped and scaled bitmaps are recycled on success, compression failure, atomic-rename failure and thrown I/O errors. Temporary output files are also removed on every exit path.
 - Source commit: `555c7bcb63fd8d96a3c55cf83efc438bac86b7c4`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Owner avatar preview recovery — 5 December 2026
+- Malformed or unsupported image decoding now resolves to the profile's normal validation error state instead of allowing a preview-decoding exception to escape the picker coroutine. Rejected image bytes are still cleared.
+- Source commit: `79e90dda53eb78b1b29fa60bd53fd324a492b766`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
