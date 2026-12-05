@@ -91,13 +91,25 @@ fun OwnerProfileScreen(
     }
 
     LaunchedEffect(store) {
-        savedAvatar = withContext(Dispatchers.IO) { store.load() }
+        try {
+            savedAvatar = withContext(Dispatchers.IO) { store.load() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            error = "The saved profile photo could not be loaded."
+        }
     }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
-                val decoded = withContext(Dispatchers.IO) { decodeBoundedImage(context, uri) }
+                val decoded = try {
+                    withContext(Dispatchers.IO) { decodeBoundedImage(context, uri) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
                 if (decoded == null) {
                     error = "This image could not be opened. Choose another image."
                 } else {
@@ -182,10 +194,20 @@ fun OwnerProfileScreen(
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                withContext(Dispatchers.IO) { store.delete() }
-                                savedAvatar?.takeIf { !it.isRecycled }?.recycle()
-                                savedAvatar = null
-                                message = "Local profile photo removed."
+                                isSaving = true
+                                try {
+                                    withContext(Dispatchers.IO) { store.delete() }
+                                    savedAvatar?.takeIf { !it.isRecycled }?.recycle()
+                                    savedAvatar = null
+                                    message = "Local profile photo removed."
+                                    error = null
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    error = "The local profile photo could not be removed."
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         },
                         enabled = !isSaving,
@@ -262,8 +284,10 @@ fun OwnerProfileScreen(
     selectedImage?.let { source ->
         AlertDialog(
             onDismissRequest = {
-                selectedImage = null
-                if (!source.isRecycled) source.recycle()
+                if (!isSaving) {
+                    selectedImage = null
+                    if (!source.isRecycled) source.recycle()
+                }
             },
             title = { Text("Adjust profile photo") },
             text = {
