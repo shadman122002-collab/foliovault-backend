@@ -348,21 +348,21 @@ These are source-level UI changes only and remain pending the later authorized s
 
 The user clarified the two visual references and explicitly reaffirmed that the broader cross-platform OS research remains part of the design basis.
 
-### 9.1 Newly saved visual references
+### 13.1 Newly saved visual references
 
 - Saved reference image: **FolioVault Reference 1 — Blue System Core**.
 - Saved reference image: **FolioVault Reference 2 — Milky Opalescent Vault**.
 - Both are stored in ChatGPT's saved reference-image collection as assets.
 - The source images remain distinct references: Reference 2 governs the preferred outer material/theme; Reference 1 governs the central technology-core identity.
 
-### 9.2 Current visual direction
+### 13.2 Current visual direction
 
 - **Outer surface/theme:** milky opalescent glass, pearlescent frosted acrylic, creamy diffusion, soft background blur, restrained pink/lavender/cyan iridescence, and gentle luminous edge highlights.
 - **Central core:** transparent blue crystalline cube, intricate circuit traces, layered electronic architecture, electric-blue/cyan pathways, and precise 3D depth. The user's *Ra.One* comparison is a visual analogy for the system-core impression.
 - **Combined identity:** a luxurious, soft opalescent world around a powerful blue computational core.
 - The app must not become uniformly blue/circuit-themed; the core must not become a pink decorative safe.
 
-### 9.3 Cross-platform research is retained
+### 13.3 Cross-platform research is retained
 
 The existing research remains mandatory and was not replaced by the two vault references:
 
@@ -374,7 +374,7 @@ The existing research remains mandatory and was not replaced by the two vault re
 - Android / Jetpack Compose — adaptive layouts based on available window size and posture, with measured rendering effects.
 - W3C WCAG 2.2 — contrast, readable type, focus/accessibility, and reduced motion.
 
-### 9.4 Source changes committed (source-only; not runtime-verified)
+### 13.4 Source changes committed (source-only; not runtime-verified)
 
 - app/src/main/java/com/example/ui/designsystem/FolioVaultDesignSystem.kt
   - Added warm pearl/opal base tokens and subtle rose/lavender/cyan undertones.
@@ -390,7 +390,7 @@ Commits:
 - Opalescent design-system tokens: 73ef229be60daee41a3097135d5689849dcffab4
 - Opalescent vault shell and blue circuit core: 29a012b8313dbce57f440d4c5ea48994ffbde7d8
 
-### 9.5 Verification boundary and remaining work
+### 13.5 Verification boundary and remaining work
 
 - The two images were saved as ChatGPT reference images and their descriptions/decisions were committed to the repository's research documentation.
 - The cross-platform research and original G0–G4 material hierarchy remain active.
