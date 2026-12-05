@@ -656,3 +656,7 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 - Welcome camera movement precedes orbit interaction; the orbit gesture is enabled only once the camera reaches its home point. If system animations are disabled, the camera snaps to its settled pose.
 - The authorization reveal stages radial-lock/pin movement before the door swing and holds briefly at the unlocked threshold. The Lamp and PDF reader are separate; the vault reveal does not change document authorization.
 - Coarse accessibility state descriptions follow the same mechanical-unlock and door-swing boundary, not an earlier approximate threshold.
+## 31. Recipient Library search-selection semantics — 2026-12-05
+
+- The selected grant is always resolved within the current filtered list. A selected item hidden by search cannot remain visible in the split-pane detail view or be the target of selected-item actions.
+- The first current match is selected when the previous selection is outside the filtered set; no-match state clears detail content. This uses local persisted grant data and does not imply a remote search endpoint.
