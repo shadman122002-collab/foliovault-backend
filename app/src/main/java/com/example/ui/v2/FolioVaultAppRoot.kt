@@ -932,7 +932,7 @@ private fun OwnerDocumentsV2(
     BackHandler(enabled = selected != null) { onDocumentSelect(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 720.dp
+        val splitPane = maxWidth >= 640.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
@@ -1602,52 +1602,70 @@ private fun RecipientLibraryV2(
         query.isBlank() || it.documentTitle.contains(query, true) ||
             it.recipientLabel.contains(query, true) || it.ownerNote.contains(query, true)
     }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Button(onClick = { viewModel.addAnotherDocument(); showAdd = true }, enabled = !state.isBusy) { Text("Add access") }
-            }
-        }
-        item {
-            OutlinedTextField(query, { query = it }, label = { Text("Search grants") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        }
-        if (filtered.isEmpty()) {
-            item { MessagePanelV2("No matching grants", "Try another document title, recipient label or note.") }
-        } else {
-            items(filtered, key = { it.deviceId }) { binding ->
-                TintedContentPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
-                        Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
-                        Text("${binding.pageCount} pages · ${binding.keySecurityLevel} · ${binding.keyFingerprint}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Button(onClick = { viewModel.openProtectedDocument(binding) }, enabled = !state.isBusy) { Text("Read") }
-                            OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew access") }
-                            TextButton(onClick = { onDeviceSelect(binding.deviceId) }) { Text("Details") }
-                        }
-                        TextButton(onClick = { unlinkTarget = binding }, enabled = !state.isBusy) { Text("Remove from this device") }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val splitPane = maxWidth >= 640.dp
+        if (splitPane) {
+            Row(
+                Modifier.fillMaxSize().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RecipientGrantListPaneV2(
+                    bindings = filtered,
+                    allBindingsCount = bindings.size,
+                    selected = selected,
+                    query = query,
+                    onQueryChange = { query = it },
+                    onAdd = { viewModel.addAnotherDocument(); showAdd = true },
+                    onRead = { viewModel.openProtectedDocument(it) },
+                    onRenew = { viewModel.renewTokenManually(it) },
+                    onSelect = { onDeviceSelect(it.deviceId) },
+                    onUnlink = { unlinkTarget = it },
+                    busy = state.isBusy,
+                    modifier = Modifier.width(280.dp).fillMaxHeight(),
+                )
+                if (foldInfo?.orientation == FoldingFeature.Orientation.VERTICAL) {
+                    Spacer(Modifier.width(foldInfo.hingeWidth.coerceAtLeast(16.dp)))
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    if (selected != null) {
+                        RecipientGrantDetailsPaneV2(
+                            binding = selected,
+                            grants = grants,
+                            state = state,
+                            onRead = { viewModel.openProtectedDocument(selected) },
+                            onRenew = { viewModel.renewTokenManually(selected) },
+                            onUnlink = { unlinkTarget = selected },
+                        )
+                    } else {
+                        MessagePanelV2(
+                            title = "Select a document",
+                            body = "Choose a protected grant to review its device binding, token status and access details.",
+                        )
                     }
                 }
             }
+        } else {
+            RecipientGrantListPaneV2(
+                bindings = filtered,
+                allBindingsCount = bindings.size,
+                selected = selected,
+                query = query,
+                onQueryChange = { query = it },
+                onAdd = { viewModel.addAnotherDocument(); showAdd = true },
+                onRead = { viewModel.openProtectedDocument(it) },
+                onRenew = { viewModel.renewTokenManually(it) },
+                onSelect = { onDeviceSelect(it.deviceId) },
+                onUnlink = { unlinkTarget = it },
+                busy = state.isBusy,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-        if (selected != null) item {
-            TintedContentPanel(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Selected grant details", fontWeight = FontWeight.SemiBold)
-                    Text(selected.documentTitle)
-                    Text("Device ID: ${selected.deviceId}", style = MaterialTheme.typography.bodySmall)
-                    Text("Activation reference: ${selected.activationRef}", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        if (state.errorBanner != null) item { StatusMessageV2(state.errorBanner, danger = true) }
-        if (state.statusBanner != null) item { StatusMessageV2(state.statusBanner) }
     }
+
+    if (state.errorBanner != null) StatusMessageV2(state.errorBanner, danger = true)
+    if (state.statusBanner != null) StatusMessageV2(state.statusBanner)
+
     if (showAdd) RecipientAddGrantDialogV2(
         state = state,
         viewModel = viewModel,
@@ -1666,6 +1684,132 @@ private fun RecipientLibraryV2(
             },
             dismissButton = { TextButton(onClick = { unlinkTarget = null }, enabled = !state.isBusy) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun RecipientGrantListPaneV2(
+    bindings: List<PersistedDeviceBinding>,
+    allBindingsCount: Int,
+    selected: PersistedDeviceBinding?,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onRead: (PersistedDeviceBinding) -> Unit,
+    onRenew: (PersistedDeviceBinding) -> Unit,
+    onSelect: (PersistedDeviceBinding) -> Unit,
+    onUnlink: (PersistedDeviceBinding) -> Unit,
+    busy: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Button(onClick = onAdd, enabled = !busy) { Text("Add access") }
+            }
+            Text("${allBindingsCount} device-bound grant(s)", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+        }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = { Text("Search grants") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (bindings.isEmpty()) {
+            item { MessagePanelV2("No matching grants", "Try another document title, recipient label or note.") }
+        } else {
+            items(bindings, key = { it.deviceId }) { binding ->
+                val active = selected?.deviceId == binding.deviceId
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onSelect(binding) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (active) Color(0xFFF2F7FC) else Color.White.copy(alpha = 0.94f),
+                    border = androidx.compose.foundation.BorderStroke(
+                        if (active) 1.5.dp else 1.dp,
+                        if (active) FolioVaultPalette.Cobalt.copy(alpha = 0.55f) else FolioVaultPalette.Line,
+                    ),
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(binding.documentTitle, fontWeight = FontWeight.SemiBold)
+                        Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
+                        Text(
+                            "${binding.pageCount} pages · ${binding.keySecurityLevel}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioVaultPalette.InkMuted,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { onRead(binding) }, enabled = !busy) { Text("Read") }
+                            OutlinedButton(onClick = { onRenew(binding) }, enabled = !busy) { Text("Renew") }
+                        }
+                        TextButton(onClick = { onUnlink(binding) }, enabled = !busy) {
+                            Text("Remove from this device")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientGrantDetailsPaneV2(
+    binding: PersistedDeviceBinding,
+    grants: BoundGrantState?,
+    state: RecipientUiState,
+    onRead: () -> Unit,
+    onRenew: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    val issue = grants?.accessIssues?.get(binding.deviceId)
+    val activeToken = binding.deviceId in grants?.activeTokenDeviceIds.orEmpty()
+    val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text("Grant details", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        }
+        item {
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(binding.documentTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(binding.recipientLabel, color = FolioVaultPalette.InkMuted)
+                    if (binding.ownerNote.isNotBlank()) Text(binding.ownerNote)
+                    Divider(color = FolioVaultPalette.Line)
+                    Text("${binding.pageCount} pages", color = FolioVaultPalette.InkMuted)
+                    Text("Device ID: ${binding.deviceId}", style = MaterialTheme.typography.bodySmall)
+                    Text("Activation reference: ${binding.activationRef}", style = MaterialTheme.typography.bodySmall)
+                    Text("Key security: ${binding.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
+                    Text("Key fingerprint: ${binding.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (activeToken) "Token active in app memory" else "Token renewal required",
+                        color = if (activeToken) FolioVaultPalette.Success else FolioVaultPalette.Warning,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    if (expiry > 0L) Text(
+                        "Token expiry: ${DateFormat.getDateTimeInstance().format(Date(expiry * 1000L))}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkMuted,
+                    )
+                    if (issue != null) StatusMessageV2(issue, danger = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onRead, enabled = !state.isBusy && issue == null) { Text("Read") }
+                        OutlinedButton(onClick = onRenew, enabled = !state.isBusy) { Text("Renew access") }
+                    }
+                    TextButton(onClick = onUnlink, enabled = !state.isBusy) { Text("Remove local grant") }
+                }
+            }
+        }
     }
 }
 
