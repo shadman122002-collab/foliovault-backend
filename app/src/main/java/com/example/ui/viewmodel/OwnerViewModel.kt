@@ -482,15 +482,19 @@ class OwnerViewModel(
                     it.copy(isChatBusy = false, chatError = result.message)
                 }
                 is VaultResult.Success -> {
+                    val timelineResult = repository.ownerChatTimeline(current.serverUrl, result.data.conversationId)
+                    val inboxResult = repository.ownerChatInbox(current.serverUrl)
                     _uiState.update {
                         it.copy(
                             isChatBusy = false,
                             selectedChatConversationId = result.data.conversationId,
+                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data,
+                            chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations ?: it.chatConversations,
+                            chatError = (timelineResult as? VaultResult.Failure)?.message
+                                ?: (inboxResult as? VaultResult.Failure)?.message,
                             chatStatus = "Message request sent to the bound Recipient device.",
                         )
                     }
-                    refreshChatInbox()
-                    openChatConversation(result.data.conversationId)
                 }
             }
         }
@@ -512,14 +516,18 @@ class OwnerViewModel(
                     it.copy(isChatBusy = false, chatError = result.message)
                 }
                 is VaultResult.Success -> {
+                    val timelineResult = repository.ownerChatTimeline(current.serverUrl, conversationId)
+                    val inboxResult = repository.ownerChatInbox(current.serverUrl)
                     _uiState.update {
                         it.copy(
                             isChatBusy = false,
+                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data,
+                            chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations ?: it.chatConversations,
+                            chatError = (timelineResult as? VaultResult.Failure)?.message
+                                ?: (inboxResult as? VaultResult.Failure)?.message,
                             chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
                         )
                     }
-                    openChatConversation(conversationId)
-                    refreshChatInbox()
                 }
             }
         }
