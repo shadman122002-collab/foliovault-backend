@@ -560,3 +560,9 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Owner PDF upload now explicitly rethrows `CancellationException` so structured cancellation is not converted into a normal upload error. The same `finally` block zeroes the original PDF byte array and clears the private active-buffer reference on all terminal paths.
 - The Root source read-back confirms the Recipient grant-list selected state uses its `selected` parameter (no stale `target` variable); Owner upload dialog outside/back dismiss is guarded while busy.
 - Dialog audit: async/destructive dialogs for session revoke, document enable/disable, device revoke, local-grant unlink, grant removal and Owner PDF upload all guard dismissal while busy. Activation-code dialog is informational after the one-time code has been generated.
+## 24. Cached Owner record refresh indicators — 2026-12-05
+
+- Owner Overview now shows a progress panel while previously loaded document records are being refreshed.
+- Owner Documents list and detail show separate refresh progress when a cached list/detail is still displayed; the empty-cache initial-load panel remains the only indicator in that case.
+- Bound Devices and Owner Messages' Start-a-conversation device selector also show refresh progress while preserving cached choices. Refresh failure shows the previously recorded stale-data warning instead.
+- This keeps old records visible rather than blanking the UI during refresh and distinguishes initial loading, refresh-in-progress and refresh-failure states.
