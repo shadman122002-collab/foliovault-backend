@@ -23,6 +23,7 @@ on:
       - foliovault-reference-redesign-work10-20261204
       - foliovault-reference-redesign-work11-20261204
       - foliovault-reference-redesign-work12-20261204
+      - foliovault-full-ui-redesign-20261204
     paths:
       - "app/**"
       - "gradle/**"
