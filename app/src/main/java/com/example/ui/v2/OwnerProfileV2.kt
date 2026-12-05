@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.ui.profile.LocalOwnerAvatarStore
@@ -311,7 +313,13 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        DefaultOwnerPortraitV2(Modifier.fillMaxSize())
+                        DefaultOwnerPortraitV2(
+                            Modifier
+                                .fillMaxSize()
+                                .semantics {
+                                    contentDescription = "Default Owner profile portrait"
+                                },
+                        )
                     }
                 }
                 Text("Owner profile", style = MaterialTheme.typography.headlineSmall)
