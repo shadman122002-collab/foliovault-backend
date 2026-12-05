@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.Build
 import android.provider.Settings
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1404,8 +1405,35 @@ private fun OwnerUploadDialogV2(
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUri = uri
-        selectedFileLabel = uri?.lastPathSegment?.substringAfterLast('/') ?: "PDF selected"
         fileError = null
+        if (uri == null) {
+            selectedFileLabel = ""
+        } else {
+            selectedFileLabel = "Reading file name…"
+            scope.launch {
+                val displayName = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.query(
+                            uri,
+                            arrayOf(OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null,
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                if (index >= 0) cursor.getString(index) else null
+                            } else null
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                selectedFileLabel = displayName?.takeIf { it.isNotBlank() }
+                    ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                    ?: "document.pdf"
+            }
+        }
     }
 
     AlertDialog(
@@ -2501,7 +2529,17 @@ private fun RecipientChatThreadPaneV2(
             }
         }
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
-        if (state.chatError != null) item { StatusMessageV2(state.chatError, danger = true) }
+        if (state.chatError != null) {
+            item {
+                StatusMessageV2(state.chatError, danger = true)
+                if (target != null && timeline == null) {
+                    TextButton(
+                        onClick = { viewModel.loadChatTimeline(target) },
+                        enabled = !state.isChatBusy,
+                    ) { Text("Retry conversation status") }
+                }
+            }
+        }
         if (state.chatStatus != null) item { StatusMessageV2(state.chatStatus) }
     }
 }
