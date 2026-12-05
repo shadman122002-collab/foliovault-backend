@@ -12,7 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -44,42 +47,49 @@ private const val FOLIOVAULT_MISTY_FOREST_URL =
 private const val FOLIOVAULT_ALPINE_LAKE_URL =
     "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=2000&q=60"
 
+
+private val LocalFolioVaultDarkTheme = staticCompositionLocalOf { false }
+
 object FolioVaultPalette {
-    // Opalescent base: warm pearl-white with restrained rose/lavender/cyan undertones.
-    val Atmosphere = Color(0xFFF7F4F7)
-    val AtmosphereHigh = Color(0xFFF0ECF4)
-    val Mist = Color(0xFFEAE5F0)
-    val Cloud = Color(0xFFFFFFFF)
-    val OpalCream = Color(0xFFFFF4EC)
-    val OpalRose = Color(0xFFF4DCEB)
-    val OpalLavender = Color(0xFFE7E0F7)
-    val OpalCyan = Color(0xFFDDF2F3)
-    val OpalPearl = Color(0xFFFFFBFE)
+    private val isDark: Boolean
+        @Composable get() = LocalFolioVaultDarkTheme.current
 
-    val Ink = Color(0xFF17283B)
-    val InkSecondary = Color(0xFF52677C)
-    val InkMuted = Color(0xFF53687C)
+    // Warm pearl/opal in Light Mode; deep plum/graphite in Dark Mode.
+    val Atmosphere: Color @Composable get() = if (isDark) Color(0xFF11131B) else Color(0xFFF7F4F7)
+    val AtmosphereHigh: Color @Composable get() = if (isDark) Color(0xFF1A1D28) else Color(0xFFF0ECF4)
+    val Mist: Color @Composable get() = if (isDark) Color(0xFF292D3A) else Color(0xFFEAE5F0)
+    val Cloud: Color @Composable get() = if (isDark) Color(0xFF242733) else Color(0xFFFFFFFF)
+    val OpalCream: Color @Composable get() = if (isDark) Color(0xFF3A3037) else Color(0xFFFFF4EC)
+    val OpalRose: Color @Composable get() = if (isDark) Color(0xFF422C3D) else Color(0xFFF4DCEB)
+    val OpalLavender: Color @Composable get() = if (isDark) Color(0xFF302B43) else Color(0xFFE7E0F7)
+    val OpalCyan: Color @Composable get() = if (isDark) Color(0xFF243A43) else Color(0xFFDDF2F3)
+    val OpalPearl: Color @Composable get() = if (isDark) Color(0xFF20232E) else Color(0xFFFFFBFE)
 
-    val CoreBlue = Color(0xFF2067D6)
-    val CoreBlueDeep = Color(0xFF174DB8)
-    val CoreCyan = Color(0xFF63D8F2)
-    val CoreIce = Color(0xFFBDEEFF)
+    val Ink: Color @Composable get() = if (isDark) Color(0xFFF1F0F5) else Color(0xFF17283B)
+    val InkSecondary: Color @Composable get() = if (isDark) Color(0xFFC0C4D1) else Color(0xFF52677C)
+    val InkMuted: Color @Composable get() = if (isDark) Color(0xFFA7AFBF) else Color(0xFF53687C)
 
-    // Milky translucent fills: soft body, diffused colour, and a creamy pearl cast.
-    val GlassWhite = Color(0xE8FFFCFD)
-    val GlassMilky = Color(0xEAFBF8FA)
-    val GlassPearl = Color(0xD9FFF6FB)
-    val GlassBlue = Color(0xCFEAF4FC)
-    val GlassEdge = Color(0xDFFFFFFF)
-    val GlassEdgeCool = Color(0x8CC4BBD7)
+    // Blue remains the identity accent; the deeper text/edge blue is lifted for dark surfaces.
+    val CoreBlue: Color = Color(0xFF2067D6)
+    val CoreBlueDeep: Color @Composable get() = if (isDark) Color(0xFF9CC6FF) else Color(0xFF174DB8)
+    val CoreCyan: Color @Composable get() = if (isDark) Color(0xFF6BCBE1) else Color(0xFF63D8F2)
+    val CoreIce: Color @Composable get() = if (isDark) Color(0xFF9BD9ED) else Color(0xFFBDEEFF)
 
-    val Success = Color(0xFF167A63)
-    val SuccessSurface = Color(0xFFE7F5F0)
-    val Warning = Color(0xFF98600D)
-    val WarningSurface = Color(0xFFFFF4DB)
-    val Danger = Color(0xFFB83B48)
-    val DangerSurface = Color(0xFFFFECEE)
-    val FocusRing = Color(0xFF2067D6)
+    // Milky translucent fills retain the soft opalescent character in both schemes.
+    val GlassWhite: Color @Composable get() = if (isDark) Color(0xE82A2E39) else Color(0xE8FFFCFD)
+    val GlassMilky: Color @Composable get() = if (isDark) Color(0xEA282C37) else Color(0xEAFBF8FA)
+    val GlassPearl: Color @Composable get() = if (isDark) Color(0xD9343040) else Color(0xD9FFF6FB)
+    val GlassBlue: Color @Composable get() = if (isDark) Color(0xCF2D3D50) else Color(0xCFEAF4FC)
+    val GlassEdge: Color @Composable get() = if (isDark) Color(0xA0E6ECF7) else Color(0xDFFFFFFF)
+    val GlassEdgeCool: Color @Composable get() = if (isDark) Color(0x8C90A9C7) else Color(0x8CC4BBD7)
+
+    val Success: Color @Composable get() = if (isDark) Color(0xFF76DAB7) else Color(0xFF167A63)
+    val SuccessSurface: Color @Composable get() = if (isDark) Color(0xFF233B36) else Color(0xFFE7F5F0)
+    val Warning: Color @Composable get() = if (isDark) Color(0xFFFFCF78) else Color(0xFF98600D)
+    val WarningSurface: Color @Composable get() = if (isDark) Color(0xFF3C3426) else Color(0xFFFFF4DB)
+    val Danger: Color @Composable get() = if (isDark) Color(0xFFFF9CA5) else Color(0xFFB83B48)
+    val DangerSurface: Color @Composable get() = if (isDark) Color(0xFF422A32) else Color(0xFFFFECEE)
+    val FocusRing: Color @Composable get() = if (isDark) Color(0xFF9CC6FF) else Color(0xFF2067D6)
 }
 
 enum class FolioVaultWindowWidthClass { COMPACT, MEDIUM, EXPANDED }
@@ -116,30 +126,60 @@ object FolioVaultElevation {
     val signature: Dp = 18.dp
 }
 
-private val FolioVaultColorScheme = lightColorScheme(
-    primary = FolioVaultPalette.CoreBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCEBFF),
-    onPrimaryContainer = FolioVaultPalette.CoreBlueDeep,
-    secondary = Color(0xFF4D687F),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE5EEF6),
-    onSecondaryContainer = FolioVaultPalette.Ink,
-    tertiary = FolioVaultPalette.CoreCyan,
-    onTertiary = FolioVaultPalette.Ink,
-    background = FolioVaultPalette.Atmosphere,
-    onBackground = FolioVaultPalette.Ink,
-    surface = Color.White,
-    onSurface = FolioVaultPalette.Ink,
-    surfaceVariant = FolioVaultPalette.Mist,
-    onSurfaceVariant = FolioVaultPalette.InkSecondary,
-    outline = Color(0xFFBDCCD9),
-    outlineVariant = Color(0xFFD9E3EC),
-    error = FolioVaultPalette.Danger,
-    onError = Color.White,
-    errorContainer = FolioVaultPalette.DangerSurface,
-    onErrorContainer = FolioVaultPalette.Danger,
-)
+
+@Composable
+private fun folioVaultColorScheme(darkTheme: Boolean) = if (darkTheme) {
+    darkColorScheme(
+        primary = FolioVaultPalette.CoreBlueDeep,
+        onPrimary = Color(0xFF0C1E37),
+        primaryContainer = Color(0xFF243B5F),
+        onPrimaryContainer = Color(0xFFD5E5FF),
+        secondary = FolioVaultPalette.InkSecondary,
+        onSecondary = Color(0xFF151923),
+        secondaryContainer = FolioVaultPalette.Mist,
+        onSecondaryContainer = FolioVaultPalette.Ink,
+        tertiary = FolioVaultPalette.CoreCyan,
+        onTertiary = Color(0xFF10232B),
+        background = FolioVaultPalette.Atmosphere,
+        onBackground = FolioVaultPalette.Ink,
+        surface = FolioVaultPalette.Cloud,
+        onSurface = FolioVaultPalette.Ink,
+        surfaceVariant = FolioVaultPalette.Mist,
+        onSurfaceVariant = FolioVaultPalette.InkSecondary,
+        outline = Color(0xFF697386),
+        outlineVariant = Color(0xFF454B5A),
+        error = FolioVaultPalette.Danger,
+        onError = Color(0xFF381018),
+        errorContainer = FolioVaultPalette.DangerSurface,
+        onErrorContainer = FolioVaultPalette.Danger,
+    )
+} else {
+    lightColorScheme(
+        primary = FolioVaultPalette.CoreBlue,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFDCEBFF),
+        onPrimaryContainer = FolioVaultPalette.CoreBlueDeep,
+        secondary = Color(0xFF4D687F),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE5EEF6),
+        onSecondaryContainer = FolioVaultPalette.Ink,
+        tertiary = FolioVaultPalette.CoreCyan,
+        onTertiary = FolioVaultPalette.Ink,
+        background = FolioVaultPalette.Atmosphere,
+        onBackground = FolioVaultPalette.Ink,
+        surface = Color.White,
+        onSurface = FolioVaultPalette.Ink,
+        surfaceVariant = FolioVaultPalette.Mist,
+        onSurfaceVariant = FolioVaultPalette.InkSecondary,
+        outline = Color(0xFFBDCCD9),
+        outlineVariant = Color(0xFFD9E3EC),
+        error = FolioVaultPalette.Danger,
+        onError = Color.White,
+        errorContainer = FolioVaultPalette.DangerSurface,
+        onErrorContainer = FolioVaultPalette.Danger,
+    )
+}
+
 
 private val FolioVaultUiFont = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Normal),
@@ -213,18 +253,23 @@ private val FolioVaultTypography = Typography(
 )
 
 @Composable
-fun FolioVaultLightGlassTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = FolioVaultColorScheme,
-        typography = FolioVaultTypography,
-        shapes = Shapes(
-            small = RoundedCornerShape(10.dp),
-            medium = FolioVaultShape.control,
-            large = FolioVaultShape.card,
-            extraLarge = FolioVaultShape.panel,
-        ),
-        content = content,
-    )
+fun FolioVaultLightGlassTheme(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalFolioVaultDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = folioVaultColorScheme(darkTheme),
+            typography = FolioVaultTypography,
+            shapes = Shapes(
+                small = RoundedCornerShape(10.dp),
+                medium = FolioVaultShape.control,
+                large = FolioVaultShape.card,
+                extraLarge = FolioVaultShape.panel,
+            ),
+            content = content,
+        )
+    }
 }
 
 /**
