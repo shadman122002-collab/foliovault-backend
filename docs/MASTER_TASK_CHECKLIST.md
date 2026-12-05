@@ -120,3 +120,11 @@ These are focused source fixes, not completion of the full Owner/Recipient redes
 - Successful upload/folder completion uses a success banner; batch/folder errors remain errors. A folder-filing failure after upload cannot be overwritten by a success message.
 - Source commits: `439ce37`, `0a644c3`, `ddb083e`.
 - These corrections improve the Owner upload flow but do not complete the full UI redesign. No verification stage has been run.
+
+
+### Additional 5 December 2026 — Recipient profile and role-boundary refinements
+- Added a truthful empty state to Recipient Profile when the installation has no stored document/device bindings.
+- The active chat inbox now receives only its own role's thread map; the inactive role's cached chat collection is excluded from the composable input.
+- Both chat-specific and general operation status/error snackbars are restricted to the active workspace, and cached feedback is not replayed across role changes.
+- Source commits: `0572f31`, `efea5eb`, `e07062d`, `52c80ff`.
+- These source corrections do not constitute full UI completion or visual acceptance. Verification remains prohibited until all UI sections are implemented and the user authorizes the test phase.
