@@ -144,3 +144,10 @@ These are focused source fixes, not completion of the full Owner/Recipient redes
 - Owner credential rotation/revoke-all confirmations explicitly warn that in-flight Owner operations will be interrupted.
 - Source commits: `9ca2091`, `59786ab`, `524441f`, `555c7bc`, `79e90dd`, `4100eca`.
 - This remains source-only implementation. No test/build/CI run has been initiated; full UI implementation and acceptance remain open.
+
+
+### Superseding UI source checkpoint — 5 December 2026
+- Source-level pass across the active Owner/Recipient app shell and all production UI sections is complete: vault onboarding/activation, dashboards, Owner/Recipient library and folders, grant/device management, upload, profile, notifications, chat inbox/thread, PDF preparation and protected reader.
+- Final corrections include role-scoped chat feedback baselining, cancellation-safe folder-picker permission release, and latest-state cleanup for pending folder/avatar data.
+- Commits: `df90760`, `943f8d3`, `d348dc2`.
+- UI source implementation is ready for verification. Runtime compilation, section-wise tests, visual/emulator acceptance and physical-device acceptance are not yet verified. No merge to main, release APK or deployment is authorized by this checkpoint.
