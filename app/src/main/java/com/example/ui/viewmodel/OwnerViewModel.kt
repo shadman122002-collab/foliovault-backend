@@ -337,6 +337,7 @@ class OwnerViewModel(
     fun signOut() {
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             repository.ownerLogout(serverUrl)
             _uiState.update {
                 it.copy(
