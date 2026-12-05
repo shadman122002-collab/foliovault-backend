@@ -410,3 +410,9 @@ Recent commits:
 - PBR lock rings, eight retracting pins, hinge barrels and frame fasteners now use a soft rose-metal color (`#D4A8B9`) with high metallic response. It replaces the previous gold hardware, aligning more closely with the approved blue-core reference board.
 - Commit `d33202899f3c9e53c0f690b598a5c4bf5ceedc6c`; read-back SHA `b3ae6c1cd35dfdddf89e84a6959b13cc10a01af0`.
 - No emulator render or physical-device visual acceptance was run; actual band visibility through the translucent door remains a later visual-review item.
+## 34. Reader interaction lock during close/privacy — 2026-12-05
+
+- Added `interactionEnabled = !closeRequested && !viewer.isPrivacyVeilActive` to each protected page.
+- Lazy page requests, pinch/bounded-pan input and page retry now respect that flag. Reset zoom also disables during privacy veil, matching zoom in/out.
+- The Lamp remains governed by one progress value and calls `onClosed()` only after retraction reaches its endpoint.
+- Commit `ec9b1887e10b731613c8bb9ab412a64858a8cf5d`; Root read-back SHA `51f863c705da3ec1ba70ad2a6ecb229ee5a0e8f4`.
