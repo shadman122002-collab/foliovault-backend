@@ -438,3 +438,10 @@ Recent commits:
 - Owner ViewModel commit `330bc542752b26a280591626eb78bf13a79b45f8`; Recipient ViewModel commit `ea40e60e1a090042a72adfad5ddba7946f183ae8`.
 - Partial-success refinement commits: Owner `2189ad188c2c8b9927da621cba2073e86b1ea4e4`; Recipient `5420927a8ca4d3879207ad24c4192bdc7587ce18`.
 - GitHub read-back SHAs: Owner `45b75d139a5308c19bb2c0754dd6a65da0b71da3`; Recipient `324228b827a615c948a366c148641e09589faa27`. This is source read-back only; no compile, test or runtime verification was run.
+## 38. ViewModel async failure scan — 2026-12-05
+
+- Owner remaining ViewModel launches covered: `refreshDocuments`, `checkServiceHealth`, `generateActivationCode`, `toggleDocumentEnabled`, `revokeDevice`, `rotateCredential`, `revokeAllSessions`, `resetDeviceChatPolicy`; each now catches ordinary exceptions to release the matching busy state and rethrows coroutine cancellation.
+- `refreshDocuments` retains the last cached list and exposes `documentsLoadError`; `checkServiceHealth` retains last successful health and exposes `healthError`.
+- Existing `signOut` handles remote logout failure by completing local sign-out and displaying a remote-unconfirmed warning.
+- Recipient `initialize` catches storage exceptions and enters `BootstrapFailed`; `unlinkDevice` catches local removal errors, resets busy state and explicitly keeps server-side authorization unchanged.
+- This was a source scan/read-back. No test, build or device run.
