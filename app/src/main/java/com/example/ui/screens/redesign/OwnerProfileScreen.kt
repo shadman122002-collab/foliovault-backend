@@ -327,7 +327,12 @@ fun OwnerProfileScreen(
             },
             title = { Text("Adjust profile photo") },
             text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
                         "Drag to position. Pinch or use the slider to zoom.",
                         style = MaterialTheme.typography.bodySmall,
@@ -343,15 +348,17 @@ fun OwnerProfileScreen(
                             .size(CROP_VIEWPORT_DP.dp)
                             .clip(CircleShape)
                             .background(FolioVaultPalette.Mist)
-                            .pointerInput(source) {
-                                detectTransformGestures { _, pan, zoomChange, _ ->
-                                    val nextZoom = (currentZoom * zoomChange).coerceIn(1f, 3f)
-                                    val nextScale = max(viewportSizePx / source.width, viewportSizePx / source.height) * nextZoom
-                                    val limitX = max(0f, (source.width * nextScale - viewportSizePx) / 2f)
-                                    val limitY = max(0f, (source.height * nextScale - viewportSizePx) / 2f)
-                                    zoom = nextZoom
-                                    offsetX = (currentOffsetX + pan.x).coerceIn(-limitX, limitX)
-                                    offsetY = (currentOffsetY + pan.y).coerceIn(-limitY, limitY)
+                            .pointerInput(source, isSaving) {
+                                if (!isSaving) {
+                                    detectTransformGestures { _, pan, zoomChange, _ ->
+                                        val nextZoom = (currentZoom * zoomChange).coerceIn(1f, 3f)
+                                        val nextScale = max(viewportSizePx / source.width, viewportSizePx / source.height) * nextZoom
+                                        val limitX = max(0f, (source.width * nextScale - viewportSizePx) / 2f)
+                                        val limitY = max(0f, (source.height * nextScale - viewportSizePx) / 2f)
+                                        zoom = nextZoom
+                                        offsetX = (currentOffsetX + pan.x).coerceIn(-limitX, limitX)
+                                        offsetY = (currentOffsetY + pan.y).coerceIn(-limitY, limitY)
+                                    }
                                 }
                             },
                         contentAlignment = Alignment.Center,
