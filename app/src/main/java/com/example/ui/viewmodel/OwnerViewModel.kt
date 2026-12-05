@@ -434,6 +434,10 @@ class OwnerViewModel(
     }
 
     fun openChatConversation(conversationId: String) {
+        if (conversationId.isBlank()) {
+            clearSelectedChat()
+            return
+        }
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
         viewModelScope.launch {
