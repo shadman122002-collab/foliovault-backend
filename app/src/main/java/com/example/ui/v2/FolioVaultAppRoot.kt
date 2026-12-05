@@ -1953,7 +1953,13 @@ private fun OwnerMessageInboxPaneV2(
             item { Text("No bound devices are available yet.", color = FolioVaultPalette.InkMuted) }
         } else {
             items(boundDevices, key = { "start-${it.second.deviceId}" }) { pair ->
-                OwnerStartChatRowV2(pair.first, pair.second, state.isChatBusy, viewModel)
+                OwnerStartChatRowV2(
+                    document = pair.first,
+                    device = pair.second,
+                    busy = state.isChatBusy,
+                    requestStatus = state.chatStatus,
+                    viewModel = viewModel,
+                )
             }
         }
         if (state.isChatBusy) item { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
@@ -2090,9 +2096,15 @@ private fun OwnerStartChatRowV2(
     document: OwnerDocumentItemDto,
     device: DeviceSummaryDto,
     busy: Boolean,
+    requestStatus: String?,
     viewModel: OwnerViewModel,
 ) {
     var message by rememberSaveable(device.deviceId) { mutableStateOf("") }
+    LaunchedEffect(requestStatus, device.deviceId) {
+        if (requestStatus == "Message request sent to the bound Recipient device.") {
+            message = ""
+        }
+    }
     TintedContentPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
@@ -2105,7 +2117,7 @@ private fun OwnerStartChatRowV2(
                 minLines = 2,
             )
             Button(
-                onClick = { viewModel.createChatRequest(device.deviceId, message.trim()); message = "" },
+                onClick = { viewModel.createChatRequest(device.deviceId, message.trim()) },
                 enabled = !busy && message.isNotBlank() && !device.isRevoked && document.isEnabled,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Send chat request") }
@@ -2886,7 +2898,10 @@ private fun RecipientChatThreadPaneV2(
     }
     LaunchedEffect(state.chatStatus, target?.deviceId) {
         if (state.chatStatus == "Message sent.") draft = ""
-        if (state.chatStatus == "Chat request sent to the Owner.") opening = ""
+        if (
+            state.chatStatus == "Chat request sent to the Owner." ||
+            state.chatStatus == "Request submitted. Refresh to view its status."
+        ) opening = ""
     }
 
     LazyColumn(
