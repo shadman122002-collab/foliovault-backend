@@ -1459,6 +1459,7 @@ private fun FolioVaultNavigation(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactOwnerNavigation = maxWidth < 420.dp
+        val compactRecipientNavigation = maxWidth < 380.dp
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
             shape = FolioVaultShape.panel,
@@ -1477,7 +1478,7 @@ private fun FolioVaultNavigation(
                             onClick = { onRecipientDestination(destination) },
                             icon = { Icon(icon, contentDescription = label) },
                             label = { Text(label) },
-                            alwaysShowLabel = true,
+                            alwaysShowLabel = !compactRecipientNavigation || recipientDestination == destination.name,
                         )
                     }
                     NavigationBarItem(
@@ -1486,7 +1487,7 @@ private fun FolioVaultNavigation(
                         enabled = !recipientBusy,
                         icon = { Icon(Icons.Default.Add, contentDescription = "Add access") },
                         label = { Text("Add access") },
-                        alwaysShowLabel = true,
+                        alwaysShowLabel = !compactRecipientNavigation,
                     )
                 } else {
                     OwnerDestination.values().forEach { destination ->
@@ -1502,7 +1503,7 @@ private fun FolioVaultNavigation(
                             onClick = { onOwnerDestination(destination) },
                             icon = { Icon(icon, contentDescription = label) },
                             label = { Text(label) },
-                            alwaysShowLabel = !compactOwnerNavigation,
+                            alwaysShowLabel = !compactOwnerNavigation || ownerDestination == destination.name,
                         )
                     }
                 }
