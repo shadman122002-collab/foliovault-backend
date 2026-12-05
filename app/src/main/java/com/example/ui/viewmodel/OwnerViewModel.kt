@@ -29,6 +29,8 @@ data class OwnerUiState(
     val statusBanner: String? = null,
     val errorBanner: String? = null,
     val isCheckingSession: Boolean = false,
+    val hasLoadedDocuments: Boolean = false,
+    val documentsLoadError: String? = null,
 )
 
 class OwnerViewModel(
@@ -107,14 +109,35 @@ class OwnerViewModel(
         checkServiceHealth()
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    errorBanner = null,
+                    documentsLoadError = null,
+                )
+            }
             when (val res = repository.ownerListDocuments(serverUrl)) {
-                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Failure -> {
+                    if (res.code in OWNER_SESSION_FAILURE_CODES) {
+                        handleOwnerFailure(res)
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                hasLoadedDocuments = true,
+                                documentsLoadError = res.message,
+                                errorBanner = res.message,
+                            )
+                        }
+                    }
+                }
                 is VaultResult.Success -> {
                     _uiState.update {
                         it.copy(
                             isBusy = false,
                             documents = res.data,
+                            hasLoadedDocuments = true,
+                            documentsLoadError = null,
                         )
                     }
                 }
@@ -315,21 +338,27 @@ class OwnerViewModel(
     }
 
     private fun handleOwnerFailure(failure: VaultResult.Failure) {
-        val sessionExpired = failure.code in setOf(
-            "OWNER_AUTH_REQUIRED",
-            "OWNER_SESSION_REVOKED",
-            "OWNER_SESSION_EXPIRED",
-            "OWNER_CREDENTIAL_REVOKED",
-        )
+        val sessionExpired = failure.code in OWNER_SESSION_FAILURE_CODES
         _uiState.update {
             it.copy(
                 isBusy = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
                 documents = if (sessionExpired) emptyList() else it.documents,
+                hasLoadedDocuments = if (sessionExpired) false else it.hasLoadedDocuments,
+                documentsLoadError = if (sessionExpired) null else it.documentsLoadError,
                 latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
                 sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
                 errorBanner = failure.message,
             )
         }
+    }
+
+    private companion object {
+        val OWNER_SESSION_FAILURE_CODES = setOf(
+            "OWNER_AUTH_REQUIRED",
+            "OWNER_SESSION_REVOKED",
+            "OWNER_SESSION_EXPIRED",
+            "OWNER_CREDENTIAL_REVOKED",
+        )
     }
 }
