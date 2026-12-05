@@ -3223,7 +3223,7 @@ private fun ProtectedReaderV2(
             ) { Text("Zoom in") }
             TextButton(
                 onClick = { readerZoom = 1f },
-                enabled = readerZoom > 1.001f && !closeRequested,
+                enabled = readerZoom > 1.001f && !closeRequested && !viewer.isPrivacyVeilActive,
             ) { Text("Reset zoom") }
         }
         Divider(color = FolioVaultPalette.Line)
@@ -3268,7 +3268,9 @@ private fun ProtectedReaderV2(
                 ) {
                     items(viewer.totalPages) { index ->
                         val page = index + 1
-                        LaunchedEffect(page) { onRequestPage(page) }
+                        LaunchedEffect(page, interactionEnabled) {
+                            if (interactionEnabled) onRequestPage(page)
+                        }
                         Box(
                             Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
@@ -3279,6 +3281,7 @@ private fun ProtectedReaderV2(
                                 loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
                                 error = viewer.pageErrors[page],
                                 zoom = readerZoom,
+                                interactionEnabled = !closeRequested && !viewer.isPrivacyVeilActive,
                                 onZoomChange = { readerZoom = it },
                                 onRetry = { onRetryPage(page) },
                                 modifier = Modifier.fillMaxWidth().widthIn(max = 820.dp),
@@ -3423,6 +3426,7 @@ private fun ProtectedPdfPageV2(
     loading: Boolean,
     error: String?,
     zoom: Float,
+    interactionEnabled: Boolean,
     onZoomChange: (Float) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -3462,8 +3466,8 @@ private fun ProtectedPdfPageV2(
                                 translationX = offset.x
                                 translationY = offset.y
                             }
-                            .pointerInput(page) {
-                                awaitEachGesture {
+                            .pointerInput(page, interactionEnabled) {
+                                if (interactionEnabled) awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false)
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -3509,7 +3513,7 @@ private fun ProtectedPdfPageV2(
                 }
                 error != null -> {
                     Text(error, color = FolioVaultPalette.Danger)
-                    TextButton(onClick = onRetry) { Text("Retry page") }
+                    TextButton(onClick = onRetry, enabled = interactionEnabled) { Text("Retry page") }
                 }
                 loading -> CircularProgressIndicator(Modifier.padding(28.dp))
                 else -> Text("Loading page $page…", modifier = Modifier.padding(24.dp), color = FolioVaultPalette.InkMuted)
