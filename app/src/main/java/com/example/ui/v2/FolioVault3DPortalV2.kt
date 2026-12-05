@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.google.android.filament.LightManager
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
+import io.github.sceneview.math.Color as SceneColor
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Size
@@ -109,6 +111,20 @@ internal fun FolioVault3DPortalV2(
         val circuit = remember(materialLoader) {
             materialLoader.createUnlitColorInstance(Color(0xFF9AEAF4))
         }
+
+        // Soft blue/cool and warm point lights create readable specular separation on the PBR surfaces.
+        LightNode(
+            type = LightManager.Type.POINT,
+            intensity = 1500f,
+            position = Position(-2.2f, 1.9f, 2.2f),
+            color = SceneColor(0.72f, 0.88f, 1f),
+        )
+        LightNode(
+            type = LightManager.Type.POINT,
+            intensity = 720f,
+            position = Position(2.4f, -0.9f, 1.9f),
+            color = SceneColor(1f, 0.82f, 0.63f),
+        )
 
         // A stepped plinth and four independent rails create a hollow, tangible enclosure.
         CubeNode(
