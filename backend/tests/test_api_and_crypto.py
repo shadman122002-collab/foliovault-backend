@@ -949,12 +949,12 @@ def test_chat_policy_ban_blocks_device_and_owner_can_reset_policy():
 
 def test_android_shared_request_proof_golden_vector():
     expected = (
-        "3:GET\\n"
-        "11:/v1/docs/é\\n"
-        "41:q=a%2Bb&q=space%20value&slash=%2F&tilde=~\\n"
-        "8:device-1\\n"
-        "43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs\\n"
-        "10:1700000000\\n"
+        "3:GET\n"
+        "11:/v1/docs/é\n"
+        "41:q=a%2Bb&q=space%20value&slash=%2F&tilde=~\n"
+        "8:device-1\n"
+        "43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs\n"
+        "10:1700000000\n"
         "16:0123456789abcdef"
     )
     actual = build_canonical_request_payload(
@@ -976,9 +976,9 @@ def test_android_shared_request_proof_golden_vector():
 
 def test_android_shared_challenge_payload_golden_vector():
     expected = (
-        "8:bm9uY2U=\\n"
-        "9:device-π\\n"
-        "6:doc-é\\n"
+        "8:bm9uY2U=\n"
+        "9:device-π\n"
+        "6:doc-é\n"
         "20:2026-12-05T12:00:00Z"
     )
     actual = build_challenge_signing_payload(
