@@ -478,6 +478,10 @@ Commits:
 
 ### 13.9 SceneView 4.79 Filament vault and toolchain (2026-12-05)
 
+### 13.10 Vault motion sequence (2026-12-05)
+
+The master specification's motion note requires camera approach, authentication, mechanical unlocking and door opening in that order. Current source implementation now follows that sequence: welcome camera moves from Z=9.0 to Z=5.7 over 2.6 seconds; orbit remains disabled until the approach finishes; a successful Owner/Recipient authorization gate triggers counter-rotating lock rings and retracting radial pins; after a short hold, the hinge-mounted door swings open. System animator-disabled state snaps directly to the final pose. Exact numeric timing, distance, ring turns and hinge angle are implementation choices because the source does not prescribe values. This is presentation only; server authorization remains authoritative.
+
 - The active welcome/reveal renderer is FolioVault3DPortalV2.kt, a procedural SceneView/Filament PBR scene; the earlier Canvas vault illustration is removed.
 - Current toolchain: SceneView 4.79.0, AGP 9.5.2, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, compileSdk 37, Java/Kotlin JVM target 21 and 16 KB native alignment. minSdk 24 and targetSdk 36 remain.
 - The exact upstream v4.79.0 release tag was used for the version catalog, wrapper and Android module compile/JVM settings.
