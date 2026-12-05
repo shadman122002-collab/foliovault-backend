@@ -31,7 +31,7 @@ jobs:
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.3.1"
+          gradle-version: "9.9.2"
 
       - name: Create ephemeral CI debug signing key
         run: |
@@ -65,7 +65,7 @@ jobs:
 
       - name: Android lint, unit tests and debug APK
         run: |
-          gradle --no-daemon --stacktrace \
+          ./gradlew --no-daemon --stacktrace \
             :app:lintDebug \
             :app:testDebugUnitTest \
             :app:assembleDebug
@@ -77,7 +77,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
