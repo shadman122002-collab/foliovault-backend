@@ -1753,7 +1753,12 @@ private fun OwnerOverviewScreen(
                 modifier = Modifier.weight(1f),
             )
         }
-        Button(onClick = onUpload, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp), shape = FolioVaultShape.capsule) {
+        Button(
+            onClick = onUpload,
+            enabled = !state.isBusy,
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
+            shape = FolioVaultShape.capsule,
+        ) {
             Icon(Icons.Default.UploadFile, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text("Upload a protected PDF")
