@@ -1,22 +1,25 @@
 package com.example
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.*
+import android.view.WindowManager
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
 
-/**
- * Instrumented test, which will execute on an Android device.
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
-@RunWith(AndroidJUnit4::class)
-class ExampleInstrumentedTest {
-  @Test
-  fun useAppContext() {
-    // Context of the app under test.
-    val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-    assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
-  }
+class FolioVaultStartupInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun welcomeWorkspaceRendersAndSensitiveWindowFlagStartsCleared() {
+        composeRule.onNodeWithText("Choose your workspace").assertIsDisplayed()
+
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
+            assertEquals("Welcome screen must not start with stale protected-content state", 0, secureFlag)
+        }
+    }
 }
