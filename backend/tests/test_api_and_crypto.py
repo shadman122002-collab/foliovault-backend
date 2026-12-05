@@ -31,8 +31,9 @@ from app.crypto import (  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 import app.main as main_module  # noqa: E402
-from app.models import AccessEvent, ActivationCode, DeviceBinding, OwnerCredential, RecipientGrant  # noqa: E402
+from app.models import AccessEvent, ActivationCode, DeviceBinding, OwnerCredential, PdfPreparation, RecipientGrant  # noqa: E402
 from app.chat_models import CapturePolicyState, ChatMessage  # noqa: E402
+from app.pdf_preparation import encrypt_prepared_page, prepared_page_blob_key  # noqa: E402
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -408,6 +409,110 @@ def test_multiple_recipient_grants_are_independent_and_device_scoped():
         grants = listed.json()[0]["grants"]
         assert len(grants) == 2
         assert {g["recipient_label"] for g in grants} == {"Alex Rivera", "Recipient B"}
+
+def test_reader_can_open_first_page_while_remaining_pages_are_preparing(monkeypatch):
+    async def keep_background_job_queued(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(main_module, "start_pdf_preparation", keep_background_job_queued)
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=2)
+        private_key, public_key_spki = _generate_ec_keypair()
+        activated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key_spki,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "UNKNOWN",
+                "device_label": "Progressive reader test",
+            },
+        )
+        assert activated.status_code == 200, activated.text
+        device_id = activated.json()["device_id"]
+        token = activated.json()["access_token"]
+
+        start_path = f"/api/v1/documents/{document_id}/prepare"
+        started = client.post(
+            start_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "POST", start_path),
+        )
+        assert started.status_code == 200, started.text
+
+        settings = get_settings()
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            grant = db.get(RecipientGrant, device.grant_id)
+            assert grant is not None
+            job = db.scalar(
+                select(PdfPreparation).where(
+                    PdfPreparation.document_id == document_id,
+                    PdfPreparation.grant_id == grant.id,
+                    PdfPreparation.device_id == device_id,
+                )
+            )
+            assert job is not None
+            job.status = "processing"
+            job.pages_ready = 1
+            db.commit()
+            encrypted_page = encrypt_prepared_page(
+                png_bytes=b"prepared-page-one",
+                settings=settings,
+                document_id=document_id,
+                grant_id=grant.id,
+                device_id=device_id,
+                activation_ref=device.activation_ref,
+                page_number=1,
+            )
+            object_key = prepared_page_blob_key(document_id, grant.id, device_id, 1)
+
+        main_module.get_blob_store(settings).put_encrypted_blob(object_key, encrypted_page)
+
+        first_page_path = f"/api/v1/documents/{document_id}/pages/1"
+        first_page = client.get(
+            first_page_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "GET", first_page_path),
+        )
+        assert first_page.status_code == 200, first_page.text
+        assert first_page.content == b"prepared-page-one"
+
+        second_page_path = f"/api/v1/documents/{document_id}/pages/2"
+        preparing_page = client.get(
+            second_page_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "GET", second_page_path),
+        )
+        assert preparing_page.status_code == 425
+        assert preparing_page.headers.get("Retry-After") == "2"
+        assert preparing_page.json()["detail"]["code"] == "PAGE_PREPARING"
+
+        with SessionLocal() as db:
+            job = db.scalar(
+                select(PdfPreparation).where(
+                    PdfPreparation.document_id == document_id,
+                    PdfPreparation.device_id == device_id,
+                )
+            )
+            assert job is not None
+            job.status = "failed"
+            job.error_code = "PDF_PREPARATION_FAILED"
+            job.error_message = "simulated background failure"
+            db.commit()
+
+        # Previously prepared pages remain readable; later pages fail explicitly.
+        first_page_after_failure = client.get(
+            first_page_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "GET", first_page_path),
+        )
+        assert first_page_after_failure.status_code == 200
+        failed_page = client.get(
+            second_page_path,
+            headers=_sign_pop_headers(private_key, device_id, token, "GET", second_page_path),
+        )
+        assert failed_page.status_code == 503
+        assert failed_page.json()["detail"]["code"] == "PAGE_PREPARATION_FAILED"
+
 
 def test_pop_stolen_token_replay_nonce_replay_and_concurrent_atomicity():
     with TestClient(app) as client:
