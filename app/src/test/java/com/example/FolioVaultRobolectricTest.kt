@@ -222,6 +222,8 @@ class FolioVaultRobolectricTest {
                 "q" to "a+b",
                 "slash" to "/",
                 "tilde" to "~",
+                "reserved" to "!*'()~",
+                "unicode" to "café ☃",
             ),
             deviceId = "device-1",
             rawToken = "token-π",
@@ -231,7 +233,7 @@ class FolioVaultRobolectricTest {
 
         val expected = """3:GET
 11:/v1/docs/é
-41:q=a%2Bb&q=space%20value&slash=%2F&tilde=~
+97:q=a%2Bb&q=space%20value&reserved=%21%2A%27%28%29~&slash=%2F&tilde=~&unicode=caf%C3%A9%20%E2%98%83
 8:device-1
 43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs
 10:1700000000
