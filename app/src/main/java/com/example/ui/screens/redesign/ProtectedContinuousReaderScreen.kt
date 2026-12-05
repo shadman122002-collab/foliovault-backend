@@ -282,11 +282,12 @@ private fun ProtectedReaderPage(
         }
     }
 
-    FolioVaultGlassSurface(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        fill = Color(0xF7FFFFFF),
-        elevation = 2.dp,
+        color = Color.White,
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp,
     ) {
         when {
             bitmap != null && !bitmap.isRecycled -> {
