@@ -405,8 +405,9 @@ fun OwnerConsoleScreen(
     var pendingFolderImportName by remember { mutableStateOf<String?>(null) }
     var pendingFolderTreeUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFolderSkippedCount by remember { mutableStateOf(0) }
+    val latestPendingFolderTreeUri by rememberUpdatedState(pendingFolderTreeUri)
     DisposableEffect(context) {
-        onDispose { releaseFolderReadPermission(context, pendingFolderTreeUri) }
+        onDispose { releaseFolderReadPermission(context, latestPendingFolderTreeUri) }
     }
     val latestUiState by rememberUpdatedState(uiState)
     var isResolvingPickerMetadata by remember { mutableStateOf(false) }
@@ -3252,9 +3253,10 @@ private fun OwnerProfileCard(
     var avatarError by remember { mutableStateOf<String?>(null) }
     var pendingAvatarBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingAvatarPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val latestPendingAvatarBytes by rememberUpdatedState(pendingAvatarBytes)
     DisposableEffect(Unit) {
         onDispose {
-            pendingAvatarBytes?.fill(0)
+            latestPendingAvatarBytes?.fill(0)
         }
     }
     var cropHorizontal by remember { mutableStateOf(0.5f) }
