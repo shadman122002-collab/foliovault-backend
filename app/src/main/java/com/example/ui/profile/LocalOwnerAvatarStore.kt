@@ -95,12 +95,17 @@ class LocalOwnerAvatarStore(
         }
     }
 
-    fun delete() {
-        try {
-            context.deleteFile(FILE_NAME)
-            context.deleteFile(TEMP_FILE_NAME)
-            context.deleteFile(BACKUP_FILE_NAME)
+    fun delete(): Boolean {
+        return try {
+            val files = listOf(FILE_NAME, TEMP_FILE_NAME, BACKUP_FILE_NAME)
+                .map(context::getFileStreamPath)
+            var deleted = true
+            files.forEach { file ->
+                if (file.exists() && !file.delete()) deleted = false
+            }
+            deleted && files.none { it.exists() }
         } catch (_: Exception) {
+            false
         }
     }
 
