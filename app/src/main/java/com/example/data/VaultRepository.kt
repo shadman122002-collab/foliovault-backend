@@ -395,6 +395,7 @@ class VaultRepository(
         pageNumber: Int,
         retriedAfterRefresh: Boolean = false,
         networkRetryCount: Int = 0,
+        pagePreparationRetryCount: Int = 0,
     ): VaultResult<Bitmap> = withContext(Dispatchers.IO) {
         val tokenRes = ensureValidRecipientToken(binding)
         if (tokenRes is VaultResult.Failure) return@withContext tokenRes
@@ -418,8 +419,8 @@ class VaultRepository(
             keyManager.signPayload(payload, binding.keyAlias)
         } catch (invalidated: com.example.security.DeviceKeyPermanentlyInvalidatedException) {
             return@withContext VaultResult.Failure(
-            "DEVICE_KEY_INVALIDATED",
-            "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
+                "DEVICE_KEY_INVALIDATED",
+                "This device's Android Keystore signing key was permanently invalidated. Ask the Owner to revoke this device binding and issue a fresh activation code; the consumed code cannot be reused.",
             )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
@@ -436,34 +437,44 @@ class VaultRepository(
             .header("X-Request-Signature", signature)
             .build()
 
-        return@withContext try {
-            httpClient.newCall(request).execute().use { resp ->
+        try {
+            var pageIsPreparing = false
+            val responseResult = httpClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     val err = parseErrorBody(resp.body?.string(), resp.code)
-                    if (!retriedAfterRefresh &&
-                        (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED" || err.code == "ACCESS_EXPIRED")
-                    ) {
-                        syncServerTime(buildApi(binding.serverUrl))
-                        val renew = renewAccessToken(binding)
-                        if (renew is VaultResult.Success) {
-                            return@use fetchProtectedPageBitmap(
-                                binding = renew.data,
+                    when {
+                        err.code == "PAGE_PREPARING" -> {
+                            pageIsPreparing = true
+                            err
+                        }
+                        !retriedAfterRefresh &&
+                            (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED" || err.code == "ACCESS_EXPIRED") -> {
+                            syncServerTime(buildApi(binding.serverUrl))
+                            val renew = renewAccessToken(binding)
+                            if (renew is VaultResult.Success) {
+                                fetchProtectedPageBitmap(
+                                    binding = renew.data,
+                                    pageNumber = pageNumber,
+                                    retriedAfterRefresh = true,
+                                    networkRetryCount = networkRetryCount,
+                                    pagePreparationRetryCount = pagePreparationRetryCount,
+                                )
+                            } else {
+                                err
+                            }
+                        }
+                        err.httpStatus in setOf(500, 502, 503, 504) && networkRetryCount < 2 -> {
+                            delay(700L * (networkRetryCount + 1))
+                            fetchProtectedPageBitmap(
+                                binding = binding,
                                 pageNumber = pageNumber,
-                                retriedAfterRefresh = true,
-                                networkRetryCount = networkRetryCount,
+                                retriedAfterRefresh = retriedAfterRefresh,
+                                networkRetryCount = networkRetryCount + 1,
+                                pagePreparationRetryCount = pagePreparationRetryCount,
                             )
                         }
+                        else -> err
                     }
-                    if (err.httpStatus in setOf(500, 502, 503, 504) && networkRetryCount < 2) {
-                        delay(350L * (networkRetryCount + 1))
-                        return@use fetchProtectedPageBitmap(
-                            binding = binding,
-                            pageNumber = pageNumber,
-                            retriedAfterRefresh = retriedAfterRefresh,
-                            networkRetryCount = networkRetryCount + 1,
-                        )
-                    }
-                    err
                 } else {
                     val rawBytes = resp.body?.bytes()
                         ?: return@use VaultResult.Failure("EMPTY_IMAGE", "Page image response was empty.")
@@ -476,16 +487,37 @@ class VaultRepository(
                     }
                 }
             }
+            if (pageIsPreparing) {
+                if (pagePreparationRetryCount >= 60) {
+                    return@withContext VaultResult.Failure(
+                        "PAGE_PREPARATION_TIMEOUT",
+                        "This page is taking longer than expected to prepare. Retry shortly.",
+                        503,
+                    )
+                }
+                // Matches the API Retry-After cadence and keeps lookahead requests
+                // under the per-device rate limit while the server prepares pages.
+                delay(2_000L)
+                return@withContext fetchProtectedPageBitmap(
+                    binding = binding,
+                    pageNumber = pageNumber,
+                    retriedAfterRefresh = retriedAfterRefresh,
+                    networkRetryCount = networkRetryCount,
+                    pagePreparationRetryCount = pagePreparationRetryCount + 1,
+                )
+            }
+            responseResult
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IOException) {
             if (networkRetryCount < 2) {
-                delay(350L * (networkRetryCount + 1))
+                delay(700L * (networkRetryCount + 1))
                 return@withContext fetchProtectedPageBitmap(
                     binding = binding,
                     pageNumber = pageNumber,
                     retriedAfterRefresh = retriedAfterRefresh,
                     networkRetryCount = networkRetryCount + 1,
+                    pagePreparationRetryCount = pagePreparationRetryCount,
                 )
             }
             VaultResult.Failure(
