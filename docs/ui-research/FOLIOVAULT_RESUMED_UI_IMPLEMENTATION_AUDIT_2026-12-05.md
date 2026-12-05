@@ -276,3 +276,28 @@ The new scene is created from procedural nodes, not a downloaded model. The port
 - SceneView surface/alpha, environment, light and camera parameters: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/SceneView.kt
 - Android AGP 9.5 compatibility: https://developer.android.com/build/releases/agp-9-5-0-release-notes
 - Additional implementation rationale and security boundary: `docs/ui-research/FOLIOVAULT_3D_VAULT_AND_TOOLCHAIN_RESEARCH_2026-12-05.md`.
+
+
+## 16. Recipient device profile implementation — 2026-12-05
+
+The new Recipient workspace includes a fourth navigation destination, **Profile**, implemented as a device-centric security profile named **This device**. No Recipient user account/profile API exists in the inspected contract, so the screen does not invent a name, email, avatar identity or cloud profile.
+
+### Actual fields and actions used
+
+- Per-grant document title and recipient label from `PersistedDeviceBinding`.
+- Key-security level via `KeySecurityLevel.fromApi(...).displayLabel` and the stored public key fingerprint.
+- Local access-token cache presence and known expiry from `BoundGrantState.activeTokenDeviceIds` and `tokenExpiresAtEpochSec`; no token string is rendered.
+- Per-grant access issue from the existing `accessIssues` state.
+- Manual renewal via `RecipientViewModel.renewTokenManually(binding)`.
+- Local grant removal via `RecipientViewModel.unlinkDevice(binding)`, protected by confirmation and clearly distinguished from Owner-side server revocation.
+
+The security explanation follows the actual storage implementation: non-token binding metadata is encrypted with Android Keystore AES-256-GCM; Recipient access tokens are RAM-only; protected page images are server-rendered and held in the in-memory reader path; server authorization remains authoritative.
+
+### Source read-back
+
+- Commit: `a4038d3db302c8687c4b5c3517834ec204b2d8e2`
+- File: `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt`
+- Read-back confirmed: RecipientArea enum member, Recipient workspace route, navigation icon mapping and one `RecipientProfileV2` declaration.
+- Execution plan was updated in commit `f319392e78b7b912c231172d869039963d19c2d1` to reflect the new screen and current 3D-rendered vault rather than the superseded Canvas description.
+
+**Verification boundary unchanged:** no Gradle sync, dependency resolution, compilation, lint, unit/UI/Android test, CI, emulator render, screenshot, TalkBack run, APK, deployment or physical-device acceptance was performed. This remains source-only work and the overall UI redesign is not declared complete.
