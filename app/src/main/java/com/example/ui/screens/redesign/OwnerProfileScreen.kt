@@ -71,6 +71,7 @@ fun OwnerProfileScreen(
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     var isSaving by remember { mutableStateOf(false) }
+    var confirmRemovePhoto by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var avatarLimitKb by remember { mutableIntStateOf(store.maxAvatarBytes / 1024) }
@@ -194,29 +195,7 @@ fun OwnerProfileScreen(
                 }
                 if (savedAvatar != null) {
                     OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                isSaving = true
-                                try {
-                                    message = null
-                                    error = null
-                                    val deleted = withContext(Dispatchers.IO) { store.delete() }
-                                    if (deleted) {
-                                        savedAvatar?.takeIf { !it.isRecycled }?.recycle()
-                                        savedAvatar = null
-                                        message = "Local profile photo removed."
-                                    } else {
-                                        error = "The local profile photo could not be removed."
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    error = "The local profile photo could not be removed."
-                                } finally {
-                                    isSaving = false
-                                }
-                            }
-                        },
+                        onClick = { confirmRemovePhoto = true },
                         enabled = !isSaving,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         shape = FolioVaultShape.capsule,
@@ -287,6 +266,55 @@ fun OwnerProfileScreen(
                 }
             }
         }
+    }
+
+    if (confirmRemovePhoto) {
+        AlertDialog(
+            onDismissRequest = { if (!isSaving) confirmRemovePhoto = false },
+            title = { Text("Remove local profile photo?") },
+            text = {
+                Text("This deletes the portrait stored on this device. It does not change your Owner account or authentication.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isSaving,
+                    onClick = {
+                        confirmRemovePhoto = false
+                        scope.launch {
+                            isSaving = true
+                            message = null
+                            error = null
+                            try {
+                                val deleted = withContext(Dispatchers.IO) { store.delete() }
+                                if (deleted) {
+                                    savedAvatar?.takeIf { !it.isRecycled }?.recycle()
+                                    savedAvatar = null
+                                    message = "Local profile photo removed."
+                                } else {
+                                    error = "The local profile photo could not be removed."
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                error = "The local profile photo could not be removed."
+                            } finally {
+                                isSaving = false
+                            }
+                        }
+                    },
+                ) {
+                    Text("Remove photo", color = FolioVaultPalette.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isSaving,
+                    onClick = { confirmRemovePhoto = false },
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 
     selectedImage?.let { source ->
