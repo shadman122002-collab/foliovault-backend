@@ -700,3 +700,7 @@ The implementation addendum also records recent fixes to PDF upload preparation/
 - A successful server activation is not treated as a completed local Recipient grant until its encrypted binding is stored. If persistence fails, the corresponding RAM-only token is cleared; user copy explains that a new one-time activation code may be required.
 - A token obtained through successful renewal is also cleared if its refreshed binding metadata cannot be persisted. The UI removes that token from its local active-token snapshot.
 - Local DataStore read/write errors during activation, token renewal or document metadata refresh no longer leave the corresponding Recipient interaction indefinitely busy; coroutine cancellation still propagates.
+## 38. Chat asynchronous failure semantics — 2026-12-05
+
+- Owner and Recipient chat asynchronous operations distinguish coroutine cancellation from ordinary repository exceptions; cancellation propagates and ordinary exceptions clear the chat-busy state.
+- If a server-side request/decision is confirmed but the subsequent timeline/inbox refresh throws, the user sees a completed-mutation/failed-refresh message instead of a generic failure that could cause duplicate server requests.
