@@ -74,6 +74,7 @@ from app.security import (
     ensure_owner_bootstrap_if_empty,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
 )
 from app.storage import get_blob_store
 
@@ -714,6 +715,7 @@ def activate_device(
 ):
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+        ensure_device_not_banned(db, key_fingerprint)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -858,6 +860,7 @@ def create_auth_challenge(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -904,6 +907,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
