@@ -618,3 +618,7 @@ Current capability correction:
 - Owner portrait picker decoding, local size-limit re-encoding and delete operations now show a non-dismissible busy dialog while work is running. This prevents the parent Workspace header or back navigation from disposing the profile composition while its source/avatar bitmap is being read or written.
 - During crop save, the existing crop dialog remains modal and non-dismissible while busy; the extra portrait busy dialog is not stacked over it.
 - The existing private-file store remains responsible for byte-size enforcement and atomic temp/backup file handling.
+## 32. Navigation tab-group semantics — 2026-12-05
+
+- Adaptive sidebar and compact bottom navigation containers now use `selectableGroup()` in addition to each item's `Role.Tab` and selected state. This makes the navigation structure explicit to accessibility services.
+- Commit `40efab923495d50404538f7d0078c413b60d6bc7`; Root read-back SHA `986464f3062d0cc9d8587b5faee2342531f8024c`.
