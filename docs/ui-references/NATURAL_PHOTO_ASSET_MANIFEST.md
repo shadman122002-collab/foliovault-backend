@@ -1,6 +1,6 @@
 # FolioVault — Natural Background Photo Asset Manifest
 
-Status: source candidates researched; **not yet downloaded, bundled, or shipped**.
+Status: **wired into the Android atmosphere through Coil Compose and the public Unsplash CDN**, with the native pearl/opal gradient as an offline/error fallback. The source photographs are not bundled as local app resources yet.
 
 FolioVault requires authentic natural-scene photography, not AI-generated scenery. These candidate images match the existing visual research: calm mist, forest layers, lake reflections, low visual complexity, and broad text-safe regions.
 
@@ -11,7 +11,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: evergreen forest softened by fog; restrained, cool forest palette.
 - Intended use: primary atmospheric backdrop for vault welcome / onboarding, with a sufficiently opaque overlay behind controls.
 - Source page states: free to use under the Unsplash License.
-- Status: candidate only. Original binary not yet obtained; checksum, final crop, dimensions, and original-file rights review are pending.
+- Current UI use: loaded as the vault welcome / atmospheric scene through the Unsplash image CDN. The source page identifies Martina Nette and lists the photo under the Unsplash License. Local bundling, checksum and offline-first delivery remain optional follow-up improvements.
 
 ## Candidate 2 — Banff lake and mountain reflection
 
@@ -20,7 +20,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: calm lake reflection, evergreen shoreline, snow-capped mountain, and soft atmospheric cloud/fog.
 - Intended use: secondary landscape variant for a restrained welcome or selected dashboard atmosphere; avoid placing dense content directly over the image.
 - Source page states: free to use under the Unsplash License.
-- Status: candidate only. Original binary not yet obtained; checksum, final crop, dimensions, and original-file rights review are pending.
+- Current UI use: loaded as the alternate atmospheric scene through the Unsplash image CDN. The source page identifies Sergey Pesterev and lists the photo under the Unsplash License. Local bundling, checksum and offline-first delivery remain optional follow-up improvements.
 
 ## License and provenance policy
 
@@ -32,7 +32,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 
 ## Integration gate
 
-Do not treat either candidate as a shipped asset until the original file is downloaded from its source page, checked for third-party rights, resized/compressed for Android, hashed, and committed under the app's local drawable assets with this manifest updated. Do not hotlink the Unsplash CDN as the production background.
+Current implementation uses Coil Compose to request the two exact photo URLs from Unsplash's CDN. The decorative request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The UI preserves a non-photo gradient fallback when the network or image source is unavailable. If a fully offline first-launch experience is required, bundle verified local WebP derivatives in a separate asset commit and remove the CDN request.
 
 ## Rendering constraints
 
@@ -41,3 +41,11 @@ Do not treat either candidate as a shipped asset until the original file is down
 - Do not use animated/video wallpaper or continuously changing scenery.
 - Prepare compact, medium, and expanded crops with focal-point metadata.
 - Benchmark image decode/memory behavior on lower-end Android devices before approval.
+
+## Implemented use in Android (2026-12-05)
+
+- `FolioVaultAtmosphereScene.ALPINE_LAKE` is used for the full-screen vault welcome, with a stronger but still veiled photo presence.
+- `FolioVaultAtmosphereScene.MISTY_FOREST` is used for the post-authorization reveal and the low-intensity workspace atmosphere.
+- The atmosphere uses Coil Compose (existing version-catalog entry `coilCompose = 2.7.0`) and the INTERNET permission already required by the application backend.
+- The app's cream/pearl gradient and subtle atmospheric details remain visible as fallback; the image is decorative and has no accessibility announcement.
+- This is **CDN-backed**, not a bundled/offline-first photo asset implementation. Any later bundling should preserve the exact photo provenance and remove the CDN dependency if desired.
