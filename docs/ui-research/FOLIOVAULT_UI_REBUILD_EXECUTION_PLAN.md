@@ -534,3 +534,10 @@ This supersedes the historical wording in section 13.7; the old commits remain i
 - Owner Overview, Documents list/detail, Bound Devices and Start-a-conversation device choices disclose when they are based on previously loaded records after a document refresh failure. Duplicate generic error banners are suppressed where the explicit stale-record warning is shown.
 - Service-health server time, token expiry and chat presence last-active timestamps use the shared device-local time formatter.
 - This source update has not been compiled or executed; the earlier undefined `target` is a static source defect, not a build transcript. Runtime verification remains held until the full UI is complete.
+## 20. Messaging metadata and read-receipt implementation — 2026-12-05
+
+- Owner conversation header uses the existing inbox DTO to show the document title and Recipient label when available; it no longer exposes the conversation UUID as the primary human-readable title.
+- Conversation rows show the server's `updated_at` timestamp in device-local date/time format.
+- Message bubbles show the API-backed `created_at` timestamp. They show a read timestamp only when the message is the current user's own message, `moderation_status == approved`, and `read_at` is non-null.
+- This read-receipt condition follows backend behavior: the timeline marks approved incoming messages read when the receiving role opens the thread; declining a request also sets an internal `read_at` on a rejected opening message, so rejected messages are deliberately excluded from the visible read receipt.
+- No new chat API operation or field was invented; all displayed metadata comes from the current DTOs.
