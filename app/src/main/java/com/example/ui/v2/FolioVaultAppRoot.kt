@@ -41,6 +41,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -1459,29 +1466,108 @@ private fun ProtectedReaderV2(
                 items(viewer.totalPages) { index ->
                     val page = index + 1
                     LaunchedEffect(page) { onRequestPage(page) }
-                    TintedContentPanel(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            val bitmap = viewer.pageBitmaps[page]
-                            when {
-                                bitmap != null && !bitmap.isRecycled -> Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Protected document page $page",
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                viewer.pageErrors[page] != null -> {
-                                    Text(viewer.pageErrors[page] ?: "Page could not load", color = FolioVaultPalette.Danger)
-                                    TextButton(onClick = { onRetryPage(page) }) { Text("Retry page") }
-                                }
-                                page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage) -> {
-                                    CircularProgressIndicator(Modifier.padding(28.dp))
-                                }
-                                else -> Text("Loading page $page…", modifier = Modifier.padding(24.dp), color = FolioVaultPalette.InkMuted)
+                    ProtectedPdfPageV2(
+                        page = page,
+                        bitmap = viewer.pageBitmaps[page],
+                        loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
+                        error = viewer.pageErrors[page],
+                        onRetry = { onRetryPage(page) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ProtectedPdfPageV2(
+    page: Int,
+    bitmap: android.graphics.Bitmap?,
+    loading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+) {
+    var scale by rememberSaveable(page) { mutableStateOf(1f) }
+    var offset by remember(page) { mutableStateOf(Offset.Zero) }
+    var viewport by remember(page) { mutableStateOf(IntSize.Zero) }
+
+    TintedContentPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            when {
+                bitmap != null && !bitmap.isRecycled -> {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Protected document page $page. Pinch with two fingers to zoom; reset zoom is available below.",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { viewport = it }
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
                             }
-                            Text("Page $page", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
+                            .pointerInput(page) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val pressed = event.changes.filter { it.pressed }
+                                        if (pressed.isEmpty()) break
+
+                                        // At 1x, one-finger drags are deliberately not consumed:
+                                        // the parent LazyColumn keeps normal vertical scrolling.
+                                        if (pressed.size >= 2 || scale > 1.001f) {
+                                            val currentCenter = Offset(
+                                                pressed.map { it.position.x }.average().toFloat(),
+                                                pressed.map { it.position.y }.average().toFloat(),
+                                            )
+                                            val previousCenter = Offset(
+                                                pressed.map { it.previousPosition.x }.average().toFloat(),
+                                                pressed.map { it.previousPosition.y }.average().toFloat(),
+                                            )
+                                            val pan = currentCenter - previousCenter
+
+                                            val zoomFactor = if (pressed.size >= 2) {
+                                                val currentDistance = pressed.map { (it.position - currentCenter).getDistance() }.average().toFloat()
+                                                val previousDistance = pressed.map { (it.previousPosition - previousCenter).getDistance() }.average().toFloat()
+                                                if (previousDistance > 0.5f) currentDistance / previousDistance else 1f
+                                            } else 1f
+
+                                            val nextScale = (scale * zoomFactor).coerceIn(1f, 3.5f)
+                                            scale = nextScale
+                                            if (nextScale <= 1.001f) {
+                                                offset = Offset.Zero
+                                            } else if (viewport != IntSize.Zero) {
+                                                val maxX = viewport.width * (nextScale - 1f) / 2f
+                                                val maxY = viewport.height * (nextScale - 1f) / 2f
+                                                offset = Offset(
+                                                    x = (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                                    y = (offset.y + pan.y).coerceIn(-maxY, maxY),
+                                                )
+                                            }
+                                            pressed.forEach { it.consume() }
+                                        }
+                                    }
+                                }
+                            },
+                        contentScale = ContentScale.FillWidth,
+                    )
+                    if (scale > 1.001f) {
+                        TextButton(onClick = { scale = 1f; offset = Offset.Zero }) {
+                            Text("Reset zoom")
                         }
                     }
                 }
+                error != null -> {
+                    Text(error, color = FolioVaultPalette.Danger)
+                    TextButton(onClick = onRetry) { Text("Retry page") }
+                }
+                loading -> CircularProgressIndicator(Modifier.padding(28.dp))
+                else -> Text("Loading page $page…", modifier = Modifier.padding(24.dp), color = FolioVaultPalette.InkMuted)
             }
+            Text("Page $page", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
         }
     }
 }
