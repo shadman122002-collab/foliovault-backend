@@ -8,6 +8,8 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import java.util.concurrent.atomic.AtomicReference
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -77,27 +79,51 @@ fun OwnerProfileScreen(
     var avatarLimitKb by remember { mutableIntStateOf(store.maxAvatarBytes / 1024) }
     val latestSavedAvatar by rememberUpdatedState(savedAvatar)
     val latestSelectedImage by rememberUpdatedState(selectedImage)
-    val latestIsSaving by rememberUpdatedState(isSaving)
+    var activeBitmapWorkJob by remember { mutableStateOf<Job?>(null) }
+    val latestBitmapWorkJob by rememberUpdatedState(activeBitmapWorkJob)
+    val pendingAvatarLoad = remember { AtomicReference<Bitmap?>(null) }
+    val pendingImageDecode = remember { AtomicReference<Bitmap?>(null) }
+    var isLoadingImage by remember { mutableStateOf(false) }
     val viewportSizePx = with(density) { CROP_VIEWPORT_DP.dp.toPx() }
 
     DisposableEffect(Unit) {
         onDispose {
-            latestSavedAvatar?.takeIf { !it.isRecycled }?.recycle()
-            if (!latestIsSaving) {
-                latestSelectedImage
-                    ?.takeIf { it !== latestSavedAvatar && !it.isRecycled }
-                    ?.recycle()
+            pendingAvatarLoad.getAndSet(null)?.takeIf { !it.isRecycled }?.recycle()
+            pendingImageDecode.getAndSet(null)?.takeIf { !it.isRecycled }?.recycle()
+
+            val saved = latestSavedAvatar
+            saved?.takeIf { !it.isRecycled }?.recycle()
+
+            val selected = latestSelectedImage?.takeIf { it !== saved }
+            if (selected != null && !selected.isRecycled) {
+                val work = latestBitmapWorkJob?.takeIf { it.isActive }
+                if (work != null) {
+                    work.invokeOnCompletion {
+                        if (!selected.isRecycled) selected.recycle()
+                    }
+                } else {
+                    selected.recycle()
+                }
             }
         }
     }
 
     LaunchedEffect(store) {
+        var loaded: Bitmap? = null
         try {
-            savedAvatar = withContext(Dispatchers.IO) { store.load() }
+            loaded = withContext(Dispatchers.IO) {
+                store.load().also { pendingAvatarLoad.set(it) }
+            }
+            pendingAvatarLoad.compareAndSet(loaded, null)
+            savedAvatar = loaded
+            loaded = null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             error = "The saved profile photo could not be loaded."
+        } finally {
+            loaded?.takeIf { !it.isRecycled }?.recycle()
+            pendingAvatarLoad.getAndSet(null)?.takeIf { !it.isRecycled }?.recycle()
         }
     }
 
@@ -105,23 +131,33 @@ fun OwnerProfileScreen(
         if (uri != null) {
             message = null
             error = null
+            isLoadingImage = true
             scope.launch {
-                val decoded = try {
-                    withContext(Dispatchers.IO) { decodeBoundedImage(context, uri) }
+                var decoded: Bitmap? = null
+                try {
+                    decoded = withContext(Dispatchers.IO) {
+                        decodeBoundedImage(context, uri).also { pendingImageDecode.set(it) }
+                    }
+                    pendingImageDecode.compareAndSet(decoded, null)
+                    if (decoded == null) {
+                        error = "This image could not be opened. Choose another image."
+                    } else {
+                        selectedImage?.takeIf { it !== savedAvatar }?.recycle()
+                        selectedImage = decoded
+                        decoded = null
+                        zoom = 1f
+                        offsetX = 0f
+                        offsetY = 0f
+                        error = null
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    null
-                }
-                if (decoded == null) {
                     error = "This image could not be opened. Choose another image."
-                } else {
-                    selectedImage?.takeIf { it !== savedAvatar }?.recycle()
-                    selectedImage = decoded
-                    zoom = 1f
-                    offsetX = 0f
-                    offsetY = 0f
-                    error = null
+                } finally {
+                    decoded?.takeIf { !it.isRecycled }?.recycle()
+                    pendingImageDecode.getAndSet(null)?.takeIf { !it.isRecycled }?.recycle()
+                    isLoadingImage = false
                 }
             }
         }
@@ -185,7 +221,7 @@ fun OwnerProfileScreen(
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = { imagePicker.launch("image/*") },
-                    enabled = !isSaving,
+                    enabled = !isSaving && !isLoadingImage,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
@@ -399,7 +435,7 @@ fun OwnerProfileScreen(
                 TextButton(
                     enabled = !isSaving,
                     onClick = {
-                        scope.launch {
+                        val saveJob = scope.launch {
                             isSaving = true
                             var cropped: Bitmap? = null
                             try {
@@ -437,6 +473,7 @@ fun OwnerProfileScreen(
                                 isSaving = false
                             }
                         }
+                        activeBitmapWorkJob = saveJob
                     },
                 ) { Text(if (isSaving) "Saving…" else "Save photo") }
             },
