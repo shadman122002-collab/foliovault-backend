@@ -33,7 +33,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -292,9 +291,10 @@ class FolioVaultRobolectricTest {
             target.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03))
             backup.writeBytes(backupBytes)
 
-            val restored = LocalOwnerAvatarStore(context).load()
-            assertNotNull("Last known-good avatar backup should be recoverable", restored)
-            assertEquals(64, restored!!.width)
+            val restored = checkNotNull(LocalOwnerAvatarStore(context).load()) {
+                "Last known-good avatar backup should be recoverable"
+            }
+            assertEquals(64, restored.width)
             assertEquals(64, restored.height)
             assertTrue("Recovered portrait should be promoted to the primary file", target.isFile)
             assertFalse("Consumed backup should be removed after successful recovery", backup.exists())
