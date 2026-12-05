@@ -82,6 +82,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -2168,7 +2172,9 @@ private fun ProtectedReaderV2(
     onRetryPage: (Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var lampEnabled by rememberSaveable { mutableStateOf(true) }
+    var readerZoom by rememberSaveable { mutableStateOf(1f) }
     val lampTravel = remember { Animatable(0f) }
 
     LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive) {
@@ -2183,6 +2189,11 @@ private fun ProtectedReaderV2(
         if (closeRequested && lampTravel.value <= 0.001f) onClosed()
     }
 
+    LaunchedEffect(viewer.documentBinding?.deviceId, viewer.documentBinding?.documentId) {
+        readerZoom = 1f
+        listState.scrollToItem(0)
+    }
+
     LaunchedEffect(listState, viewer.isPrivacyVeilActive) {
         if (!viewer.isPrivacyVeilActive) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
@@ -2191,6 +2202,14 @@ private fun ProtectedReaderV2(
                 .collect { index -> onMarkPageVisible(index + 1) }
         }
     }
+
+    fun navigateToPage(page: Int) {
+        if (page !in 1..viewer.totalPages || closeRequested || viewer.isPrivacyVeilActive) return
+        onRequestPage(page)
+        onMarkPageVisible(page)
+        scope.launch { listState.animateScrollToItem(page - 1) }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -2198,29 +2217,102 @@ private fun ProtectedReaderV2(
             .imePadding(),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(viewer.documentBinding?.documentTitle ?: "Protected document", fontWeight = FontWeight.SemiBold)
-                Text("Page ${viewer.currentPage} of ${viewer.totalPages}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                Text(
+                    viewer.documentBinding?.documentTitle ?: "Protected document",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                )
+                Text(
+                    "Page ${viewer.currentPage} of ${viewer.totalPages}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.InkMuted,
+                )
             }
-            TextButton(onClick = { lampEnabled = !lampEnabled }) {
-                Text(if (lampEnabled) "Lamp on" else "Lamp off")
+            TextButton(
+                onClick = { lampEnabled = !lampEnabled },
+                enabled = !closeRequested,
+                modifier = Modifier.semantics {
+                    stateDescription = if (lampEnabled) "Lamp lowered and on" else "Lamp retracted and off"
+                },
+            ) {
+                Text(if (lampEnabled) "Retract lamp" else "Lower lamp")
             }
-            TextButton(onClick = onRequestClose, enabled = !closeRequested) { Text("Close reader") }
+            TextButton(onClick = onRequestClose, enabled = !closeRequested) {
+                Text("Close reader")
+            }
+        }
+        Divider(color = FolioVaultPalette.Line)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            TextButton(
+                onClick = { navigateToPage(viewer.currentPage - 1) },
+                enabled = !closeRequested && !viewer.isPrivacyVeilActive && viewer.currentPage > 1,
+            ) { Text("Previous page") }
+            TextButton(
+                onClick = { navigateToPage(viewer.currentPage + 1) },
+                enabled = !closeRequested && !viewer.isPrivacyVeilActive && viewer.currentPage < viewer.totalPages,
+            ) { Text("Next page") }
+            Divider(
+                modifier = Modifier.height(24.dp).width(1.dp),
+                color = FolioVaultPalette.Line,
+            )
+            TextButton(
+                onClick = { readerZoom = (readerZoom - 0.25f).coerceAtLeast(1f) },
+                enabled = readerZoom > 1.001f && !closeRequested,
+            ) { Text("Zoom out") }
+            Text(
+                "${(readerZoom * 100).toInt()}%",
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = FolioVaultPalette.InkMuted,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            TextButton(
+                onClick = { readerZoom = (readerZoom + 0.25f).coerceAtMost(3.5f) },
+                enabled = readerZoom < 3.499f && !closeRequested,
+            ) { Text("Zoom in") }
+            TextButton(
+                onClick = { readerZoom = 1f },
+                enabled = readerZoom > 1.001f && !closeRequested,
+            ) { Text("Reset zoom") }
         }
         Divider(color = FolioVaultPalette.Line)
         if (foldInfo?.orientation == FoldingFeature.Orientation.HORIZONTAL) {
             Spacer(Modifier.height(foldInfo.hingeHeight.coerceAtLeast(16.dp)))
         }
         if (viewer.isPrivacyVeilActive) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(24.dp)
+                    .semantics {
+                        stateDescription = "Protected document pages hidden while app was not in foreground"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
                 OpalGlassPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Text("Protected content is hidden", fontWeight = FontWeight.SemiBold)
-                        Text("The page cache was cleared while the app was away from the foreground.", color = FolioVaultPalette.InkMuted)
-                        Button(onClick = onRequestClose) { Text("Close protected reader") }
+                        Text(
+                            "The page cache was cleared while the app was away from the foreground.",
+                            color = FolioVaultPalette.InkMuted,
+                        )
+                        Button(onClick = onRequestClose, enabled = !closeRequested) {
+                            Text("Close protected reader")
+                        }
                     }
                 }
             }
@@ -2240,6 +2332,8 @@ private fun ProtectedReaderV2(
                             bitmap = viewer.pageBitmaps[page],
                             loading = page in viewer.loadingPages || (page == viewer.currentPage && viewer.isLoadingPage),
                             error = viewer.pageErrors[page],
+                            zoom = readerZoom,
+                            onZoomChange = { readerZoom = it },
                             onRetry = { onRetryPage(page) },
                         )
                     }
@@ -2345,11 +2439,28 @@ private fun ProtectedPdfPageV2(
     bitmap: android.graphics.Bitmap?,
     loading: Boolean,
     error: String?,
+    zoom: Float,
+    onZoomChange: (Float) -> Unit,
     onRetry: () -> Unit,
 ) {
-    var scale by rememberSaveable(page) { mutableStateOf(1f) }
     var offset by remember(page) { mutableStateOf(Offset.Zero) }
     var viewport by remember(page) { mutableStateOf(IntSize.Zero) }
+    val latestZoom = rememberUpdatedState(zoom)
+    val latestOffset = rememberUpdatedState(offset)
+    val latestOnZoomChange = rememberUpdatedState(onZoomChange)
+
+    LaunchedEffect(zoom, viewport) {
+        if (zoom <= 1.001f || viewport == IntSize.Zero) {
+            offset = Offset.Zero
+        } else {
+            val maxX = viewport.width * (zoom - 1f) / 2f
+            val maxY = viewport.height * (zoom - 1f) / 2f
+            offset = Offset(
+                x = offset.x.coerceIn(-maxX, maxX),
+                y = offset.y.coerceIn(-maxY, maxY),
+            )
+        }
+    }
 
     TintedContentPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2357,13 +2468,13 @@ private fun ProtectedPdfPageV2(
                 bitmap != null && !bitmap.isRecycled -> {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Protected document page $page. Pinch with two fingers to zoom; reset zoom is available below.",
+                        contentDescription = "Protected document page $page. Use the reader zoom controls or pinch to zoom.",
                         modifier = Modifier
                             .fillMaxWidth()
                             .onSizeChanged { viewport = it }
                             .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
+                                scaleX = zoom
+                                scaleY = zoom
                                 translationX = offset.x
                                 translationY = offset.y
                             }
@@ -2375,9 +2486,7 @@ private fun ProtectedPdfPageV2(
                                         val pressed = event.changes.filter { it.pressed }
                                         if (pressed.isEmpty()) break
 
-                                        // At 1x, one-finger drags are deliberately not consumed:
-                                        // the parent LazyColumn keeps normal vertical scrolling.
-                                        if (pressed.size >= 2 || scale > 1.001f) {
+                                        if (pressed.size >= 2 || latestZoom.value > 1.001f) {
                                             val currentCenter = Offset(
                                                 pressed.map { it.position.x }.average().toFloat(),
                                                 pressed.map { it.position.y }.average().toFloat(),
@@ -2387,23 +2496,23 @@ private fun ProtectedPdfPageV2(
                                                 pressed.map { it.previousPosition.y }.average().toFloat(),
                                             )
                                             val pan = currentCenter - previousCenter
-
                                             val zoomFactor = if (pressed.size >= 2) {
                                                 val currentDistance = pressed.map { (it.position - currentCenter).getDistance() }.average().toFloat()
                                                 val previousDistance = pressed.map { (it.previousPosition - previousCenter).getDistance() }.average().toFloat()
                                                 if (previousDistance > 0.5f) currentDistance / previousDistance else 1f
                                             } else 1f
 
-                                            val nextScale = (scale * zoomFactor).coerceIn(1f, 3.5f)
-                                            scale = nextScale
-                                            if (nextScale <= 1.001f) {
+                                            val nextZoom = (latestZoom.value * zoomFactor).coerceIn(1f, 3.5f)
+                                            latestOnZoomChange.value(nextZoom)
+                                            if (nextZoom <= 1.001f || viewport == IntSize.Zero) {
                                                 offset = Offset.Zero
-                                            } else if (viewport != IntSize.Zero) {
-                                                val maxX = viewport.width * (nextScale - 1f) / 2f
-                                                val maxY = viewport.height * (nextScale - 1f) / 2f
+                                            } else {
+                                                val maxX = viewport.width * (nextZoom - 1f) / 2f
+                                                val maxY = viewport.height * (nextZoom - 1f) / 2f
+                                                val previousOffset = latestOffset.value
                                                 offset = Offset(
-                                                    x = (offset.x + pan.x).coerceIn(-maxX, maxX),
-                                                    y = (offset.y + pan.y).coerceIn(-maxY, maxY),
+                                                    x = (previousOffset.x + pan.x).coerceIn(-maxX, maxX),
+                                                    y = (previousOffset.y + pan.y).coerceIn(-maxY, maxY),
                                                 )
                                             }
                                             pressed.forEach { it.consume() }
@@ -2413,11 +2522,6 @@ private fun ProtectedPdfPageV2(
                             },
                         contentScale = ContentScale.FillWidth,
                     )
-                    if (scale > 1.001f) {
-                        TextButton(onClick = { scale = 1f; offset = Offset.Zero }) {
-                            Text("Reset zoom")
-                        }
-                    }
                 }
                 error != null -> {
                     Text(error, color = FolioVaultPalette.Danger)
@@ -2430,6 +2534,7 @@ private fun ProtectedPdfPageV2(
         }
     }
 }
+
 
 @Composable
 private fun DocumentRowV2(doc: OwnerDocumentItemDto, onClick: () -> Unit) {
