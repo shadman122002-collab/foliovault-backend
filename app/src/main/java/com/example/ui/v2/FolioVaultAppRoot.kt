@@ -58,6 +58,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -78,6 +87,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -542,32 +552,43 @@ private fun <T> AreaSidebarV2(
                 color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
                 border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color.White) else null,
             ) {
-                Text(
-                    label,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                    color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = if (compact) 11.sp else 14.sp,
-                    maxLines = 2,
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Icon(
+                        imageVector = areaIconV2(item),
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp),
+                        tint = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                    )
+                    Text(
+                        label,
+                        color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = if (compact) 11.sp else 14.sp,
+                        maxLines = 2,
+                    )
+                }
             }
         }
     }
 }
 
-@Composable
 private fun <T> AreaBottomBarV2(
     items: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
 ) where T : Enum<T> {
-    Surface(color = Color.White.copy(alpha = 0.94f), tonalElevation = 4.dp) {
+    Surface(color = Color.White.copy(alpha = 0.96f), tonalElevation = 5.dp) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
                 val label = when (item) {
@@ -575,17 +596,48 @@ private fun <T> AreaBottomBarV2(
                     is RecipientArea -> item.label
                     else -> item.name
                 }
-                TextButton(onClick = { onSelect(item) }) {
+                val active = item == selected
+                Column(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .heightIn(min = 50.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (active) FolioVaultPalette.Ice.copy(alpha = 0.78f) else Color.Transparent)
+                        .clickable { onSelect(item) }
+                        .padding(horizontal = 4.dp, vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Icon(
+                        imageVector = areaIconV2(item),
+                        contentDescription = label,
+                        modifier = Modifier.size(20.dp),
+                        tint = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                    )
                     Text(
                         label,
-                        color = if (item == selected) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
-                        fontSize = 12.sp,
-                        fontWeight = if (item == selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (active) FolioVaultPalette.CobaltDeep else FolioVaultPalette.InkMuted,
+                        fontSize = 10.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
                     )
                 }
             }
         }
     }
+}
+
+private fun areaIconV2(item: Any): ImageVector = when (item) {
+    OwnerArea.OVERVIEW -> Icons.Outlined.Dashboard
+    OwnerArea.DOCUMENTS -> Icons.Outlined.FolderOpen
+    OwnerArea.DEVICES -> Icons.Outlined.Devices
+    OwnerArea.MESSAGES -> Icons.Outlined.ChatBubbleOutline
+    OwnerArea.SECURITY -> Icons.Outlined.Security
+    OwnerArea.PROFILE -> Icons.Outlined.PersonOutline
+    RecipientArea.HOME -> Icons.Outlined.Home
+    RecipientArea.LIBRARY -> Icons.Outlined.FolderOpen
+    RecipientArea.MESSAGES -> Icons.Outlined.ChatBubbleOutline
+    else -> Icons.Outlined.Home
 }
 
 @Composable
