@@ -248,6 +248,7 @@ fun FolioVaultAppRoot(
                     ),
                 ),
             )
+            FolioVaultAtmosphereDetails(Modifier.fillMaxSize())
         }
 
         Box(Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())) {
