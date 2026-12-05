@@ -170,9 +170,26 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
                     value = avatarLimit,
                     onValueChange = { avatarLimit = it },
                     onValueChangeFinished = {
+                        val previousLimit = store.maxAvatarBytes
                         val newLimit = avatarLimit.roundToInt()
                         store.updateMaxAvatarBytes(newLimit)
-                        feedback = "New portrait size limit saved."
+                        val currentPortrait = avatar
+                        if (currentPortrait == null) {
+                            feedback = "New portrait size limit saved."
+                        } else {
+                            busy = true
+                            scope.launch {
+                                val saved = withContext(Dispatchers.IO) { store.save(currentPortrait) }
+                                busy = false
+                                if (saved) {
+                                    feedback = "Portrait re-encoded within the new size limit."
+                                } else {
+                                    store.updateMaxAvatarBytes(previousLimit)
+                                    avatarLimit = previousLimit.toFloat()
+                                    error = "The existing portrait could not fit the smaller limit. The previous limit has been restored."
+                                }
+                            }
+                        }
                     },
                     valueRange = 128f * 1024f..1024f * 1024f,
                     enabled = !busy,
