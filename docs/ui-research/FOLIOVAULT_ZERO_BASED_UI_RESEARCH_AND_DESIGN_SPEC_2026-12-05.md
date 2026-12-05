@@ -58,33 +58,25 @@ Use this order when resolving conflicts:
 
 ### 3.1 Verified deletion state
 
-Current `main` head is:
+The legacy UI deletion was made in commit:
 
 `835bdd256f226e3f5f1179b4102fa28cb6694d72`
 
-The commit removes the legacy visual implementation and visual assets. It includes the following categories:
+That commit was compared against its parent and its file diff/tree were inspected. It removed the previous visual system, legacy screens and prior visual assets. It is a historical deletion commit, **not the current `main` head**. Current work has continued in later commits. Do not repeat the deletion and do not restore the removed UI.
 
-- Legacy design system and theme files.
-- Old activation, common-components, document-vault and owner-console screens.
-- The prior redesign shell, profile screen and protected continuous reader.
-- Four previous drawable/photo visual assets.
-- Three previous font resources.
+### 3.2 Entry-point integration — now replaced in source
 
-The deletion was compared against its parent commit and verified by GitHub's repository tree and commit diff. No second deletion commit should be made just to repeat this work.
+The former stale MainActivity references have been replaced. The current presentation path is:
 
-### 3.2 Remaining entry-point integration gap
+- `app/src/main/java/com/example/MainActivity.kt` — constructs the existing repository, collects Owner/Recipient ViewModels, applies `FLAG_SECURE`, and wires Activity/window lifecycle to the Recipient privacy veil.
+- `app/src/main/java/com/example/ui/v2/FolioVaultTheme.kt` — current Light Glass palette, typography and G0/G1/G3 surfaces.
+- `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt` — current fresh root, vault portal, Owner/Recipient workspace, chat, reader and Lamp surfaces.
+- `app/src/main/java/com/example/ui/v2/FolioFoldInfo.kt` — separating fold/hinge observation.
+- `app/src/main/java/com/example/ui/v2/OwnerProfileV2.kt` — local-only Owner portrait editor, crop and size-cap controls.
 
-`app/src/main/java/com/example/MainActivity.kt` remains, but its current imports and call sites still refer to removed symbols:
+The active entry point now calls `FolioVaultV2Theme` and `FolioVaultAppRoot`. The former `FolioVaultLightGlassTheme`, `FolioVaultRedesignedShell` and `ProtectedContinuousReaderScreen` are not the active path and must not be reintroduced.
 
-- `FolioVaultLightGlassTheme`
-- `FolioVaultThemeMode`
-- `FolioVaultThemePreferenceStore`
-- `FolioVaultRedesignedShell`
-- `ProtectedContinuousReaderScreen`
-
-This means the current Android entry point has not yet been migrated to the new UI. Rebuild the presentation root and connect it to the preserved ViewModels. Do not restore the deleted classes or use their previous source as a design template.
-
-**Verification boundary:** this was a source-level repository inspection. No compilation, Gradle task, test, lint, CI, emulator render, APK, or device verification was run. Therefore this document records stale symbol references, not a confirmed compiler transcript or runtime failure.
+**Verification boundary:** GitHub source read-back confirms these source files and references. No compilation, Gradle task, lint, test, CI, emulator render, APK or device verification has been run. This document records source integration, not confirmed runtime correctness.
 
 ### 3.3 Files and layers to preserve
 
@@ -122,7 +114,7 @@ The new UI root must retain these behaviors:
 
 ## 4. Verified capability matrix from current source
 
-The current source is the authority for operational UI. UI references may inform screen composition, but must not cause fake backend behavior.
+The current source is the authority for operational UI. UI references may inform screen composition, but must not cause fake backend behavior. The `ui.v2` presentation now uses the actual chat contracts; no folder controls are shown.
 
 ### 4.1 Owner — verified current flows
 
@@ -149,7 +141,7 @@ The current source is the authority for operational UI. UI references may inform
 
 ### 4.3 Chat correction — previous plan is stale
 
-The historical `FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md` says chat is unavailable and must be blocked because the API lacks a contract. That statement is contradicted by the current repository:
+The historical `FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md` contained an earlier no-chat assumption. That statement is contradicted by the current repository and has now been corrected in that execution plan:
 
 - Android `ApiModels.kt` includes chat conversation, message, request, presence, inbox and timeline DTOs.
 - Android `FolioVaultApi.kt` includes Owner chat inbox/request/timeline/accept/reject/send and Recipient chat request/timeline/accept/reject/send methods.
@@ -292,7 +284,7 @@ The visual shell is new; the functional state must remain grounded in current Vi
 - Bound grants/library showing actual local grant records and available document metadata.
 - Add-access flow for an additional document grant.
 - Document detail with actual title, label/note/page count/security state/token renewal and unlink action.
-- Protected continuous PDF reader, with page loading, retry, current visible page state, privacy veil and close behavior.
+- Protected continuous PDF reader, with page loading, retry, current visible page state, privacy veil, close behavior, Previous/Next page actions, explicit zoom in/out/reset and pinch/bounded-pan gestures.
 - Recipient chat request/timeline/decision/send flows, connected to device-signed API calls.
 
 ### 7.4 Cross-cutting state coverage
@@ -425,7 +417,7 @@ Accessibility is an implementation requirement, not a final decoration pass.
 
 The user requested authentic nature photography for the atmospheric world. Use real, properly licensed photographs—not generated nature wallpaper—for production atmosphere.
 
-The current repository manifest records two candidate Unsplash sources (Banff lake/mountain by Sergey Pesterev; misty evergreen forest by Martina Nette) and their source pages/license notes. This is provenance documentation, not a guarantee that the previous CDN implementation should be retained.
+The current repository manifest records two Unsplash sources (Banff lake/mountain by Sergey Pesterev; misty evergreen forest by Martina Nette) and their source pages/license notes. The current `ui.v2` root loads static public CDN URLs through Coil: Banff on the welcome view and forest on Owner/Recipient workspace and reveal; the protected reader omits the photo layer.
 
 ### 11.2 Before shipping an asset
 
@@ -499,7 +491,7 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 4. **Remote folders:** no folder CRUD API was confirmed in the inspected Android API surface. Keep remote folder controls blocked/absent until a complete contract is verified.
 5. **Remote profile:** current Owner portrait storage is local device storage. No server profile-image sync is confirmed.
 6. **Dependency compatibility:** current Gradle/AGP/Kotlin/Compose catalog must be checked before adding Material 3 Adaptive, SceneView, Filament, or other dependencies. Do not upgrade the toolchain casually.
-7. **Current entry point:** `MainActivity.kt` references removed UI types. A new root and routing structure must replace those references before the source becomes a complete app presentation layer.
+7. **Current entry point:** this blocker is resolved in source. `MainActivity.kt` is wired to `FolioVaultV2Theme` and `FolioVaultAppRoot`; compilation/runtime acceptance remains intentionally unverified until the UI phase is complete.
 8. **Physical Lamp interaction details:** the user has specified synchronized body/cable/bulb/page illumination and descend/retract motion, but the truncated source does not show all exact controls, behavior or edge cases.
 9. **No runtime proof yet:** repository source review does not establish runtime correctness, visual fidelity, performance, TalkBack behavior, or physical-device acceptance.
 
@@ -533,6 +525,8 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 - [Android Developers — Adaptive Apps](https://developer.android.com/develop/adaptive-apps/) — app-window and folding-aware adaptive guidance.
 - [Get started with adaptive apps](https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps) — compact/medium single-pane and expanded multi-pane guidance.
 - [Build adaptive navigation](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation) — NavigationSuiteScaffold and bottom-bar/rail adaptation.
+- [Use window size classes](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes) — current app-window width/height classes and responsive layout choices.
+- [Jetpack WindowManager releases](https://developer.android.com/jetpack/androidx/releases/window) — dependency versions and fold/hinge support; the repository currently uses androidx.window:window 1.5.1.
 - [Jetpack Compose](https://developer.android.com/develop/ui/compose) — official Compose development guidance.
 - [Blurring in Compose](https://developer.android.com/develop/ui/compose/graphics/blur/overview) — clarifies that `Modifier.blur` blurs a composable's own layer, not the background behind it.
 - [Compose modifier phases](https://developer.android.com/develop/ui/compose/performance/modifier-phases) — composition, layout and draw phase behavior.
@@ -571,3 +565,21 @@ Only after every Owner and Recipient UI surface is complete may the project ente
 - Include accessibility and reduced motion in the design from the start.
 - Do not run build/test/lint/CI/APK until the entire redesigned Owner and Recipient UI is complete.
 - Do not claim visual/runtime/physical-device acceptance from source inspection alone.
+## 16. Resumed source implementation record — 2026-12-05
+
+### Current UI source surface
+
+- Fresh portal welcome and authorization reveal are implemented in `FolioVaultAppRoot.kt` with an opalescent enclosure, a multi-face blue crystalline core and a rotating translucent door.
+- Owner reveal is gated by authenticated session state plus successful Owner document hydration with no loading error. Recipient reveal is gated by a successful first activation and is consumed after display; a locally restored binding alone does not trigger an authorization reveal.
+- Owner and Recipient workspace surfaces include Overview/Home, library, document/grant details, upload and activation flows, bound-device management, security/session actions, local profile, and chat.
+- Current responsive navigation uses compact bottom navigation, a medium rail and expanded sidebar; list/detail and inbox/thread panes require sufficient width and height. AndroidX WindowManager reports separating hinge orientation/dimensions.
+- Reader controls include Previous/Next, explicit zoom out/in/reset, pinch zoom/bounded pan, continuous page reading, page load/retry, and privacy veil. Server-rendered bitmaps remain memory-only.
+- Reader Lamp currently uses one progress value for cable descent/retraction, shade/body, bulb and low-opacity page illumination. System-disabled animator state snaps to the endpoint. Since the master TXT is truncated, exact Lamp travel/timing/placement/persistence values in code are engineering choices, not exact source requirements.
+- Owner profile image remains local-only. Remote folder CRUD and remote Owner profile synchronization remain unverified/unsupported.
+
+### Current source review and verification status
+
+- Source read-back confirmed the active MainActivity to ui.v2 root wiring and the corrected Owner/Recipient reveal guards.
+- The chat API capability correction has been applied to the execution plan; Owner and Recipient chat views use the existing DTO/ViewModel methods and returned presence/request/message fields.
+- Current natural-photo implementation uses the static Banff and misty-forest URLs documented in the asset manifest. The network scene is omitted in the protected reader; fallback remains the native G0 opal/pearl atmosphere.
+- Source-only review is still in progress. No Gradle build, lint, test, CI, APK, deployment, emulator render, screenshot, TalkBack or physical-device acceptance has run. Do not treat GitHub read-back as compiler/runtime proof.
