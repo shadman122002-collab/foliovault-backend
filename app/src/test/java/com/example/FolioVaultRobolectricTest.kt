@@ -78,6 +78,14 @@ class FolioVaultRobolectricTest {
         override fun deleteDeviceKey(alias: String) = Unit
     }
 
+    private class RejectingBindingCipher : BindingCipher {
+        override fun encrypt(plaintext: ByteArray): String =
+            throw IllegalStateException("This test cipher is decrypt-only.")
+
+        override fun decrypt(encodedPayload: String): ByteArray =
+            throw IllegalArgumentException("Simulated encrypted grant integrity failure.")
+    }
+
     private fun binding(
         deviceId: String = "dev-1",
         documentId: String = "doc-1",
@@ -121,6 +129,27 @@ class FolioVaultRobolectricTest {
         assertFalse("Document metadata must not be persisted in plaintext", persistedText.contains(expected.documentTitle))
         assertFalse("Recipient access tokens must not be persisted", persistedText.contains("secret-jwt-24h"))
         assertFalse("Owner session tokens must not be persisted", persistedText.contains("owner-session-secret"))
+    }
+
+    @Test
+    fun `secure binding store fails closed when an encrypted grant cannot be verified`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val writer = SecureBindingStore(context, JvmTestAesGcmCipher())
+        writer.clearBinding()
+        writer.saveBinding(binding())
+
+        try {
+            val reader = SecureBindingStore(context, RejectingBindingCipher())
+            var failedClosed = false
+            try {
+                reader.loadBindings()
+            } catch (error: IllegalStateException) {
+                failedClosed = error.message?.contains("could not be verified") == true
+            }
+            assertTrue("Unverifiable encrypted grants must not be reported as an empty vault", failedClosed)
+        } finally {
+            writer.clearBinding()
+        }
     }
 
     @Test
