@@ -1792,29 +1792,58 @@ private fun RecipientHomeScreen(
     }
 
     val metricsRow: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-        ) {
-            RecipientHomeMetric(
-                label = "Bound grants",
-                value = bindings.size.toString(),
-                icon = Icons.Default.Description,
-                modifier = Modifier.weight(1f),
-            )
-            RecipientHomeMetric(
-                label = "Tokens in memory",
-                value = activeTokens.toString(),
-                icon = Icons.Default.Key,
-                modifier = Modifier.weight(1f),
-            )
-            RecipientHomeMetric(
-                label = "Needs attention",
-                value = needsAttention.toString(),
-                icon = Icons.Default.ErrorOutline,
-                modifier = Modifier.weight(1f),
-                warning = needsAttention > 0,
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 520.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RecipientHomeMetric(
+                        label = "Bound grants",
+                        value = bindings.size.toString(),
+                        icon = Icons.Default.Description,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontal = true,
+                    )
+                    RecipientHomeMetric(
+                        label = "Tokens in memory",
+                        value = activeTokens.toString(),
+                        icon = Icons.Default.Key,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontal = true,
+                    )
+                    RecipientHomeMetric(
+                        label = "Needs attention",
+                        value = needsAttention.toString(),
+                        icon = Icons.Default.ErrorOutline,
+                        modifier = Modifier.fillMaxWidth(),
+                        warning = needsAttention > 0,
+                        horizontal = true,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    RecipientHomeMetric(
+                        label = "Bound grants",
+                        value = bindings.size.toString(),
+                        icon = Icons.Default.Description,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RecipientHomeMetric(
+                        label = "Tokens in memory",
+                        value = activeTokens.toString(),
+                        icon = Icons.Default.Key,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RecipientHomeMetric(
+                        label = "Needs attention",
+                        value = needsAttention.toString(),
+                        icon = Icons.Default.ErrorOutline,
+                        modifier = Modifier.weight(1f),
+                        warning = needsAttention > 0,
+                    )
+                }
+            }
         }
     }
 
@@ -1991,6 +2020,7 @@ private fun RecipientHomeMetric(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     warning: Boolean = false,
+    horizontal: Boolean = false,
 ) {
     FolioVaultGlassSurface(
         modifier = modifier,
@@ -1998,24 +2028,37 @@ private fun RecipientHomeMetric(
         fill = if (warning) FolioVaultPalette.WarningSurface else Color(0xF7FFFFFF),
         elevation = 2.dp,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (warning) FolioVaultPalette.Warning else FolioVaultPalette.CoreBlueDeep,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(value, style = MaterialTheme.typography.titleLarge, color = FolioVaultPalette.Ink)
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = FolioVaultPalette.InkSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (horizontal) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (warning) FolioVaultPalette.Warning else FolioVaultPalette.CoreBlueDeep,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(value, style = MaterialTheme.typography.titleLarge, color = FolioVaultPalette.Ink)
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (warning) FolioVaultPalette.Warning else FolioVaultPalette.CoreBlueDeep,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(value, style = MaterialTheme.typography.titleLarge, color = FolioVaultPalette.Ink)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
+            }
         }
     }
 }
@@ -3266,23 +3309,10 @@ private fun OwnerOverviewScreen(
                             onRefresh = onHealthRefresh,
                         )
                         OwnerOverviewSummaryCard(documentCountText)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            OwnerOverviewMetric(
-                                label = "Enabled documents",
-                                value = enabledDocumentCountText,
-                                icon = Icons.Default.CheckCircle,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OwnerOverviewMetric(
-                                label = "Active bindings",
-                                value = activeBindingCountText,
-                                icon = Icons.Default.Devices,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        OwnerOverviewMetricsRow(
+                            enabledDocuments = enabledDocumentCountText,
+                            activeBindings = activeBindingCountText,
+                        )
                         if (showUploadAction) {
                             OwnerOverviewUploadAction(onUpload, !state.isBusy)
                         }
@@ -3309,23 +3339,10 @@ private fun OwnerOverviewScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 OwnerOverviewSummaryCard(documentCountText)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    OwnerOverviewMetric(
-                        label = "Enabled documents",
-                        value = enabledDocumentCountText,
-                        icon = Icons.Default.CheckCircle,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OwnerOverviewMetric(
-                        label = "Active bindings",
-                        value = activeBindingCountText,
-                        icon = Icons.Default.Devices,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                OwnerOverviewMetricsRow(
+                    enabledDocuments = enabledDocumentCountText,
+                    activeBindings = activeBindingCountText,
+                )
                 if (showUploadAction) {
                     OwnerOverviewUploadAction(onUpload, !state.isBusy)
                 }
@@ -3449,6 +3466,53 @@ private fun OwnerRecentDocumentsSection(
 }
 
 @Composable
+private fun OwnerOverviewMetricsRow(
+    enabledDocuments: String,
+    activeBindings: String,
+) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+    ) {
+        if (maxWidth < 480.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OwnerOverviewMetric(
+                    label = "Enabled documents",
+                    value = enabledDocuments,
+                    icon = Icons.Default.CheckCircle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OwnerOverviewMetric(
+                    label = "Active bindings",
+                    value = activeBindings,
+                    icon = Icons.Default.Devices,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OwnerOverviewMetric(
+                    label = "Enabled documents",
+                    value = enabledDocuments,
+                    icon = Icons.Default.CheckCircle,
+                    modifier = Modifier.weight(1f),
+                )
+                OwnerOverviewMetric(
+                    label = "Active bindings",
+                    value = activeBindings,
+                    icon = Icons.Default.Devices,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun OwnerOverviewMetric(
     label: String,
     value: String,
@@ -3476,10 +3540,8 @@ private fun OwnerOverviewMetric(
                 Text(value, style = MaterialTheme.typography.titleLarge)
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = FolioVaultPalette.InkSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
