@@ -22,7 +22,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
     uses: ./.github/workflows/backend-validation.yml
     with:
-      run_final_tests: true
+      run_unit_tests: true
+      run_instrumented_tests: true
 
   android:
     if: github.event_name == 'workflow_dispatch' && inputs.run_final_tests == true
