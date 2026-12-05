@@ -672,3 +672,7 @@ Section 1's former note about a stale `MainActivity.kt` is superseded: the curre
 - The procedural vault now includes a low-alpha cyan horizontal band crossing the blue crystalline core/inner rails, behind the translucent door.
 - Door lock, retracting pins, hinge and fasteners use restrained rose-metal PBR rather than gold, reflecting the approved reference board's pink metallic lock detail.
 - This is an implementation choice to better match the saved reference image; no security authorization or mechanical timing behavior changed.
+## 35. Reader close/privacy interaction boundary — 2026-12-05
+
+- During reader close or privacy veil, controls that change or fetch protected page state are disabled: Previous/Next, zoom controls, gestures, page retry and newly composed page requests.
+- Lamp retraction remains the prerequisite for closing the Reader; no page data or authorization is moved client-side.
