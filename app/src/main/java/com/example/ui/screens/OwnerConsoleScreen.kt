@@ -3290,12 +3290,21 @@ private fun OwnerProfileCard(
                         pendingAvatarBytes = null
                         pendingAvatarPreview = null
                         profileScope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                saveCroppedOwnerAvatar(context, bytes, horizontal, vertical)
+                            val result = try {
+                                withContext(Dispatchers.IO) {
+                                    try {
+                                        saveCroppedOwnerAvatar(context, bytes, horizontal, vertical)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+                                }
+                            } finally {
+                                bytes.fill(0)
                             }
-                            bytes.fill(0)
                             if (result == null) {
-                                avatarError = "The image could not be optimized. Choose another image."
+                                avatarError = "The image could not be optimized or saved. Choose another image and try again."
                             } else {
                                 avatarPath = result
                                 profilePreferences.edit().putString("owner_avatar_path", result).apply()
