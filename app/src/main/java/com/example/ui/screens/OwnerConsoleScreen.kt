@@ -724,11 +724,12 @@ fun OwnerConsoleScreen(
                         )
                         TextButton(
                             onClick = {
-                                batchUploadJob?.cancel()
-                                batchUploadJob = null
-                                batchUploadProgress = null
-                                batchUploadLabel = null
-                                localPickerError = "Batch upload stopped. Files completed before stopping remain uploaded."
+                                val activeJob = batchUploadJob
+                                if (activeJob?.isActive == true) {
+                                    batchUploadLabel = "Stopping batch…"
+                                    localPickerError = "Batch upload is stopping. Files completed before stopping remain uploaded."
+                                    activeJob.cancel()
+                                }
                             },
                             modifier = Modifier.testTag("owner_stop_batch_upload"),
                         ) { Text("Stop batch") }
