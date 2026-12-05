@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -114,6 +115,23 @@ class FolioVaultRobolectricTest {
 
     private fun editableText(tag: String): String =
         composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    private fun openRecipientLibrary() {
+        composeRule.onNodeWithTag("recipient_section_tab_library").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("recipient_library_search").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun openOwnerLibrary() {
+        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("owner_library_tab_folders").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+    }
+
 
     @Test
     fun batchProgressNeverClaimsCompletionBeforeBatchSuccessAndAvoidsOverflow() {
@@ -634,6 +652,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithText("Document A", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Document B", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("add_another_document_button").performScrollTo().assertIsDisplayed()
@@ -662,6 +681,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithText("No PDFs assigned yet").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
             "When the Owner shares a document with this device, it will appear in your private library here.",
@@ -1030,6 +1050,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithTag("unlink_device_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
         composeRule.onNodeWithTag(
@@ -1452,7 +1473,7 @@ class FolioVaultRobolectricTest {
             }
         }
 
-        composeRule.onNodeWithText("Sign in from the Owner tab to access and manage private conversations.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Use the Owner sign-in action to access private conversations.").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -2170,6 +2191,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-temp").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Temporary hold test").performScrollTo().assertIsDisplayed()
@@ -2329,8 +2351,7 @@ class FolioVaultRobolectricTest {
             upload.left >= container.left && upload.right <= container.right,
         )
 
-        composeRule.onNodeWithTag("owner_section_tab_library").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        openOwnerLibrary()
         composeRule.onNodeWithTag("owner_library_tab_folders").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_folder_open_owner-folder-profile").performScrollTo().performClick()
@@ -2462,6 +2483,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-1").performScrollTo().performClick()
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-FOLDER-1")
             .performScrollTo().assertIsDisplayed()
@@ -2527,6 +2549,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-permanent").performScrollTo().performClick()
         composeRule.onNodeWithTag("recipient_folder_access_status_REF-PERMANENT")
             .performScrollTo().assertIsDisplayed()
@@ -2729,6 +2752,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithText(
             "A very long folder name for semester project materials and course PDFs",
             substring = true,
@@ -2798,6 +2822,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithText("Session expired • Owner approval required").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("renew_token_button").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(binding.deviceId, requestedDevice)
@@ -2873,7 +2898,11 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("owner_section_tab_activity").performClick()
+        composeRule.onNodeWithTag("owner_section_tab_activity").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("owner_notification_open_owner-renewal-notification")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("owner_notification_open_owner-renewal-notification")
             .performScrollTo().performClick()
         composeRule.onNodeWithText("Review renewal request").assertIsDisplayed()
@@ -2945,10 +2974,12 @@ class FolioVaultRobolectricTest {
             keyAlias = "foliovault_device_signing_v1",
         )
         composeRule.setContent {
+            val workspaceStateHolder = rememberSaveableStateHolder()
             var selectedBinding by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
             FolioVaultTheme {
                 val selected = selectedBinding
                 if (selected == null) {
+                    workspaceStateHolder.SaveableStateProvider("recipient-workspace") {
                     DocumentVaultScreen(
                         uiState = RecipientUiState(
                             recipientFolders = listOf(
@@ -2989,6 +3020,7 @@ class FolioVaultRobolectricTest {
                         onUnlinkDevice = {},
                         onAddDocument = {},
                     )
+                    }
                 } else {
                     ProtectedPageViewerScreen(
                         documentTitle = selected.documentTitle,
@@ -3007,6 +3039,7 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
+        openRecipientLibrary()
         composeRule.onNodeWithTag("recipient_folder_open_folder_folder-multi").performScrollTo().performClick()
         composeRule.onNodeWithTag("recipient_folder_open_REF-MULTI-A").performScrollTo().performClick()
         composeRule.onNodeWithText("PDF A").assertIsDisplayed()
