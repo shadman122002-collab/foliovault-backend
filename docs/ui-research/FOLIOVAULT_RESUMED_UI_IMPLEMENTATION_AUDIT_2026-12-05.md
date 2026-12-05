@@ -315,3 +315,10 @@ Recent commits:
 - a8aff0de9302e3298e54a477731113c5d535d188 — remove unused Reader Lamp page parameter.
 
 **Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compilation, lint, tests, CI, emulator/device rendering, TalkBack session, APK or deployment has been run. The full UI redesign remains in progress.
+## 18. Navigation and shared-surface accessibility update — 2026-12-05
+
+- Workspace header uses a softly bordered/translucent pearl surface that sits between G0 atmosphere and G3 content. Lists, forms and PDF pages remain stable matte/tinted content surfaces.
+- Compact bottom navigation is now fully visible without horizontal scrolling: each tab occupies an equal share of width; touch height is at least 52dp; labels shorten to Home/Docs/Chat where needed.
+- Sidebar and bottom tabs use selectable semantics with Role.Tab and selected state. Decorative bottom icons no longer repeat the visible text label in their content description.
+- Default Owner avatar has a TalkBack content description; selected user portrait continues to have an image description.
+- Source read-back confirms the navigation/header changes in FolioVaultAppRoot.kt and the avatar semantics in OwnerProfileV2.kt. Runtime interaction, TalkBack, large text and actual device contrast are still pending.
