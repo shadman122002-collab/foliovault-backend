@@ -128,3 +128,11 @@ These are focused source fixes, not completion of the full Owner/Recipient redes
 - Both chat-specific and general operation status/error snackbars are restricted to the active workspace, and cached feedback is not replayed across role changes.
 - Source commits: `0572f31`, `efea5eb`, `e07062d`, `52c80ff`.
 - These source corrections do not constitute full UI completion or visual acceptance. Verification remains prohibited until all UI sections are implemented and the user authorizes the test phase.
+
+
+### Additional 5 December 2026 — upload, profile-storage and feedback refinements
+- Owner batch upload now supports cancellation from preflight through folder creation and file transfer, keeps the active coroutine tracked until cancellation finishes, preserves selected filenames, and distinguishes complete success from partial failure without duplicate success banners.
+- Owner avatar saving now catches recoverable file/bitmap errors, clears temporary image bytes, atomically replaces the existing private image, and releases temporary bitmap/file resources on all save paths.
+- Owner session-revocation confirmation explicitly warns that in-progress Owner uploads/operations will be interrupted.
+- Source commits: `439ce37`, `0a644c3`, `ddb083e`, `097efdf`, `59786ab`, `524441f`, `555c7bc`, `9ca2091`.
+- These remain focused source improvements. Full screen-by-screen reference matching, responsive/accessibility review and visual acceptance are still open; no verification gate was run.
