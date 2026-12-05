@@ -78,6 +78,7 @@ fun FolioVaultRedesignedShell(
     onOwnerPassphraseChange: (String) -> Unit,
     onOwnerSignIn: () -> Unit,
     onOwnerRefresh: () -> Unit,
+    onOwnerHealthRefresh: () -> Unit,
     onOwnerUpload: (ByteArray, String, String, String, String) -> Unit,
     onGenerateCode: (String) -> Unit,
     onDismissGeneratedCode: () -> Unit,
@@ -1713,7 +1714,7 @@ private fun OwnerOverviewScreen(
             health = state.serviceHealth,
             loading = state.isHealthBusy,
             error = state.healthError,
-            onRefresh = onRefresh,
+            onRefresh = onOwnerHealthRefresh,
         )
         Spacer(Modifier.height(12.dp))
         FolioVaultGlassSurface(
