@@ -140,9 +140,13 @@ This is CDN-backed, not an offline-first bundled photo pack. The reference ZIP's
 
 ## 7. Vault portal and authorization reveal
 
-The current Canvas portal is a new source-authored illustration with an opalescent outer frame, blue core, circuit paths, plinth/shadow and a translucent door with a rotating opening animation.
+The current portal is an actual SceneView/Filament PBR scene in `app/src/main/java/com/example/ui/v2/FolioVault3DPortalV2.kt`, not the earlier Compose Canvas projection.
 
-This is a **Compose Canvas projected illustration**, not a physically based 3D engine scene. It should be evaluated against the two saved reference images. The reveal is triggered by actual authorization state—not by pressing Owner or Recipient role selection. Reduced-motion/system-disabled animator state transitions directly to the target.
+The procedural geometry includes an opalescent pearl enclosure and plinth, inner rails, a translucent door attached to a left hinge pivot, radial lock rings/pins, hinge barrels, a layered blue crystalline core, circuit traces and cool/warm point lights. Welcome allows camera orbit; the verified authorization reveal disables orbit and drives the physical door pivot through a single progress value. No remote GLB model is downloaded for the first render.
+
+The reveal remains state-gated: Owner requires authenticated state and successful document hydration; Recipient requires a successful first activation and consumes the reveal cue. The 3D scene is presentation only and never grants access. Reduced-motion/system animator-disabled behavior still snaps directly to the final state.
+
+The reader's Lamp remains a separate lightweight Canvas rendering; removing the old vault Canvas did not remove the Lamp field.
 
 ## 8. Adaptive layout and foldables
 
@@ -224,4 +228,38 @@ These are source/design criteria only until the permitted verification phase. No
 
 ## 13. Current completion boundary
 
-The UI redesign is still in progress. GitHub source read-back confirms these commits, but no compilation, build, test, lint, CI, emulator render, TalkBack, APK, deployment or physical-device acceptance has been performed. Continue implementing and auditing the remaining Owner/Recipient UI and source requirements. Only after all UI surfaces and states are complete may the project enter the user-approved section-wise verification phase, fixes, full CI and final APK/physical acceptance.
+The UI redesign is still in progress. GitHub source read-back confirms these commits, but no Gradle sync, dependency resolution, compilation, build, test, lint, CI, emulator render, TalkBack, APK, deployment or physical-device acceptance has been performed. Continue implementing and auditing the remaining Owner/Recipient UI and source requirements. Only after all UI surfaces and states are complete may the project enter the user-approved section-wise verification phase, fixes, full CI and final APK/physical acceptance.
+
+## 14. SceneView 4.79 / Android toolchain update — 2026-12-05
+
+The current committed rendering and toolchain state is:
+
+| Item | Value |
+|---|---|
+| 3D renderer | SceneView 4.79.0 / Google Filament |
+| Android Gradle Plugin | 9.5.2 |
+| Gradle wrapper | 9.9.2 |
+| Kotlin / Compose compiler plugin | 2.4.21 |
+| Compose BOM | 2026.09.00 |
+| compileSdk | 37 |
+| Java source/target | 21 |
+| Kotlin JVM target | 21 |
+| Native library alignment | 16 KB |
+| minSdk / targetSdk | 24 / 36 (unchanged) |
+
+These values match the SceneView 4.79.0 release tag's version catalog, wrapper and Android module configuration. The earlier SceneView 4.18.0/JVM17 attempt was superseded after the exact 4.18.0 tag's Android module build file was found to specify JVM21.
+
+The new scene is created from procedural nodes, not a downloaded model. The portal uses SceneView's TextureSurface with alpha blending, PBR material instances, camera manipulator on welcome, and a locked camera during reveal. The SceneScope geometry and LightNode APIs were checked against the 4.79.0 release-tag source.
+
+**Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compile, runtime render, frame-time/GPU profiling, lint, test, CI, APK, emulator screenshot, TalkBack or physical-device acceptance has been performed. GitHub source read-back does not prove compatibility or runtime correctness.
+
+## 15. 3D rendering research evidence
+
+- SceneView 4.79.x release highlights (v4.79.0, 2026-12-02): https://sceneview.github.io/docs/changelog/4.79/
+- Exact SceneView 4.79.0 version catalog: https://github.com/sceneview/sceneview/blob/v4.79.0/gradle/libs.versions.toml
+- Exact SceneView 4.79.0 Gradle wrapper: https://github.com/sceneview/sceneview/blob/v4.79.0/gradle/wrapper/gradle-wrapper.properties
+- Exact SceneView 4.79.0 Android module requirements and 16 KB alignment: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/build.gradle
+- SceneScope nodes and LightNode signatures: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/SceneScope.kt
+- SceneView surface/alpha, environment, light and camera parameters: https://github.com/sceneview/sceneview/blob/v4.79.0/sceneview/src/main/java/io/github/sceneview/SceneView.kt
+- Android AGP 9.5 compatibility: https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- Additional implementation rationale and security boundary: `docs/ui-research/FOLIOVAULT_3D_VAULT_AND_TOOLCHAIN_RESEARCH_2026-12-05.md`.
