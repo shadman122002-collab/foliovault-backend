@@ -783,41 +783,90 @@ private fun VaultUnlockRevealScreen(
 
 @Composable
 private fun FolioVaultHeader(role: AppRoleTab, onRoleChange: (AppRoleTab) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        FolioVaultGlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = FolioVaultShape.panel,
-            fill = Color(0xEFFFFFFF),
-            elevation = 6.dp,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compactHeader = maxWidth < 380.dp
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            FolioVaultGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FolioVaultShape.panel,
+                fill = Color(0xEFFFFFFF),
+                elevation = 6.dp,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(
-                            Brush.linearGradient(listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep)),
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = Color.White)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text("FolioVault", style = MaterialTheme.typography.titleLarge)
-                        Text("Your documents, your control", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                    }
-                }
-                Row(
-                    Modifier.clip(CircleShape).background(Color(0xFFEAF1F8)).padding(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactHeader) 8.dp else 0.dp),
                 ) {
-                    RoleChoice("Recipient", role == AppRoleTab.RECIPIENT) { onRoleChange(AppRoleTab.RECIPIENT) }
-                    RoleChoice("Owner", role == AppRoleTab.OWNER) { onRoleChange(AppRoleTab.OWNER) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = if (compactHeader) Arrangement.Start else Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(FolioVaultPalette.CoreBlue, FolioVaultPalette.CoreBlueDeep),
+                                        ),
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Default.Security, contentDescription = "FolioVault", tint = Color.White)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("FolioVault", style = MaterialTheme.typography.titleLarge)
+                                if (!compactHeader) {
+                                    Text(
+                                        "Your documents, your control",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = FolioVaultPalette.InkMuted,
+                                    )
+                                }
+                            }
+                        }
+                        if (!compactHeader) {
+                            FolioVaultRoleSwitch(role, onRoleChange)
+                        }
+                    }
+                    if (compactHeader) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            FolioVaultRoleSwitch(role, onRoleChange)
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FolioVaultRoleSwitch(
+    role: AppRoleTab,
+    onRoleChange: (AppRoleTab) -> Unit,
+) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Color(0xFFEAF1F8))
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RoleChoice("Recipient", role == AppRoleTab.RECIPIENT) {
+            onRoleChange(AppRoleTab.RECIPIENT)
+        }
+        RoleChoice("Owner", role == AppRoleTab.OWNER) {
+            onRoleChange(AppRoleTab.OWNER)
         }
     }
 }
