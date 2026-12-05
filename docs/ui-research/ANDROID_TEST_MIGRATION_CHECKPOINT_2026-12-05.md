@@ -42,7 +42,11 @@ These changes do not alter the encryption format, key aliases, request-proof pro
 
 ## CI toolchain alignment
 
-The Android app declares Java source/target compatibility and Kotlin JVM target 21, uses Android compile SDK 37, and pins Gradle 9.9.3 in `gradle-wrapper.properties`. The reusable Android validation workflow now configures JDK 21, installs Android platforms 36 and 37, and uses the repository's `./gradlew` wrapper for lint, unit tests, debug assembly and emulator tests. Build Tools 36.0.0 remain explicitly installed because the app does not pin a different build-tools version.
+The Android app declares Java source/target compatibility and Kotlin JVM target 21, uses Android compile SDK 37, and pins Gradle 9.9.3 with its official distribution SHA-256 in `gradle/wrapper/gradle-wrapper.properties`. The reusable Android validation workflow configures JDK 21, installs Android platforms 36 and 37, and uses the repository's `./gradlew` wrapper. It has two independently selectable lanes:
+- Unit lane: `:app:lintDebug`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
+- Emulator lane: `:app:connectedDebugAndroidTest` on API 36; when selected alone, it first assembles the debug APK.
+
+Build Tools 36.0.0 remain explicitly installed because AGP 9.5.x uses 36.0.0 as its default build-tools version.
 
 ## Deliberately not claimed
 
