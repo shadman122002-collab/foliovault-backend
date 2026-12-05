@@ -213,11 +213,7 @@ fun FolioVaultAppRoot(
 
     FolioVaultAtmosphere {
         if (!recipientState.viewer.isOpen) {
-            val sceneUrl = if (entry == "welcome") {
-                BANFF_LAKE_BACKGROUND
-            } else {
-                MISTY_FOREST_BACKGROUND
-            }
+            val sceneUrl = if (entry == "welcome") BANFF_LAKE_BACKGROUND else MISTY_FOREST_BACKGROUND
             AsyncImage(
                 model = sceneUrl,
                 contentDescription = null,
@@ -246,61 +242,87 @@ fun FolioVaultAppRoot(
                 ),
             )
         }
+
         Box(Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())) {
-        if (recipientState.viewer.isOpen) {
-            ProtectedReaderV2(
-                foldInfo = foldInfo,
-                viewer = recipientState.viewer,
-                closeRequested = closeReaderRequested,
-                onRequestClose = { closeReaderRequested = true },
-                onClosed = recipientViewModel::closeProtectedViewer,
-                onRequestPage = recipientViewModel::requestViewerPage,
-                onMarkPageVisible = recipientViewModel::markViewerPageVisible,
-                onRetryPage = recipientViewModel::retryViewerPage,
-            )
-        } else {
-            when (entry) {
-                "owner" -> if (showOwnerReveal) {
-                    VaultAuthorizationRevealV2(
-                        label = "Owner access verified",
-                        detail = "The vault session is authenticated. Opening your protected workspace.",
-                        onComplete = { showOwnerReveal = false },
-                    )
-                } else OwnerWorkspaceV2(
-                    state = ownerState,
-                    viewModel = ownerViewModel,
+            if (recipientState.viewer.isOpen) {
+                ProtectedReaderV2(
                     foldInfo = foldInfo,
-                    selectedArea = ownerArea,
-                    onAreaChange = { ownerArea = it.name },
-                    selectedDocumentId = selectedOwnerDocumentId,
-                    onDocumentSelect = { selectedOwnerDocumentId = it },
-                    onBack = { ownerViewModel.updatePassphrase(""); ownerViewModel.setSensitiveCredentialInputPresent(false); ownerViewModel.dismissGeneratedCode(); entry = "welcome" },
+                    viewer = recipientState.viewer,
+                    closeRequested = closeReaderRequested,
+                    onRequestClose = { closeReaderRequested = true },
+                    onClosed = recipientViewModel::closeProtectedViewer,
+                    onRequestPage = recipientViewModel::requestViewerPage,
+                    onMarkPageVisible = recipientViewModel::markViewerPageVisible,
+                    onRetryPage = recipientViewModel::retryViewerPage,
                 )
-                "recipient" -> if (showRecipientReveal) {
-                    VaultAuthorizationRevealV2(
-                        label = "Device access verified",
-                        detail = "The server confirmed this device's document grants.",
-                        onComplete = {
-                        showRecipientReveal = false
-                        recipientViewModel.consumeActivationReveal()
-                    },
+            } else {
+                when (entry) {
+                    "owner" -> {
+                        if (showOwnerReveal) {
+                            VaultAuthorizationRevealV2(
+                                label = "Owner access verified",
+                                detail = "The vault session is authenticated. Opening your protected workspace.",
+                                onComplete = { showOwnerReveal = false },
+                            )
+                        } else {
+                            OwnerWorkspaceV2(
+                                state = ownerState,
+                                viewModel = ownerViewModel,
+                                foldInfo = foldInfo,
+                                selectedArea = ownerArea,
+                                onAreaChange = { ownerArea = it.name },
+                                selectedDocumentId = selectedOwnerDocumentId,
+                                onDocumentSelect = { selectedOwnerDocumentId = it },
+                                onBack = {
+                                    ownerViewModel.updatePassphrase("")
+                                    ownerViewModel.setSensitiveCredentialInputPresent(false)
+                                    ownerViewModel.dismissGeneratedCode()
+                                    entry = "welcome"
+                                },
+                            )
+                        }
+                    }
+                    "recipient" -> {
+                        if (showRecipientReveal) {
+                            VaultAuthorizationRevealV2(
+                                label = "Device access verified",
+                                detail = "The server confirmed this device's document grants.",
+                                onComplete = {
+                                    showRecipientReveal = false
+                                    recipientViewModel.consumeActivationReveal()
+                                },
+                            )
+                        } else {
+                            RecipientWorkspaceV2(
+                                state = recipientState,
+                                viewModel = recipientViewModel,
+                                foldInfo = foldInfo,
+                                selectedArea = recipientArea,
+                                onAreaChange = { recipientArea = it.name },
+                                selectedDeviceId = selectedBinding?.deviceId,
+                                onDeviceSelect = { selectedRecipientDeviceId = it },
+                                onBack = {
+                                    recipientViewModel.updateActivationCode("")
+                                    recipientViewModel.cancelAddingDocument()
+                                    recipientViewModel.clearChatState()
+                                    recipientViewModel.consumeActivationReveal()
+                                    entry = "welcome"
+                                },
+                            )
+                        }
+                    }
+                    else -> VaultWelcomeV2(
+                        onOwner = {
+                            entry = "owner"
+                            ownerArea = OwnerArea.OVERVIEW.name
+                        },
+                        onRecipient = {
+                            entry = "recipient"
+                            recipientArea = RecipientArea.HOME.name
+                        },
                     )
-                } else RecipientWorkspaceV2(
-                    state = recipientState,
-                    viewModel = recipientViewModel,
-                    foldInfo = foldInfo,
-                    selectedArea = recipientArea,
-                    onAreaChange = { recipientArea = it.name },
-                    selectedDeviceId = selectedBinding?.deviceId,
-                    onDeviceSelect = { selectedRecipientDeviceId = it },
-                    onBack = { recipientViewModel.updateActivationCode(""); recipientViewModel.cancelAddingDocument(); recipientViewModel.clearChatState(); recipientViewModel.consumeActivationReveal(); entry = "welcome" },
-                )
-                else -> VaultWelcomeV2(
-                    onOwner = { entry = "owner"; ownerArea = OwnerArea.OVERVIEW.name },
-                    onRecipient = { entry = "recipient"; recipientArea = RecipientArea.HOME.name },
-                )
+                }
             }
-        }
         }
     }
 }
