@@ -628,3 +628,8 @@ Current capability correction:
 - Radial lock, hinge barrels and enclosure fasteners now use restrained rose-metal PBR rather than gold, moving closer to the approved blue-core reference-board pink metallic hardware.
 - Geometry is placed behind the translucent door; no authorization state, lock timing or server gate was changed.
 - Commit `d33202899f3c9e53c0f690b598a5c4bf5ceedc6c`; read-back SHA `b3ae6c1cd35dfdddf89e84a6959b13cc10a01af0`. Device visual tuning remains pending.
+## 34. Reader close/privacy interaction gate — 2026-12-05
+
+- Reader page requests are now started only while protected reading is interactive; setting `closeRequested` or activating the privacy veil prevents new page loads.
+- Pinch/pan input and page retry actions use the same `interactionEnabled` state. Reset zoom, like zoom in/out, is disabled during the privacy veil.
+- The Lamp still retracts through the shared progress state before the close callback fires; this change does not bypass that sequence.
