@@ -104,7 +104,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -164,7 +163,6 @@ private fun rememberBookPaneMetricsV2(
     availableWidth: Dp,
 ): FolioBookPaneMetricsV2? {
     if (foldInfo?.orientation != FoldingFeature.Orientation.VERTICAL) return null
-    val density = LocalDensity.current
     val safeLeft = WindowInsets.safeDrawing
         .asPaddingValues()
         .calculateStartPadding(LayoutDirection.Ltr)
