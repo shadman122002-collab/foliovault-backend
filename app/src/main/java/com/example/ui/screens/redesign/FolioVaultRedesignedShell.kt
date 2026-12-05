@@ -3458,6 +3458,11 @@ private fun OwnerCredentialRotationCard(
     onToggleConfirmVisibility: () -> Unit,
     onRequestRotation: () -> Unit,
 ) {
+    val canRotate = !state.isBusy &&
+        currentPassphrase.isNotBlank() &&
+        newPassphrase.length >= 14 &&
+        newPassphrase == confirmNewPassphrase
+
     FolioVaultGlassSurface(
         Modifier.fillMaxWidth(),
         shape = FolioVaultShape.panel,
@@ -3492,7 +3497,7 @@ private fun OwnerCredentialRotationCard(
                 value = currentPassphrase,
                 onValueChange = onCurrentPassphraseChange,
                 label = { Text("Current passphrase") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 visualTransformation = if (showCurrentPassphrase) {
                     androidx.compose.ui.text.input.VisualTransformation.None
                 } else {
@@ -3514,7 +3519,7 @@ private fun OwnerCredentialRotationCard(
                 value = newPassphrase,
                 onValueChange = onNewPassphraseChange,
                 label = { Text("New passphrase (14+ characters)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 visualTransformation = if (showNewPassphrase) {
                     androidx.compose.ui.text.input.VisualTransformation.None
                 } else {
@@ -3536,7 +3541,10 @@ private fun OwnerCredentialRotationCard(
                 value = confirmNewPassphrase,
                 onValueChange = onConfirmPassphraseChange,
                 label = { Text("Confirm new passphrase") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (canRotate) onRequestRotation() },
+                ),
                 visualTransformation = if (showConfirmPassphrase) {
                     androidx.compose.ui.text.input.VisualTransformation.None
                 } else {
@@ -3565,10 +3573,7 @@ private fun OwnerCredentialRotationCard(
             }
             Button(
                 onClick = onRequestRotation,
-                enabled = !state.isBusy &&
-                    currentPassphrase.isNotBlank() &&
-                    newPassphrase.length >= 14 &&
-                    newPassphrase == confirmNewPassphrase,
+                enabled = canRotate,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp),
                 shape = FolioVaultShape.capsule,
             ) {
