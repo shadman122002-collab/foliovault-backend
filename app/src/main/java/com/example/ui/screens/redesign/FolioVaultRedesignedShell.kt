@@ -1881,30 +1881,66 @@ private fun OwnerSignInScreen(
 ) {
     var showConnection by rememberSaveable { mutableStateOf(false) }
     var showPassphrase by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier
-            .widthIn(max = 560.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        VaultCoreGraphic(Modifier.fillMaxWidth().height(200.dp))
-        Text("Owner console", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Authenticate to manage protected documents, activation codes and bound devices.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = FolioVaultPalette.InkSecondary,
-        )
-        Spacer(Modifier.height(18.dp))
-        FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.panel, fill = Color(0xF4FFFFFF), elevation = 5.dp) {
-            Column(Modifier.padding(20.dp)) {
+
+    val signInIntroduction: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            VaultCoreGraphic(Modifier.fillMaxWidth().height(300.dp))
+            Text(
+                "Owner console",
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Manage protected documents, issue one-time activation codes and review bound devices.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioVaultPalette.InkSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "SERVER-AUTHENTICATED OWNER ACCESS",
+                style = MaterialTheme.typography.labelSmall,
+                color = FolioVaultPalette.InkMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+
+    val signInForm: @Composable () -> Unit = {
+        FolioVaultGlassSurface(
+            Modifier.fillMaxWidth(),
+            shape = FolioVaultShape.panel,
+            fill = Color(0xF7FFFFFF),
+            elevation = 6.dp,
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE7F0FF)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Sign in to FolioVault", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Use your Owner admin passphrase.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = state.passphraseInput,
                     onValueChange = onPassphraseChange,
                     label = { Text("Owner admin passphrase") },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                     singleLine = true,
                     enabled = !state.isBusy,
                     keyboardOptions = KeyboardOptions(
@@ -1930,7 +1966,15 @@ private fun OwnerSignInScreen(
                         }
                     },
                 )
-                TextButton(onClick = { showConnection = !showConnection }) {
+                TextButton(
+                    onClick = { showConnection = !showConnection },
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Icon(
+                        if (showConnection) Icons.Default.ExpandLess else Icons.Default.Tune,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(if (showConnection) "Hide connection settings" else "Connection settings")
                 }
                 if (showConnection) {
@@ -1947,13 +1991,18 @@ private fun OwnerSignInScreen(
                         ),
                     )
                 }
-                state.errorBanner?.let { InlineNotice(it, true) }
-                state.statusBanner?.let { InlineNotice(it, false) }
-                Spacer(Modifier.height(12.dp))
+                state.errorBanner?.let {
+                    Spacer(Modifier.height(8.dp))
+                    InlineNotice(it, true)
+                }
+                state.statusBanner?.let {
+                    Spacer(Modifier.height(8.dp))
+                    InlineNotice(it, false)
+                }
                 Button(
                     onClick = onSignIn,
                     enabled = !state.isBusy && state.passphraseInput.length >= 8,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
                     shape = FolioVaultShape.capsule,
                 ) {
                     if (state.isBusy) {
@@ -1965,6 +2014,41 @@ private fun OwnerSignInScreen(
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.Lock, contentDescription = null)
                     }
+                }
+            }
+        }
+    }
+
+    Column(
+        Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 840.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(0.92f)) {
+                        signInIntroduction()
+                    }
+                    Box(Modifier.weight(1.08f)) {
+                        signInForm()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    signInIntroduction()
+                    signInForm()
                 }
             }
         }
