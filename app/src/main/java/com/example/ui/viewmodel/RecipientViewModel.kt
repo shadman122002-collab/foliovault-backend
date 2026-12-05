@@ -471,6 +471,9 @@ class RecipientViewModel(
                                 ),
                             )
                         }
+                        // Open as soon as the first page is securely prepared.
+                        // Later pages continue in the server background.
+                        if (preparation.pagesReady > 0) break
                         delay(900)
                         statusResult = repository.getPdfPreparationStatus(updatedBinding)
                         val pollFailure = statusResult as? VaultResult.Failure
