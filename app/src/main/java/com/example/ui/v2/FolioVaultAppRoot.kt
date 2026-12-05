@@ -1347,7 +1347,7 @@ private fun OwnerMessagesV2(
     LaunchedEffect(Unit) { viewModel.refreshChatInbox() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 720.dp
+        val splitPane = maxWidth >= 640.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
@@ -1962,7 +1962,7 @@ private fun RecipientMessagesV2(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val splitPane = maxWidth >= 720.dp
+        val splitPane = maxWidth >= 640.dp
         if (splitPane) {
             Row(
                 Modifier.fillMaxSize().padding(12.dp),
