@@ -649,3 +649,11 @@ Current capability correction:
 - Official materials/adaptive/accessibility findings, source-colour contrast calculations and exact remaining fold-hinge limits are recorded in `docs/ui-research/FOLIOVAULT_CONTINUED_UI_SOURCE_REVIEW_AND_RESEARCH_ADDENDUM_2026-12-05.md` and the matching Library source file.
 
 **Verification boundary remains unchanged:** no Gradle sync, dependency resolution, compile, lint, test, CI, APK, emulator, TalkBack or physical-device acceptance has been run.
+
+## 36. Recipient activation/renew local-storage failure boundary — 2026-12-05
+
+- Recipient activation now treats local encrypted binding persistence as a separate post-server step. If the server accepts activation but the binding cannot be saved, the new RAM-only token is cleared and the UI reports that the one-time code may have been consumed; it directs the user to request a new code after local storage is available.
+- If activation succeeded but the subsequent local binding reload fails, the UI enters a retryable local-bootstrap error state rather than remaining busy or asking the user to resubmit the activation code.
+- Token renewal clears the RAM token if its updated encrypted binding cannot be persisted. The Recipient UI snapshot also removes that token from its active-token badge state.
+- Document metadata refresh persistence errors return a typed `VaultResult.Failure` rather than escaping as an unhandled coroutine exception.
+- Unexpected local-storage exceptions in activation, manual token renewal and protected-document open now release the busy state; `CancellationException` is rethrown to preserve structured cancellation.
