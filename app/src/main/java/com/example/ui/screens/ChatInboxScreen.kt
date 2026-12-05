@@ -192,6 +192,7 @@ fun ChatInboxScreen(
                         isOwner && !isOwnerAuthenticated -> BannerNotice(
                             message = "Use the Owner sign-in action to access private conversations.",
                             isError = false,
+                            modifier = Modifier.testTag("owner_chat_auth_required"),
                         )
                         isOwner -> filteredOwnerTargets.forEach { target ->
                             val sidebarThread = chatUiState.ownerThreads[target.grantId] ?: ChatThreadUiState()
