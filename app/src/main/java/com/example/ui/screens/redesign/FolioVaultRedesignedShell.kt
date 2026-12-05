@@ -910,8 +910,8 @@ private fun FolioVaultNavigation(
             } else {
                 OwnerDestination.values().forEach { destination ->
                     val (label, icon) = when (destination) {
-                        OwnerDestination.OVERVIEW -> "Overview" to Icons.Default.Home
-                        OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
+                        OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
+                        OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
                         OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
                         OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
                         OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
