@@ -1873,86 +1873,130 @@ private fun OwnerDocumentsScreen(
             document.recipientLabel.contains(searchQuery, ignoreCase = true) ||
             document.ownerNote.contains(searchQuery, ignoreCase = true)
     }
-    Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text("Documents", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    when {
-                    !state.hasLoadedDocuments || state.isLoadingDocuments -> "Loading documents…"
-                    state.documentsLoadError != null && state.documents.isEmpty() -> "Document list unavailable"
-                    else -> "${state.documents.size} stored record(s)"
-                },
-                    color = FolioVaultPalette.InkSecondary,
-                )
-            }
-            IconButton(onClick = onRefresh, enabled = !state.isBusy) { Icon(Icons.Default.Refresh, contentDescription = "Refresh documents") }
-        }
-        state.errorBanner?.let { InlineNotice(it, true) }
-        state.statusBanner?.let { InlineNotice(it, false) }
-        Button(onClick = onUpload, modifier = Modifier.fillMaxWidth().height(50.dp), shape = FolioVaultShape.capsule) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(7.dp))
-            Text("Add PDF")
-        }
-        if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+
+    LazyColumn(
+        modifier = Modifier
+            .widthIn(max = 960.dp)
+            .fillMaxSize()
+            .padding(horizontal = 18.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "documents-header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                LoadingPanel("Loading documents")
-            }
-        } else if (state.documents.isEmpty() && state.documentsLoadError != null) {
-            EmptyStateCard(
-                "Documents unavailable",
-                "The vault could not return your document list. Check the connection and retry.",
-                "Retry",
-                onRefresh,
-            )
-        } else if (state.documents.isEmpty()) {
-            EmptyStateCard("Nothing in the vault", "Your uploaded PDF records will appear here.", "Upload a PDF", onUpload)
-        } else {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 4.dp),
-                label = { Text("Search library") },
-                placeholder = { Text("Title, recipient or note") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = FolioVaultShape.capsule,
-            )
-            if (visibleDocuments.isEmpty()) {
-                EmptyStateCard(
-                    "No matching documents",
-                    "Try another title, recipient label or note.",
-                    null,
-                    {},
-                )
-            } else {
-                LazyColumn(
-                    Modifier.weight(1f).padding(top = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                items(visibleDocuments, key = { it.documentId }) { doc ->
-                    OwnerDocumentManagementCard(
-                        doc, state.isBusy,
-                        { onGenerateCode(doc.documentId) },
-                        { onToggleDocumentAccess(doc.documentId, it) },
-                        { onOpenDocument(doc) },
+                Column(Modifier.weight(1f)) {
+                    Text("Documents", style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        when {
+                            !state.hasLoadedDocuments || state.isLoadingDocuments -> "Loading documents…"
+                            state.documentsLoadError != null && state.documents.isEmpty() -> "Document list unavailable"
+                            else -> "${state.documents.size} stored record(s)"
+                        },
+                        color = FolioVaultPalette.InkSecondary,
                     )
                 }
+                IconButton(onClick = onRefresh, enabled = !state.isBusy) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh documents")
+                }
+            }
+        }
+
+        state.errorBanner
+            ?.takeIf { it != state.documentsLoadError }
+            ?.let { message ->
+                item(key = "documents-action-error") { InlineNotice(message, true) }
+            }
+        state.statusBanner?.let { message ->
+            item(key = "documents-status") { InlineNotice(message, false) }
+        }
+
+        item(key = "documents-upload-action") {
+            Button(
+                onClick = onUpload,
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = FolioVaultShape.capsule,
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Add PDF")
+            }
+        }
+
+        when {
+            state.isLoadingDocuments || !state.hasLoadedDocuments -> {
+                item(key = "documents-loading") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LoadingPanel("Loading documents")
+                    }
+                }
+            }
+            state.documents.isEmpty() && state.documentsLoadError != null -> {
+                item(key = "documents-unavailable") {
+                    EmptyStateCard(
+                        "Documents unavailable",
+                        "The vault could not return your document list. Check the connection and retry.",
+                        "Retry",
+                        onRefresh,
+                    )
+                }
+            }
+            state.documents.isEmpty() -> {
+                item(key = "documents-empty") {
+                    EmptyStateCard(
+                        "Nothing in the vault",
+                        "Your uploaded PDF records will appear here.",
+                        "Upload a PDF",
+                        onUpload,
+                    )
+                }
+            }
+            else -> {
+                item(key = "documents-search") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Search library") },
+                        placeholder = { Text("Title, recipient or note") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotBlank()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = FolioVaultShape.capsule,
+                    )
+                }
+                if (visibleDocuments.isEmpty()) {
+                    item(key = "documents-no-match") {
+                        EmptyStateCard(
+                            "No matching documents",
+                            "Try another title, recipient label or note.",
+                            null,
+                            {},
+                        )
+                    }
+                } else {
+                    items(visibleDocuments, key = { it.documentId }) { document ->
+                        OwnerDocumentManagementCard(
+                            document,
+                            state.isBusy,
+                            { onGenerateCode(document.documentId) },
+                            { onToggleDocumentAccess(document.documentId, it) },
+                            { onOpenDocument(document) },
+                        )
+                    }
                 }
             }
         }
