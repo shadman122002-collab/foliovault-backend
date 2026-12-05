@@ -405,34 +405,34 @@ fun FolioVaultRedesignedShell(
                                             ) {
                                                 Box(Modifier.weight(0.94f).fillMaxHeight()) {
                                                     RecipientLibraryScreen(
-                                                state = recipientState,
-                                                selectedDeviceId = selectedRecipientDeviceId,
-                                                onAddDocument = {
-                                                    hasShownRecipientReveal = false
-                                                    onAddDocument()
-                                                },
-                                                onOpenDocument = onOpenDocument,
-                                                onUnlinkDevice = onUnlinkDevice,
-                                                onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
-                                            )
+                                                        state = recipientState,
+                                                        selectedDeviceId = selectedRecipientDeviceId,
+                                                        onAddDocument = {
+                                                            hasShownRecipientReveal = false
+                                                            onAddDocument()
+                                                        },
+                                                        onOpenDocument = onOpenDocument,
+                                                        onUnlinkDevice = onUnlinkDevice,
+                                                        onOpenDetails = { selectedRecipientDeviceId = it.deviceId },
+                                                    )
                                                 }
                                                 Box(Modifier.weight(1.06f).fillMaxHeight()) {
                                                     RecipientDocumentDetailsScreen(
-                                                binding = selectedGrant,
-                                                tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
-                                                tokenActive = selectedGrant.deviceId in grants.activeTokenDeviceIds,
-                                                accessIssue = grants.accessIssues[selectedGrant.deviceId],
-                                                actionError = recipientState.errorBanner,
-                                                statusMessage = recipientState.statusBanner,
-                                                busy = recipientState.isBusy,
-                                                onBack = { selectedRecipientDeviceId = null },
-                                                onRead = { onOpenDocument(selectedGrant) },
-                                                onRenew = { onRenewToken(selectedGrant) },
-                                                onUnlink = {
-                                                    onUnlinkDevice(selectedGrant)
-                                                    selectedRecipientDeviceId = null
-                                                },
-                                            )
+                                                        binding = selectedGrant,
+                                                        tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
+                                                        tokenActive = selectedGrant.deviceId in grants.activeTokenDeviceIds,
+                                                        accessIssue = grants.accessIssues[selectedGrant.deviceId],
+                                                        actionError = recipientState.errorBanner,
+                                                        statusMessage = recipientState.statusBanner,
+                                                        busy = recipientState.isBusy,
+                                                        onBack = { selectedRecipientDeviceId = null },
+                                                        onRead = { onOpenDocument(selectedGrant) },
+                                                        onRenew = { onRenewToken(selectedGrant) },
+                                                        onUnlink = {
+                                                            onUnlinkDevice(selectedGrant)
+                                                            selectedRecipientDeviceId = null
+                                                        },
+                                                    )
                                                 }
                                             }
                                         } else if (selectedGrant != null) {
