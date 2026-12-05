@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -56,6 +59,52 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+
+@Composable
+private fun DefaultOwnerPortraitV2(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f)
+        val radius = size.minDimension * 0.39f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White, FolioVaultPalette.OpalLilac, FolioVaultPalette.OpalCyan),
+                center = center,
+                radius = radius * 1.8f,
+            ),
+            radius = radius * 1.8f,
+            center = center,
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.94f),
+            radius = radius * 1.26f,
+            center = center,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+        )
+        val top = androidx.compose.ui.geometry.Offset(center.x, center.y - radius * 0.72f)
+        val left = androidx.compose.ui.geometry.Offset(center.x - radius * 0.66f, center.y - radius * 0.22f)
+        val right = androidx.compose.ui.geometry.Offset(center.x + radius * 0.66f, center.y - radius * 0.22f)
+        val bottom = androidx.compose.ui.geometry.Offset(center.x, center.y + radius * 0.82f)
+        val gem = androidx.compose.ui.graphics.Path().apply {
+            moveTo(top.x, top.y)
+            lineTo(right.x, right.y)
+            lineTo(bottom.x, bottom.y)
+            lineTo(left.x, left.y)
+            close()
+        }
+        drawPath(
+            path = gem,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFBFE7F1), Color(0xFF6EA7D5), Color(0xFFB6A8DC)),
+                start = top,
+                end = bottom,
+            ),
+        )
+        drawLine(Color.White.copy(alpha = 0.96f), top, bottom, strokeWidth = 1.8.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.88f), left, right, strokeWidth = 1.6.dp.toPx())
+        drawCircle(Color.White.copy(alpha = 0.86f), radius = 3.dp.toPx(), center = top)
+        drawCircle(Color(0xFF477FBA).copy(alpha = 0.75f), radius = 2.5.dp.toPx(), center = bottom)
+    }
+}
 
 @Composable
 internal fun OwnerProfileV2(state: OwnerUiState) {
@@ -102,7 +151,7 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
     }
 
     Column(
-        Modifier.fillMaxSize().padding(18.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TintedContentPanel(Modifier.fillMaxWidth()) {
@@ -134,7 +183,7 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        Text("FV", fontSize = 30.sp, color = FolioVaultPalette.CobaltDeep)
+                        DefaultOwnerPortraitV2(Modifier.fillMaxSize())
                     }
                 }
                 Text("Owner profile", style = MaterialTheme.typography.headlineSmall)
@@ -298,7 +347,10 @@ private fun AvatarCropDialogV2(
         onDismissRequest = onCancel,
         title = { Text("Position your portrait") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Box(
                     Modifier.size(220.dp).clip(RoundedCornerShape(24.dp))
                         .background(FolioVaultPalette.Mist),
@@ -358,7 +410,8 @@ private fun cropAvatar(source: Bitmap, x: Float, y: Float, zoom: Float): Bitmap?
             .coerceIn(0, source.width - cropEdge)
         val top = ((source.height - cropEdge) * y.coerceIn(0f, 1f)).roundToInt()
             .coerceIn(0, source.height - cropEdge)
-        Bitmap.createBitmap(source, left, top, cropEdge, cropEdge)
+        val crop = Bitmap.createBitmap(source, left, top, cropEdge, cropEdge)
+        if (crop === source) crop.copy(Bitmap.Config.ARGB_8888, false) ?: crop else crop
     } catch (_: Exception) {
         null
     }
