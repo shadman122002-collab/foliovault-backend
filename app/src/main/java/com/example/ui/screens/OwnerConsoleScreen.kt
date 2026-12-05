@@ -2018,7 +2018,7 @@ private fun OwnerDashboardHeader(
             }
             IconButton(
                 onClick = onSignOut,
-                enabled = !uiState.isBusy || isBatchUploadActive,
+                enabled = !uiState.isBusy && !isBatchUploadActive,
                 modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
