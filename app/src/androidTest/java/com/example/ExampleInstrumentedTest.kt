@@ -45,14 +45,11 @@ class FolioVaultStartupInstrumentedTest {
 
         composeRule.onNode(hasSetTextAction()).performTextInput("test-only-passphrase")
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.activityRule.scenario.result.resultCode == android.app.Activity.RESULT_CANCELED ||
-                run {
-                    var secured = false
-                    composeRule.activityRule.scenario.onActivity { activity ->
-                        secured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
-                    }
-                    secured
-                }
+            var secured = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                secured = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+            }
+            secured
         }
         composeRule.activityRule.scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
