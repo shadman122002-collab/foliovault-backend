@@ -349,6 +349,7 @@ fun FolioVaultRedesignedShell(
                         role = activeRole,
                         enabled = roleSwitchEnabled,
                         expandedWorkspace = wideLayout && shouldShowNavigation,
+                        ownerDestination = ownerDestination,
                         recipientDestination = recipientDestination,
                         onRoleChange = { nextRole ->
                             when {
@@ -1274,6 +1275,7 @@ private fun FolioVaultHeader(
     role: AppRoleTab,
     enabled: Boolean,
     expandedWorkspace: Boolean,
+    ownerDestination: String,
     recipientDestination: String,
     onRoleChange: (AppRoleTab) -> Unit,
 ) {
@@ -1300,20 +1302,36 @@ private fun FolioVaultHeader(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                when {
-                                    role == AppRoleTab.OWNER -> "Owner workspace"
-                                    recipientDestination == RecipientDestination.HOME.name -> "Recipient home"
-                                    else -> "Recipient library"
+                                when (role) {
+                                    AppRoleTab.OWNER -> when (OwnerDestination.valueOf(ownerDestination)) {
+                                        OwnerDestination.OVERVIEW -> "Owner overview"
+                                        OwnerDestination.DOCUMENTS -> "Documents"
+                                        OwnerDestination.DEVICES -> "Bound devices"
+                                        OwnerDestination.SECURITY -> "Security & sessions"
+                                        OwnerDestination.PROFILE -> "Owner profile"
+                                    }
+                                    AppRoleTab.RECIPIENT -> if (recipientDestination == RecipientDestination.HOME.name) {
+                                        "Recipient home"
+                                    } else {
+                                        "Recipient library"
+                                    }
                                 },
                                 style = MaterialTheme.typography.titleLarge,
                             )
                             Text(
-                                if (role == AppRoleTab.OWNER) {
-                                    "Manage protected document grants and device access"
-                                } else if (recipientDestination == RecipientDestination.HOME.name) {
-                                    "A clear view of your saved device-bound grants"
-                                } else {
-                                    "Your device-bound protected documents"
+                                when (role) {
+                                    AppRoleTab.OWNER -> when (OwnerDestination.valueOf(ownerDestination)) {
+                                        OwnerDestination.OVERVIEW -> "Service health and current protected-document status"
+                                        OwnerDestination.DOCUMENTS -> "Manage uploaded documents and recipient grants"
+                                        OwnerDestination.DEVICES -> "Review and revoke recipient-device bindings"
+                                        OwnerDestination.SECURITY -> "Manage the Owner credential and active sessions"
+                                        OwnerDestination.PROFILE -> "Local Owner profile preferences"
+                                    }
+                                    AppRoleTab.RECIPIENT -> if (recipientDestination == RecipientDestination.HOME.name) {
+                                        "A clear view of your saved device-bound grants"
+                                    } else {
+                                        "Your device-bound protected documents"
+                                    }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = FolioVaultPalette.InkSecondary,
