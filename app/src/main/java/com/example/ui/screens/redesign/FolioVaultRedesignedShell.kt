@@ -5465,6 +5465,99 @@ private fun VaultCoreGraphic(
             strokeWidth = 0.6f * unit,
         )
 
+        // Continue the circuitry over the top and right faces so the cube reads as a
+        // layered computational module rather than a flat front-facing graphic.
+        fun drawTopCircuitTrace(points: List<Pair<Float, Float>>, alpha: Float = 0.56f) {
+            val projected = points.map { (x, z) -> project(x, -cubeSize - 0.45f, z).point }
+            projected.zipWithNext().forEach { (start, end) ->
+                drawLine(
+                    color = Color(0xFFBFEFFF).copy(alpha = alpha),
+                    start = start,
+                    end = end,
+                    strokeWidth = 0.66f * unit,
+                )
+            }
+            projected.forEach { point ->
+                drawCircle(
+                    color = Color(0xFFDDF9FF).copy(alpha = alpha),
+                    radius = 0.92f * unit,
+                    center = point,
+                )
+            }
+        }
+        fun drawSideCircuitTrace(points: List<Pair<Float, Float>>, alpha: Float = 0.54f) {
+            val projected = points.map { (y, z) -> project(cubeSize + 0.45f, y, z).point }
+            projected.zipWithNext().forEach { (start, end) ->
+                drawLine(
+                    color = Color(0xFF9CEBFF).copy(alpha = alpha),
+                    start = start,
+                    end = end,
+                    strokeWidth = 0.68f * unit,
+                )
+            }
+            projected.forEach { point ->
+                drawCircle(
+                    color = Color(0xFFD8F8FF).copy(alpha = alpha),
+                    radius = 0.9f * unit,
+                    center = point,
+                )
+            }
+        }
+        drawTopCircuitTrace(listOf(-34f to -28f, -18f to -28f, -18f to -13f, -4f to -13f))
+        drawTopCircuitTrace(listOf(8f to -39f, 8f to -25f, 24f to -25f, 24f to -11f, 38f to -11f), 0.48f)
+        drawTopCircuitTrace(listOf(-38f to 11f, -24f to 11f, -24f to 29f, -9f to 29f), 0.46f)
+        drawSideCircuitTrace(listOf(-34f to -30f, -19f to -30f, -19f to -13f, -3f to -13f))
+        drawSideCircuitTrace(listOf(6f to -39f, 6f to -25f, 22f to -25f, 22f to -9f, 36f to -9f), 0.45f)
+        drawSideCircuitTrace(listOf(-38f to 11f, -25f to 11f, -25f to 28f, -8f to 28f), 0.44f)
+
+        // A small multi-layer processor stack sits beneath the front glass surface.
+        val processorBack = listOf(
+            project(-17f, -13f, cubeDepth + 0.25f).point,
+            project(17f, -13f, cubeDepth + 0.25f).point,
+            project(17f, 13f, cubeDepth + 0.25f).point,
+            project(-17f, 13f, cubeDepth + 0.25f).point,
+        )
+        val processorFront = listOf(
+            project(-12f, -8f, cubeDepth + 0.8f).point,
+            project(12f, -8f, cubeDepth + 0.8f).point,
+            project(12f, 8f, cubeDepth + 0.8f).point,
+            project(-12f, 8f, cubeDepth + 0.8f).point,
+        )
+        fun closedOutline(points: List<Offset>, stroke: Color, width: Float) {
+            val outline = Path().apply {
+                moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { lineTo(it.x, it.y) }
+                close()
+            }
+            drawPath(path = outline, color = stroke, style = Stroke(width = width))
+        }
+        closedOutline(processorBack, Color(0xFF9BE9FF).copy(alpha = 0.55f), 0.75f * unit)
+        closedOutline(processorFront, Color(0xFFE8FCFF).copy(alpha = 0.82f), 0.85f * unit)
+        processorBack.zip(processorFront).forEach { (rear, front) ->
+            drawLine(
+                color = Color(0xFFB9F2FF).copy(alpha = 0.55f),
+                start = rear,
+                end = front,
+                strokeWidth = 0.7f * unit,
+            )
+        }
+        // Small contact pins on each edge reinforce the circuit-board construction.
+        for (pin in -2..2) {
+            val offset = pin * 4.2f
+            drawLine(
+                color = Color(0xFFD9F9FF).copy(alpha = 0.68f),
+                start = project(-12f, offset, cubeDepth + 0.9f).point,
+                end = project(-17f, offset, cubeDepth + 0.35f).point,
+                strokeWidth = 0.8f * unit,
+            )
+            drawLine(
+                color = Color(0xFFD9F9FF).copy(alpha = 0.68f),
+                start = project(12f, offset, cubeDepth + 0.9f).point,
+                end = project(17f, offset, cubeDepth + 0.35f).point,
+                strokeWidth = 0.8f * unit,
+            )
+        }
+
         // Specular edge highlights and a soft reflection anchor the cube in the glass volume.
         val topHighlight = cube[0].point
         val frontHighlight = cube[4].point
