@@ -8,7 +8,7 @@
 
 The obsolete Robolectric Compose tests referenced removed legacy UI classes under `com.example.ui.screens` and `com.example.ui.theme`. Those imports and screen tests have been removed from `app/src/test/java/com/example/FolioVaultRobolectricTest.kt`.
 
-The Robolectric test class now contains twelve tests covering:
+The Robolectric test class now contains thirteen tests covering:
 1. Encrypted local grant metadata round-trip; persisted DataStore bytes are checked for absence of plaintext document titles, Recipient access tokens and Owner session tokens.
 2. Recipient and Owner session tokens remain available in their active in-memory vault but are absent from a fresh vault instance.
 3. Multiple independent recipient grants, same-document replacement semantics and per-device token removal.
@@ -21,6 +21,7 @@ The Robolectric test class now contains twelve tests covering:
 10. Unverifiable encrypted Recipient grant ciphertext fails closed and is surfaced as a local-access failure instead of being misreported as an empty vault.
 11. Owner avatar loading recovers the last known-good backup when the primary portrait file exists but is corrupted.
 12. Owner avatar storage respects the configured private-file size cap, persists that setting, and reloads the saved image.
+13. Saving a new Owner portrait first reconciles a valid backup when the primary file is corrupted, then commits the new image.
 
 The backend suite has two matching Android/server golden-vector tests in the isolated pure-crypto file `backend/tests/test_crypto_vectors.py`, avoiding the API/DB integration fixture for these deterministic vectors.
 
@@ -34,7 +35,7 @@ The previous placeholder instrumented test has also been replaced with five Andr
 
 Production persistence hardening in this pass is limited to two local data paths:
 - `SecureBindingStore`: current, legacy and migrated encrypted-grant decryption failures now propagate as a generic local-access error, and a concurrent unlink/clear during legacy migration can no longer resurrect a stale grant snapshot. This prevents corrupted or unverifiable saved grants from silently appearing as an empty vault.
-- `LocalOwnerAvatarStore`: the loader now verifies that the primary portrait decodes before deleting the backup; if the primary is corrupt, it attempts to restore the backup.
+- `LocalOwnerAvatarStore`: the loader now verifies that the primary portrait decodes before deleting the backup; if the primary is corrupt, it attempts to restore the backup. Saving a new portrait first runs the same recovery path so a pending valid backup is not discarded before the new write is committed.
 
 Neither change alters the encryption format, key aliases, APIs, authentication protocol or ViewModels.
 
@@ -46,7 +47,7 @@ The Android app declares Java source/target compatibility and Kotlin JVM target 
 
 - No Gradle sync, Kotlin compilation, lint, Robolectric test, emulator test, APK build, or CI run has been executed after these changes.
 - Owner and Recipient route-entry and initial access-gate states now have screen-level smoke coverage, but their authenticated workflows, document lifecycle, library filters, messaging, profile editing and protected reader interactions still need dedicated tests.
-- The twelve Robolectric tests, five Android instrumented tests and two backend golden-vector tests are source-level additions, not evidence of runtime correctness.
+- The thirteen Robolectric tests, five Android instrumented tests and two backend golden-vector tests are source-level additions, not evidence of runtime correctness.
 - Final UI acceptance still requires compact/medium/expanded device renders, fold postures, accessibility checks and physical-device review.
 
 ## Current workflow entry point
