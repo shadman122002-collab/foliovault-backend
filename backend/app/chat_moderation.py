@@ -33,6 +33,12 @@ def normalize_chat_text(value: str) -> str:
 
 
 def has_prohibited_language(value: str) -> bool:
+    # Bengali vowel signs and other combining marks are not Python's \\w category.
+    # Check the normalized native-script phrase before splitting English-style tokens.
+    native_script = unicodedata.normalize("NFKC", value).casefold()
+    if "চোদা" in native_script:
+        return True
+
     tokens = normalize_chat_text(value).split()
     if any(token in _PROHIBITED_TOKENS for token in tokens):
         return True
