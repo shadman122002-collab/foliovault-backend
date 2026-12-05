@@ -3227,7 +3227,11 @@ private fun OwnerProfileCard(
             profileScope.launch {
                 val prepared = withContext(Dispatchers.IO) {
                     val bytes = runCatching { readOwnerAvatarBytes(context, uri) }.getOrNull()
-                    val preview = bytes?.let(::decodeOwnerAvatarPreview)
+                    val preview = try {
+                        bytes?.let(::decodeOwnerAvatarPreview)
+                    } catch (_: Exception) {
+                        null
+                    }
                     if (preview == null) {
                         bytes?.fill(0)
                         null
