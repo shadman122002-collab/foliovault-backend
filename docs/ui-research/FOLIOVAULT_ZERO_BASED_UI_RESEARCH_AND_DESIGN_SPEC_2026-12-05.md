@@ -1,0 +1,573 @@
+# FolioVault — Zero-Based UI Research, Repository Audit & Design Specification
+
+**Date:** 2026-12-05  
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Branch:** `main`  
+**Research status:** source review and primary-source research consolidated; implementation must follow this specification.  
+**Test gate:** no Gradle build, lint, unit/UI/Android test, CI run, APK build, or deployment before the full Owner + Recipient UI redesign is complete.
+
+---
+
+## 1. Purpose and decision summary
+
+This document establishes the research and engineering baseline for rebuilding the entire FolioVault Android presentation layer from zero. It does not authorize a cosmetic refresh, reuse of previous screen structures, or implementation of capabilities that the current API does not expose.
+
+The previous UI has already been removed from the current `main` branch by commit `835bdd256f226e3f5f1179b4102fa28cb6694d72` (`Remove rejected legacy UI implementation and visual assets`). A second deletion is therefore unnecessary. The repository still has a stale `MainActivity.kt` presentation entry point that imports and calls the deleted UI types. This is an identified source integration gap; no build was run to confirm a compiler result.
+
+The new product direction combines two separately approved visual roles:
+
+- **Outer environment — Milky Opalescent Vault:** creamy translucent pearl/opal, frosted acrylic, soft diffusion, subtle pink/lavender/cyan iridescence and delicate edge highlights.
+- **Inner technology — Blue System Core:** transparent blue crystalline geometry, illuminated circuitry and precise engineered depth.
+
+These roles must remain distinct. The whole interface must not become a blue circuit board, and the core must not become a pink decorative object. The governing style from the supplied specification is **Premium Light Glass × Natural Atmosphere**, **Light Mode only**.
+
+The core material rule is: **glass defines functional layers; calm, stable surfaces protect information and reading.** Use glass selectively for navigation and transient controls, not as a blanket effect over every surface.
+
+The complete Owner and Recipient experience is in scope, including chat because current Android DTOs, API methods, ViewModels and backend routes demonstrate that chat functionality exists. Remote folder CRUD, remote profile sync, favourites/trash/cloud sync and similar features are not to be presented as operational unless their API contracts are separately verified and approved.
+
+---
+
+## 2. Authority, evidence and source precedence
+
+Use this order when resolving conflicts:
+
+1. **Current user-approved project instructions:** the saved `Pasted text(2).txt`, the project charter, explicit later corrections, and the user's approved reference images/boards.
+2. **Current repository source contracts:** current Android DTOs, API interface, repositories, ViewModels, Android security code and backend routes/models. These determine what can actually work.
+3. **Official platform documentation:** Apple, Microsoft Fluent, KDE, GNOME, System76 and Android guidance. These inform design decisions; FolioVault must not imitate their products wholesale.
+4. **Research synthesis and design interpretation:** this document's application-specific conclusions, clearly distinguished from platform facts.
+5. **Historical repository notes:** earlier research and implementation plans remain useful as historical material, but any statement contradicted by current code or newer user instructions is superseded.
+
+### Source limitations
+
+- `Pasted text(2).txt` is an incomplete source. It ends mid-sentence during the design-token requirements and is followed by a context-window truncation notice. Its visible instructions are authoritative, but missing sections must not be invented or silently treated as read.
+- `refimg.zip` contains 29 JPEG visual references. It is a design/reference collection, not a verified production asset pack. Image source, creator, license, embedded marks and redistribution rights are not established merely by being in the ZIP.
+- The two saved reference assets remain authoritative visual anchors: **Blue System Core** and **Milky Opalescent Vault**. The repository's `VAULT_VISUAL_DIRECTION.md` records their distinct roles.
+- Historical documents may describe a previously implemented interface. Their requirements and useful engineering observations may be retained, but their old UI source and visual compositions are not templates for the rebuild.
+
+### Classification used in this document
+
+- **User requirement:** directly stated in supplied user files or later project instructions.
+- **Repository fact:** observed in current checked-in source.
+- **Official guidance:** stated by a platform or standards owner in its documentation.
+- **FolioVault decision:** a design/engineering interpretation for this product, not a claim that a platform implements the exact same solution.
+- **Unverified / blocked:** not proven by the current inspected sources and must not be presented as completed capability.
+
+---
+
+## 3. GitHub reset and current source audit
+
+### 3.1 Verified deletion state
+
+Current `main` head is:
+
+`835bdd256f226e3f5f1179b4102fa28cb6694d72`
+
+The commit removes the legacy visual implementation and visual assets. It includes the following categories:
+
+- Legacy design system and theme files.
+- Old activation, common-components, document-vault and owner-console screens.
+- The prior redesign shell, profile screen and protected continuous reader.
+- Four previous drawable/photo visual assets.
+- Three previous font resources.
+
+The deletion was compared against its parent commit and verified by GitHub's repository tree and commit diff. No second deletion commit should be made just to repeat this work.
+
+### 3.2 Remaining entry-point integration gap
+
+`app/src/main/java/com/example/MainActivity.kt` remains, but its current imports and call sites still refer to removed symbols:
+
+- `FolioVaultLightGlassTheme`
+- `FolioVaultThemeMode`
+- `FolioVaultThemePreferenceStore`
+- `FolioVaultRedesignedShell`
+- `ProtectedContinuousReaderScreen`
+
+This means the current Android entry point has not yet been migrated to the new UI. Rebuild the presentation root and connect it to the preserved ViewModels. Do not restore the deleted classes or use their previous source as a design template.
+
+**Verification boundary:** this was a source-level repository inspection. No compilation, Gradle task, test, lint, CI, emulator render, APK, or device verification was run. Therefore this document records stale symbol references, not a confirmed compiler transcript or runtime failure.
+
+### 3.3 Files and layers to preserve
+
+Preserve and inspect the following functional/security layers; do not rewrite them merely to simplify the new visuals:
+
+- `app/src/main/java/com/example/data/ApiModels.kt`
+- `app/src/main/java/com/example/data/FolioVaultApi.kt`
+- `app/src/main/java/com/example/data/VaultRepository.kt`
+- `app/src/main/java/com/example/security/DeviceKeyManager.kt`
+- `app/src/main/java/com/example/security/KeySecurityLevel.kt`
+- `app/src/main/java/com/example/security/RequestProofSigner.kt`
+- `app/src/main/java/com/example/security/SecureBindingStore.kt`
+- `app/src/main/java/com/example/ui/viewmodel/OwnerViewModel.kt`
+- `app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt`
+- `app/src/main/java/com/example/ui/profile/LocalOwnerAvatarStore.kt`
+- `app/src/main/AndroidManifest.xml`, network security config, backup/data-extraction rules, Gradle configuration and build configuration.
+- Existing backend code under `backend/app/`, including chat routes/models/moderation, PDF rendering, storage, authentication, crypto and database layers.
+
+Preserving a file does not mean every presentation-facing method or state name must be permanent. It means security-critical and API-contract behavior must be traced before any change; changes to those layers require a separate, explicit technical justification.
+
+### 3.4 Security and lifecycle invariants
+
+The new UI root must retain these behaviors:
+
+1. `FLAG_SECURE` is applied when the protected Recipient reader is open, when sensitive activation/Owner credential values are present, and whenever the current sensitive-state policy requires it. The user must not be able to turn this protection off from ordinary UI settings.
+2. Losing window focus or pausing/stopping the app must trigger the existing protected-reader privacy-veil behavior. Resume must call the corresponding ViewModel resume logic.
+3. Protected reader pages remain server-rendered page images. Do not introduce client-side original-PDF access, document-byte persistence, export, unprotected share, or disk page cache.
+4. The Recipient's device-bound signing key remains Android Keystore-backed EC P-256. StrongBox is an optional hardware-backed tier; fallback to TEE/software must continue to be represented honestly.
+5. Recipient metadata bindings remain encrypted using Android Keystore AES-GCM. Recipient access tokens and Owner session tokens remain memory-only; do not move them into DataStore, preferences, logs, saved state or UI models.
+6. Upload byte buffers must continue to be cleared according to the existing ownership/finally semantics. Do not keep an uploaded PDF buffer alive merely to support a UI retry.
+7. Owner authentication remains the actual passphrase/session contract; Recipient activation remains a distinct one-time activation-code/device-binding flow.
+8. Vault animation is presentation only. It must not grant access or reveal actual document labels before the corresponding real authorization/data state succeeds.
+
+---
+
+## 4. Verified capability matrix from current source
+
+The current source is the authority for operational UI. UI references may inform screen composition, but must not cause fake backend behavior.
+
+### 4.1 Owner — verified current flows
+
+- Passphrase-based Owner sign-in and session restoration/state.
+- Owner sign-out, session revocation and credential rotation.
+- Real document list and document metadata.
+- PDF upload with title, recipient label and note shared with the recipient.
+- One-time activation-code generation and returned expiry/code state.
+- Document enable/disable control.
+- Bound-device listing and device revocation.
+- Service health from the health endpoint, including only the fields returned by the endpoint (status, storage backend and server time).
+- Owner chat inbox, conversation timeline, chat-request creation/decision, and message sending.
+- Local profile portrait storage via `LocalOwnerAvatarStore`; it is not a cloud profile and does not modify Owner authorization identity.
+
+### 4.2 Recipient — verified current flows
+
+- Local bootstrap and recovery/error handling.
+- First-time activation with server URL and single-use code.
+- Multiple independent document grants on one device.
+- Local grant library and document metadata.
+- Manual access-token renewal.
+- Open protected document, continuous page reading, per-page loading/error/retry, privacy veil and local unlink.
+- Recipient chat request/timeline/accept/reject/message flows, authenticated using the current device-bound proof-of-possession mechanism.
+
+### 4.3 Chat correction — previous plan is stale
+
+The historical `FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md` says chat is unavailable and must be blocked because the API lacks a contract. That statement is contradicted by the current repository:
+
+- Android `ApiModels.kt` includes chat conversation, message, request, presence, inbox and timeline DTOs.
+- Android `FolioVaultApi.kt` includes Owner chat inbox/request/timeline/accept/reject/send and Recipient chat request/timeline/accept/reject/send methods.
+- Owner and Recipient ViewModels expose chat state and actions.
+- Backend `chat_routes.py` and `chat_models.py` implement conversation/request/message/presence state and moderation-related records.
+
+Therefore **chat belongs in the new Owner and Recipient UI**. Use the existing API behavior and state; do not invent online status, unread count, request state or moderation outcome. Render only fields actually returned. The old plan's “chat unsupported” status is superseded by the observed source state.
+
+### 4.4 Not verified as operational capabilities
+
+Do not render these as real server-backed features unless future source audit proves and the user approves them:
+
+- Remote folder create/rename/move/delete.
+- Cloud-synchronized Owner profile/avatar.
+- Favourites, trash/recycle bin, cloud sync, cross-user discovery or shared-document marketplace.
+- Storage quota/capacity dashboards or fake upload percentages.
+- Any server-side profile preferences not present in the inspected API.
+
+A local-only preference may be implemented only where the current local store supports it and the UI labels it accurately. Do not populate unsupported screens with sample contacts, messages, folders or documents.
+
+---
+
+## 5. Cross-platform design research matrix
+
+The aim is to learn platform principles, not to reproduce a desktop OS inside Android.
+
+| Reference | Official design facts | FolioVault application | Do not copy |
+|---|---|---|---|
+| **Apple macOS / Human Interface Guidelines / Liquid Glass** | Apple describes Liquid Glass as a distinct functional layer for navigation and controls floating above a content layer. It specifically advises against using Liquid Glass throughout the content layer. | Use functional translucency for navigation, selected floating tool controls and limited authentication surfaces; keep content surfaces stable. | Do not put high-transparency material behind all text, document rows or PDF content. Do not copy Apple controls or assume iOS APIs exist in Compose. |
+| **Windows 11 / Fluent 2** | Fluent distinguishes Solid, Acrylic, Mica and Smoke. Acrylic is semi-transparent frosted material for transient light-dismiss surfaces such as menus/popovers; Mica is an opaque background-tinted base; Smoke dims the background for blocking dialogs. | Use G2 soft acrylic for brief menus and popovers; G3 stable tinted/opaque base for durable information; use a clear dimming layer for blocking dialogs. | Do not use Acrylic on every permanent view, or reproduce Windows window chrome. |
+| **KDE Plasma / KDE HIG** | KDE emphasizes task-centered decisions, workflow, clear hierarchy and related-item grouping; spacing and position can communicate relationships. | Group actions by workflow; use spatial hierarchy and consistent spacing rather than nesting everything in cards. | Do not reproduce desktop panels or expose every advanced option on compact phone screens. |
+| **System76 COSMIC** | The official COSMIC materials describe modular panels/applets, coherent theming, launcher/app-library patterns, keyboard shortcuts and configurable workspaces, with performance and efficiency goals. | Borrow modular organization for the expanded/tablet workspace and consistent theming; support keyboard/pointer without sacrificing touch. | Do not emulate a desktop window manager or require extensive customization before core reading tasks work. |
+| **GNOME HIG** | GNOME guidance centers on clear view purpose, digestible content, predictable patterns, simple navigation and adaptive behavior. | Each FolioVault view should have one obvious task; avoid competing navigation systems and unnecessarily deep hierarchies. | Do not confuse minimalism with hiding essential actions or status. |
+| **Android / Jetpack Compose / Material 3 adaptive** | Android adaptive guidance uses the app window's available size and fold posture. Compact/medium commonly use one pane; expanded windows can use list-detail/supporting panes. Navigation can adapt between bottom navigation and rail. | Build compact, medium and expanded compositions that reflow; use list-detail for library/details and inbox/thread when space supports it; preserve state on resizing/unfolding. | Do not rely on `isTablet`, manufacturer/model names, or stretching a phone screen to fill a tablet. |
+
+### Synthesis
+
+The common principle is a clear purpose for every layer. Apple helps separate controls from content; Fluent clarifies transient frost versus durable base material; KDE/GNOME reinforce grouping and view clarity; COSMIC suggests modularity for larger workspaces; Android supplies the actual runtime adaptation model. FolioVault's visual identity must remain original.
+
+---
+
+## 6. FolioVault visual identity and material system
+
+### 6.1 Two visual identities with distinct responsibilities
+
+**Opalescent Vault — outer environment**
+
+- Milky/creamy frosted enclosure.
+- Pearlescent surface and soft diffused highlights.
+- Restrained rose, lavender, cyan and subtle spectral shift.
+- Soft blur/reflection only where the platform and implementation technique truly support it.
+- Pale ceramic or satin structural details, never old industrial iron.
+
+**Blue System Core — central technology**
+
+- Transparent blue crystalline cube/core.
+- Layered engineered geometry and readable circuit pathways.
+- Controlled electric-blue/cyan illumination.
+- Distinct focal object, not a global background pattern.
+
+**Authorization cue**
+
+- A restrained warm champagne/gold signal may appear only when the actual Owner session or Recipient activation state confirms authorization.
+- Visual transitions must not imply authentication success early.
+
+### 6.2 Material roles G0–G4
+
+| Role | Material | Use | Prohibited use |
+|---|---|---|---|
+| **G0 — Atmospheric base** | Authentic natural photography or quiet neutral/opal gradient with a controlled veil. | Welcome/onboarding, peripheral workspace atmosphere, identity moments. | Busy photo under small text; continuous/video wallpaper; using scenery as information content. |
+| **G1 — Signature functional glass** | Strong bounded milky/frosted translucent layer, stable tint, subtle edge light and readable content. | Primary floating navigation, selected high-level controls, vault authentication layer, a small reader-control group. | Dense lists, full dashboard panels, nested glass-on-glass, document text. |
+| **G2 — Soft acrylic** | Medium-frost transient layer with enough opacity for short labels/actions. | Context menus, short popovers, tool palettes, small transient action sheets. | Long-lived dense forms or paragraphs, large overlays with inadequate text contrast. |
+| **G3 — Tinted solid / Mica-like** | Stable, mostly opaque neutral surface with restrained edge treatment. | Document rows, metadata, messaging, settings, forms, security status, upload details and error/confirmation copy. | Adding blur just to make every content card look like glass. |
+| **G4 — Reading canvas** | Matte low-distraction reading region; faithful PDF page image; minimal reader chrome. | Protected PDF reading page. | Blur, reflection, texture, translucency, decorative overlays or scenery over the PDF page. |
+
+This hierarchy is a FolioVault design decision informed by Apple/Fluent's separation of layers and materials. It is not a claim that Android natively provides the same Liquid Glass/Acrylic/Mica effects.
+
+### 6.3 Blur implementation truth
+
+Android Compose's `Modifier.blur` applies blur to content drawn by that composable into its own layer. It is not, by itself, backdrop blur of whatever lies behind a glass card. Therefore:
+
+- Do not describe a translucent tint as true live backdrop blur.
+- Prefer a controlled tint, subtle edge highlight and restrained shadow as the dependable baseline.
+- For static scenery, pre-process a bounded background variant where this is technically justified.
+- Any genuine backdrop/render effect must be separately researched for current Compose/Android compatibility, bounded to a small region, and benchmarked on target hardware before use.
+- Never add per-row blur to long scrolling lists or blur the PDF pages.
+
+### 6.4 Colour, typography and token architecture
+
+Create a new token system from first principles with semantic roles, not screen-specific arbitrary values. It must cover:
+
+- Brand/identity colors: pearl, opal, ink, restrained blue core, subtle spectral accents.
+- Semantic success, warning, danger and focus colors.
+- Surface roles G0–G4, including edge highlights and overlay dimming.
+- Typography roles for display, page title, section title, body, metadata, technical identifiers and buttons.
+- Spacing, shape/radius, elevation/shadow, border, icon size, minimum control size, animation timing and reduced-motion alternatives.
+
+Do not set final numeric color/alpha/blur/radius values from the incomplete source document. Calibrate those values against complete reference boards and real composite screenshots during design review. Body and metadata must not use thin weights. System font scaling must not clip or overlap text/actions.
+
+### 6.5 Visual rejection list
+
+- No legacy UI layouts, screens, navigation composition, old theme/components or asset compositions as the basis.
+- No generic stack of translucent rounded cards.
+- No old-fashioned black/iron bank vault, oversized wheel, gears, rivets, rusty texture or bunker styling.
+- No global blue/circuit-board aesthetic.
+- No excessive rainbow, glare, shadow, blur, parallax, particles or animated scenery.
+- No dense text placed directly on natural photographs.
+- No glass on PDF page text or information-dense message bodies.
+
+---
+
+## 7. Screen architecture and state coverage
+
+The visual shell is new; the functional state must remain grounded in current ViewModels/API records.
+
+### 7.1 Shared entry and workspace architecture
+
+1. **Launch/brand introduction:** short, skippable atmosphere and identity moment. Must not delay access to the actual task.
+2. **Vault entry/role selection:** introduce the Opalescent Vault around the Blue System Core; distinguish Owner and Recipient routes clearly.
+3. **Authorization/progress:** show genuine loading/error/retry states; only display the authorized workspace after actual authorization data returns.
+4. **Workspace shell:** role-specific navigation and content area. Owner and Recipient state and actions must remain isolated.
+
+### 7.2 Owner screens
+
+- Owner sign-in (passphrase-only), connection configuration only where genuinely supported, loading and rejected-credential state.
+- Owner overview (real document summary and real service health only).
+- Owner document library, search/filter against available local records, true empty/loading/error/stale-data states.
+- Document detail (metadata, enabled/disabled, latest activation and bound-device information).
+- PDF upload form and source file selection; show actual operation state, never fabricated percent/capacity.
+- One-time activation-code display with expiry and explicit safe handling; never persist/log the code.
+- Bound-device management, key/security metadata and revoke confirmation.
+- Security/session settings: credential rotation, revoke all sessions, sign-out, real credential/session metadata.
+- Local Owner profile and portrait selection/crop/size management, with explicit local-only scope.
+- Chat inbox and conversation: actual conversation list, real request status, message timeline, pending request decisions and send state from current APIs.
+
+### 7.3 Recipient screens
+
+- Local bootstrap progress and recoverable local-storage failure/retry.
+- First-time activation with server URL and one-time activation code.
+- Bound grants/library showing actual local grant records and available document metadata.
+- Add-access flow for an additional document grant.
+- Document detail with actual title, label/note/page count/security state/token renewal and unlink action.
+- Protected continuous PDF reader, with page loading, retry, current visible page state, privacy veil and close behavior.
+- Recipient chat request/timeline/decision/send flows, connected to device-signed API calls.
+
+### 7.4 Cross-cutting state coverage
+
+Every network-backed destination must distinguish:
+
+- Initial loading from refresh loading.
+- Genuine empty result from failed fetch.
+- Fresh records from cached/stale records when refresh fails.
+- Recoverable error from authorization/session expiration.
+- Busy/disabled state from success state.
+- Confirmation before destructive/revocation/local-unlink actions.
+- Clipboard and one-time-secret lifecycle, where applicable.
+- Offline/CDN image failure with a non-photo fallback.
+
+Never manufacture fake “recent documents”, “syncing”, folders, unread counts, usage or storage values. If a source field is absent, omit the value or render a truthful unavailable state.
+
+---
+
+## 8. Navigation and adaptive layouts
+
+### 8.1 Window-driven adaptation
+
+Use the available app-window dimensions and folding features/posture. Do not branch solely on device brand, model, or a Boolean `isTablet` check.
+
+| Window condition | Composition target |
+|---|---|
+| Compact | Single primary pane; bottom navigation or compact reachable navigation; one task focus at a time. |
+| Medium | A wider content region; retain one pane when width/height does not support a useful split. |
+| Expanded | Persistent side navigation and purposeful two-pane composition where task benefit is real. |
+| Expanded foldable/tabletop | Respect hinge/occlusion and posture; do not place critical controls/content across an unusable hinge region. |
+| Landscape/short height | Reduce secondary chrome; permit scroll; avoid forced side-by-side panes when vertical space is constrained. |
+
+### 8.2 Canonical pane patterns
+
+- Library + selected document detail.
+- Inbox + selected chat timeline.
+- Device list + selected device details, where available space justifies it.
+- Reader page region + optional information/security supporting pane on a sufficiently expanded window.
+
+Compact and medium layouts should navigate between list and detail rather than compress both into unusable narrow panes. When resizing/unfolding changes the number of panes, retain current selection and scroll/navigation context.
+
+### 8.3 Navigation discipline
+
+- Keep Owner and Recipient top-level modes unmistakable.
+- Use a small, stable set of top-level destinations.
+- Do not combine bottom bar, floating rail, drawer, tabs and a second nav system at once.
+- On expanded windows, use one persistent side navigation surface if it genuinely helps orientation.
+- Use clear back/parent navigation and preserve selected destination.
+- Do not show disabled/unsupported folder features in operational navigation.
+
+### 8.4 Dependency gate
+
+The current version catalog and Compose BOM must be reviewed before adding Material 3 Adaptive libraries or navigation helpers. Check current compatibility between the existing AGP/Kotlin/Compose versions and any proposed artifact. Do not upgrade the toolchain or add SceneView/Filament or other rendering libraries as an incidental design change. A new dependency requires a reasoned compatibility decision and user-approved scope if it changes the build/toolchain.
+
+---
+
+## 9. Motion system and integrated PDF/Lamp experience
+
+### 9.1 Motion principles
+
+Motion must explain state, hierarchy, focus, direction or spatial relationship. It must not merely decorate the interface.
+
+- Small, brief feedback for touch/selection/press/focus.
+- Consistent entry/exit for menus and sheets; preserve user expectations.
+- Larger cinematic sequence reserved for the initial vault introduction/authorization reveal.
+- Motion must never be the only indicator of authorization or security state.
+- Respect system reduced-motion preference: reduce camera/depth/scale/parallax/spring travel; provide direct/fade transitions while preserving information and function.
+- Avoid continuous particles, animated wallpaper, looping refraction, blur pulsing and perpetual parallax.
+
+### 9.2 Vault authorization sequencing
+
+- Start from the calm environment and the visible but inactive vault/core.
+- User selects Owner or Recipient; show the actual input/authorization step.
+- Progress may reflect a real pending operation, but not pretend that the server has granted access.
+- Only a successful real session restoration/login or Recipient activation may trigger an “authorized/open” reveal.
+- If authorization fails, preserve a clear path to retry or correct input; no fake folders/docs appear behind the door.
+- Reduced-motion path should transition directly to the truthful final state.
+
+### 9.3 Reader and Lamp must form one system
+
+The user requires the PDF reader and Lamp as one integrated feature, not two unrelated decorations. The supplied source says the lamp body, suspension cable, bulb state and PDF page illumination must stay synchronized; the lamp must physically lower/raise (descend/retract), not only switch its bulb on/off.
+
+Design this as a single state machine whose visual layers reflect one authoritative Lamp state. The lamp's position, cable length, body orientation, light intensity/spread and the reading-page illumination must transition together. Do not implement the bulb as the only animated part. Keep the PDF text/page rendering faithful and uncluttered. Lamp controls must be discoverable, accessible and operable without gestures that require precision.
+
+The incomplete source does not provide all exact Lamp interaction rules, timing, placement options, persistence rules or limits. Those details must be recovered from the complete approved specification/reference images before coding; do not invent them here.
+
+### 9.4 Compose performance rules
+
+- Prefer animation updates in the draw phase (for example lambda-based graphics-layer properties) when appropriate, rather than forcing unrelated recomposition/layout on every frame.
+- Cache expensive static paths/brushes/images where appropriate.
+- Avoid expensive work inside composable bodies and unstable lazy-list item identity.
+- Bound visual effects and verify low-end-device behavior after implementation.
+- Do not introduce render-engine dependencies before the compatibility and value are established.
+
+---
+
+## 10. Accessibility, readability and interaction quality
+
+Accessibility is an implementation requirement, not a final decoration pass.
+
+### 10.1 Contrast and non-color signaling
+
+- Use WCAG 2.2 Level AA text contrast as the baseline: 4.5:1 for normal text and 3:1 for large text.
+- Check composite output after background image, tint, transparency, gradient, blur, shadow and reflection—not only the raw text/surface hex values.
+- Important status/action meanings must not rely on color alone; pair color with text, iconography and semantic state.
+- Provide visible focus indication for keyboard/pointer navigation.
+
+### 10.2 Touch, text and semantics
+
+- Custom touch controls should meet Android's recommended 48 × 48 dp minimum target where practical; avoid tightly packed competing actions.
+- Respect user font scaling. Avoid hard fixed heights and single-line truncation for essential labels, document names, identifiers, status or primary actions.
+- Provide TalkBack-readable labels and Compose semantics/roles/state descriptions for custom interactive surfaces.
+- Use heading semantics for section headings, appropriate live-region announcements for meaningful status/errors, and pane titles for dialog/sheet-like custom surfaces when needed.
+- Ensure focus order is logical and restored after dialogs/sheets close.
+- Ensure keyboard and pointer users can reach primary actions; touch gestures must not be the only way to perform a critical operation.
+
+### 10.3 Reader and security accessibility
+
+- Reader controls must be operable without relying only on pinch/drag.
+- Privacy veil must announce its state and provide a named close/return action.
+- Lamp motion must have a reduced-motion alternative and accessible controls/state.
+- Do not reduce PDF contrast or modify document content as a side effect of decoration; page fidelity is a security/readability invariant.
+
+---
+
+## 11. Natural-photo asset and privacy strategy
+
+### 11.1 Real-photo policy
+
+The user requested authentic nature photography for the atmospheric world. Use real, properly licensed photographs—not generated nature wallpaper—for production atmosphere.
+
+The current repository manifest records two candidate Unsplash sources (Banff lake/mountain by Sergey Pesterev; misty evergreen forest by Martina Nette) and their source pages/license notes. This is provenance documentation, not a guarantee that the previous CDN implementation should be retained.
+
+### 11.2 Before shipping an asset
+
+For each selected image, record:
+
+- Exact filename and SHA-256 checksum.
+- Original source page and direct creator attribution.
+- License and license URL checked on the acquisition date.
+- Download/acquisition date and any required attribution.
+- Crops/focal points for compact, medium and expanded layouts.
+- Whether identifiable persons, brands, artworks, or property rights create additional restrictions.
+
+The 29 JPEG images in `refimg.zip` are inspiration/reference input unless their provenance and rights are independently verified. Do not copy arbitrary images from the ZIP into production resources as if their licensing were known.
+
+### 11.3 CDN versus local asset delivery
+
+The older implementation used public Unsplash CDN URLs through Coil. The manifest notes that such a request carries normal connection metadata (for example IP address and request headers), although it does not include FolioVault document bytes or credentials. A local optimized WebP pack can provide predictable offline startup and avoid third-party image requests, but it creates bundle-size and provenance/checksum maintenance costs.
+
+Choose the delivery method deliberately. If bundling, optimize resolution/crops and keep the source manifest. If using CDN, load only static public URLs; never include document IDs, recipient labels, access tokens, user profile metadata or other FolioVault content in image query parameters or request headers. The fallback must remain usable without network images.
+
+---
+
+## 12. New UI architecture and implementation sequence
+
+No implementation should start by copying an old composable or editing the deleted visual system. Build the new architecture in this order:
+
+### Stage 1 — Requirements and product map
+
+1. Keep this specification and the user source files as governing inputs.
+2. Build a screen-to-capability map from current DTOs/API/ViewModels/backend.
+3. Record every screen's loading, empty, error, stale, success, busy and confirmation states.
+4. Resolve missing details from the full approved user source/boards; mark unknowns explicitly.
+
+### Stage 2 — New presentation architecture
+
+1. Establish a new package structure for design tokens, materials, shared primitives, navigation, Owner features, Recipient features, reader and Lamp.
+2. Define G0–G4 material components and semantic color/type/spacing/elevation tokens.
+3. Define adaptive navigation and pane scaffolds using verified compatible Android libraries/APIs.
+4. Rewrite the `MainActivity` presentation root to instantiate and collect the existing Owner/Recipient ViewModels and pass their state/actions into the new presentation layer.
+5. Preserve focus/lifecycle privacy veil and `FLAG_SECURE` logic while doing so.
+
+### Stage 3 — Feature implementation
+
+1. Shared entry, vault and authorization states.
+2. Owner sign-in, overview, library and details.
+3. Owner upload, activation-code issue/display, device/security/session management and local profile.
+4. Owner chat inbox and conversations.
+5. Recipient bootstrap, activation, bound library, document details and renewal/unlink.
+6. Recipient chat requests and conversations.
+7. Protected PDF continuous reader with page loading/retry, privacy veil and integrated Lamp state machine.
+8. Responsive compact/medium/expanded layouts and short-height/large-font behavior across every screen.
+
+### Stage 4 — Source review and final user acceptance boundary
+
+- Verify each new UI path against the capability matrix and state coverage.
+- Compare screens against the approved reference boards and this material hierarchy.
+- Review accessibility semantics, contrast, scaling, focus and reduced-motion behavior at source/design level.
+- Check repository diff for accidental reuse of old UI source or modification to preserved security/API logic.
+
+### Stage 5 — Post-UI verification only
+
+Only after every Owner and Recipient UI surface is complete may the project enter the previously agreed verification phase: section-wise checks, fixes, then final CI and final APK build/device acceptance. No tests or builds are permitted before that milestone.
+
+---
+
+## 13. Explicit unresolved items / blockers
+
+1. **Source-file truncation:** `Pasted text(2).txt` ends before the full token-system and later specification. The exact remaining Lamp, interaction, screen and implementation details must be read from a complete source if available.
+2. **Reference-board access:** the preview images in the repo are 480×320 derivatives. They are useful for repository provenance but do not replace full-resolution source boards and the original ZIP for detailed composition review.
+3. **Production asset licensing:** ZIP reference photographs are not automatically licensed for shipping. Verify exact sources and rights.
+4. **Remote folders:** no folder CRUD API was confirmed in the inspected Android API surface. Keep remote folder controls blocked/absent until a complete contract is verified.
+5. **Remote profile:** current Owner portrait storage is local device storage. No server profile-image sync is confirmed.
+6. **Dependency compatibility:** current Gradle/AGP/Kotlin/Compose catalog must be checked before adding Material 3 Adaptive, SceneView, Filament, or other dependencies. Do not upgrade the toolchain casually.
+7. **Current entry point:** `MainActivity.kt` references removed UI types. A new root and routing structure must replace those references before the source becomes a complete app presentation layer.
+8. **Physical Lamp interaction details:** the user has specified synchronized body/cable/bulb/page illumination and descend/retract motion, but the truncated source does not show all exact controls, behavior or edge cases.
+9. **No runtime proof yet:** repository source review does not establish runtime correctness, visual fidelity, performance, TalkBack behavior, or physical-device acceptance.
+
+---
+
+## 14. Primary-source research register (accessed 2026-12-05)
+
+### Apple
+
+- [Human Interface Guidelines — Materials](https://developer.apple.com/design/human-interface-guidelines/materials) — Liquid Glass as a functional layer for controls/navigation, distinct from the content layer; avoid putting it throughout content.
+- [Technology Overview — Liquid Glass](https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass) — official Liquid Glass platform overview.
+- [Adopting Liquid Glass](https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass) — implementation/adoption considerations.
+- [Human Interface Guidelines — Motion](https://developer.apple.com/design/human-interface-guidelines/motion) — purposeful, brief motion and reduced-motion alternatives.
+
+### Microsoft Fluent 2
+
+- [Fluent 2 — Material](https://fluent2.microsoft.design/material) — Solid, Acrylic, Mica and Smoke roles; Acrylic for transient surfaces and Mica as opaque tinted base.
+- [Fluent 2 — Accessibility](https://fluent2.microsoft.design/accessibility) — focus behavior, contrast and responsive reflow considerations.
+
+### KDE, System76 and GNOME
+
+- [KDE Human Interface Guidelines](https://develop.kde.org/hig/) — task-focused hierarchy and workflow guidance.
+- [KDE HIG — Layout](https://develop.kde.org/hig/layout/) — grouping, spacing and responsive layout guidance (verify the current route if the site reorganizes pages).
+- [System76 COSMIC](https://system76.com/cosmic) — official product/design context for modular workspace, coherent theming and productivity principles.
+- [GNOME Human Interface Guidelines](https://developer.gnome.org/hig/) — view structure, patterns, navigation and accessibility.
+- [GNOME Adaptive Guidelines](https://developer.gnome.org/hig/guidelines/adaptive.html) — narrow-to-wide adaptation and reflow.
+
+### Android and Jetpack Compose
+
+- [Android Developers — Design](https://developer.android.com/design) — Android design resources.
+- [Android Developers — Adaptive Apps](https://developer.android.com/develop/adaptive-apps/) — app-window and folding-aware adaptive guidance.
+- [Get started with adaptive apps](https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps) — compact/medium single-pane and expanded multi-pane guidance.
+- [Build adaptive navigation](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation) — NavigationSuiteScaffold and bottom-bar/rail adaptation.
+- [Jetpack Compose](https://developer.android.com/develop/ui/compose) — official Compose development guidance.
+- [Blurring in Compose](https://developer.android.com/develop/ui/compose/graphics/blur/overview) — clarifies that `Modifier.blur` blurs a composable's own layer, not the background behind it.
+- [Compose modifier phases](https://developer.android.com/develop/ui/compose/performance/modifier-phases) — composition, layout and draw phase behavior.
+- [Quick guide to Compose animations](https://developer.android.com/develop/ui/compose/animation/quick-guide) — performance implications and animation choices.
+- [Compose accessibility semantics](https://developer.android.com/develop/ui/compose/accessibility/semantics) — labels, roles, headings, live regions and pane titles.
+- [Make apps more accessible](https://developer.android.com/guide/topics/ui/accessibility/apps) — touch targets, labels, control accessibility.
+
+### Standards
+
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/) — normative web accessibility reference; used here as a design benchmark, not a claim of automatic Android conformance.
+- [WCAG 2.2 — Contrast Minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) — 4.5:1 normal text, 3:1 large text.
+- [WCAG 2.2 — Target Size Minimum](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) — target sizing/spacing guidance.
+
+### Repository and user-owned sources
+
+- `docs/ui-research/FOLIOVAULT_LIGHT_GLASS_UI_RESEARCH.md` — historical research baseline, G0–G4 material hierarchy and source caveats.
+- `docs/ui-research/FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md` — historical execution record; chat availability statements are superseded by current API/source evidence.
+- `docs/ui-references/VAULT_VISUAL_DIRECTION.md` — distinct outer Opalescent Vault / inner Blue System Core identity.
+- `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md` — historic nature-photo provenance/CDN notes; recheck exact current licensing before shipping.
+- Library: `/FolioVault/Source Materials/Pasted text(2).txt` — user-authored, incomplete master UI specification.
+- Library: `/FolioVault/Source Materials/refimg.zip` — user-supplied 29-image reference collection.
+- Library: `/FolioVault/Source Materials/FolioVault_Engineering_and_UI_First_Project_Charter.txt` — project-level engineering and sequencing charter.
+
+---
+
+## 15. Final operating rules
+
+- The old UI is deleted from the current branch; do not restore it or reuse it as design foundation.
+- Start with research, capability mapping and new architecture; then implement the fresh presentation layer.
+- Preserve security, API and business logic; verify contracts before connecting new controls.
+- Implement messaging/chat because it is present in current source; do not treat the stale “no chat API” line in the historical plan as current fact.
+- Do not show unsupported folder/cloud/profile capabilities as operational.
+- Keep the Opalescent Vault and Blue System Core identities distinct.
+- Use G0–G4 according to function; PDF pages remain matte and free from decorative glass/blur.
+- Make adaptive behavior window- and posture-aware; maintain state across resize/unfold.
+- Include accessibility and reduced motion in the design from the start.
+- Do not run build/test/lint/CI/APK until the entire redesigned Owner and Recipient UI is complete.
+- Do not claim visual/runtime/physical-device acceptance from source inspection alone.
