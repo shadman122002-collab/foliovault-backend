@@ -5,6 +5,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import com.google.android.filament.MaterialInstance
 import io.github.sceneview.loaders.MaterialLoader
@@ -87,8 +90,22 @@ internal fun FolioVault3DPortalV2(
         cameraNode.position = Position(0f, 0.02f, 9f - (3.3f * approach))
     }
 
+    val stageDescription = when {
+        progress < 0.01f -> if (allowOrbit) {
+            "Closed. The vault model can be explored by dragging."
+        } else {
+            "Closed."
+        }
+        progress < 0.46f -> "Mechanical lock unlocking."
+        progress < 0.99f -> "Vault door opening."
+        else -> "Open after the authorization sequence."
+    }
+
     SceneView(
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription = "Three-dimensional opalescent vault enclosure with a blue crystalline system core and a hinged translucent door."
+            stateDescription = stageDescription
+        },
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         cameraNode = cameraNode,
