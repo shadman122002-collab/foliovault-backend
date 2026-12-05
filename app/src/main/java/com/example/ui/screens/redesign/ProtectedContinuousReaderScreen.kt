@@ -2,9 +2,11 @@ package com.example.ui.screens.redesign
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.calculatePan
+import androidx.compose.ui.input.pointer.calculateZoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -264,21 +266,33 @@ private fun ProtectedReaderPage(
     val zoomState = remember(pageNumber, bitmap) { mutableFloatStateOf(1f) }
     val offsetState = remember(pageNumber, bitmap) { mutableStateOf(Offset.Zero) }
     val pageSizeState = remember(pageNumber, bitmap) { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
-        val nextZoom = (zoomState.floatValue * zoomChange).coerceIn(1f, 3.5f)
-        zoomState.floatValue = nextZoom
-        if (nextZoom <= 1.001f) {
-            offsetState.value = Offset.Zero
-        } else {
-            val width = pageSizeState.value.width.toFloat()
-            val height = pageSizeState.value.height.toFloat()
-            val maxX = (width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-            val maxY = (height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-            val nextOffset = offsetState.value + panChange
-            offsetState.value = Offset(
-                x = nextOffset.x.coerceIn(-maxX, maxX),
-                y = nextOffset.y.coerceIn(-maxY, maxY),
-            )
+    val twoFingerZoomAndPan = Modifier.pointerInput(pageNumber, bitmap) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            do {
+                val event = awaitPointerEvent()
+                val pressedPointers = event.changes.count { it.pressed }
+                if (pressedPointers >= 2) {
+                    val zoomChange = event.calculateZoom()
+                    val panChange = event.calculatePan()
+                    val nextZoom = (zoomState.floatValue * zoomChange).coerceIn(1f, 3.5f)
+                    zoomState.floatValue = nextZoom
+                    if (nextZoom <= 1.001f) {
+                        offsetState.value = Offset.Zero
+                    } else {
+                        val width = pageSizeState.value.width.toFloat()
+                        val height = pageSizeState.value.height.toFloat()
+                        val maxX = (width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+                        val maxY = (height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+                        val nextOffset = offsetState.value + panChange
+                        offsetState.value = Offset(
+                            x = nextOffset.x.coerceIn(-maxX, maxX),
+                            y = nextOffset.y.coerceIn(-maxY, maxY),
+                        )
+                    }
+                    event.changes.filter { it.pressed }.forEach { it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
         }
     }
 
@@ -306,10 +320,7 @@ private fun ProtectedReaderPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
-                            .transformable(
-                                state = transformState,
-                                enabled = zoomState.floatValue >= 1f,
-                            )
+                            .then(twoFingerZoomAndPan)
                             .pointerInput(pageNumber, bitmap) {
                                 detectTapGestures(
                                     onDoubleTap = {
