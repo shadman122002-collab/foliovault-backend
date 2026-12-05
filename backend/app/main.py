@@ -1889,6 +1889,7 @@ def revoke_device(
         db.commit()
         db.refresh(device)
         if document is not None and grant is not None:
+            purge_watermarked_page_cache(f"{document.id}:{grant.id}:{device.id}")
             try:
                 purge_prepared_pages(document.id, settings, grant.id, device.id)
             except Exception:
