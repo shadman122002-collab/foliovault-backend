@@ -205,6 +205,9 @@ private fun saveCroppedOwnerAvatar(
     while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+    var cropBitmap: Bitmap? = null
+    var outputBitmap: Bitmap? = null
+    var temporaryFile: File? = null
     return try {
         val side = minOf(decoded.width, decoded.height)
         val maxLeft = (decoded.width - side).coerceAtLeast(0)
@@ -216,11 +219,14 @@ private fun saveCroppedOwnerAvatar(
             side,
             side,
         )
-        val outputBitmap = Bitmap.createScaledBitmap(crop, 512, 512, true)
+        cropBitmap = crop
+        val scaled = Bitmap.createScaledBitmap(crop, 512, 512, true)
+        outputBitmap = scaled
         val target = File(context.filesDir, "owner-profile-avatar.jpg")
         val temporary = File(context.filesDir, "owner-profile-avatar.tmp")
+        temporaryFile = temporary
         FileOutputStream(temporary).use { stream ->
-            if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, 88, stream)) return null
+            if (!scaled.compress(Bitmap.CompressFormat.JPEG, 88, stream)) return null
             stream.flush()
         }
         try {
@@ -228,13 +234,17 @@ private fun saveCroppedOwnerAvatar(
             // atomically replaces the previous avatar without deleting it first.
             android.system.Os.rename(temporary.absolutePath, target.absolutePath)
         } catch (_: Exception) {
-            temporary.delete()
             return null
         }
-        if (crop !== decoded && !crop.isRecycled) crop.recycle()
-        if (!outputBitmap.isRecycled) outputBitmap.recycle()
         target.absolutePath
     } finally {
+        temporaryFile?.delete()
+        outputBitmap?.let { bitmap ->
+            if (bitmap !== cropBitmap && bitmap !== decoded && !bitmap.isRecycled) bitmap.recycle()
+        }
+        cropBitmap?.let { bitmap ->
+            if (bitmap !== decoded && !bitmap.isRecycled) bitmap.recycle()
+        }
         if (!decoded.isRecycled) decoded.recycle()
     }
 }
