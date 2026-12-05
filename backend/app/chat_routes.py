@@ -39,7 +39,11 @@ def _presence(conversation: ChatConversation, now: datetime) -> ChatPresenceResp
 
 
 def _visible(message: ChatMessage, viewer_role: str) -> bool:
-    if message.moderation_status in {"pending_review", "rejected"}:
+    # Opening messages are clean, first-contact requests visible to the recipient
+    # who must decide whether to accept them. Declined content stays sender-only.
+    if message.moderation_status == "pending_review":
+        return True
+    if message.moderation_status == "rejected":
         return message.sender_role == viewer_role
     return message.moderation_status == "approved"
 
