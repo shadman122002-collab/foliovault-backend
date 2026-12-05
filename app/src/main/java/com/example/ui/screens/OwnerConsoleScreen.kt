@@ -1276,7 +1276,6 @@ fun OwnerConsoleScreen(
                 pendingFolderSkippedCount = 0
             },
             onConfirm = { title, recipientLabel, ownerNote ->
-                pendingFolderTreeUri = null
                 pendingPdfUris = null
                 pendingPdfNames = emptyList()
                 pendingPdfTitles = emptyList()
@@ -1470,6 +1469,7 @@ fun OwnerConsoleScreen(
                         batchUploadProgress = null
                         batchUploadLabel = null
                         releaseFolderReadPermission(context, folderTreeUri)
+                        if (pendingFolderTreeUri == folderTreeUri) pendingFolderTreeUri = null
                         if (batchUploadJob === currentCoroutineContext()[Job]) {
                             batchUploadJob = null
                         }
