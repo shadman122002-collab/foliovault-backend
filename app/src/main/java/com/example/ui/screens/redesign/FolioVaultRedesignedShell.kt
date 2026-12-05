@@ -2751,114 +2751,107 @@ private fun OwnerSecurityScreen(
         }
     }
 
-    Column(Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
-        Text("Security & sessions", style = MaterialTheme.typography.headlineMedium)
-        Text("Manage the Owner credential and active sessions.", color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 15.dp))
-        state.errorBanner?.let { InlineNotice(it, true) }
-        state.statusBanner?.let { InlineNotice(it, false) }
-        FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Rotate Owner passphrase", style = MaterialTheme.typography.titleLarge)
-                Text("Use at least 14 characters. Rotation revokes prior Owner sessions.", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkSecondary)
-                OutlinedTextField(
-                    value = currentPassphrase,
-                    onValueChange = { currentPassphrase = it },
-                    label = { Text("Current passphrase") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = if (showCurrentPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    singleLine = true,
-                    enabled = !state.isBusy,
-                    trailingIcon = {
-                        IconButton(onClick = { showCurrentPassphrase = !showCurrentPassphrase }) {
-                            Icon(
-                                if (showCurrentPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showCurrentPassphrase) "Hide current passphrase" else "Show current passphrase",
-                            )
-                        }
-                    },
+    Column(
+        Modifier
+            .widthIn(max = 1080.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 20.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Security & sessions", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Manage the Owner credential and active sessions.",
+                    color = FolioVaultPalette.InkSecondary,
+                    modifier = Modifier.padding(top = 5.dp, bottom = 15.dp),
                 )
-                OutlinedTextField(
-                    value = newPassphrase,
-                    onValueChange = { newPassphrase = it },
-                    label = { Text("New passphrase (14+ characters)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = if (showNewPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-                    singleLine = true,
-                    enabled = !state.isBusy,
-                    trailingIcon = {
-                        IconButton(onClick = { showNewPassphrase = !showNewPassphrase }) {
-                            Icon(
-                                if (showNewPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showNewPassphrase) "Hide new passphrase" else "Show new passphrase",
-                            )
-                        }
-                    },
-                )
-                OutlinedTextField(
-                    value = confirmNewPassphrase,
-                    onValueChange = { confirmNewPassphrase = it },
-                    label = { Text("Confirm new passphrase") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = if (showConfirmPassphrase) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-                    singleLine = true,
-                    enabled = !state.isBusy,
-                    isError = confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase,
-                    trailingIcon = {
-                        IconButton(onClick = { showConfirmPassphrase = !showConfirmPassphrase }) {
-                            Icon(
-                                if (showConfirmPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showConfirmPassphrase) "Hide confirmation passphrase" else "Show confirmation passphrase",
-                            )
-                        }
-                    },
-                )
-                if (confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase) {
-                    Text(
-                        "The new passphrases do not match.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FolioVaultPalette.Danger,
-                    )
-                }
-                Button(
-                    onClick = { confirmRotate = true },
-                    enabled = !state.isBusy &&
-                        currentPassphrase.isNotBlank() &&
-                        newPassphrase.length >= 14 &&
-                        newPassphrase == confirmNewPassphrase,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
-                    shape = FolioVaultShape.capsule,
-                ) {
-                    if (state.isBusy) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(if (state.isBusy) "Rotating credential…" else "Rotate credential")
-                }
+            }
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE7F0FF)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Shield, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
             }
         }
-        Spacer(Modifier.height(14.dp))
-        FolioVaultGlassSurface(Modifier.fillMaxWidth(), shape = FolioVaultShape.card, fill = Color(0xF7FFFFFF)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Session controls", style = MaterialTheme.typography.titleLarge)
-                Text("Credential version: ${state.credentialVersion}", color = FolioVaultPalette.InkSecondary)
-                Text("Session expires: ${formatSessionExpiry(state.sessionExpiresAtEpoch)}", style = MaterialTheme.typography.labelSmall, color = FolioVaultPalette.InkMuted)
-                OutlinedButton(onClick = { confirmRevoke = true }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp), enabled = !state.isBusy, shape = FolioVaultShape.capsule) {
-                    Text("Revoke all Owner sessions")
+        state.errorBanner?.let { InlineNotice(it, true) }
+        state.statusBanner?.let { InlineNotice(it, false) }
+
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 860.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(Modifier.weight(1.12f)) {
+                        OwnerCredentialRotationCard(
+                            state = state,
+                            currentPassphrase = currentPassphrase,
+                            newPassphrase = newPassphrase,
+                            confirmNewPassphrase = confirmNewPassphrase,
+                            showCurrentPassphrase = showCurrentPassphrase,
+                            showNewPassphrase = showNewPassphrase,
+                            showConfirmPassphrase = showConfirmPassphrase,
+                            onCurrentPassphraseChange = { currentPassphrase = it },
+                            onNewPassphraseChange = { newPassphrase = it },
+                            onConfirmPassphraseChange = { confirmNewPassphrase = it },
+                            onToggleCurrentVisibility = { showCurrentPassphrase = !showCurrentPassphrase },
+                            onToggleNewVisibility = { showNewPassphrase = !showNewPassphrase },
+                            onToggleConfirmVisibility = { showConfirmPassphrase = !showConfirmPassphrase },
+                            onRequestRotation = { confirmRotate = true },
+                        )
+                    }
+                    Box(Modifier.weight(0.88f)) {
+                        OwnerSessionControlsCard(
+                            state = state,
+                            onRequestRevokeAll = { confirmRevoke = true },
+                            onSignOut = onSignOut,
+                        )
+                    }
                 }
-                TextButton(onClick = onSignOut, modifier = Modifier.align(Alignment.End), enabled = !state.isBusy) { Text("Sign out") }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    OwnerCredentialRotationCard(
+                        state = state,
+                        currentPassphrase = currentPassphrase,
+                        newPassphrase = newPassphrase,
+                        confirmNewPassphrase = confirmNewPassphrase,
+                        showCurrentPassphrase = showCurrentPassphrase,
+                        showNewPassphrase = showNewPassphrase,
+                        showConfirmPassphrase = showConfirmPassphrase,
+                        onCurrentPassphraseChange = { currentPassphrase = it },
+                        onNewPassphraseChange = { newPassphrase = it },
+                        onConfirmPassphraseChange = { confirmNewPassphrase = it },
+                        onToggleCurrentVisibility = { showCurrentPassphrase = !showCurrentPassphrase },
+                        onToggleNewVisibility = { showNewPassphrase = !showNewPassphrase },
+                        onToggleConfirmVisibility = { showConfirmPassphrase = !showConfirmPassphrase },
+                        onRequestRotation = { confirmRotate = true },
+                    )
+                    OwnerSessionControlsCard(
+                        state = state,
+                        onRequestRevokeAll = { confirmRevoke = true },
+                        onSignOut = onSignOut,
+                    )
+                }
             }
         }
     }
+
     if (confirmRotate) {
         AlertDialog(
-            onDismissRequest = { confirmRotate = false },
+            onDismissRequest = { if (!state.isBusy) confirmRotate = false },
             title = { Text("Rotate Owner credential?") },
             text = {
                 Text(
-                    "The new passphrase will replace the current one. Existing Owner sessions will be revoked by the server. The form will clear only after the server confirms the credential rotation."
+                    "The new passphrase will replace the current one. Existing Owner sessions will be revoked by the server. The form will clear only after the server confirms the credential rotation.",
                 )
             },
             confirmButton = {
@@ -2871,26 +2864,239 @@ private fun OwnerSecurityScreen(
                 ) { Text("Rotate credential") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRotate = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmRotate = false }, enabled = !state.isBusy) {
+                    Text("Cancel")
+                }
             },
         )
     }
 
     if (confirmRevoke) {
         AlertDialog(
-            onDismissRequest = { confirmRevoke = false },
+            onDismissRequest = { if (!state.isBusy) confirmRevoke = false },
             title = { Text("Revoke all Owner sessions?") },
-            text = { Text("All active Owner sessions, including this one, will be invalidated.") },
+            text = {
+                Text("All active Owner sessions, including this one, will be invalidated.")
+            },
             confirmButton = {
                 TextButton(
-                    onClick = { confirmRevoke = false; onRevokeAllSessions() },
+                    onClick = {
+                        confirmRevoke = false
+                        onRevokeAllSessions()
+                    },
                     enabled = !state.isBusy,
                 ) { Text("Revoke sessions", color = FolioVaultPalette.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRevoke = false }, enabled = !state.isBusy) { Text("Cancel") }
+                TextButton(onClick = { confirmRevoke = false }, enabled = !state.isBusy) {
+                    Text("Cancel")
+                }
             },
         )
+    }
+}
+
+@Composable
+private fun OwnerCredentialRotationCard(
+    state: OwnerUiState,
+    currentPassphrase: String,
+    newPassphrase: String,
+    confirmNewPassphrase: String,
+    showCurrentPassphrase: Boolean,
+    showNewPassphrase: Boolean,
+    showConfirmPassphrase: Boolean,
+    onCurrentPassphraseChange: (String) -> Unit,
+    onNewPassphraseChange: (String) -> Unit,
+    onConfirmPassphraseChange: (String) -> Unit,
+    onToggleCurrentVisibility: () -> Unit,
+    onToggleNewVisibility: () -> Unit,
+    onToggleConfirmVisibility: () -> Unit,
+    onRequestRotation: () -> Unit,
+) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.panel,
+        fill = Color(0xF8FFFFFF),
+        elevation = 4.dp,
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFE7F0FF)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Key, contentDescription = null, tint = FolioVaultPalette.CoreBlueDeep)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Rotate Owner passphrase", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Update the credential used for Owner sign-in.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+            }
+            Text(
+                "Use at least 14 characters. Rotation revokes prior Owner sessions.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkSecondary,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            OutlinedTextField(
+                value = currentPassphrase,
+                onValueChange = onCurrentPassphraseChange,
+                label = { Text("Current passphrase") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = if (showCurrentPassphrase) {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                singleLine = true,
+                enabled = !state.isBusy,
+                trailingIcon = {
+                    IconButton(onClick = onToggleCurrentVisibility) {
+                        Icon(
+                            if (showCurrentPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showCurrentPassphrase) "Hide current passphrase" else "Show current passphrase",
+                        )
+                    }
+                },
+            )
+            OutlinedTextField(
+                value = newPassphrase,
+                onValueChange = onNewPassphraseChange,
+                label = { Text("New passphrase (14+ characters)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = if (showNewPassphrase) {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                singleLine = true,
+                enabled = !state.isBusy,
+                trailingIcon = {
+                    IconButton(onClick = onToggleNewVisibility) {
+                        Icon(
+                            if (showNewPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showNewPassphrase) "Hide new passphrase" else "Show new passphrase",
+                        )
+                    }
+                },
+            )
+            OutlinedTextField(
+                value = confirmNewPassphrase,
+                onValueChange = onConfirmPassphraseChange,
+                label = { Text("Confirm new passphrase") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = if (showConfirmPassphrase) {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                singleLine = true,
+                enabled = !state.isBusy,
+                isError = confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase,
+                trailingIcon = {
+                    IconButton(onClick = onToggleConfirmVisibility) {
+                        Icon(
+                            if (showConfirmPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showConfirmPassphrase) "Hide confirmation passphrase" else "Show confirmation passphrase",
+                        )
+                    }
+                },
+            )
+            if (confirmNewPassphrase.isNotEmpty() && confirmNewPassphrase != newPassphrase) {
+                Text(
+                    "The new passphrases do not match.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioVaultPalette.Danger,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
+            Button(
+                onClick = onRequestRotation,
+                enabled = !state.isBusy &&
+                    currentPassphrase.isNotBlank() &&
+                    newPassphrase.length >= 14 &&
+                    newPassphrase == confirmNewPassphrase,
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp),
+                shape = FolioVaultShape.capsule,
+            ) {
+                if (state.isBusy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(if (state.isBusy) "Rotating credential…" else "Rotate credential")
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerSessionControlsCard(
+    state: OwnerUiState,
+    onRequestRevokeAll: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    FolioVaultGlassSurface(
+        Modifier.fillMaxWidth(),
+        shape = FolioVaultShape.panel,
+        fill = Color(0xF8FFFFFF),
+        elevation = 4.dp,
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFE7F5F0)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Devices, contentDescription = null, tint = FolioVaultPalette.Success)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Session controls", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Review and invalidate active Owner sessions.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioVaultPalette.InkSecondary,
+                    )
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            DetailValueRow("Credential version", state.credentialVersion.toString())
+            DetailValueRow("Session expires", formatSessionExpiry(state.sessionExpiresAtEpoch))
+            Text(
+                "Revoking sessions invalidates every active Owner session, including the current one.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioVaultPalette.InkSecondary,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            OutlinedButton(
+                onClick = onRequestRevokeAll,
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(48.dp),
+                enabled = !state.isBusy,
+                shape = FolioVaultShape.capsule,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = FolioVaultPalette.Danger),
+            ) {
+                Icon(Icons.Default.NoAccounts, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Revoke all Owner sessions")
+            }
+            TextButton(
+                onClick = onSignOut,
+                modifier = Modifier.align(Alignment.End).padding(top = 7.dp),
+                enabled = !state.isBusy,
+            ) {
+                Icon(Icons.Default.Logout, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Sign out")
+            }
+        }
     }
 }
 
