@@ -705,24 +705,37 @@ fun OwnerConsoleScreen(
                         )
                     }
                 } else {
-                    if (batchUploadProgress != null) {
-                        LinearProgressIndicator(
-                            progress = batchUploadProgress!!.coerceIn(0f, 1f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    contentDescription = "Batch upload progress"
-                                    progressBarRangeInfo = ProgressBarRangeInfo(
-                                        batchUploadProgress!!.coerceIn(0f, 1f),
-                                        0f..1f,
-                                    )
-                                },
-                        )
-                        Text(
-                            "${batchUploadLabel.orEmpty()} • ${(batchUploadProgress!!.coerceIn(0f, 1f) * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                    if (batchUploadJob?.isActive == true || batchUploadProgress != null) {
+                        if (batchUploadProgress != null) {
+                            LinearProgressIndicator(
+                                progress = batchUploadProgress!!.coerceIn(0f, 1f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics {
+                                        contentDescription = "Batch upload progress"
+                                        progressBarRangeInfo = ProgressBarRangeInfo(
+                                            batchUploadProgress!!.coerceIn(0f, 1f),
+                                            0f..1f,
+                                        )
+                                    },
+                            )
+                            Text(
+                                "${batchUploadLabel.orEmpty()} • ${(batchUploadProgress!!.coerceIn(0f, 1f) * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = "Preparing batch upload" },
+                            )
+                            Text(
+                                batchUploadLabel ?: "Preparing selected PDFs…",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         TextButton(
                             onClick = {
                                 val activeJob = batchUploadJob
@@ -732,8 +745,9 @@ fun OwnerConsoleScreen(
                                     activeJob.cancel()
                                 }
                             },
+                            enabled = batchUploadJob?.isActive == true && batchUploadLabel != "Stopping batch…",
                             modifier = Modifier.testTag("owner_stop_batch_upload"),
-                        ) { Text("Stop batch") }
+                        ) { Text(if (batchUploadLabel == "Stopping batch…") "Stopping…" else "Stop batch") }
                     }
                     if (uiState.uploadProgressPercent != null) {
                         LinearProgressIndicator(
@@ -1228,6 +1242,7 @@ fun OwnerConsoleScreen(
                 val uploadJob = uploadScope.launch {
                     try {
                         localPickerError = null
+                        batchUploadLabel = "Checking selected PDFs…"
                         // ContentResolver metadata queries can block for remote document providers.
                     // Run the entire preflight off the UI thread, while keeping Compose state
                     // updates on the launcher's main coroutine.
