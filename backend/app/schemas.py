@@ -32,6 +32,7 @@ class OwnerActionResponse(BaseModel):
     status: str
     revoked_sessions: int = 0
     credential_version: int | None = None
+    affected_records: int = 0
 
 
 class DeviceSummary(BaseModel):
