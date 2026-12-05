@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
+import kotlinx.coroutines.flow.collect
 import androidx.window.layout.WindowInfoTracker
 
 /**
