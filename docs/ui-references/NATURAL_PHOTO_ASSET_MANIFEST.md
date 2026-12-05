@@ -42,10 +42,16 @@ Current implementation uses Coil Compose to request the two exact photo URLs fro
 - Prepare compact, medium, and expanded crops with focal-point metadata.
 - Benchmark image decode/memory behavior on lower-end Android devices before approval.
 
-## Implemented use in Android (2026-12-05)
+## Implemented use in Android (2026-12-05; current ui.v2 path)
 
-- `FolioVaultAtmosphereScene.ALPINE_LAKE` is used for the full-screen vault welcome, with a stronger but still veiled photo presence.
-- `FolioVaultAtmosphereScene.MISTY_FOREST` is used for the post-authorization reveal (stronger atmospheric opacity) and the workspace (subtle but visible opacity, now 0.16 with an opalescent veil).
-- The atmosphere uses Coil Compose (existing version-catalog entry `coilCompose = 2.7.0`) and the INTERNET permission already required by the application backend.
-- The app's cream/pearl gradient and subtle atmospheric details remain visible as fallback; the image is decorative and has no accessibility announcement.
-- This is **CDN-backed**, not a bundled/offline-first photo asset implementation. Any later bundling should preserve the exact photo provenance and remove the CDN dependency if desired.
+- The current implementation is in `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt`, not the superseded `FolioVaultAtmosphereScene` abstraction.
+- **Vault welcome:** Banff alpine-lake photograph, loaded from the static Unsplash CDN URL:
+  `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
+  Image alpha is 0.54 with a pearl/cream vertical veil.
+- **Owner/Recipient workspace and authorization reveal:** misty evergreen forest photograph, loaded from:
+  `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
+  Image alpha is 0.20 with a stronger pearl/cream veil.
+- **Protected PDF reader:** the nature-image layer is omitted while the reader is open; pages remain on the separate matte reading surface.
+- Coil Compose 2.7.0 is already present in the version catalog and the existing INTERNET permission is used. Only static public photo URLs are requested; no document bytes, document IDs, tokens, device IDs, recipient labels or Owner profile data are included in the image request.
+- The native pearl/cream G0 gradient and ambient opal light remain underneath as fallback if the network image fails. Images are decorative and have no accessibility announcement.
+- This is **CDN-backed**, not a bundled first-launch-offline asset implementation. CDN requests still carry normal connection metadata, including IP address and request headers. Preserve this boundary if image delivery is later changed.
