@@ -97,9 +97,7 @@ def _chat_presence_response(conversation: ChatConversation, now: datetime) -> Ch
 
 
 def _chat_message_visible_in_timeline(message: ChatMessage, viewer_role: str) -> bool:
-    if message.moderation_status == "pending_review":
-        return True
-    if message.moderation_status == "rejected":
+    if message.moderation_status in {"pending_review", "rejected"}:
         return message.sender_role == viewer_role
     return message.moderation_status == "approved"
 
