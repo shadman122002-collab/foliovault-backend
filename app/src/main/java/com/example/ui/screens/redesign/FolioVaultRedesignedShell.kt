@@ -770,7 +770,7 @@ private fun FolioVaultSideNavigation(
             .padding(start = 12.dp, top = 8.dp, end = 10.dp, bottom = 8.dp)
             .width(224.dp),
         shape = FolioVaultShape.panel,
-        fill = Color(0xF7FFFFFF),
+        fill = FolioVaultPalette.GlassPearl,
         elevation = 8.dp,
     ) {
         Column(
@@ -1289,7 +1289,7 @@ private fun FolioVaultHeader(
             FolioVaultGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FolioVaultShape.panel,
-                fill = Color(0xEFFFFFFF),
+                fill = FolioVaultPalette.GlassPearl,
                 elevation = 6.dp,
             ) {
                 if (hasSidebar) {
@@ -1461,7 +1461,8 @@ private fun FolioVaultNavigation(
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
             shape = FolioVaultShape.panel,
-            fill = Color(0xF5FFFFFF),
+            fill = FolioVaultPalette.GlassPearl,
+            edge = FolioVaultPalette.GlassEdgeCool,
             elevation = 12.dp,
         ) {
             NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
