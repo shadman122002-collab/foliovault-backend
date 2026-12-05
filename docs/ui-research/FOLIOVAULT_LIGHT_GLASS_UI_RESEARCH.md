@@ -663,3 +663,22 @@ These are design principles to adapt—not visual templates to copy. FolioVault 
 ---
 
 **Change note — 2026-12-05:** Added the user's explicit distinction between the second reference as the preferred surface/theme language and the first reference as the computational-core motif. Existing cross-platform research, material hierarchy, natural-photography requirements, adaptive-layout constraints, and security invariants remain in force.
+
+---
+
+## 18. Explicit Pop!_OS / COSMIC platform note (2026-12-05)
+
+Pop!_OS is explicitly included in the cross-platform reference set. The relevant desktop interface layer is COSMIC: System76's official documentation states that Pop!_OS 24.04 ships with COSMIC by default, and the official Pop!_OS 26.04 release page lists a frosted-glass effect among the COSMIC features.
+
+Design interpretation for FolioVault:
+- Treat Pop!_OS and COSMIC as related but distinct references: Pop!_OS is the operating system/distribution; COSMIC is its desktop environment.
+- Retain the already documented COSMIC principles: modular panels/applets, workspace awareness, coherent theming, personalization, performance and readable defaults.
+- The newly documented COSMIC frosted-glass capability is additional context for the material research, not a reason to copy desktop panel chrome or apply blur to all mobile content.
+- Adapt only the useful principles to FolioVault's native Android task flows, preserving the G0–G4 hierarchy, content readability and adaptive window behavior.
+
+Official sources:
+- System76 Support — Change Desktop Environment (Pop!_OS 24.04): https://support.system76.com/support/desktop-environment
+- System76 Support — Pop!_OS Basics: https://support.system76.com/support/pop-basics/
+- System76 — Download Pop!_OS (26.04 release notes and COSMIC features): https://system76.com/download-pop/
+
+**Change note:** This explicit Pop!_OS note supplements the earlier COSMIC row in the OS research matrix; it does not replace the macOS, Windows 11 / Fluent, KDE Plasma, GNOME, Android/Compose or WCAG findings.
