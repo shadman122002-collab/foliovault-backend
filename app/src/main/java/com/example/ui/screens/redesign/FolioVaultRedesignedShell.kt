@@ -387,6 +387,8 @@ fun FolioVaultRedesignedShell(
                                                 tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedGrant.deviceId] ?: 0L,
                                                 tokenActive = selectedGrant.deviceId in grants.activeTokenDeviceIds,
                                                 accessIssue = grants.accessIssues[selectedGrant.deviceId],
+                                                actionError = recipientState.errorBanner,
+                                                statusMessage = recipientState.statusBanner,
                                                 busy = recipientState.isBusy,
                                                 onBack = { selectedRecipientDeviceId = null },
                                                 onRead = { onOpenDocument(selectedGrant) },
@@ -429,6 +431,8 @@ fun FolioVaultRedesignedShell(
                                         OwnerDocumentDetailsScreen(
                                             document = selectedDocument,
                                             busy = ownerState.isBusy,
+                                            actionError = ownerState.errorBanner,
+                                            statusMessage = ownerState.statusBanner,
                                             onBack = { selectedOwnerDocumentId = null },
                                             onIssueCode = { onGenerateCode(selectedDocument.documentId) },
                                             onToggleAccess = { onToggleDocumentAccess(selectedDocument.documentId, it) },
@@ -473,6 +477,8 @@ fun FolioVaultRedesignedShell(
                                                 documentsLoaded = ownerState.hasLoadedDocuments,
                                                 loadingDocuments = ownerState.isLoadingDocuments,
                                                 error = ownerState.documentsLoadError,
+                                                actionError = ownerState.errorBanner?.takeIf { it != ownerState.documentsLoadError },
+                                                statusMessage = ownerState.statusBanner,
                                                 onRevokeDevice = onRevokeDevice,
                                                 onRefresh = onOwnerRefresh,
                                             )
@@ -1244,6 +1250,8 @@ private fun RecipientDocumentDetailsScreen(
     tokenExpiresAtEpochSec: Long,
     tokenActive: Boolean,
     accessIssue: String?,
+    actionError: String?,
+    statusMessage: String?,
     busy: Boolean,
     onBack: () -> Unit,
     onRead: () -> Unit,
@@ -1269,8 +1277,11 @@ private fun RecipientDocumentDetailsScreen(
             "Access information for this device-bound grant.",
             style = MaterialTheme.typography.bodyMedium,
             color = FolioVaultPalette.InkSecondary,
-            modifier = Modifier.padding(top = 5.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 5.dp, bottom = 12.dp),
         )
+        actionError?.let { InlineNotice(it, true) }
+        statusMessage?.let { InlineNotice(it, false) }
+        Spacer(Modifier.height(4.dp))
         FolioVaultGlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = FolioVaultShape.panel,
@@ -1400,6 +1411,8 @@ private fun RecipientDocumentDetailsScreen(
 private fun OwnerDocumentDetailsScreen(
     document: OwnerDocumentItemDto,
     busy: Boolean,
+    actionError: String?,
+    statusMessage: String?,
     onBack: () -> Unit,
     onIssueCode: () -> Unit,
     onToggleAccess: (Boolean) -> Unit,
@@ -1421,6 +1434,8 @@ private fun OwnerDocumentDetailsScreen(
             Spacer(Modifier.width(7.dp))
             Text("Back to documents")
         }
+        actionError?.let { InlineNotice(it, true) }
+        statusMessage?.let { InlineNotice(it, false) }
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text("Document details", style = MaterialTheme.typography.headlineMedium)
@@ -2261,6 +2276,8 @@ private fun OwnerDevicesScreen(
     documentsLoaded: Boolean,
     loadingDocuments: Boolean,
     error: String?,
+    actionError: String?,
+    statusMessage: String?,
     onRevokeDevice: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -2303,6 +2320,16 @@ private fun OwnerDevicesScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = FolioVaultPalette.InkSecondary,
             )
+        }
+        actionError?.takeIf { it != error }?.let { message ->
+            item(key = "devices-action-error") {
+                InlineNotice(message, true)
+            }
+        }
+        statusMessage?.let { message ->
+            item(key = "devices-status") {
+                InlineNotice(message, false)
+            }
         }
         error?.takeIf { devices.isNotEmpty() }?.let { message ->
             item(key = "devices-stale-records") {
