@@ -15,7 +15,7 @@ The Robolectric test class now contains thirteen tests covering:
 4. Remote HTTPS enforcement and the local Android emulator HTTP exception.
 5. The current Recipient UI state's `FLAG_SECURE` requirement for an open reader or non-empty activation-code input.
 6. Compose smoke rendering with the current `FolioVaultV2Theme`.
-7. Android canonical request signing matches a fixed UTF-8 golden vector, including token hashing and RFC 3986 query canonicalization.
+7. Android canonical request signing matches a fixed UTF-8 golden vector, including token hashing, RFC 3986 reserved-character escaping and multibyte Unicode query values.
 8. Challenge signing payload uses UTF-8 byte lengths for non-ASCII device/document identifiers.
 9. Generated request nonces use the expected 128-bit lowercase hexadecimal representation; Android Keystore security-level constants are classified without promoting `UNKNOWN_SECURE` to a confirmed TEE.
 10. Unverifiable encrypted Recipient grant ciphertext fails closed and is surfaced as a local-access failure instead of being misreported as an empty vault.
@@ -35,7 +35,7 @@ The previous placeholder instrumented test has also been replaced with five Andr
 
 Production persistence hardening in this pass is limited to two local data paths:
 - `SecureBindingStore`: current, legacy and migrated encrypted-grant decryption failures now propagate as a generic local-access error, and a concurrent unlink/clear during legacy migration can no longer resurrect a stale grant snapshot. This prevents corrupted or unverifiable saved grants from silently appearing as an empty vault.
-- `LocalOwnerAvatarStore`: the loader now verifies that the primary portrait decodes before deleting the backup; if the primary is corrupt, it attempts to restore the backup. Saving a new portrait first runs the same recovery path so a pending valid backup is not discarded before the new write is committed.
+- `LocalOwnerAvatarStore`: the loader now verifies that the primary portrait decodes before deleting the backup; if the primary is corrupt, it attempts to restore the backup. Saving a new portrait first runs the same recovery path. The previous valid backup is retained until the replacement has been installed and successfully decoded.
 - `AndroidKeystoreDeviceKeyManager`: `SECURITY_LEVEL_UNKNOWN_SECURE` is no longer labelled as TEE. It is displayed as unknown because the Android Keystore API does not identify that secure boundary as a confirmed trusted execution environment.
 
 These changes do not alter the encryption format, key aliases, request-proof protocol, API contracts or ViewModels.
