@@ -391,8 +391,24 @@ Commits:
 - Opalescent design-system tokens: 73ef229be60daee41a3097135d5689849dcffab4
 - Lavender/cream balance in opalescent surfaces: bc2aa28f78aab541b8eacc665c6ebf7046fb9b28
 - Explicit Pop!_OS / COSMIC research note: 2e8caacbe4e2df370e3faaa04088cb260e5bc657
-- Natural-photo source/license manifest (candidates only): 6f6e3d365923af9a738b23d18b83e703bd648227
+- Natural-photo source/license manifest: 6f6e3d365923af9a738b23d18b83e703bd648227
+- Natural-photo CDN integration and provenance update: 64bb30120afcbc866b22fecf73fe9287e35d558c
+- Light platform-window theme: 9dd8de5c3c9e05cf939bb68207866c9001b39e62
+- Opalescent navigation material refinement: b18d3bf1b84f3ba7e3018d1b39ffe30e48c08c2e
+- Coil Compose existing alias enabled: 5d006ac28f687781d411208c78c49f11cb8b495e
+- Multi-face blue-core circuit detailing: ae89e030923c7143e1c85c81bbf11dc7186eaa8e
 - Opalescent vault shell and blue circuit core: 29a012b8313dbce57f440d4c5ea48994ffbde7d8
+
+
+### 13.6 Latest UI implementation details (2026-12-05)
+
+- **Natural-scene atmosphere is now wired:** the vault welcome uses the verified Banff alpine-lake photograph; the authorization reveal and low-intensity workspace use the misty-evergreen forest photograph. The photo layer is decorative, softened by an opal veil, and falls back to the native pearl/cream atmosphere if the network image is unavailable.
+- **Photo request scope:** Coil Compose requests only static Unsplash CDN image URLs. No document bytes, document identifiers, access tokens, device identifiers, recipient labels, or Owner profile data are included in those requests. The CDN still receives normal connection metadata such as the client IP address and request headers. This is CDN-backed rather than a bundled/offline-first asset implementation.
+- **Existing Coil alias enabled:** `coil-compose` 2.7.0 was already defined in `gradle/libs.versions.toml`; its existing dependency alias is now enabled. No new library version or Android toolchain upgrade was introduced.
+- **Light Mode platform alignment:** the Android window theme now uses `Theme.Material.Light.NoActionBar` and matches the Compose Light Glass palette instead of inheriting device-default dark styling.
+- **Signature glass navigation:** the expanded workspace sidebar, header, and bottom navigation now use the translucent pearl surface token and restrained cool edge accent; dense list/detail content remains stable and highly tinted.
+- **Blue computational core:** circuit details now span the front, top, and right projected faces, with a layered front processor outline and contact pins. The vault remains stylized projected 3D geometry, not a physically based render-engine scene.
+- **Source-only state:** these changes have been committed and fetched back from GitHub. No Gradle build, emulator render, screenshot, tests, lint, CI, APK or deployment was run.
 
 ### 13.5 Verification boundary and remaining work
 
