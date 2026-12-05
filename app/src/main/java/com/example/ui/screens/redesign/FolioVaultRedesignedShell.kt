@@ -75,6 +75,7 @@ fun FolioVaultRedesignedShell(
     onServerUrlChange: (String) -> Unit,
     onActivationCodeChange: (String) -> Unit,
     onActivate: () -> Unit,
+    onRecipientRetryInitialize: () -> Unit,
     onCancelActivation: (() -> Unit)?,
     onAddDocument: () -> Unit,
     onRenewToken: (PersistedDeviceBinding) -> Unit,
@@ -399,6 +400,12 @@ fun FolioVaultRedesignedShell(
                         when (activeRole) {
                             AppRoleTab.RECIPIENT -> when (val state = recipientState.screenState) {
                                 RecipientScreenState.Bootstrapping -> LoadingPanel("Preparing your device vault")
+                                is RecipientScreenState.BootstrapFailed -> EmptyStateCard(
+                                    "Saved device vault unavailable",
+                                    state.reason,
+                                    "Retry",
+                                    onRecipientRetryInitialize,
+                                )
                                 RecipientScreenState.NeedsActivation -> RecipientActivationScreen(
                                     state, onServerUrlChange, onActivationCodeChange, onActivate, null,
                                 )
