@@ -3,8 +3,12 @@ name: Android validation
 on:
   workflow_call:
     inputs:
-      run_final_tests:
-        description: Run complete Android lint, tests and debug build
+      run_unit_tests:
+        description: Run Android lint, Robolectric tests and debug APK assembly
+        required: true
+        type: boolean
+      run_instrumented_tests:
+        description: Run Android instrumented tests on an emulator
         required: true
         type: boolean
 
@@ -13,7 +17,7 @@ permissions:
 
 jobs:
   android:
-    if: inputs.run_final_tests == true
+    if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -63,14 +67,20 @@ jobs:
           ./gradlew --version
           sdkmanager --list_installed
 
-      - name: Android lint, unit tests and debug APK
+      - name: Android lint, Robolectric tests and debug APK
+        if: inputs.run_unit_tests == true
         run: |
           ./gradlew --no-daemon --stacktrace \
             :app:lintDebug \
             :app:testDebugUnitTest \
             :app:assembleDebug
 
+      - name: Prepare debug APK for instrumented-only run
+        if: inputs.run_instrumented_tests == true && inputs.run_unit_tests != true
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
       - name: Run instrumented tests on Android emulator
+        if: inputs.run_instrumented_tests == true
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -80,6 +90,7 @@ jobs:
           script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
+        if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
         uses: actions/upload-artifact@v4
         with:
           name: foliovault-debug-apk
