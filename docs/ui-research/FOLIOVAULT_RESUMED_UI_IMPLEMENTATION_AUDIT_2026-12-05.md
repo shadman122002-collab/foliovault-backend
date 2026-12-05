@@ -336,3 +336,11 @@ Recent commits:
 - Conversation list includes localized `updated_at`; each bubble includes localized `created_at`.
 - Read receipt is displayed only for the current user's own message when it is approved and `read_at` is present. Backend source confirms rejected chat-request opening messages can receive a `read_at` during decline processing; those are not surfaced as “Read”.
 - UI continues to use existing API fields only. No additional chat endpoint, unread logic or fake presence value was introduced.
+## 21. Owner portrait EXIF orientation — 2026-12-05
+
+- `decodeProfileImage` now reads orientation using platform `android.media.ExifInterface` (InputStream constructor is available from API24; app minSdk is 24) before opening a second stream for bounded decode.
+- All eight EXIF orientation variants are handled, including mirrors and transpose/transverse, before the editable crop preview is shown. Decode sampling still constrains the maximum dimension to 1600px.
+- When a transformed bitmap is created the original decoded bitmap is recycled. The resulting crop continues through the local `LocalOwnerAvatarStore` compression and configurable private-file size cap.
+- Commit `cfd0814c6e3cfc3db171fe278eb312700a6b4e98`; GitHub read-back SHA `6f1278692e4160645948620c7975300cf7808385`.
+- Android platform API reference: https://developer.android.com/reference/android/media/ExifInterface (InputStream constructor from API24; orientation constants).
+- Source-only change; no device image-picker/provider validation, compile or UI test has run.
