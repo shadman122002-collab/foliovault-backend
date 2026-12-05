@@ -28,28 +28,41 @@ data class OwnerUiState(
     val latestGeneratedCode: GenerateActivationCodeResponseDto? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
+    val isCheckingSession: Boolean = false,
 )
 
 class OwnerViewModel(
     private val repository: VaultRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(OwnerUiState())
+    private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val savedUrl = repository.loadSavedServerUrl()
-            val hasActiveOwnerSession = repository.ownerSessionToken() != null
-            _uiState.update {
-                it.copy(
-                    serverUrl = savedUrl,
-                    isAuthenticated = hasActiveOwnerSession,
-                    credentialVersion = repository.ownerCredentialVersion(),
-                    sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
-                )
+            try {
+                val savedUrl = repository.loadSavedServerUrl()
+                val hasActiveOwnerSession = repository.ownerSessionToken() != null
+                _uiState.update {
+                    it.copy(
+                        serverUrl = savedUrl,
+                        isAuthenticated = hasActiveOwnerSession,
+                        credentialVersion = repository.ownerCredentialVersion(),
+                        sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                        isCheckingSession = false,
+                    )
+                }
+                if (hasActiveOwnerSession) refreshDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isCheckingSession = false,
+                        errorBanner = error.message ?: "The saved Owner session could not be restored.",
+                    )
+                }
             }
-            if (hasActiveOwnerSession) refreshDocuments()
         }
     }
 
