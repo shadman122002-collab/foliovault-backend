@@ -413,7 +413,9 @@ fun FolioVaultRedesignedShell(
                                 is RecipientScreenState.Disabled -> AccessStateScreen("Document access disabled", state.reason)
                             }
                             AppRoleTab.OWNER -> {
-                                if (!ownerState.isAuthenticated) {
+                                if (ownerState.isCheckingSession) {
+                                    LoadingPanel("Checking your Owner session")
+                                } else if (!ownerState.isAuthenticated) {
                                     OwnerSignInScreen(
                                         ownerState, onOwnerServerUrlChange,
                                         onOwnerPassphraseChange, onOwnerSignIn,
