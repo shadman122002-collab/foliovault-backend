@@ -1096,6 +1096,9 @@ private fun OwnerOverviewV2(
                 )
             }
         }
+        if (state.isLoadingDocuments && state.documents.isNotEmpty()) {
+            item { LoadingPanelV2("Refreshing document records…") }
+        }
         item {
             TintedContentPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1295,6 +1298,9 @@ private fun OwnerDocumentListPaneV2(
                 )
             }
         }
+        if (state.isLoadingDocuments && state.documents.isNotEmpty()) {
+            item { LoadingPanelV2("Refreshing documents…") }
+        }
         if (state.isLoadingDocuments && state.documents.isEmpty()) {
             item { LoadingPanelV2("Loading documents…") }
         } else if (state.documentsLoadError != null && state.documents.isEmpty()) {
@@ -1472,6 +1478,9 @@ private fun OwnerDocumentDetailV2(
                 )
             }
         }
+        if (state.isLoadingDocuments) {
+            item { LoadingPanelV2("Refreshing document details…") }
+        }
         item {
             TintedContentPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1578,6 +1587,9 @@ private fun OwnerDevicesV2(
                     danger = true,
                 )
             }
+        }
+        if (state.isLoadingDocuments && state.documents.isNotEmpty()) {
+            item { LoadingPanelV2("Refreshing bound-device records…") }
         }
         when {
             state.isLoadingDocuments && state.documents.isEmpty() -> {
@@ -1864,6 +1876,9 @@ private fun OwnerMessageInboxPaneV2(
                     danger = true,
                 )
             }
+        }
+        if (state.isLoadingDocuments && state.documents.isNotEmpty()) {
+            item { LoadingPanelV2("Refreshing bound-device choices…") }
         }
         if (boundDevices.isEmpty()) {
             item { Text("No bound devices are available yet.", color = FolioVaultPalette.InkMuted) }
