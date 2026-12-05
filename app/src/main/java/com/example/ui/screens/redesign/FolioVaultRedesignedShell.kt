@@ -4067,12 +4067,12 @@ private fun ActivationLifecycleLabel(
     val background = when {
         invalidated -> FolioVaultPalette.DangerSurface
         consumed -> Color(0xFFEAF2F9)
-        else -> Color(0xFFEAF2F9)
+        else -> Color(0xFFE7F0FF)
     }
     val foreground = when {
         invalidated -> FolioVaultPalette.Danger
         consumed -> FolioVaultPalette.InkSecondary
-        else -> FolioVaultPalette.InkSecondary
+        else -> FolioVaultPalette.CoreBlueDeep
     }
     Row(
         Modifier
