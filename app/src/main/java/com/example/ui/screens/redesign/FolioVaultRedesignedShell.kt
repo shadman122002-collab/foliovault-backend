@@ -431,7 +431,8 @@ fun FolioVaultRedesignedShell(
                                         OwnerDocumentDetailsScreen(
                                             document = selectedDocument,
                                             busy = ownerState.isBusy,
-                                            actionError = ownerState.errorBanner,
+                                            actionError = ownerState.errorBanner?.takeIf { it != ownerState.documentsLoadError },
+                                            listLoadError = ownerState.documentsLoadError,
                                             statusMessage = ownerState.statusBanner,
                                             onBack = { selectedOwnerDocumentId = null },
                                             onIssueCode = { onGenerateCode(selectedDocument.documentId) },
@@ -1412,6 +1413,7 @@ private fun OwnerDocumentDetailsScreen(
     document: OwnerDocumentItemDto,
     busy: Boolean,
     actionError: String?,
+    listLoadError: String?,
     statusMessage: String?,
     onBack: () -> Unit,
     onIssueCode: () -> Unit,
@@ -1435,6 +1437,9 @@ private fun OwnerDocumentDetailsScreen(
             Text("Back to documents")
         }
         actionError?.let { InlineNotice(it, true) }
+        listLoadError?.let {
+            InlineNotice("Showing previously loaded document details. Refresh failed: $it", true)
+        }
         statusMessage?.let { InlineNotice(it, false) }
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
