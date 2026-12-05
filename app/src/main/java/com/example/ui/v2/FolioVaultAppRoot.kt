@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,7 +156,7 @@ fun FolioVaultAppRoot(
                     onAreaChange = { ownerArea = it.name },
                     selectedDocumentId = selectedOwnerDocumentId,
                     onDocumentSelect = { selectedOwnerDocumentId = it },
-                    onBack = { entry = "welcome" },
+                    onBack = { ownerViewModel.updatePassphrase(""); ownerViewModel.setSensitiveCredentialInputPresent(false); entry = "welcome" },
                 )
                 "recipient" -> RecipientWorkspaceV2(
                     state = recipientState,
@@ -164,7 +165,7 @@ fun FolioVaultAppRoot(
                     onAreaChange = { recipientArea = it.name },
                     selectedDeviceId = selectedBinding?.deviceId,
                     onDeviceSelect = { selectedRecipientDeviceId = it },
-                    onBack = { recipientViewModel.clearChatState(); entry = "welcome" },
+                    onBack = { recipientViewModel.updateActivationCode(""); recipientViewModel.cancelAddingDocument(); recipientViewModel.clearChatState(); entry = "welcome" },
                 )
                 else -> VaultWelcomeV2(
                     onOwner = { entry = "owner"; ownerArea = OwnerArea.OVERVIEW.name },
@@ -459,7 +460,7 @@ private fun <T> AreaSidebarV2(
             }
             val active = item == selected
             Surface(
-                onClick = { onSelect(item) },
+                modifier = Modifier.clickable { onSelect(item) },
                 shape = RoundedCornerShape(16.dp),
                 color = if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent,
                 border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color.White) else null,
@@ -837,7 +838,7 @@ private fun OwnerUploadDialogV2(
                                     loaded.fill(0)
                                     throw IllegalArgumentException("This PDF exceeds the 20 MiB limit.")
                                 }
-                                if (loaded.size < 5 || !loaded.copyOfRange(0, minOf(5, loaded.size)).toString(Charsets.US_ASCII).startsWith("%PDF-")) {
+                                if (loaded.size < 5 || !String(loaded, 0, minOf(5, loaded.size), Charsets.US_ASCII).startsWith("%PDF-")) {
                                     loaded.fill(0)
                                     throw IllegalArgumentException("The selected file does not have a valid PDF header.")
                                 }
@@ -979,6 +980,9 @@ private fun OwnerSecurityV2(
     var confirm by rememberSaveable { mutableStateOf("") }
     var showCurrent by rememberSaveable { mutableStateOf(false) }
     var showNext by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.credentialVersion) { current = ""; next = ""; confirm = "" }
+    DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
+    fun updateSensitivePresence() { viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty()) }
     Column(
         Modifier
             .fillMaxSize()
@@ -991,15 +995,14 @@ private fun OwnerSecurityV2(
                 Text("Credential", fontWeight = FontWeight.SemiBold)
                 Text("Credential version: ${state.credentialVersion}")
                 Text("Session expiry (server epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
-                OutlinedTextField(current, { current = it.take(256) }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(current, { current = it.take(256); updateSensitivePresence() }, label = { Text("Current passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showCurrent) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showCurrent = !showCurrent }) { Text(if (showCurrent) "Hide current" else "Show current") }
-                OutlinedTextField(next, { next = it.take(256) }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
-                OutlinedTextField(confirm, { confirm = it.take(256) }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(next, { next = it.take(256); updateSensitivePresence() }, label = { Text("New passphrase (14–256 characters)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (showNext) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation())
+                OutlinedTextField(confirm, { confirm = it.take(256); updateSensitivePresence() }, label = { Text("Confirm new passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
                 TextButton(onClick = { showNext = !showNext }) { Text(if (showNext) "Hide new passphrase" else "Show new passphrase") }
                 Button(
                     onClick = {
                         viewModel.rotateCredential(current, next)
-                        current = ""; next = ""; confirm = ""
                     },
                     enabled = !state.isBusy && current.length >= 8 && next.length >= 14 && next == confirm && current != next,
                     modifier = Modifier.fillMaxWidth(),
@@ -1157,7 +1160,7 @@ private fun RecipientLibraryV2(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Library", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Button(onClick = { showAdd = true }, enabled = !state.isBusy) { Text("Add access") }
+                Button(onClick = { viewModel.addAnotherDocument(); showAdd = true }, enabled = !state.isBusy) { Text("Add access") }
             }
         }
         item {
@@ -1433,8 +1436,7 @@ private fun ProtectedReaderV2(
 @Composable
 private fun DocumentRowV2(doc: OwnerDocumentItemDto, onClick: () -> Unit) {
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = Color.White.copy(alpha = 0.92f),
         border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
@@ -1476,8 +1478,7 @@ private fun ConversationRowV2(
     onClick: () -> Unit,
 ) {
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = Color.White.copy(alpha = 0.94f),
         border = androidx.compose.foundation.BorderStroke(1.dp, FolioVaultPalette.Line),
