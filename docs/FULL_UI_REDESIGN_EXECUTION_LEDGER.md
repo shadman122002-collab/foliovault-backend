@@ -369,3 +369,10 @@ The same source contains existing protected-viewer, PDF-preparation, notificatio
 - Added disposal cleanup for an unsaved avatar selection. If the Owner profile screen exits while the crop dialog is still open, the pending image byte buffer is zeroed rather than being left in memory until garbage collection.
 - Source commit: `4100eca8f2e5e9b58fee2ddc75cdbfdad8b456b0`.
 - No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
+
+
+### Folder-picker permission lifecycle — 5 December 2026
+- Added explicit release of the temporary persisted read grant for a selected folder. Permission is retained only while the metadata dialog/upload needs its document URIs, then released on dismiss, metadata failure, sign-out, batch completion/cancellation or screen disposal.
+- The upload coroutine retains the folder URI until its own cleanup completes; screen disposal remains a fallback if the coroutine never starts or is cancelled during Owner exit.
+- Source commits: `55a9a9d68f5cfb8a5950a38224d8cbfff796297b`, `ef8eaacbd77948ef7b8e25ca7fc1b8676fbd80a6`.
+- No build, CI, unit test, UI test, Android test, audit, APK, merge or deployment was run.
