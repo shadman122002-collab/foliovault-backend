@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
 
-                // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
+                // Protect the reader and one-time activation credentials from screenshots (never user-toggleable).
                 val shouldSecureWindow =
                     recipientState.shouldEnforceFlagSecure || ownerState.latestGeneratedCode != null
                 SideEffect {
