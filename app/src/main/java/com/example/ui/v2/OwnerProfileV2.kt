@@ -83,6 +83,7 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
                 if (decoded == null) {
                     error = "This image could not be opened. Choose another image."
                 } else {
+                    source?.recycle()
                     source = decoded
                     showCrop = true
                 }
@@ -188,6 +189,7 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
             busy = busy,
             onCancel = {
                 if (!busy) {
+                    source?.recycle()
                     source = null
                     showCrop = false
                 }
@@ -206,7 +208,9 @@ internal fun OwnerProfileV2(state: OwnerUiState) {
                     withContext(Dispatchers.Main) {
                         busy = false
                         if (saved && cropped != null) {
+                            avatar?.recycle()
                             avatar = cropped
+                            source?.recycle()
                             source = null
                             showCrop = false
                             feedback = "Portrait saved on this device."
