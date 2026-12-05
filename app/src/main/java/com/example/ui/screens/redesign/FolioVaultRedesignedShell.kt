@@ -64,8 +64,8 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 
-private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, SECURITY, PROFILE }
-private enum class RecipientDestination { HOME, LIBRARY }
+private enum class OwnerDestination { OVERVIEW, DOCUMENTS, DEVICES, CHAT, SECURITY, PROFILE }
+private enum class RecipientDestination { HOME, LIBRARY, MESSAGES }
 
 private data class PickedPdf(val name: String, val bytes: ByteArray)
 
@@ -96,6 +96,17 @@ fun FolioVaultRedesignedShell(
     onRotateCredential: (String, String) -> Unit,
     onRevokeAllSessions: () -> Unit,
     onOwnerSignOut: () -> Unit,
+    onOwnerChatRefresh: () -> Unit,
+    onOwnerChatOpen: (String) -> Unit,
+    onOwnerChatCreateRequest: (String, String) -> Unit,
+    onOwnerChatDecision: (String, Boolean) -> Unit,
+    onOwnerChatSend: (String) -> Unit,
+    onOwnerChatResetPolicy: (String) -> Unit,
+    onRecipientChatLoad: (PersistedDeviceBinding) -> Unit,
+    onRecipientChatStart: (PersistedDeviceBinding, String) -> Unit,
+    onRecipientChatDecision: (PersistedDeviceBinding, String, Boolean) -> Unit,
+    onRecipientChatSend: (PersistedDeviceBinding, String) -> Unit,
+    onRecipientChatClear: () -> Unit,
     protectedViewer: @Composable () -> Unit,
 ) {
     var activeRole by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
@@ -829,6 +840,8 @@ private fun FolioVaultSideNavigation(
                         val (label, icon) = when (destination) {
                             RecipientDestination.HOME -> "Home" to Icons.Default.Home
                             RecipientDestination.LIBRARY -> "Library" to Icons.Default.MenuBook
+                            RecipientDestination.MESSAGES -> "Messages" to Icons.Default.Chat
+                            RecipientDestination.MESSAGES -> "Messages" to Icons.Default.Chat
                         }
                         FolioVaultSidebarItem(
                             label = label,
@@ -851,6 +864,7 @@ private fun FolioVaultSideNavigation(
                             OwnerDestination.OVERVIEW -> "Overview" to Icons.Default.Home
                             OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
                             OwnerDestination.DEVICES -> "Bound devices" to Icons.Default.Devices
+                            OwnerDestination.CHAT -> "Messages" to Icons.Default.Chat
                             OwnerDestination.SECURITY -> "Security & sessions" to Icons.Default.Security
                             OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
                         }
@@ -1314,13 +1328,14 @@ private fun FolioVaultHeader(
                                         OwnerDestination.OVERVIEW -> "Owner overview"
                                         OwnerDestination.DOCUMENTS -> "Documents"
                                         OwnerDestination.DEVICES -> "Bound devices"
+                                        OwnerDestination.CHAT -> "Messages"
                                         OwnerDestination.SECURITY -> "Security & sessions"
                                         OwnerDestination.PROFILE -> "Owner profile"
                                     }
-                                    AppRoleTab.RECIPIENT -> if (recipientDestination == RecipientDestination.HOME.name) {
-                                        "Recipient home"
-                                    } else {
-                                        "Recipient library"
+                                    AppRoleTab.RECIPIENT -> when (RecipientDestination.valueOf(recipientDestination)) {
+                                        RecipientDestination.HOME -> "Recipient home"
+                                        RecipientDestination.LIBRARY -> "Recipient library"
+                                        RecipientDestination.MESSAGES -> "Messages"
                                     }
                                 },
                                 style = MaterialTheme.typography.titleLarge,
@@ -1331,13 +1346,14 @@ private fun FolioVaultHeader(
                                         OwnerDestination.OVERVIEW -> "Service health and current protected-document status"
                                         OwnerDestination.DOCUMENTS -> "Manage uploaded documents and recipient grants"
                                         OwnerDestination.DEVICES -> "Review and revoke recipient-device bindings"
+                                        OwnerDestination.CHAT -> "Secure messages with bound Recipients"
                                         OwnerDestination.SECURITY -> "Manage the Owner credential and active sessions"
                                         OwnerDestination.PROFILE -> "Local Owner profile preferences"
                                     }
-                                    AppRoleTab.RECIPIENT -> if (recipientDestination == RecipientDestination.HOME.name) {
-                                        "A clear view of your saved device-bound grants"
-                                    } else {
-                                        "Your device-bound protected documents"
+                                    AppRoleTab.RECIPIENT -> when (RecipientDestination.valueOf(recipientDestination)) {
+                                        RecipientDestination.HOME -> "A clear view of your saved device-bound grants"
+                                        RecipientDestination.LIBRARY -> "Your device-bound protected documents"
+                                        RecipientDestination.MESSAGES -> "Private messages for your device-bound grants"
                                     }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
@@ -1503,6 +1519,7 @@ private fun FolioVaultNavigation(
                             OwnerDestination.OVERVIEW -> "Home" to Icons.Default.Home
                             OwnerDestination.DOCUMENTS -> "Docs" to Icons.Default.Description
                             OwnerDestination.DEVICES -> "Devices" to Icons.Default.Devices
+                            OwnerDestination.CHAT -> "Messages" to Icons.Default.Chat
                             OwnerDestination.SECURITY -> "Security" to Icons.Default.Security
                             OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
                         }
