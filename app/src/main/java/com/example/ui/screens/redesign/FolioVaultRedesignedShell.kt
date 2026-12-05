@@ -1671,6 +1671,7 @@ private fun RecipientHomeScreen(
     state: RecipientUiState,
     onOpenLibrary: () -> Unit,
     onAddDocument: () -> Unit,
+    showAddAccessAction: Boolean,
     onOpenDocumentDetails: (PersistedDeviceBinding) -> Unit,
     onReadDocument: (PersistedDeviceBinding) -> Unit,
 ) {
@@ -1735,22 +1736,26 @@ private fun RecipientHomeScreen(
                 ) {
                     Button(
                         onClick = onOpenLibrary,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .weight(if (showAddAccessAction) 1f else 2f)
+                            .heightIn(min = 48.dp),
                         shape = FolioVaultShape.capsule,
                     ) {
                         Icon(Icons.Default.MenuBook, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Open library")
                     }
-                    OutlinedButton(
-                        onClick = onAddDocument,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        enabled = !state.isBusy,
-                        shape = FolioVaultShape.capsule,
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Add access")
+                    if (showAddAccessAction) {
+                        OutlinedButton(
+                            onClick = onAddDocument,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            enabled = !state.isBusy,
+                            shape = FolioVaultShape.capsule,
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Add access")
+                        }
                     }
                 }
             }
@@ -1870,7 +1875,7 @@ private fun RecipientHomeScreen(
                                 EmptyStateCard(
                                     "No saved grants yet",
                                     "Activate a document using the one-time code supplied by its Owner.",
-                                    "Add access",
+                                    if (showAddAccessAction) "Add access" else null,
                                     onAddDocument,
                                 )
                             }
@@ -2082,6 +2087,7 @@ private fun RecipientLibraryScreen(
     state: RecipientUiState,
     selectedDeviceId: String?,
     onAddDocument: () -> Unit,
+    showAddAction: Boolean,
     onOpenDocument: (PersistedDeviceBinding) -> Unit,
     onUnlinkDevice: (PersistedDeviceBinding) -> Unit,
     onOpenDetails: (PersistedDeviceBinding) -> Unit,
@@ -2117,13 +2123,15 @@ private fun RecipientLibraryScreen(
                         color = FolioVaultPalette.InkSecondary,
                     )
                 }
-                FilledTonalButton(
-                    onClick = onAddDocument,
-                    enabled = !state.isBusy,
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Add")
+                if (showAddAction) {
+                    FilledTonalButton(
+                        onClick = onAddDocument,
+                        enabled = !state.isBusy,
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add")
+                    }
                 }
             }
         }
@@ -2139,7 +2147,7 @@ private fun RecipientLibraryScreen(
                 EmptyStateCard(
                     "Your library is empty",
                     "Activate a document using the one-time code supplied by its owner.",
-                    "Add a document",
+                    if (showAddAction) "Add a document" else null,
                     onAddDocument,
                 )
             }
@@ -3153,6 +3161,7 @@ private fun OwnerOverviewScreen(
     onRefresh: () -> Unit,
     onHealthRefresh: () -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
+    showUploadAction: Boolean,
 ) {
     val enabledDocuments = state.documents.count { it.isEnabled }
     val activeDevices = state.documents.sumOf { document ->
@@ -3230,7 +3239,9 @@ private fun OwnerOverviewScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                        if (showUploadAction) {
+                            OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                        }
                     }
                     Column(
                         modifier = Modifier.weight(0.92f),
@@ -3241,6 +3252,7 @@ private fun OwnerOverviewScreen(
                             onUpload = onUpload,
                             onRefresh = onRefresh,
                             onOpenDocument = onOpenDocument,
+                            showUploadAction = showUploadAction,
                         )
                     }
                 }
@@ -3270,13 +3282,16 @@ private fun OwnerOverviewScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                if (showUploadAction) {
+                    OwnerOverviewUploadAction(onUpload, !state.isBusy)
+                }
                 OwnerRecentDocumentsSection(
                     state = state,
                     onOpenDocuments = onOpenDocuments,
                     onUpload = onUpload,
                     onRefresh = onRefresh,
                     onOpenDocument = onOpenDocument,
+                    showUploadAction = showUploadAction,
                 )
             }
         }
@@ -3333,6 +3348,7 @@ private fun OwnerRecentDocumentsSection(
     onUpload: () -> Unit,
     onRefresh: () -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
+    showUploadAction: Boolean,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
@@ -3367,7 +3383,7 @@ private fun OwnerRecentDocumentsSection(
                 EmptyStateCard(
                     "No documents yet",
                     "Upload a PDF to create your first protected document grant.",
-                    "Upload PDF",
+                    if (showUploadAction) "Upload PDF" else null,
                     onUpload,
                 )
             }
@@ -3501,6 +3517,7 @@ private fun OwnerDocumentsScreen(
     selectedDocumentId: String?,
     onRefresh: () -> Unit,
     onUpload: () -> Unit,
+    showUploadAction: Boolean,
     onGenerateCode: (String) -> Unit,
     onToggleDocumentAccess: (String, Boolean) -> Unit,
     onOpenDocument: (OwnerDocumentItemDto) -> Unit,
@@ -3560,16 +3577,18 @@ private fun OwnerDocumentsScreen(
             item(key = "documents-status") { InlineNotice(message, false) }
         }
 
-        item(key = "documents-upload-action") {
-            Button(
-                onClick = onUpload,
-                enabled = !state.isBusy,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = FolioVaultShape.capsule,
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(7.dp))
-                Text("Add PDF")
+        if (showUploadAction) {
+            item(key = "documents-upload-action") {
+                Button(
+                    onClick = onUpload,
+                    enabled = !state.isBusy,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = FolioVaultShape.capsule,
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Add PDF")
+                }
             }
         }
 
@@ -3599,7 +3618,7 @@ private fun OwnerDocumentsScreen(
                     EmptyStateCard(
                         "Nothing in the vault",
                         "Your uploaded PDF records will appear here.",
-                        "Upload a PDF",
+                        if (showUploadAction) "Upload a PDF" else null,
                         onUpload,
                     )
                 }
