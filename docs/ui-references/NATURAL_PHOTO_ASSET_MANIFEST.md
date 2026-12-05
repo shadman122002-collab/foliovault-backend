@@ -45,7 +45,7 @@ Current implementation uses Coil Compose to request the two exact photo URLs fro
 ## Implemented use in Android (2026-12-05)
 
 - `FolioVaultAtmosphereScene.ALPINE_LAKE` is used for the full-screen vault welcome, with a stronger but still veiled photo presence.
-- `FolioVaultAtmosphereScene.MISTY_FOREST` is used for the post-authorization reveal and the low-intensity workspace atmosphere.
+- `FolioVaultAtmosphereScene.MISTY_FOREST` is used for the post-authorization reveal (stronger atmospheric opacity) and the workspace (subtle but visible opacity, now 0.16 with an opalescent veil).
 - The atmosphere uses Coil Compose (existing version-catalog entry `coilCompose = 2.7.0`) and the INTERNET permission already required by the application backend.
 - The app's cream/pearl gradient and subtle atmospheric details remain visible as fallback; the image is decorative and has no accessibility announcement.
 - This is **CDN-backed**, not a bundled/offline-first photo asset implementation. Any later bundling should preserve the exact photo provenance and remove the CDN dependency if desired.
