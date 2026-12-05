@@ -6,9 +6,9 @@ import uuid
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
+from app.rate_limit import limiter
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -81,7 +81,6 @@ from app.storage import get_blob_store
 
 
 settings_init = get_settings()
-limiter = Limiter(key_func=get_remote_address, enabled=settings_init.RATE_LIMIT_ENABLED)
 
 def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
     current = ensure_utc(now)
@@ -98,7 +97,9 @@ def _chat_presence_response(conversation: ChatConversation, now: datetime) -> Ch
 
 
 def _chat_message_visible_in_timeline(message: ChatMessage, viewer_role: str) -> bool:
-    if message.moderation_status in {"pending_review", "rejected"}:
+    if message.moderation_status == "pending_review":
+        return True
+    if message.moderation_status == "rejected":
         return message.sender_role == viewer_role
     return message.moderation_status == "approved"
 
