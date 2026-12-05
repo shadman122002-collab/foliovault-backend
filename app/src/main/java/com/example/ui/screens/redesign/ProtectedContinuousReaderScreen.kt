@@ -2,6 +2,9 @@ package com.example.ui.screens.redesign
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,11 +19,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -248,24 +259,84 @@ private fun ProtectedReaderPage(
         if (bitmap == null && !loading && error == null) onRequest()
     }
 
-    Surface(
+    val zoomState = remember(pageNumber, bitmap) { mutableFloatStateOf(1f) }
+    val offsetState = remember(pageNumber, bitmap) { mutableStateOf(Offset.Zero) }
+    val pageSizeState = remember(pageNumber, bitmap) { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val nextZoom = (zoomState.floatValue * zoomChange).coerceIn(1f, 3.5f)
+        zoomState.floatValue = nextZoom
+        if (nextZoom <= 1.001f) {
+            offsetState.value = Offset.Zero
+        } else {
+            val width = pageSizeState.value.width.toFloat()
+            val height = pageSizeState.value.height.toFloat()
+            val maxX = (width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+            val maxY = (height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+            val nextOffset = offsetState.value + panChange
+            offsetState.value = Offset(
+                x = nextOffset.x.coerceIn(-maxX, maxX),
+                y = nextOffset.y.coerceIn(-maxY, maxY),
+            )
+        }
+    }
+
+    FolioVaultGlassSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        tonalElevation = 0.dp,
-        shadowElevation = 2.dp,
+        fill = Color(0xF7FFFFFF),
+        elevation = 2.dp,
     ) {
         when {
             bitmap != null && !bitmap.isRecycled -> {
-                Image(
-                    bitmap = remember(bitmap) { bitmap.asImageBitmap() },
-                    contentDescription = "Protected PDF page $pageNumber of $totalPages",
-                    contentScale = ContentScale.Fit,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
+                        .background(Color.White)
+                        .onSizeChanged { pageSizeState.value = it }
                         .clip(RoundedCornerShape(14.dp)),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = remember(bitmap) { bitmap.asImageBitmap() },
+                        contentDescription = "Protected PDF page $pageNumber of $totalPages. Pinch to zoom; double-tap to reset.",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
+                            .transformable(
+                                state = transformState,
+                                enabled = zoomState.floatValue >= 1f,
+                            )
+                            .pointerInput(pageNumber, bitmap) {
+                                detectTapGestures(
+                                    onDoubleTap = {
+                                        zoomState.floatValue = 1f
+                                        offsetState.value = Offset.Zero
+                                    },
+                                )
+                            }
+                            .graphicsLayer {
+                                scaleX = zoomState.floatValue
+                                scaleY = zoomState.floatValue
+                                translationX = offsetState.value.x
+                                translationY = offsetState.value.y
+                            }
+                            .clip(RoundedCornerShape(14.dp)),
+                    )
+                    if (zoomState.floatValue > 1.01f) {
+                        Text(
+                            "Double-tap to reset",
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp)
+                                .clip(FolioVaultShape.capsule)
+                                .background(Color(0xDFFFFFFF))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioVaultPalette.InkSecondary,
+                        )
+                    }
+                }
             }
             error != null -> {
                 Column(
