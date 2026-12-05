@@ -397,6 +397,7 @@ fun OwnerConsoleScreen(
     var countdownNowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis() + serverClockOffsetMillis) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var localPickerError by remember { mutableStateOf<String?>(null) }
+    var localPickerStatus by remember { mutableStateOf<String?>(null) }
     var pendingOrphanDeleteKey by remember { mutableStateOf<String?>(null) }
     var showClearHistoryConfirmation by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -439,6 +440,7 @@ fun OwnerConsoleScreen(
             pickerMetadataJob?.cancel()
             isResolvingPickerMetadata = true
             localPickerError = null
+            localPickerStatus = null
             runCatching {
                 context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
@@ -472,6 +474,7 @@ fun OwnerConsoleScreen(
     ) { uris ->
         if (uris.isNotEmpty()) {
             localPickerError = null
+            localPickerStatus = null
             if (uris.toSet().size != uris.size) {
                 localPickerError = "The same PDF was selected more than once."
             } else {
@@ -575,6 +578,7 @@ fun OwnerConsoleScreen(
                         pendingFolderImportName = null
                         pendingFolderSkippedCount = 0
                         localPickerError = null
+                        localPickerStatus = null
                         onSignOut()
                     },
                 )
@@ -635,6 +639,7 @@ fun OwnerConsoleScreen(
                     }
                 }
                 localPickerError?.let { BannerNotice(message = it, isError = true) }
+                localPickerStatus?.let { BannerNotice(message = it, isError = false) }
                 uiState.errorBanner?.let { BannerNotice(message = it, isError = true) }
                 uiState.statusBanner?.let { BannerNotice(message = it, isError = false) }
                 if (uiState.isBusy && batchUploadJob?.isActive != true && uiState.uploadProgressPercent == null) {
@@ -1242,6 +1247,7 @@ fun OwnerConsoleScreen(
                 val uploadJob = uploadScope.launch {
                     try {
                         localPickerError = null
+                        localPickerStatus = null
                         batchUploadLabel = "Checking selected PDFs…"
                         // ContentResolver metadata queries can block for remote document providers.
                     // Run the entire preflight off the UI thread, while keeping Compose state
@@ -1409,11 +1415,16 @@ fun OwnerConsoleScreen(
                             }
                         }
                     }
-                    if (completedBytes == totalBytes) {
-                        localPickerError = if (folderSkippedCount > 0) {
-                            "Folder upload completed. $folderSkippedCount non-PDF item(s) were skipped; all selected PDFs were uploaded."
-                        } else {
-                            null
+                    if (completedBytes == totalBytes && localPickerError == null) {
+                        localPickerStatus = when {
+                            folderImportName != null && folderSkippedCount > 0 ->
+                                "Folder import completed. $folderSkippedCount non-PDF item(s) were skipped; all selected PDFs are ready."
+                            folderImportName != null ->
+                                "Folder import completed. All selected PDFs are ready."
+                            uris.size > 1 ->
+                                "Batch upload completed. All ${uris.size} selected PDFs are ready."
+                            else ->
+                                "Upload completed. The PDF is ready in your library."
                         }
                     }
                     } finally {
