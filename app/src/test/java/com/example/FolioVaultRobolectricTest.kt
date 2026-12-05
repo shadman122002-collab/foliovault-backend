@@ -306,6 +306,36 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `owner avatar saves within configured private storage limit`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val previousLimit = store.maxAvatarBytes
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        try {
+            store.updateMaxAvatarBytes(128 * 1024)
+            assertEquals(128 * 1024, store.maxAvatarBytes)
+            assertTrue("Avatar should save under the minimum supported storage cap", store.save(bitmap))
+            assertTrue(target.isFile)
+            assertTrue("Persisted JPEG must respect the configured cap", target.length() <= store.maxAvatarBytes.toLong())
+
+            val reloadedStore = LocalOwnerAvatarStore(context)
+            assertEquals(128 * 1024, reloadedStore.maxAvatarBytes)
+            val loaded = checkNotNull(reloadedStore.load()) { "Saved private portrait should be readable" }
+            assertEquals(96, loaded.width)
+            assertEquals(96, loaded.height)
+            loaded.recycle()
+        } finally {
+            bitmap.recycle()
+            store.delete()
+            store.updateMaxAvatarBytes(previousLimit)
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
+        }
+    }
+
+    @Test
     fun `current v2 light theme renders content`() {
         composeRule.setContent {
             FolioVaultV2Theme {
