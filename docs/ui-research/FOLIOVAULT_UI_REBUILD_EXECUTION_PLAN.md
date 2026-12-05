@@ -322,11 +322,11 @@ These are source-level UI changes only and remain pending the later authorized s
 
 - Repository owner corrected and verified as `shadman122001`.
 - Canonical `main` branch is the only GitHub target for this project work.
-- The Light Glass design system and first full Owner/Recipient screen set are committed and wired into `MainActivity`.
-- The vault-entry welcome, continuous protected reader, local Owner avatar/crop, service-health card, and adaptive navigation have been added.
-- The continuous reader's memory/lifecycle flow, per-document fetch identity, privacy-veil late-response guard, cancellable repository network calls, PDF upload-buffer ownership/retry state, local avatar storage recovery and disposal cleanup, authorization-reveal gating, Owner security form preservation and confirmation, initial Owner session bootstrap and persisted-token invalidation on session expiry, document-list-specific hydration/error state, activation-code session-expiry cleanup, upload/auth state ordering, and FLAG_SECURE timing have received source-level fixes; they still require runtime verification after all screens are finished.
-- Recipient and Owner document detail screens, searchable libraries and devices, authorization-gated reveal, Owner form confirmation/visibility/preservation, retry-friendly upload dialog, shared-note copy correction, privacy-veil race guard, independent Owner list hydration/error state, single-list scrolling for both libraries and Bound Devices, scrollable Owner Overview, responsive detail-value rows, improved muted-text contrast, activation-code clipboard feedback/clearing and expiry cleanup have been committed. Owner profile crop/save/delete handling is hardened with confirmation and read-back verification; its crop dialog scrolls on compact displays. Owner Overview upload is busy-guarded, and health-card refresh is isolated from document-list refresh. Current source-level implementation covers every supported Owner/Recipient screen and documented state. Optimized reference-board previews are committed in `docs/ui-references/reference-boards/`. The source-only audit is recorded in section 13.8; runtime, TalkBack, large-font and physical-device acceptance remain unverified until the user-authorized section-wise phase.
-- The previous UI remains fully rejected and is not a design source.
+### Historical pre-reset implementation snapshot (superseded)
+- The following milestones describe the earlier Light Glass screen set and projected Canvas-vault implementation. That source was later removed/reset and is not the active presentation path.
+- Its source-level notes about a continuous reader, profile crop, service health, adaptive navigation and privacy-veil work remain historical context only; do not interpret them as runtime validation or as a statement that the UI redesign was complete.
+- The active source map, capability state and current read-back evidence are in sections 14–35 and in `FOLIOVAULT_RESUMED_UI_IMPLEMENTATION_AUDIT_2026-12-05.md`.
+- The active implementation remains in progress. Runtime, TalkBack, large-font and physical-device acceptance remain unverified until the user-authorized section-wise phase.
 
 
 ## 12. Reference-board reconciliation and screen-to-capability map
