@@ -704,6 +704,8 @@ private fun FolioVaultSideNavigation(
     role: AppRoleTab,
     recipientBusy: Boolean,
     ownerBusy: Boolean,
+    recipientDestination: String,
+    onRecipientDestination: (RecipientDestination) -> Unit,
     ownerDestination: String,
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
@@ -766,13 +768,19 @@ private fun FolioVaultSideNavigation(
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (role == AppRoleTab.RECIPIENT) {
-                    FolioVaultSidebarItem(
-                        label = "Library",
-                        icon = Icons.Default.MenuBook,
-                        selected = true,
-                        onClick = {},
-                    )
-                    Spacer(Modifier.height(5.dp))
+                    RecipientDestination.values().forEach { destination ->
+                        val (label, icon) = when (destination) {
+                            RecipientDestination.HOME -> "Home" to Icons.Default.Home
+                            RecipientDestination.LIBRARY -> "Library" to Icons.Default.MenuBook
+                        }
+                        FolioVaultSidebarItem(
+                            label = label,
+                            icon = icon,
+                            selected = recipientDestination == destination.name,
+                            onClick = { onRecipientDestination(destination) },
+                        )
+                        Spacer(Modifier.height(5.dp))
+                    }
                     FolioVaultSidebarItem(
                         label = "Add access",
                         icon = Icons.Default.Add,
@@ -1372,6 +1380,8 @@ private fun RoleChoice(
 private fun FolioVaultNavigation(
     role: AppRoleTab,
     recipientBusy: Boolean,
+    recipientDestination: String,
+    onRecipientDestination: (RecipientDestination) -> Unit,
     ownerDestination: String,
     onOwnerDestination: (OwnerDestination) -> Unit,
     onAddDocument: () -> Unit,
@@ -1386,13 +1396,19 @@ private fun FolioVaultNavigation(
         ) {
             NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
                 if (role == AppRoleTab.RECIPIENT) {
-                    NavigationBarItem(
-                        selected = true,
-                        onClick = {},
-                        icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                        label = { Text("Library") },
-                        alwaysShowLabel = true,
-                    )
+                    RecipientDestination.values().forEach { destination ->
+                        val (label, icon) = when (destination) {
+                            RecipientDestination.HOME -> "Home" to Icons.Default.Home
+                            RecipientDestination.LIBRARY -> "Library" to Icons.Default.MenuBook
+                        }
+                        NavigationBarItem(
+                            selected = recipientDestination == destination.name,
+                            onClick = { onRecipientDestination(destination) },
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { Text(label) },
+                            alwaysShowLabel = true,
+                        )
+                    }
                     NavigationBarItem(
                         selected = false,
                         onClick = onAddDocument,
