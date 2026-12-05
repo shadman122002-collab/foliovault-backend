@@ -1529,6 +1529,48 @@ private fun OwnerDocumentDetailV2(
                 }
             }
         }
+        item {
+            val activation = doc.latestActivation
+            TintedContentPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Latest activation", fontWeight = FontWeight.SemiBold)
+                    if (activation == null) {
+                        Text(
+                            "No one-time activation code has been generated for this document.",
+                            color = FolioVaultPalette.InkMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        val status = when {
+                            activation.isInvalidated -> "Invalidated"
+                            activation.isConsumed -> "Consumed"
+                            else -> "Not consumed"
+                        }
+                        Text(
+                            status,
+                            color = when {
+                                activation.isInvalidated -> FolioVaultPalette.Danger
+                                activation.isConsumed -> FolioVaultPalette.Success
+                                else -> FolioVaultPalette.CobaltDeep
+                            },
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            "Expiry: ${formatIsoTimestampV2(activation.expiresAt)}",
+                            color = FolioVaultPalette.InkMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (activation.consumedAt != null) {
+                            Text(
+                                "Consumed: ${formatIsoTimestampV2(activation.consumedAt)}",
+                                color = FolioVaultPalette.InkMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item { Text("Bound devices", fontWeight = FontWeight.SemiBold) }
         if (doc.boundDevices.isEmpty()) {
             item { MessagePanelV2("No bound devices", "Devices will appear here after a Recipient activates this document.") }
