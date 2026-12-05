@@ -4484,6 +4484,48 @@ private fun VaultCoreGraphic(
             center = Offset(cx, cy),
         )
 
+        // Floating pearl plinth grounds the transparent enclosure without a heavy safe-like base.
+        val plinth = listOf(
+            project(-104f, 81f, -62f),
+            project(104f, 81f, -62f),
+            project(104f, 81f, 62f),
+            project(-104f, 81f, 62f),
+            project(-104f, 91f, -62f),
+            project(104f, 91f, -62f),
+            project(104f, 91f, 62f),
+            project(-104f, 91f, 62f),
+        )
+        drawFaces(
+            plinth,
+            listOf(
+                VaultFace(
+                    listOf(0, 1, 2, 3),
+                    listOf(Color(0xFFF8FCFF), Color(0xFFD9E7F2), Color(0xFFF4FAFF)),
+                ),
+                VaultFace(
+                    listOf(3, 2, 6, 7),
+                    listOf(Color(0xFFB8D1E4), Color(0xFFEAF4FB)),
+                ),
+                VaultFace(
+                    listOf(1, 5, 6, 2),
+                    listOf(Color(0xFFEFF7FC), Color(0xFFAFC9DE)),
+                ),
+            ),
+            edgeAlpha = 0.88f,
+        )
+        val plinthFrontLeft = project(-78f, 85f, 63f).point
+        val plinthFrontRight = project(78f, 85f, 63f).point
+        drawLine(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0x8876D9F3), Color(0xEEFFFFFF), Color(0x8876D9F3)),
+                start = plinthFrontLeft,
+                end = plinthFrontRight,
+            ),
+            start = plinthFrontLeft,
+            end = plinthFrontRight,
+            strokeWidth = 2.0f * unit,
+        )
+
         // Transparent enclosure: back shell, side panes and front glass are separate projected faces.
         val enclosure = listOf(
             project(-91f, -78f, -48f),
