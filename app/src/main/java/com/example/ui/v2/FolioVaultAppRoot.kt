@@ -1365,7 +1365,7 @@ private fun OwnerUploadDialogV2(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Prepare a protected PDF") },
         text = {
             Column(
@@ -2378,7 +2378,7 @@ private fun RecipientGrantListPaneV2(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .selectable(
-                        selected = binding.deviceId == target?.deviceId,
+                        selected = binding.deviceId == selected?.deviceId,
                         role = Role.Tab,
                         onClick = { onSelect(binding) },
                     ),
