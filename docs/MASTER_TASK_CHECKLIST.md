@@ -99,3 +99,16 @@ Still not marked complete:
 - All section-wise and full validation gates (must remain untouched until the entire UI/UX implementation is finished and the user authorizes verification).
 
 **No CI, build, unit test, UI test, Android test, or APK operation was run for this checkpoint.** Overall Point 1 remains in progress, not complete.
+
+
+## 5 December 2026 — source-only UI reliability and accessibility checkpoint
+
+The following focused defects were found during the Owner upload/profile source review and corrected on the active UI branch:
+- Owner sign-out is disabled during an active batch upload.
+- Stop batch now requests cancellation and leaves the active Job tracked until its coroutine `finally` block completes, preventing overlapping upload starts during cancellation.
+- Selected PDF filenames are snapshotted before picker/dialog state is cleared, preserving original names through batch preflight and upload.
+- Owner profile crop sliders now expose explicit screen-reader labels and live percentage state descriptions.
+
+Source commits: `422413d`, `a521b13`, `e39a5b3`, `b7c8f9c`.
+
+These are focused source fixes, not completion of the full Owner/Recipient redesign. The reference-by-reference screen pass, all responsive/accessibility states, and physical visual acceptance remain open. All section-wise and full verification gates remain untouched. **No CI, build, unit test, UI test, Android test, audit, APK, merge or deployment was run.**
