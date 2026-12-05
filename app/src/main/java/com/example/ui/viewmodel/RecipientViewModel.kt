@@ -77,6 +77,7 @@ class RecipientViewModel(
     }
 
     fun initialize() {
+        if (_uiState.value.isBusy) return
         _uiState.update {
             it.copy(
                 isBusy = true,
@@ -144,7 +145,7 @@ class RecipientViewModel(
 
     fun addAnotherDocument() {
         val state = _uiState.value
-        if (state.screenState !is RecipientScreenState.BoundVault) return
+        if (state.isBusy || state.screenState !is RecipientScreenState.BoundVault) return
         _uiState.update {
             it.copy(
                 isAddingDocument = true,
@@ -168,6 +169,7 @@ class RecipientViewModel(
 
     fun activateDevice() {
         val current = _uiState.value
+        if (current.isBusy) return
         if (current.activationCodeInput.isBlank()) {
             _uiState.update { it.copy(errorBanner = "Enter the one-time activation code shared by the owner.") }
             return
@@ -197,6 +199,7 @@ class RecipientViewModel(
     }
 
     fun renewTokenManually(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.renewAccessToken(binding)) {
@@ -216,6 +219,7 @@ class RecipientViewModel(
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
         cancelPageFetches()
         purgeMemoryPageCache()
         viewModelScope.launch {
