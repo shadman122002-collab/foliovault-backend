@@ -469,7 +469,9 @@ fun FolioVaultRedesignedShell(
                                             OwnerDestination.DEVICES -> OwnerDevicesScreen(
                                                 documents = ownerState.documents,
                                                 busy = ownerState.isBusy,
-                                                error = ownerState.errorBanner,
+                                                documentsLoaded = ownerState.hasLoadedDocuments,
+                                                loadingDocuments = ownerState.isLoadingDocuments,
+                                                error = ownerState.documentsLoadError,
                                                 onRevokeDevice = onRevokeDevice,
                                                 onRefresh = onOwnerRefresh,
                                             )
@@ -1639,7 +1641,8 @@ private fun OwnerOverviewScreen(
     val activeDevices = state.documents.sumOf { document ->
         document.boundDevices.count { !it.isRevoked }
     }
-    val documentDataUnavailable = state.documents.isEmpty() && (state.isBusy || state.errorBanner != null)
+    val documentDataUnavailable = state.documents.isEmpty() &&
+        (!state.hasLoadedDocuments || state.isLoadingDocuments || state.documentsLoadError != null)
     val documentCountText = if (documentDataUnavailable) "—" else state.documents.size.toString()
     val enabledDocumentCountText = if (documentDataUnavailable) "—" else enabledDocuments.toString()
     val activeBindingCountText = if (documentDataUnavailable) "—" else activeDevices.toString()
@@ -1716,14 +1719,14 @@ private fun OwnerOverviewScreen(
             Text("Recent documents", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenDocuments) { Text("View all") }
         }
-        if (state.documents.isEmpty() && state.isBusy) {
+        if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 LoadingPanel("Loading your protected documents")
             }
-        } else if (state.documents.isEmpty() && state.errorBanner != null) {
+        } else if (state.documents.isEmpty() && state.documentsLoadError != null) {
             EmptyStateCard(
                 "Documents unavailable",
                 "The vault could not return your document list. Check the connection and retry.",
@@ -1867,7 +1870,11 @@ private fun OwnerDocumentsScreen(
             Column {
                 Text("Documents", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    if (state.isBusy && state.documents.isEmpty()) "Loading documents…" else "${state.documents.size} stored record(s)",
+                    when {
+                    !state.hasLoadedDocuments || state.isLoadingDocuments -> "Loading documents…"
+                    state.documentsLoadError != null && state.documents.isEmpty() -> "Document list unavailable"
+                    else -> "${state.documents.size} stored record(s)"
+                },
                     color = FolioVaultPalette.InkSecondary,
                 )
             }
@@ -1880,14 +1887,14 @@ private fun OwnerDocumentsScreen(
             Spacer(Modifier.width(7.dp))
             Text("Add PDF")
         }
-        if (state.documents.isEmpty() && state.isBusy) {
+        if (state.documents.isEmpty() && (state.isLoadingDocuments || !state.hasLoadedDocuments)) {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 LoadingPanel("Loading documents")
             }
-        } else if (state.documents.isEmpty() && state.errorBanner != null) {
+        } else if (state.documents.isEmpty() && state.documentsLoadError != null) {
             EmptyStateCard(
                 "Documents unavailable",
                 "The vault could not return your document list. Check the connection and retry.",
@@ -2068,6 +2075,8 @@ private fun OwnerDocumentRow(document: OwnerDocumentItemDto, onClick: () -> Unit
 private fun OwnerDevicesScreen(
     documents: List<OwnerDocumentItemDto>,
     busy: Boolean,
+    documentsLoaded: Boolean,
+    loadingDocuments: Boolean,
     error: String?,
     onRevokeDevice: (String) -> Unit,
     onRefresh: () -> Unit,
@@ -2094,7 +2103,7 @@ private fun OwnerDevicesScreen(
             }
         }
         Text("Review cryptographic device bindings attached to your documents.", style = MaterialTheme.typography.bodyMedium, color = FolioVaultPalette.InkSecondary, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
-        if (devices.isEmpty() && busy) {
+        if (devices.isEmpty() && (loadingDocuments || !documentsLoaded)) {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
