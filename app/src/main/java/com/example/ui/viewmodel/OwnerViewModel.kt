@@ -420,6 +420,7 @@ class OwnerViewModel(
         if (!current.isAuthenticated || current.isChatBusy) return
         val serverUrl = current.serverUrl
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null) }
             when (val result = repository.ownerChatInbox(serverUrl)) {
                 is VaultResult.Failure -> _uiState.update {
@@ -427,6 +428,17 @@ class OwnerViewModel(
                 }
                 is VaultResult.Success -> _uiState.update {
                     it.copy(isChatBusy = false, chatConversations = result.data.conversations)
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The conversation inbox could not be refreshed.",
+                    )
                 }
             }
         }
@@ -440,6 +452,7 @@ class OwnerViewModel(
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
         viewModelScope.launch {
+            try {
             _uiState.update {
                 it.copy(
                     isChatBusy = true,
@@ -455,6 +468,17 @@ class OwnerViewModel(
                 }
                 is VaultResult.Success -> _uiState.update {
                     it.copy(isChatBusy = false, selectedChatTimeline = result.data)
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The conversation could not be opened.",
+                    )
                 }
             }
         }
@@ -479,6 +503,7 @@ class OwnerViewModel(
             return
         }
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.ownerCreateChatRequest(current.serverUrl, grantId, initialMessage)) {
                 is VaultResult.Failure -> _uiState.update {
@@ -500,6 +525,17 @@ class OwnerViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The chat request could not be created or refreshed.",
+                    )
+                }
+            }
         }
     }
 
@@ -508,6 +544,7 @@ class OwnerViewModel(
         val conversationId = current.selectedChatConversationId ?: return
         if (!current.isAuthenticated || current.isChatBusy) return
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             val result = if (accept) {
                 repository.ownerAcceptChatRequest(current.serverUrl, conversationId, requestId)
@@ -533,6 +570,17 @@ class OwnerViewModel(
                     }
                 }
             }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The chat request decision could not be completed.",
+                    )
+                }
+            }
         }
     }
 
@@ -542,6 +590,7 @@ class OwnerViewModel(
         if (!current.isAuthenticated || current.isChatBusy) return
         if (body.isBlank()) return
         viewModelScope.launch {
+            try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.ownerSendChatMessage(current.serverUrl, conversationId, body)) {
                 is VaultResult.Failure -> _uiState.update {
@@ -557,6 +606,17 @@ class OwnerViewModel(
                         )
                     }
                     refreshChatInbox()
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The message could not be sent.",
+                    )
                 }
             }
         }
