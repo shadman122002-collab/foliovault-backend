@@ -121,7 +121,10 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import java.text.DateFormat
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import com.example.ui.viewmodel.ViewerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -1500,7 +1503,7 @@ private fun OwnerDocumentDetailV2(
                     Text("Recipient: ${doc.recipientLabel}", color = FolioVaultPalette.InkMuted)
                     if (doc.ownerNote.isNotBlank()) Text("Shared note: ${doc.ownerNote}")
                     Text("${doc.pageCount} pages · ${formatBytesV2(doc.fileSizeBytes)}")
-                    Text("Created: ${doc.createdAt}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                    Text("Created: ${formatIsoTimestampV2(doc.createdAt)}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
                     Text(if (doc.isEnabled) "Access enabled" else "Access disabled", fontWeight = FontWeight.Medium)
                     Button(onClick = { confirmDisable = true }, enabled = !state.isBusy) {
                         Text(if (doc.isEnabled) "Disable access…" else "Re-enable access")
@@ -1563,7 +1566,11 @@ private fun OwnerDevicesV2(
                         Text(doc.title, color = FolioVaultPalette.InkMuted)
                         Text("Key: ${device.keyAlgorithm} · ${device.keySecurityLevel}", style = MaterialTheme.typography.bodySmall)
                         Text("Fingerprint: ${device.keyFingerprint}", style = MaterialTheme.typography.bodySmall)
-                        Text("Last seen: ${device.lastSeenAt ?: "Not reported"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Last seen: ${formatIsoTimestampV2(device.lastSeenAt)}", style = MaterialTheme.typography.bodySmall)
+                        Text("Bound: ${formatIsoTimestampV2(device.createdAt)}", style = MaterialTheme.typography.bodySmall)
+                        if (device.revokedAt != null) {
+                            Text("Revoked: ${formatIsoTimestampV2(device.revokedAt)}", color = FolioVaultPalette.Danger, style = MaterialTheme.typography.bodySmall)
+                        }
                         if (device.isRevoked) {
                             Text("Revoked", color = FolioVaultPalette.Danger)
                         } else {
@@ -1623,7 +1630,7 @@ private fun OwnerSecurityV2(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Credential", fontWeight = FontWeight.SemiBold)
                 Text("Credential version: ${state.credentialVersion}")
-                Text("Session expiry (server epoch): ${state.sessionExpiresAtEpoch}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
+                Text("Session expiry: ${formatEpochTimestampV2(state.sessionExpiresAtEpoch)}", style = MaterialTheme.typography.bodySmall, color = FolioVaultPalette.InkMuted)
                 OutlinedTextField(current, {
                     current = it.take(256)
                     viewModel.setSensitiveCredentialInputPresent(current.isNotEmpty() || next.isNotEmpty() || confirm.isNotEmpty())
@@ -2080,7 +2087,7 @@ private fun RecipientGrantListPaneV2(
             items(bindings, key = { it.deviceId }) { binding ->
                 val active = selected?.deviceId == binding.deviceId
                 Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { onSelect(binding) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onSelect(binding) },
                     shape = RoundedCornerShape(20.dp),
                     color = if (active) Color(0xFFF2F7FC) else Color.White.copy(alpha = 0.94f),
                     border = androidx.compose.foundation.BorderStroke(
@@ -3102,6 +3109,48 @@ private fun StatusMessageV2(message: String, danger: Boolean = false) {
     }
 }
 
+private fun formatEpochTimestampV2(epochSeconds: Long): String {
+    if (epochSeconds <= 0L) return "Not active"
+    return try {
+        DateFormat.getDateTimeInstance().format(Date(epochSeconds * 1000L))
+    } catch (_: Exception) {
+        "Not available"
+    }
+}
+
+private fun formatIsoTimestampV2(value: String?): String {
+    if (value.isNullOrBlank()) return "Not reported"
+    return try {
+        // The backend emits ISO-8601 timestamps with either Z or an explicit offset.
+        // Normalize arbitrary fractional precision to milliseconds before parsing so
+        // java.text.SimpleDateFormat remains compatible with the app's minSdk 24.
+        val match = Regex(
+            "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(?:\\.(\\d+))?(Z|[+-]\\d{2}:?\\d{2})$",
+        ).matchEntire(value) ?: return value
+        val base = match.groupValues[1]
+        val fraction = match.groupValues[2].padEnd(3, '0').take(3)
+        val originalOffset = match.groupValues[3]
+        val offset = when {
+            originalOffset == "Z" -> "Z"
+            originalOffset.length == 5 -> originalOffset.substring(0, 3) + ":" + originalOffset.substring(3)
+            else -> originalOffset
+        }
+        val normalized = "$base.$fraction$offset"
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.ROOT).apply {
+            isLenient = false
+        }
+        val position = ParsePosition(0)
+        val parsed = parser.parse(normalized, position)
+        if (parsed != null && position.index == normalized.length) {
+            DateFormat.getDateTimeInstance().format(parsed)
+        } else {
+            value
+        }
+    } catch (_: Exception) {
+        value
+    }
+}
+
 private fun formatBytesV2(bytes: Int): String = when {
     bytes >= 1024 * 1024 -> "${"%.1f".format(bytes / (1024f * 1024f))} MiB"
     bytes >= 1024 -> "${"%.0f".format(bytes / 1024f)} KiB"
@@ -3137,7 +3186,7 @@ private fun OwnerActivationCodeDialogV2(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(code, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = FolioVaultPalette.CobaltDeep)
-                    Text("Expires: ${expiresAt ?: "Not supplied"}", color = FolioVaultPalette.InkMuted)
+                    Text("Expires: ${formatIsoTimestampV2(expiresAt)}", color = FolioVaultPalette.InkMuted)
                     Text("Share this code privately. It is shown once by the server.", style = MaterialTheme.typography.bodySmall)
                 }
             },
