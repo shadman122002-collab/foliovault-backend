@@ -784,6 +784,36 @@ private fun VaultAuthorizationRevealV2(
 }
 
 @Composable
+private fun OwnerAreaContentV2(
+    area: OwnerArea,
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    foldInfo: FolioFoldInfo?,
+    selectedDocumentId: String?,
+    onAreaChange: (OwnerArea) -> Unit,
+    onDocumentSelect: (String?) -> Unit,
+    onRevokeAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize()) {
+        when (area) {
+            OwnerArea.OVERVIEW -> OwnerOverviewV2(state, viewModel, onAreaChange, onDocumentSelect)
+            OwnerArea.DOCUMENTS -> OwnerDocumentsV2(
+                state, viewModel, selectedDocumentId, onDocumentSelect, foldInfo,
+            )
+            OwnerArea.DEVICES -> OwnerDevicesV2(state, viewModel)
+            OwnerArea.MESSAGES -> OwnerMessagesV2(state, viewModel, foldInfo)
+            OwnerArea.SECURITY -> OwnerSecurityV2(
+                state, viewModel,
+                onSignOut = viewModel::signOut,
+                onRevokeAll = onRevokeAll,
+            )
+            OwnerArea.PROFILE -> OwnerProfileV2(state)
+        }
+    }
+}
+
+@Composable
 private fun OwnerWorkspaceV2(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
