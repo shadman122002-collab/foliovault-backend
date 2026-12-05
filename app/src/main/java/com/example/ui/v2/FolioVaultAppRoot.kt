@@ -941,7 +941,14 @@ private fun OwnerSignInV2(
 ) {
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var showConnection by rememberSaveable { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { viewModel.setSensitiveCredentialInputPresent(false) } }
+    DisposableEffect(Unit) {
+        onDispose {
+            current = ""
+            next = ""
+            confirm = ""
+            viewModel.setSensitiveCredentialInputPresent(false)
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
