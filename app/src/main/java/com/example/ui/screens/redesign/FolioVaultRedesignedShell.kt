@@ -681,7 +681,6 @@ private fun FolioVaultSideNavigation(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 15.dp, vertical = 17.dp),
         ) {
             Row(
@@ -721,41 +720,50 @@ private fun FolioVaultSideNavigation(
             )
             Spacer(Modifier.height(7.dp))
 
-            if (role == AppRoleTab.RECIPIENT) {
-                FolioVaultSidebarItem(
-                    label = "Library",
-                    icon = Icons.Default.MenuBook,
-                    selected = true,
-                    onClick = {},
-                )
-                Spacer(Modifier.height(5.dp))
-                FolioVaultSidebarItem(
-                    label = "Add access",
-                    icon = Icons.Default.Add,
-                    selected = false,
-                    enabled = !recipientBusy,
-                    onClick = onAddDocument,
-                )
-            } else {
-                OwnerDestination.values().forEach { destination ->
-                    val (label, icon) = when (destination) {
-                        OwnerDestination.OVERVIEW -> "Overview" to Icons.Default.Home
-                        OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
-                        OwnerDestination.DEVICES -> "Bound devices" to Icons.Default.Devices
-                        OwnerDestination.SECURITY -> "Security & sessions" to Icons.Default.Security
-                        OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
-                    }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (role == AppRoleTab.RECIPIENT) {
                     FolioVaultSidebarItem(
-                        label = label,
-                        icon = icon,
-                        selected = ownerDestination == destination.name,
-                        onClick = { onOwnerDestination(destination) },
+                        label = "Library",
+                        icon = Icons.Default.MenuBook,
+                        selected = true,
+                        onClick = {},
                     )
                     Spacer(Modifier.height(5.dp))
+                    FolioVaultSidebarItem(
+                        label = "Add access",
+                        icon = Icons.Default.Add,
+                        selected = false,
+                        enabled = !recipientBusy,
+                        onClick = onAddDocument,
+                    )
+                } else {
+                    OwnerDestination.values().forEach { destination ->
+                        val (label, icon) = when (destination) {
+                            OwnerDestination.OVERVIEW -> "Overview" to Icons.Default.Home
+                            OwnerDestination.DOCUMENTS -> "Documents" to Icons.Default.Description
+                            OwnerDestination.DEVICES -> "Bound devices" to Icons.Default.Devices
+                            OwnerDestination.SECURITY -> "Security & sessions" to Icons.Default.Security
+                            OwnerDestination.PROFILE -> "Profile" to Icons.Default.Person
+                        }
+                        FolioVaultSidebarItem(
+                            label = label,
+                            icon = icon,
+                            selected = ownerDestination == destination.name,
+                            onClick = { onOwnerDestination(destination) },
+                        )
+                        Spacer(Modifier.height(5.dp))
+                    }
                 }
+    
             }
 
-            Spacer(Modifier.height(22.dp))
+
+            Spacer(Modifier.height(14.dp))
             Divider(color = FolioVaultPalette.Mist)
             Spacer(Modifier.height(14.dp))
             if (role == AppRoleTab.OWNER) {
