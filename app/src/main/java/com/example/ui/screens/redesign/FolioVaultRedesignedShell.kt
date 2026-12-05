@@ -1475,7 +1475,7 @@ private fun FolioVaultNavigation(
                         NavigationBarItem(
                             selected = recipientDestination == destination.name,
                             onClick = { onRecipientDestination(destination) },
-                            icon = { Icon(icon, contentDescription = null) },
+                            icon = { Icon(icon, contentDescription = label) },
                             label = { Text(label) },
                             alwaysShowLabel = true,
                         )
@@ -1484,7 +1484,7 @@ private fun FolioVaultNavigation(
                         selected = false,
                         onClick = onAddDocument,
                         enabled = !recipientBusy,
-                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        icon = { Icon(Icons.Default.Add, contentDescription = "Add access") },
                         label = { Text("Add access") },
                         alwaysShowLabel = true,
                     )
@@ -1500,7 +1500,7 @@ private fun FolioVaultNavigation(
                         NavigationBarItem(
                             selected = ownerDestination == destination.name,
                             onClick = { onOwnerDestination(destination) },
-                            icon = { Icon(icon, contentDescription = null) },
+                            icon = { Icon(icon, contentDescription = label) },
                             label = { Text(label) },
                             alwaysShowLabel = !compactOwnerNavigation,
                         )
