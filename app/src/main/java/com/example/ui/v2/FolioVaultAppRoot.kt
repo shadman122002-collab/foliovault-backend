@@ -1119,10 +1119,20 @@ private fun OwnerOverviewV2(
                     val health = state.serviceHealth
                     if (state.isHealthBusy && health == null) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("Checking service health…", color = FolioVaultPalette.InkMuted)
                     } else if (health != null) {
                         Text("Status: ${health.status}")
                         Text("Storage: ${health.storageBackend}", color = FolioVaultPalette.InkMuted)
                         Text("Server time: ${formatIsoTimestampV2(health.serverTime)}", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.bodySmall)
+                        if (state.isHealthBusy) {
+                            Text("Refreshing health…", color = FolioVaultPalette.InkMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (state.healthError != null) {
+                            StatusMessageV2(
+                                "Showing the last successful health response. Refresh failed: ${state.healthError}",
+                                danger = true,
+                            )
+                        }
                     } else {
                         Text(state.healthError ?: "Health has not been checked.", color = FolioVaultPalette.InkMuted)
                     }
