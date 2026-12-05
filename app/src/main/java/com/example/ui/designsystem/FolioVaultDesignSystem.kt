@@ -39,9 +39,9 @@ object FolioVaultPalette {
 
     val Ink = Color(0xFF17283B)
     val InkSecondary = Color(0xFF52677C)
-    val InkMuted = Color(0xFF5D7082)
+    val InkMuted = Color(0xFF53687C)
 
-    val CoreBlue = Color(0xFF2879F4)
+    val CoreBlue = Color(0xFF2067D6)
     val CoreBlueDeep = Color(0xFF174DB8)
     val CoreCyan = Color(0xFF63D8F2)
     val CoreIce = Color(0xFFBDEEFF)
@@ -58,7 +58,7 @@ object FolioVaultPalette {
     val WarningSurface = Color(0xFFFFF4DB)
     val Danger = Color(0xFFB83B48)
     val DangerSurface = Color(0xFFFFECEE)
-    val FocusRing = Color(0xFF2879F4)
+    val FocusRing = Color(0xFF2067D6)
 }
 
 enum class FolioVaultWindowWidthClass { COMPACT, MEDIUM, EXPANDED }
