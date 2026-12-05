@@ -1,0 +1,227 @@
+# FolioVault — Resumed UI Implementation Audit
+
+**Date:** 2026-12-05  
+**Repository:** `shadman122001/foliovault-backend`  
+**Branch:** `main`  
+**Status:** source-only implementation and audit; redesign remains in progress.  
+**Verification boundary:** no Gradle build, lint, unit/UI/Android test, CI, APK, deployment, emulator render, screenshot, TalkBack session or physical-device acceptance has been run.
+
+---
+
+## 1. Executive record
+
+The rejected legacy presentation was already removed in commit `835bdd256f226e3f5f1179b4102fa28cb6694d72`. That deletion was checked against its parent and repository tree. It must not be repeated and the deleted visuals/screens must not be restored as a design foundation.
+
+The active presentation path is now a new `ui.v2` implementation:
+
+- `app/src/main/java/com/example/MainActivity.kt`
+- `app/src/main/java/com/example/ui/v2/FolioVaultTheme.kt`
+- `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt`
+- `app/src/main/java/com/example/ui/v2/FolioFoldInfo.kt`
+- `app/src/main/java/com/example/ui/v2/OwnerProfileV2.kt`
+
+The new root is wired to the preserved Owner and Recipient ViewModels. The repository/API/security layers remain the source of truth for operations and authorization. This is source-level progress only, not proof of buildability or runtime correctness.
+
+The current visual direction remains **Premium Light Glass × Natural Atmosphere**: a milky opalescent environment around a separate blue crystalline computational core. Dense information uses stable, opaque/tinted surfaces; protected PDF pages use a matte reading surface.
+
+## 2. Evidence categories
+
+This audit separates four evidence classes:
+
+1. **User requirement:** directly present in the saved user-authored UI specification, project charter, later instructions or approved reference images.
+2. **Repository fact:** present in checked-in Kotlin DTOs/API/Repository/ViewModels, Android security code or FastAPI backend routes/models.
+3. **Official platform guidance:** documented by Android, Apple, Microsoft, GNOME, KDE, System76 or W3C.
+4. **FolioVault implementation choice:** a concrete design/engineering decision made where the source did not define exact values. These choices still require review and runtime acceptance.
+
+The source file `Pasted text(2).txt` is incomplete. It ends at a context-window truncation point. Its visible requirements are authoritative, but missing details—especially some later Lamp behavior, placement and persistence rules—must not be invented or described as explicit user instructions.
+
+## 3. Current capability map
+
+### Owner — verified in current source
+
+- Passphrase-only Owner sign-in and session restoration.
+- Owner overview using actual document records and the live health endpoint.
+- PDF upload with original filename, title, recipient label and shared note; the backend retains responsibility for protected document preparation.
+- Document listing, detail, enable/disable, one-time activation-code generation and expiry handling.
+- Bound-device metadata and device revocation.
+- Credential rotation, local sign-out and revoke-all-sessions.
+- Owner chat inbox, conversation timeline, request creation/decision and message sending.
+- Local Owner portrait picker/crop/compression/size-cap/delete using `LocalOwnerAvatarStore`; it is not a cloud profile and does not alter Owner authorization identity.
+
+### Recipient — verified in current source
+
+- Local bootstrap and retryable local-storage failure.
+- First-time activation using a server URL and one-time activation code.
+- Multiple device-bound document grants stored locally.
+- Grant library and document details from current metadata.
+- Manual token renewal and local unlink, with an explicit note that unlinking does not revoke the server-side grant.
+- Server metadata refresh and server-rendered protected-page retrieval.
+- Per-page loading, error, retry, continuous reading, privacy veil and close flow.
+- Recipient chat request, timeline, accept/reject and message sending using device proof-of-possession calls.
+
+### Chat capability correction
+
+An earlier execution-plan note incorrectly classified chat as unsupported. Current repository evidence proves otherwise:
+
+- `ApiModels.kt` includes conversation, message, request, presence, inbox and timeline DTOs.
+- `FolioVaultApi.kt` exposes Owner and Recipient chat endpoints.
+- `VaultRepository.kt` maps Owner grant requests and Recipient device-signed requests/timelines/messages.
+- `OwnerViewModel.kt` and `RecipientViewModel.kt` expose the relevant chat state/actions.
+- `backend/app/chat_routes.py` and `backend/app/chat_models.py` implement request, timeline, message, presence and moderation-related records.
+
+The UI must display only records/fields returned by those APIs. It must not fabricate contacts, messages, unread counts, online state or moderation outcomes. The Owner chat start action passes the bound device/grant identifier (`DeviceSummaryDto.deviceId`) to the grant-scoped route.
+
+### Not verified as server capabilities
+
+- Remote folder create/rename/move/delete.
+- Remote Owner profile-image synchronization.
+- Favourites, trash, shared-document discovery, cross-user document marketplace or storage quotas.
+
+Do not render those as operational until a complete API contract is verified and approved. A local profile preference remains local-only.
+
+## 4. Current source architecture
+
+| Layer | Current source | Responsibility |
+|---|---|---|
+| Android entry | `MainActivity.kt` | Repository construction, ViewModel collection, `FLAG_SECURE`, lifecycle/window-focus privacy hooks |
+| Theme/material | `ui/v2/FolioVaultTheme.kt` | Light palette, editorial display typography roles, G0 atmosphere, G1 and G3 surfaces |
+| Presentation root | `ui/v2/FolioVaultAppRoot.kt` | Vault entry/reveal, Owner/Recipient route shells, libraries/details, upload, chat, reader and Lamp |
+| Fold handling | `ui/v2/FolioFoldInfo.kt` | AndroidX WindowManager separating-fold observation |
+| Local profile | `ui/v2/OwnerProfileV2.kt` | Owner portrait selection, crop, compression cap and delete flow |
+| State/actions | `ui/viewmodel/OwnerViewModel.kt`, `RecipientViewModel.kt` | Actual screen state and calls into repository |
+| Data/security | `data/`, `security/` | DTOs, API, device key, proof-of-possession, binding and token management |
+| Server | `backend/app/` | Owner/Recipient operations, chat, authorization, protected PDF rendering and storage |
+
+Do not rewrite the security/repository/backend layers simply to simplify visual composition. Any future contract change needs a separate technical rationale and approval.
+
+## 5. Authorization and security invariants
+
+- `FLAG_SECURE` is applied for the protected reader, sensitive activation-code entry, Owner activation-code display and sensitive Owner credential entry. This policy is not a user-toggleable setting.
+- Activity pause/stop and window-focus loss call the Recipient ViewModel privacy-veil path; resume calls the corresponding restore path.
+- Protected pages are rendered by the server as page bitmaps. The Recipient never receives the original PDF bytes or document key through the reader UI. No disk page cache/export/unprotected share is introduced.
+- The reader's page bitmap cache is memory-only and bounded to three pages. Requests are associated with the active document/device/page; results arriving after reader close, privacy veil or binding change are discarded.
+- Recipient device proof remains Keystore-backed EC P-256. StrongBox is an optional hardware tier; fallback security level must remain accurately represented.
+- Local device-binding metadata remains encrypted; Recipient access tokens and Owner session tokens remain memory-only.
+- Owner upload byte ownership/finally logic clears the uploaded byte buffer. The upload form does not retain the original PDF byte array for retries; after an error, the source PDF must be selected again while title/recipient/note metadata remain available.
+- Local unlink is not represented as server revocation. The Owner must use the revoke-device operation to revoke server-side authorization.
+- Owner authorization reveal is gated by authenticated state plus completed document-list hydration with no document-load error. A restored local token alone is insufficient.
+- Recipient authorization reveal is tied to a successful first activation and is consumed after the reveal. A locally restored binding alone does not assert a fresh server authorization.
+
+## 6. Visual direction and natural atmosphere
+
+### Two distinct identities
+
+**Outer environment — Milky Opalescent Vault:** creamy translucent pearl/opal, frosted acrylic, soft diffusion and restrained rose/lavender/cyan iridescence.  
+**Inner technology — Blue System Core:** transparent blue crystalline geometry, layered faces and illuminated circuit paths.
+
+Do not turn the whole app into a blue circuit-board aesthetic and do not make the central core a pink decorative object.
+
+### G0–G4 material roles
+
+- **G0:** atmospheric layer behind the UI; static authentic nature photo or pearl/opal fallback.
+- **G1:** bounded signature glass for selected high-level controls and authentication surfaces.
+- **G2:** transient acrylic for menus/popovers.
+- **G3:** stable, mostly opaque surfaces for lists, metadata, forms, chat and security content.
+- **G4:** matte reading canvas for the PDF page images.
+
+Compose `Modifier.blur` is not backdrop blur of whatever is behind a card. Do not describe a translucent tint as true live backdrop blur.
+
+### Current photo implementation
+
+`FolioVaultAppRoot.kt` uses static Unsplash CDN URLs via Coil:
+
+- Banff lake welcome: `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82` (welcome image alpha 0.54, with a pearl/cream veil).
+- Misty forest workspace/reveal: `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82` (image alpha 0.20, with a stronger pearl/cream veil).
+- The photo layer is omitted while the protected PDF reader is open.
+- The native pearl/cream G0 gradient remains underneath as the non-photo fallback.
+- Requests use only static public image URLs; no FolioVault document IDs, tokens, device IDs, recipient labels or Owner profile data are added. CDN requests still reveal normal connection metadata such as IP address and request headers.
+
+This is CDN-backed, not an offline-first bundled photo pack. The reference ZIP's photos are not automatically production-licensed; use only individually verified assets and preserve creator/source/license/checksum records.
+
+## 7. Vault portal and authorization reveal
+
+The current Canvas portal is a new source-authored illustration with an opalescent outer frame, blue core, circuit paths, plinth/shadow and a translucent door with a rotating opening animation.
+
+This is a **Compose Canvas projected illustration**, not a physically based 3D engine scene. It should be evaluated against the two saved reference images. The reveal is triggered by actual authorization state—not by pressing Owner or Recipient role selection. Reduced-motion/system-disabled animator state transitions directly to the target.
+
+## 8. Adaptive layout and foldables
+
+Current implementation choices:
+
+- Compact navigation below 600dp: bottom bar.
+- Medium navigation from 600dp: compact rail.
+- Expanded navigation from 840dp: full sidebar.
+- List/detail and inbox/thread panes have a width threshold and require at least 520dp available height; this avoids compressing split panes on short windows.
+- `FolioFoldInfo.kt` uses AndroidX WindowManager to observe separating fold features. Vertical/horizontal hinges are represented as layout gutters in relevant shells/split panes/reader.
+- Preserve selection when resizing/unfolding; verify actual posture, occlusion, font scaling, and focus on device/emulator after the full UI phase.
+
+These numeric thresholds and pane widths are implementation choices informed by app-window guidance; they are not user-specified exact dimensions.
+
+## 9. Protected reader and integrated Lamp
+
+Current reader surface:
+
+- Continuous lazy list of server-rendered pages.
+- Previous/Next page controls; lazy request/retry state.
+- Explicit zoom out/in/reset controls; pinch zoom up to 3.5× and bounded panning.
+- Page width capped at 820dp on larger windows.
+- Matte G4 page surface; nature photo is not drawn over the reader.
+- Close transition retracts the Lamp before closing the protected reader.
+- Privacy veil removes page bitmaps while the app loses foreground/focus; `FLAG_SECURE` remains in force.
+
+Current Lamp implementation choice:
+
+- One `Animatable` progress drives cable extension, shade/body location, connector, bulb and low-opacity page illumination.
+- Toggle labels describe Lower/Retract rather than only Bulb On/Off.
+- Spring motion respects system animator-disable state; disabled animation snaps to the endpoint.
+- Page illumination opacity is restrained to preserve text contrast.
+
+**Unresolved from the user source:** the provided master TXT is truncated before the exact Lamp placement, interaction details, travel/timing, persistence and limits. Current dimensions, spring parameters and placement are implementation choices pending full reference/spec review; do not represent them as exact user requirements.
+
+## 10. Accessibility and interaction review gates
+
+Before UI completion, source/design review must still verify:
+
+- 48×48dp minimum touch targets where practical; minimum-height constraints and no tight action clusters.
+- TalkBack names/roles/state descriptions and logical focus order.
+- WCAG 2.2 AA contrast after applying the actual photo/veil/surface composition.
+- Large font scaling and short-window layouts without clipping.
+- Reader controls usable without relying only on pinch/drag.
+- System reduced-motion behavior for both vault door and Lamp.
+- Keyboard/pointer reachability on expanded windows.
+
+These are source/design criteria only until the permitted verification phase. No TalkBack or runtime contrast acceptance has been completed.
+
+## 11. Official platform and standards references
+
+- Apple HIG — Materials: https://developer.apple.com/design/human-interface-guidelines/materials
+- Apple Liquid Glass overview: https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass
+- Apple HIG — Motion: https://developer.apple.com/design/human-interface-guidelines/motion
+- Microsoft Fluent 2 — Material: https://fluent2.microsoft.design/material
+- Microsoft Fluent 2 — Accessibility: https://fluent2.microsoft.design/accessibility
+- KDE HIG: https://develop.kde.org/hig/
+- GNOME HIG: https://developer.gnome.org/hig/
+- System76 COSMIC: https://system76.com/cosmic
+- Android adaptive apps: https://developer.android.com/develop/adaptive-apps/
+- Android window size classes: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+- AndroidX WindowManager releases: https://developer.android.com/jetpack/androidx/releases/window
+- Compose animation quick guide: https://developer.android.com/develop/ui/compose/animation/quick-guide
+- Compose accessibility semantics: https://developer.android.com/develop/ui/compose/accessibility/semantics
+- Android ValueAnimator reference (system animator state): https://developer.android.com/reference/android/animation/ValueAnimator
+- W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- Unsplash license: https://unsplash.com/license
+
+## 12. Recent source commits recorded during resumed work
+
+- `fcb19517c2d9050a8090f9bafc55f3af4fd8c32b` — system animation handling and synchronized Lamp layers.
+- `948feb6f40a9527c5ebaf457a38989f064a8ed1e` — explicit reader page/zoom controls.
+- `ff9069e199bed5734d5eecffc7534fdef2d7b0e3` — minimum-height navigation rail item target.
+- `b6a87d710012db9956426ee814d0222f303e5482` — Owner authorization reveal requires successful document hydration.
+- `cd4596ff2f50bd332eb14d2c7f1ffab6cf06b67e` — Recipient chat selection/retry state.
+- `ecac2f466bcb97a12f5c183157256f9938f1677b` — execution plan corrected for chat and current reader controls.
+- `2ebce9db9effd61c6fa7beb0042011a700ddc2e0` — natural-photo manifest aligned with ui.v2.
+- `b0122190fa6943e202a5742963d1d2fb00d578df` — this specification updated with current entry-point/capability facts.
+
+## 13. Current completion boundary
+
+The UI redesign is still in progress. GitHub source read-back confirms these commits, but no compilation, build, test, lint, CI, emulator render, TalkBack, APK, deployment or physical-device acceptance has been performed. Continue implementing and auditing the remaining Owner/Recipient UI and source requirements. Only after all UI surfaces and states are complete may the project enter the user-approved section-wise verification phase, fixes, full CI and final APK/physical acceptance.
