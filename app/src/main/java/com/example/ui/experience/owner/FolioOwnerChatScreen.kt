@@ -50,6 +50,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.data.ChatConversationItemDto
 import com.example.data.ChatTimelineResponseDto
@@ -313,7 +316,8 @@ private fun FolioOwnerConversationRow(
     FolioG3ContentSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected },
         contentPadding = PaddingValues(FolioExperienceSpace.Md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
