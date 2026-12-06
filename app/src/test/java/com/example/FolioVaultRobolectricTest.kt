@@ -317,7 +317,8 @@ class FolioVaultRobolectricTest {
         listOf(target, temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
 
         val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
-            density = Bitmap.DENSITY_NONE
+            // Simulate user-provided image density metadata; recovery must preserve stored pixels.
+            density = 240
         }
         val backupBytes = ByteArrayOutputStream().use { output ->
             assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
