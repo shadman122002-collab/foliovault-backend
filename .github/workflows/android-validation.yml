@@ -58,9 +58,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
           java -version
 
-      - name: Install Android 36 and 37 SDK components
+      - name: Install Android 36 SDK components
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "platforms;android-37" "build-tools;36.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           yes | sdkmanager --licenses
 
       - name: Check toolchain
