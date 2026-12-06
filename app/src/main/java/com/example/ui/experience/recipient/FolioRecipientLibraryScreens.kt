@@ -369,10 +369,7 @@ fun FolioRecipientGrantDetailScreen(
             Text("Renew access")
         }
         OutlinedButton(
-            onClick = {
-                viewModel.loadChatTimeline(binding)
-                onOpenChat()
-            },
+            onClick = onOpenChat,
             enabled = !state.isChatBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
         ) {
@@ -495,6 +492,9 @@ private fun FolioRecipientGrantRow(
                 Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium)
                 Text(binding.recipientLabel, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
                 Text(binding.pageCount.toString() + " pages", style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+            }
+            if (selected) {
+                Text("Selected", style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.BlueCoreDeep)
             }
             Text(
                 when {
