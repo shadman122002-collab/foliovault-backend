@@ -278,6 +278,36 @@ fun FolioVaultExperienceRoot(
         }
     }
 
+    val experienceRouteKey = when {
+        recipientState.viewer.isOpen -> "reader"
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientState.activationRevealPending -> "recipient:authorization"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated && ownerAuthorizationRevealPending -> "owner:authorization"
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME -> "welcome"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated -> "owner:access"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER -> buildString {
+            append("owner:")
+            append(ownerTransientRoute.ifBlank { ownerDestination })
+            if (ownerTransientRoute == "detail") {
+                append(":").append(selectedOwnerDocumentId.orEmpty())
+            }
+        }
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            (recipientState.screenState !is RecipientScreenState.BoundVault ||
+                recipientState.isAddingDocument) -> "recipient:access"
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> buildString {
+            append("recipient:").append(recipientDestination)
+            if (recipientDestination == FolioRecipientDestination.LIBRARY.id) {
+                append(":").append(recipientDetailOpen)
+            }
+            if (recipientDestination == FolioRecipientDestination.MESSAGES.id) {
+                append(":").append(selectedRecipientChatDeviceId.orEmpty())
+            }
+        }
+        else -> "welcome"
+    }
+
     FolioVaultExperienceTheme {
         Box(
             Modifier
@@ -298,7 +328,11 @@ fun FolioVaultExperienceRoot(
                     alpha = if (selectedWorkspace == FolioExperienceWorkspace.WELCOME) 0.28f else 0.16f,
                 )
             }
-            when {
+            FolioExperienceRouteTransition(
+                routeKey = experienceRouteKey,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when {
             recipientState.viewer.isOpen -> {
                 FolioProtectedDocumentReaderScreen(
                     state = recipientState,
@@ -407,9 +441,7 @@ fun FolioVaultExperienceRoot(
                                 workspace = FolioExperienceWorkspace.WELCOME.name
                             },
                         )
-                        FolioExperienceRouteTransition(
-                            routeKey = ownerTransientRoute.ifBlank { ownerDestination } +
-                                if (ownerTransientRoute == "detail") ":" + selectedOwnerDocumentId.orEmpty() else "",
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .widthIn(max = 1440.dp)
@@ -590,16 +622,7 @@ fun FolioVaultExperienceRoot(
                                 workspace = FolioExperienceWorkspace.WELCOME.name
                             },
                         )
-                        FolioExperienceRouteTransition(
-                            routeKey = buildString {
-                                append(recipientDestination)
-                                if (recipientDestination == FolioRecipientDestination.LIBRARY.id) {
-                                    append(":").append(recipientDetailOpen)
-                                }
-                                if (recipientDestination == FolioRecipientDestination.MESSAGES.id) {
-                                    append(":").append(selectedRecipientChatDeviceId.orEmpty())
-                                }
-                            },
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .widthIn(max = 1440.dp)
@@ -794,6 +817,7 @@ fun FolioVaultExperienceRoot(
                 }
             }
             }
+                }
         }
     }
 }
