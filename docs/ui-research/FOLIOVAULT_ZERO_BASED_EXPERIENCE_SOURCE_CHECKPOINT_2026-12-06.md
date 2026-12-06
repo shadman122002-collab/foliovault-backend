@@ -275,3 +275,8 @@ This is source-level interaction implementation only. No pinch/scroll/render beh
 - Source read-back confirms one rememberFolioExperienceFoldInfo() call in the active UI tree's Root, with the shared value passed to the scaffold, Reader and Owner Chat.
 
 No build, compile, performance profile, emulator, TalkBack or physical-device/foldable acceptance was run.
+## Launcher identity and monochrome icon refinement — 2026-12-06
+
+- Confirmed the adaptive launcher artwork is a new FolioVault pearl-glass enclosure around the blue crystalline/circuit core; no retired legacy launcher image is referenced by the adaptive icon XML.
+- Corrected the round adaptive icon's monochrome layer to reference the dedicated monochrome vector rather than the full-colour foreground artwork.
+- This is a resource/source correction only; launcher rendering on Android 13+ themed icons has not been visually/device tested.
