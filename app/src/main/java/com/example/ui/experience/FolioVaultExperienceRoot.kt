@@ -119,6 +119,7 @@ fun FolioVaultExperienceRoot(
 ) {
     var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.WELCOME.name) }
     var ownerDestination by rememberSaveable { mutableStateOf(FolioOwnerDestination.OVERVIEW.id) }
+    var ownerAuthorizationRevealPending by rememberSaveable { mutableStateOf(false) }
     var ownerTransientRoute by rememberSaveable { mutableStateOf("") }
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -166,6 +167,12 @@ fun FolioVaultExperienceRoot(
         }
     }
 
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (ownerState.isAuthenticated) {
+            ownerAuthorizationRevealPending = true
+        }
+    }
+
     LaunchedEffect(
         selectedWorkspace,
         ownerState.isAuthenticated,
@@ -205,6 +212,10 @@ fun FolioVaultExperienceRoot(
                         ownerViewModel.setSensitiveCredentialInputPresent(false)
                         ownerTransientRoute = ""
                         selectedOwnerDocumentId = null
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    }
+                    ownerAuthorizationRevealPending -> {
+                        ownerAuthorizationRevealPending = false
                         workspace = FolioExperienceWorkspace.WELCOME.name
                     }
                     ownerTransientRoute.isNotBlank() -> {
@@ -261,12 +272,34 @@ fun FolioVaultExperienceRoot(
             recipientState.activationRevealPending &&
                 selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
                 FolioExperienceAuthorizationReveal(
+                    authorizationTitle = "This device is authorized",
+                    authorizationDetail = "The vault server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are still fetched from the server when you open a document.",
+                    continueLabel = "Open Recipient library",
                     onContinue = {
                         recipientViewModel.consumeActivationReveal()
                         recipientDestination = FolioRecipientDestination.HOME.id
                     },
                     onBack = {
                         recipientViewModel.consumeActivationReveal()
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+                ownerState.isAuthenticated &&
+                ownerAuthorizationRevealPending -> {
+                FolioExperienceAuthorizationReveal(
+                    authorizationTitle = "Owner access verified",
+                    authorizationDetail = "The vault server verified the Owner passphrase or restored session for this device. You can now manage the documents and device grants authorized for this Owner session.",
+                    continueLabel = "Open Owner workspace",
+                    onContinue = {
+                        ownerAuthorizationRevealPending = false
+                        ownerDestination = FolioOwnerDestination.OVERVIEW.id
+                    },
+                    onBack = {
+                        ownerAuthorizationRevealPending = false
                         workspace = FolioExperienceWorkspace.WELCOME.name
                     },
                     modifier = modifier,
@@ -322,6 +355,7 @@ fun FolioVaultExperienceRoot(
                                 ownerViewModel.updatePassphrase("")
                                 ownerViewModel.setSensitiveCredentialInputPresent(false)
                                 ownerViewModel.dismissGeneratedCode()
+                                ownerAuthorizationRevealPending = false
                                 ownerTransientRoute = ""
                                 selectedOwnerDocumentId = null
                                 workspace = FolioExperienceWorkspace.WELCOME.name
