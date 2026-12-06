@@ -38,7 +38,6 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultAtmosphere
 import com.example.ui.experience.design.FolioAtmosphereScene
-import com.example.ui.experience.design.FolioExperienceNaturalPhoto
 import com.example.ui.experience.design.FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION
 
 /** New role-entry composition. It grants no access and exposes no document metadata. */
