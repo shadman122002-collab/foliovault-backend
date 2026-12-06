@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -78,6 +79,14 @@ fun FolioOwnerDevicesScreen(
         FolioExperienceSectionHeading(
             title = "Devices",
             supportingText = "Device bindings returned by the Owner document records.",
+            trailing = {
+                androidx.compose.material3.IconButton(
+                    onClick = viewModel::refreshDocuments,
+                    enabled = !state.isLoadingDocuments,
+                ) {
+                    androidx.compose.material3.Icon(Icons.Outlined.Refresh, contentDescription = "Refresh devices")
+                }
+            },
         )
         OutlinedTextField(
             value = query,
