@@ -796,6 +796,7 @@ fun FolioVaultExperienceRoot(
                                                     bindings = recipientBindings,
                                                     selectedDeviceId = recipientChatDeviceId,
                                                     onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                    busy = recipientState.isChatBusy,
                                                     onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
                                                     modifier = Modifier.weight(0.86f).fillMaxSize(),
                                                 )
@@ -838,6 +839,7 @@ fun FolioVaultExperienceRoot(
                                                 bindings = recipientBindings,
                                                 selectedDeviceId = recipientChatDeviceId,
                                                 onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                busy = recipientState.isChatBusy,
                                                 onBack = {
                                                     recipientDestination = FolioRecipientDestination.HOME.id
                                                 },
