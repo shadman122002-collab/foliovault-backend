@@ -34,7 +34,7 @@ internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev a
 
 private const val WELCOME_LAKE_PHOTO_URL =
     "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
-private const val OWNER_FOREST_PHOTO_URL =
+private const val MISTY_FOREST_PHOTO_URL =
     "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 private const val MAX_NATURAL_PHOTO_BYTES = 12 * 1024 * 1024
 
@@ -51,7 +51,7 @@ fun FolioExperienceNaturalPhoto(
 ) {
     val sourceUrl = when (variant) {
         FolioNaturalPhotoVariant.WELCOME_LAKE -> WELCOME_LAKE_PHOTO_URL
-        FolioNaturalPhotoVariant.OWNER_FOREST -> OWNER_FOREST_PHOTO_URL
+        FolioNaturalPhotoVariant.MISTY_FOREST -> MISTY_FOREST_PHOTO_URL
     }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     val latestBitmap = rememberUpdatedState(bitmap)
