@@ -260,3 +260,9 @@ This correction is source-only. The final read-back confirms the guard in all th
 - Source read-back checks confirm all three compact/book/tabletop page viewport call sites pass the page-transform map, each lazy page reads its own transform, and gesture callbacks write back with the page number.
 
 This is source-level interaction implementation only. No pinch/scroll/render behavior has been compiled or device-tested.
+## Chat moderation capability boundary — 2026-12-06
+
+- Owner and Recipient chat UI renders the server-returned message moderation status/reason and request status. Owner inbox renders the server-returned unread count. Sent/read receipts use server timestamps where supplied.
+- Current Android API surface exposes chat inbox/timeline, request creation/accept/reject, message send and the Owner device policy-reset endpoint. The backend's moderation behavior is a rule/phrase-based message filter with violation counters/policy ban and Owner reset.
+- No Android/backend route contract was found for per-message report, user block, conversation close/reopen or an Owner moderation-review queue. Those controls remain absent rather than simulated; the server-side ChatConversation.is_closed model field alone does not supply an operational client contract.
+- The Owner Devices screen exposes the real policy-reset endpoint with a confirmation and explains that it does not restore a revoked grant or re-enable a disabled document.
