@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -96,6 +97,7 @@ fun FolioProtectedDocumentReaderScreen(
 ) {
     val viewer = state.viewer
     val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
+    val density = LocalDensity.current.density
     if (!viewer.isOpen) return
 
     val scope = rememberCoroutineScope()
@@ -211,8 +213,8 @@ fun FolioProtectedDocumentReaderScreen(
                             pan = pan,
                             onTransform = { gestureZoom, gesturePan ->
                                 zoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                                val maxPanX = 280f * (zoom - 1f)
-                                val maxPanY = 420f * (zoom - 1f)
+                                val maxPanX = 280f * density * (zoom - 1f)
+                                val maxPanY = 420f * density * (zoom - 1f)
                                 pan = Offset(
                                     (pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
                                     (pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
