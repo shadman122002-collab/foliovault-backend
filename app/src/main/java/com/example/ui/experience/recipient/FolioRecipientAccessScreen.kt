@@ -86,6 +86,7 @@ fun FolioRecipientAccessScreen(
                 viewModel.updateActivationCode("")
                 onBack()
             },
+            enabled = !state.isBusy,
             modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = FolioExperienceSpace.Xs),
         ) {
