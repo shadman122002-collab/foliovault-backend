@@ -60,8 +60,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -211,10 +212,11 @@ fun FolioProtectedDocumentReaderScreen(
                             error = pageError,
                             zoom = zoom,
                             pan = pan,
-                            onTransform = { gestureZoom, gesturePan ->
-                                zoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                                val maxPanX = 280f * density * (zoom - 1f)
-                                val maxPanY = 420f * density * (zoom - 1f)
+                                            onTransform = { gestureZoom, gesturePan ->
+                                val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
+                                zoom = nextZoom
+                                val maxPanX = 280f * density * (nextZoom - 1f)
+                                val maxPanY = 420f * density * (nextZoom - 1f)
                                 pan = Offset(
                                     (pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
                                     (pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
@@ -239,7 +241,15 @@ fun FolioProtectedDocumentReaderScreen(
             totalPages = viewer.totalPages,
             zoom = zoom,
             onZoomIn = { zoom = (zoom * 1.25f).coerceAtMost(4f) },
-            onZoomOut = { zoom = (zoom / 1.25f).coerceAtLeast(1f) },
+            onZoomOut = {
+                zoom = (zoom / 1.25f).coerceAtLeast(1f)
+                val maxPanX = 280f * density * (zoom - 1f)
+                val maxPanY = 420f * density * (zoom - 1f)
+                pan = Offset(
+                    pan.x.coerceIn(-maxPanX, maxPanX),
+                    pan.y.coerceIn(-maxPanY, maxPanY),
+                )
+            },
             onZoomReset = { zoom = 1f; pan = Offset.Zero },
             onPrevious = {
                 val page = (viewer.currentPage - 1).coerceAtLeast(1)
@@ -319,6 +329,8 @@ private fun FolioReaderToolbar(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 private fun FolioReaderPage(
     pageNumber: Int,
     bitmap: android.graphics.Bitmap?,
@@ -329,6 +341,10 @@ private fun FolioReaderPage(
     onTransform: (Float, Offset) -> Unit,
     onRetry: () -> Unit,
 ) {
+    val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
+        onTransform(zoomChange, panChange)
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -352,11 +368,11 @@ private fun FolioReaderPage(
                         translationX = pan.x
                         translationY = pan.y
                     }
-                    .pointerInput(pageNumber) {
-                        detectTransformGestures { _, panChange, zoomChange, _ ->
-                            onTransform(zoomChange, panChange)
-                        }
-                    },
+                    .transformable(
+                        state = transformableState,
+                        canPan = { zoom > 1f },
+                        lockRotationOnZoomPan = true,
+                    ),
             )
         } else {
             Column(
