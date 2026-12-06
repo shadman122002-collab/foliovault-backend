@@ -76,6 +76,20 @@ jobs:
             :app:testDebugUnitTest \
             :app:assembleDebug
 
+      - name: Upload Android diagnostics
+        if: always() && inputs.run_unit_tests == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-validation-diagnostics
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.sarif
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Prepare debug APK for instrumented-only run
         if: inputs.run_instrumented_tests == true && inputs.run_unit_tests != true
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
