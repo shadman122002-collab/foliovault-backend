@@ -48,6 +48,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -361,6 +362,19 @@ class FolioVaultRobolectricTest {
             val restored = checkNotNull(store.load()) {
                 "Last known-good avatar backup should be recoverable"
             }
+            val promotedBytes = target.readBytes()
+            assertArrayEquals("Recovery must preserve the original backup bytes", backupBytes, promotedBytes)
+            assertEquals(
+                "Promoted file must retain raw JPEG SOF dimensions",
+                expectedWidth,
+                store.readJpegDimensions(promotedBytes)?.first,
+            )
+            assertEquals(
+                "Promoted file must retain raw JPEG SOF dimensions",
+                expectedHeight,
+                store.readJpegDimensions(promotedBytes)?.second,
+            )
+            promotedBytes.fill(0)
             assertEquals(expectedWidth, restored.width)
             assertEquals(expectedHeight, restored.height)
             assertTrue("Recovered portrait should be promoted to the primary file", target.isFile)
