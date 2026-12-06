@@ -196,3 +196,27 @@ These are source-text consistency checks only. They do not prove Kotlin compilat
 - Recipient grant rows expose a semantic Button role and announce whether the grant is currently selected, in addition to the visible selected state.
 - Updated image 20 traceability: the current root applies misty-forest G0 to Owner and Recipient access/workspace routes, not only authenticated Owner Overview/Documents. This supersedes the earlier narrow coverage wording in the initial source review section.
 - The update remains source-only. TalkBack, keyboard focus traversal, selected-state announcement and contrast in composed screenshots still require the post-source verification phase.
+
+## Additional source completion pass — 2026-12-06
+
+### Fold-aware Reader and vault framing
+- The active Reader now reads FoldingFeature bounds in app-window coordinates and converts them to the safe Reader container.
+- A separating vertical fold can show a left control pane, measured hinge gutter and right protected page pane, subject to minimum usable pane width and height.
+- A separating horizontal fold can show controls in the upper pane, a measured hinge gutter and the continuous protected page workspace in the lower pane. The upper controls pane requires at least 280dp so toolbar and page controls are not intentionally compressed.
+- If the separating hinge leaves insufficient usable space, the Reader shows a resize/close instruction rather than spanning protected pages across the hinge.
+- Book and tabletop routes share the same LazyListState, ViewModel page fetch/retry callbacks, zoom/pan state, Lamp progress and privacy veil. Returning to a compact/non-separating window uses the regular single-pane Reader.
+- Lamp page illumination is a restrained UI overlay on the currently visible page region; it does not alter the server-rendered page bitmap.
+- Welcome and authorization reveal camera distance now uses the aspect ratio of the actual 3D portal viewport.
+- SceneView PBR and unlit material instances are explicitly disposed through MaterialLoader.destroyMaterialInstance.
+
+### SceneView dependency compatibility
+- Current committed pins: AGP 9.5.3, Gradle 9.9.2, Kotlin/Compose 2.4.21, Compose BOM 2026.09.00 and compileSdk 37. Java/Kotlin target 21 and minSdk 24 remain.
+- The prior AGP 9.3.1 / compileSdk 36 combination was below SceneView 4.79.0's published requirements; project build metadata now matches the current official minimums.
+- The Gradle wrapper's 9.9.2 distribution checksum is set from the official Gradle checksum register.
+
+### Accessibility refinements
+- Owner document rows and Owner chat conversation rows expose Button roles and selected state where relevant.
+- Recipient grant rows and Recipient chat picker rows expose Button roles and selected state to accessibility services.
+- These improve source semantics; TalkBack, keyboard focus traversal, screen-reader wording and physical-device accessibility remain unverified.
+
+No Gradle sync/build, dependency resolution, test, lint, CI, emulator, screenshot, APK, deployment, GPU profile, TalkBack or physical-device test was run.
