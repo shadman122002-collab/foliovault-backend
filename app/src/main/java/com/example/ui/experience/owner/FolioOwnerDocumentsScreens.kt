@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -330,6 +332,8 @@ fun FolioOwnerDocumentDetailScreen(
     var confirmDisable by rememberSaveable(document.documentId) { mutableStateOf(false) }
     var pendingDeviceRevoke by rememberSaveable(document.documentId) { mutableStateOf<String?>(null) }
     val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
+    val clipboardManager = LocalClipboardManager.current
+    var codeCopied by rememberSaveable(document.documentId) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -467,7 +471,20 @@ fun FolioOwnerDocumentDetailScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Done") }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = {
+                            clipboardManager.setText(AnnotatedString(generatedCode.activationCode))
+                            codeCopied = true
+                        },
+                    ) {
+                        Text(if (codeCopied) "Copied" else "Copy code")
+                    }
+                    TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Done") }
+                }
             },
         )
     }
