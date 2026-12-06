@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
@@ -152,10 +153,23 @@ fun FolioRecipientConversationScreen(
             Spacer(Modifier.size(FolioExperienceSpace.Xs))
             Text("Back to messages")
         }
-        FolioExperienceSectionHeading(
-            title = binding.documentTitle,
-            supportingText = "Conversation with the Owner for this device-bound grant.",
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+        ) {
+            FolioExperienceSectionHeading(
+                title = binding.documentTitle,
+                supportingText = "Conversation with the Owner for this device-bound grant.",
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = { viewModel.loadChatTimeline(binding) },
+                enabled = !state.isChatBusy,
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh conversation")
+            }
+        }
 
         when {
             state.isChatBusy && timeline == null -> FolioExperienceLoadingPanel(
@@ -263,6 +277,7 @@ fun FolioRecipientConversationScreen(
                     FolioExperienceContentGroup(
                         title = "Conversation",
                         supportingText = "Messages returned by the server in the current timeline.",
+                        modifier = Modifier.weight(1f),
                     ) {
                         LazyColumn(
                             modifier = Modifier.weight(1f),
