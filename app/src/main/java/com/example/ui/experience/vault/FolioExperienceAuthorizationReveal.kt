@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -85,16 +86,17 @@ fun FolioExperienceAuthorizationReveal(
                 letterSpacing = 1.8.sp,
             )
             Spacer(Modifier.height(FolioExperienceSpace.Md))
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 280.dp, max = 420.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
                 FolioExperienceVaultPortal(
                     progress = progress.value,
                     modifier = Modifier.fillMaxSize(),
-                    cameraDistance = 7.2f,
+                    cameraDistance = folioVaultCameraDistance(viewportAspect),
                     animateCameraApproach = false,
                 )
             }
