@@ -65,8 +65,9 @@ fun FolioVaultAtmosphere(
 }
 
 /**
- * G1 signature functional glass: a bounded control/identity surface with a milky tint.
- * This is translucent layered UI, not a claim of live backdrop blur.
+ * G1 signature functional glass: a bounded porcelain/frosted-acrylic control surface.
+ * A restrained static sheen and directional edge highlight create material depth without
+ * claiming true backdrop blur or physically simulated 2D refraction.
  */
 @Composable
 fun FolioG1SignatureSurface(
@@ -77,17 +78,46 @@ fun FolioG1SignatureSurface(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
-        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.84f),
+        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.80f),
         contentColor = FolioExperienceColors.InkPrimary,
-        border = BorderStroke(1.dp, FolioExperienceColors.GlassEdge),
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.98f),
+                    FolioExperienceColors.OpalCyan.copy(alpha = 0.72f),
+                    FolioExperienceColors.OpalLilac.copy(alpha = 0.56f),
+                    Color.White.copy(alpha = 0.84f),
+                ),
+            ),
+        ),
         tonalElevation = 1.dp,
         shadowElevation = FolioExperienceElevation.Glass,
     ) {
-        Column(Modifier.padding(contentPadding), content = content)
+        Box {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.linearGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.White.copy(alpha = 0.20f),
+                                0.38f to Color.White.copy(alpha = 0.04f),
+                                1.0f to FolioExperienceColors.OpalCyan.copy(alpha = 0.10f),
+                            ),
+                        ),
+                    ),
+            )
+            Column(Modifier.padding(contentPadding), content = content)
+        }
     }
 }
 
-/** G2 transient soft acrylic. Keep this bounded and use it for short-lived actions only. */
+/**
+ * G2 transient soft acrylic. Keep it bounded to short-lived dialogs and menus.
+ * Its lighter top sheen and edge gradient remain static; the native dialog scrim
+ * supplies separation from the underlying workspace.
+ */
 @Composable
 fun FolioG2TransientSurface(
     modifier: Modifier = Modifier,
@@ -97,13 +127,37 @@ fun FolioG2TransientSurface(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FolioExperienceCorners.ContentPanel),
-        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.93f),
+        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.94f),
         contentColor = FolioExperienceColors.InkPrimary,
-        border = BorderStroke(1.dp, FolioExperienceColors.GlassEdge),
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.98f),
+                    FolioExperienceColors.OpalCyan.copy(alpha = 0.66f),
+                    Color.White.copy(alpha = 0.90f),
+                ),
+            ),
+        ),
         tonalElevation = 2.dp,
         shadowElevation = FolioExperienceElevation.Transient,
     ) {
-        Column(Modifier.padding(contentPadding), content = content)
+        Box {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.10f),
+                                Color.Transparent,
+                                FolioExperienceColors.OpalRose.copy(alpha = 0.035f),
+                            ),
+                        ),
+                    ),
+            )
+            Column(Modifier.padding(contentPadding), content = content)
+        }
     }
 }
 
