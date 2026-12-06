@@ -310,15 +310,15 @@ fun FolioVaultExperienceRoot(
         else -> "welcome"
     }
 
+    // Nature atmosphere belongs to the environment layer across both workspaces.
+    // The protected Reader is deliberately excluded so G4 remains photo-free and matte.
     val naturalPhotoVariant = when {
         recipientState.viewer.isOpen -> null
         selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
-        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
-            ownerState.isAuthenticated &&
-            (ownerDestination == FolioOwnerDestination.OVERVIEW.id ||
-                ownerDestination == FolioOwnerDestination.DOCUMENTS.id) ->
-            FolioNaturalPhotoVariant.OWNER_FOREST
+        selectedWorkspace == FolioExperienceWorkspace.OWNER ||
+            selectedWorkspace == FolioExperienceWorkspace.RECIPIENT ->
+            FolioNaturalPhotoVariant.MISTY_FOREST
         else -> null
     }
     val atmosphereColors = when {
@@ -334,20 +334,20 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerDestination == FolioOwnerDestination.MESSAGES.id -> listOf(
                 FolioExperienceColors.CanvasPearl,
-                FolioExperienceColors.OpalLilac.copy(alpha = 0.46f),
-                FolioExperienceColors.SurfacePorcelain,
+                FolioExperienceColors.OpalLilac.copy(alpha = 0.38f),
+                FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerDestination == FolioOwnerDestination.DEVICES.id -> listOf(
                 FolioExperienceColors.CanvasCool,
                 FolioExperienceColors.SurfaceIce,
-                FolioExperienceColors.OpalCyan.copy(alpha = 0.38f),
+                FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerDestination == FolioOwnerDestination.PROFILE.id -> listOf(
                 FolioExperienceColors.CanvasPearl,
-                FolioExperienceColors.OpalRose.copy(alpha = 0.34f),
-                FolioExperienceColors.SurfacePorcelain,
+                FolioExperienceColors.OpalRose.copy(alpha = 0.28f),
+                FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER -> listOf(
             FolioExperienceColors.CanvasPearl,
@@ -357,14 +357,14 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
             recipientDestination == FolioRecipientDestination.MESSAGES.id -> listOf(
                 FolioExperienceColors.CanvasCool,
-                FolioExperienceColors.OpalLilac.copy(alpha = 0.42f),
-                FolioExperienceColors.SurfacePorcelain,
+                FolioExperienceColors.OpalLilac.copy(alpha = 0.34f),
+                FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
             recipientDestination == FolioRecipientDestination.PROFILE.id -> listOf(
                 FolioExperienceColors.CanvasPearl,
                 FolioExperienceColors.SurfaceIce,
-                FolioExperienceColors.OpalLilac.copy(alpha = 0.30f),
+                FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> listOf(
             FolioExperienceColors.CanvasCool,
@@ -388,9 +388,18 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceNaturalPhoto(
                     variant = variant,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = when (variant) {
-                        FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
-                        FolioNaturalPhotoVariant.OWNER_FOREST -> 0.11f
+                    alpha = when {
+                        variant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
+                        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+                            ownerDestination == FolioOwnerDestination.MESSAGES.id -> 0.08f
+                        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+                            recipientDestination == FolioRecipientDestination.MESSAGES.id -> 0.07f
+                        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+                            (ownerDestination == FolioOwnerDestination.DEVICES.id ||
+                                ownerDestination == FolioOwnerDestination.SECURITY.id) -> 0.10f
+                        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+                            recipientDestination == FolioRecipientDestination.PROFILE.id -> 0.09f
+                        else -> 0.13f
                     },
                 )
             }
