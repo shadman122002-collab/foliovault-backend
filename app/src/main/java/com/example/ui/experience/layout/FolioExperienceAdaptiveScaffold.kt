@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceCorners
+import com.example.ui.experience.design.FolioExperienceElevation
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 
@@ -305,6 +306,9 @@ private fun FolioTabletopNavigation(
                     DropdownMenu(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
+                        shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+                        tonalElevation = FolioExperienceElevation.Transient,
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
@@ -369,6 +373,9 @@ private fun FolioCompactNavigation(
                     DropdownMenu(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
+                        shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+                        tonalElevation = FolioExperienceElevation.Transient,
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
