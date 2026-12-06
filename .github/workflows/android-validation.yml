@@ -40,15 +40,7 @@ jobs:
 
       - name: Create ephemeral CI debug signing key
         run: |
-          keytool -genkeypair -v \\
-            -keystore debug.keystore \\
-            -storepass android \\
-            -alias androiddebugkey \\
-            -keypass android \\
-            -keyalg RSA \\
-            -keysize 2048 \\
-            -validity 10000 \\
-            -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v  -keystore debug.keystore  -storepass android  -alias androiddebugkey  -keypass android  -keyalg RSA  -keysize 2048  -validity 10000  -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Use preinstalled Android SDK
         run: |
@@ -71,10 +63,7 @@ jobs:
       - name: Android lint, Robolectric tests and debug APK
         if: inputs.run_unit_tests == true
         run: |
-          ./gradlew --no-daemon --stacktrace \\
-            :app:lintDebug \\
-            :app:testDebugUnitTest \\
-            :app:assembleDebug
+          ./gradlew --no-daemon --stacktrace  :app:lintDebug  :app:testDebugUnitTest  :app:assembleDebug
 
       - name: Upload Android diagnostics
         if: always() && inputs.run_unit_tests == true
