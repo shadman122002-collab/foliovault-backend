@@ -10,6 +10,8 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy import select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -30,6 +32,8 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
+from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
     ActivationCode,
@@ -76,6 +80,13 @@ from app.schemas import (
     TokenExchangeRequest,
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
+    OwnerChatRequestCreate,
+    ChatRequestDecision,
+    ChatRequestItem,
+    ChatMessageCreate,
+    ChatMessageDecision,
+    ChatMessageItem,
+    ChatPresenceResponse,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -83,6 +94,7 @@ from app.security import (
     ensure_owner_bootstrap_if_empty,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
 )
 from app.storage import get_blob_store
 
@@ -924,6 +936,7 @@ def activate_device(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)},
         ) from exc
+    ensure_device_not_banned(db, key_fingerprint)
 
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
     activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
@@ -1000,8 +1013,11 @@ def activate_device(
         activation_ref=activation.activation_ref,
         public_key_spki_b64=body.public_key_spki_b64,
         key_fingerprint=key_fingerprint,
-        key_algorithm=body.key_algorithm.strip(),
-        key_security_level=body.key_security_level,
+        # Client-reported Keystore levels are not attestation evidence.
+        # Do not persist STRONGBOX/TEE claims until a trusted server-side
+        # certificate-chain verifier has validated the key and app identity.
+        key_algorithm="EC_P256_SHA256",
+        key_security_level="UNKNOWN",
         device_label=body.device_label.strip(),
         last_seen_at=now,
         access_expires_at=access_expires_at,
@@ -1073,6 +1089,7 @@ def create_auth_challenge(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -1124,6 +1141,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -1383,3 +1401,774 @@ async def get_watermarked_page_image(
             "X-FolioVault-PDF-Cache": pdf_cache_status,
         },
     )
+
+
+
+
+_CHAT_LANGUAGE_WARNING = (
+    "This message contains language that FolioVault does not allow. "
+    "The message was not sent. Please use respectful language. "
+    "Hadith: “Whoever believes in Allah and the Last Day should speak good or remain silent.” "
+    "(Sahih al-Bukhari 6018; Sahih Muslim 47)."
+)
+
+
+def _increment_device_policy_strikes(db: Session, key_fingerprint: str, now: datetime) -> int:
+    """Atomically increment the Recipient strike counter shared by every grant for one key."""
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+    insert_fn = pg_insert if dialect_name == "postgresql" else sqlite_insert if dialect_name == "sqlite" else None
+    if insert_fn is None:
+        raise RuntimeError(f"Unsupported database dialect for policy-strike accounting: {dialect_name}")
+
+    statement = insert_fn(DevicePolicyState).values(
+        id=str(uuid.uuid4()),
+        key_fingerprint=key_fingerprint,
+        violation_count=1,
+        permanently_banned=False,
+        last_violation_at=now,
+        created_at=now,
+        updated_at=now,
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[DevicePolicyState.key_fingerprint],
+        set_={
+            "violation_count": DevicePolicyState.violation_count + 1,
+            "last_violation_at": now,
+            "updated_at": now,
+        },
+    ).returning(DevicePolicyState.violation_count)
+    count = int(db.execute(statement).scalar_one())
+    if count >= 2:
+        db.execute(
+            update(DevicePolicyState)
+            .where(DevicePolicyState.key_fingerprint == key_fingerprint)
+            .values(permanently_banned=True, updated_at=now)
+        )
+    return count
+
+
+def _reset_device_policy_states(db: Session, fingerprints: set[str], now: datetime) -> None:
+    """Clear app-wide ban state and linked per-grant strike rows after Owner review."""
+    if not fingerprints:
+        return
+    db.execute(
+        update(DevicePolicyState)
+        .where(DevicePolicyState.key_fingerprint.in_(fingerprints))
+        .values(
+            violation_count=0,
+            permanently_banned=False,
+            last_violation_at=None,
+            updated_at=now,
+        )
+    )
+    db.execute(
+        update(ChatModerationState)
+        .where(ChatModerationState.device_key_fingerprint.in_(fingerprints))
+        .values(
+            violation_count=0,
+            permanently_banned=False,
+            device_key_fingerprint=None,
+            updated_at=now,
+        )
+    )
+
+
+def _enforce_chat_language(db: Session, grant_id: str, sender_role: str, text_body: str, device_key_fingerprint: str | None = None) -> None:
+    state = db.scalar(
+        select(ChatModerationState).where(
+            ChatModerationState.grant_id == grant_id,
+            ChatModerationState.sender_role == sender_role,
+        )
+    )
+    if state is not None and state.permanently_banned:
+        if state.device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault Recipient access is disabled for this registered device key after repeated policy violations. Contact the Owner for review."},
+            )
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access is permanently disabled for this grant after repeated language violations."},
+        )
+    if not has_prohibited_language(text_body):
+        return
+
+    now = datetime.now(timezone.utc)
+    if state is None:
+        state = ChatModerationState(grant_id=grant_id, sender_role=sender_role)
+        db.add(state)
+        db.flush()
+
+    global_device_count: int | None = None
+    if sender_role == "recipient" and device_key_fingerprint is not None:
+        global_device_count = _increment_device_policy_strikes(db, device_key_fingerprint, now)
+        state.device_key_fingerprint = device_key_fingerprint
+
+    state.violation_count += 1
+    state.last_violation_at = now
+    state.updated_at = now
+    strike_count = global_device_count if global_device_count is not None else state.violation_count
+
+    if strike_count >= 2:
+        state.permanently_banned = True
+        db.commit()
+        if sender_role == "recipient" and device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "FolioVault access has been disabled for this registered device key after 2 language-filter violations. Contact the Owner for review."},
+            )
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "Chat access has been permanently disabled for this grant after 2 language-filter violations. Contact the Owner if this was a mistake."},
+        )
+
+    db.commit()
+    raise HTTPException(
+        status_code=422,
+        detail={"code": "CHAT_LANGUAGE_WARNING", "message": f"CHAT_LANGUAGE_WARNING:{strike_count}: {_CHAT_LANGUAGE_WARNING}"},
+    )
+
+
+def _reject_chat_request_opening_message(
+    db: Session,
+    chat_request: ChatMessageRequest,
+    now: datetime,
+) -> None:
+    """Keep a declined request's opening message out of later review queues."""
+    opening_message = db.scalar(
+        select(ChatMessage).where(ChatMessage.message_request_id == chat_request.id)
+    )
+    if opening_message is None:
+        return
+    if opening_message.read_at is None:
+        opening_message.read_at = now
+    if opening_message.moderation_status == "pending_review":
+        opening_message.moderation_status = "rejected"
+        opening_message.moderation_reason = "request_declined"
+
+
+@app.post("/api/v1/owner/chat/requests", response_model=ChatRequestItem)
+@limiter.limit("10/hour")
+def owner_create_chat_request(
+    request: Request,
+    body: OwnerChatRequestCreate,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Owner opens a text-only chat request for one specific recipient grant."""
+    initial_message = body.initial_message.strip()
+    if not initial_message:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    grant = db.get(RecipientGrant, body.grant_id)
+    if grant is None or grant.is_revoked:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Active recipient grant not found."})
+    document = db.get(Document, grant.document_id)
+    if document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "The document is not active."})
+    _enforce_chat_language(db, grant.id, "owner", initial_message)
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant.id))
+    if conversation is None:
+        conversation = ChatConversation(grant_id=grant.id, is_closed=False)
+        db.add(conversation)
+        db.flush()
+    elif conversation.is_closed:
+        raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat has been closed."})
+    pending = db.scalar(
+        select(ChatMessageRequest).where(
+            ChatMessageRequest.grant_id == grant.id,
+            ChatMessageRequest.status == "pending",
+        )
+    )
+    if pending is not None:
+        raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A message request is already pending."})
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    message_request = ChatMessageRequest(
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        status="pending",
+        initial_message=initial_message,
+    )
+    db.add(message_request)
+    db.flush()
+    # Held for moderation; not delivered to the recipient until a moderation workflow approves it.
+    db.add(ChatMessage(
+        conversation_id=conversation.id,
+        message_request_id=message_request.id,
+        sender_role="owner",
+        sender_label="Vault Guardian",
+        body=initial_message,
+        moderation_status="pending_review",
+    ))
+    db.commit()
+    db.refresh(message_request)
+    return ChatRequestItem(
+        request_id=message_request.id,
+        conversation_id=conversation.id,
+        status=message_request.status,
+        initial_message=message_request.initial_message,
+        created_at=message_request.created_at,
+        decided_at=message_request.decided_at,
+    )
+
+
+@app.get("/api/v1/chat/requests", response_model=list[ChatRequestItem])
+@limiter.limit("30/minute")
+def recipient_list_chat_requests(
+    request: Request,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Recipient can see only requests attached to the exact grant/device context."""
+    rows = db.scalars(
+        select(ChatMessageRequest)
+        .where(ChatMessageRequest.grant_id == auth.grant.id)
+        .order_by(ChatMessageRequest.created_at.desc())
+        .limit(50)
+    ).all()
+    conversation_ids = {row.conversation_id for row in rows}
+    if conversation_ids:
+        active_at = datetime.now(timezone.utc)
+        request_ids = [row.id for row in rows]
+        opening_messages = db.scalars(
+            select(ChatMessage).where(
+                ChatMessage.message_request_id.in_(request_ids),
+                ChatMessage.read_at.is_(None),
+                ChatMessage.is_deleted.is_(False),
+            )
+        ).all()
+        for message in opening_messages:
+            message.read_at = active_at
+        conversations = db.scalars(select(ChatConversation).where(ChatConversation.id.in_(conversation_ids))).all()
+        for conversation in conversations:
+            _touch_chat_presence(conversation, "recipient", active_at)
+        db.commit()
+    return [
+        ChatRequestItem(
+            request_id=row.id,
+            conversation_id=row.conversation_id,
+            status=row.status,
+            initial_message=row.initial_message,
+            created_at=row.created_at,
+            decided_at=row.decided_at,
+        )
+        for row in rows
+    ]
+
+
+@app.post("/api/v1/chat/requests/{request_id}/decision", response_model=ChatRequestItem)
+@limiter.limit("10/minute")
+def recipient_decide_chat_request(
+    request: Request,
+    request_id: str,
+    body: ChatRequestDecision,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Recipient accepts or rejects a request only from their grant-bound device."""
+    row = db.get(ChatMessageRequest, request_id)
+    if row is None or row.grant_id != auth.grant.id:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_REQUEST_NOT_FOUND", "message": "Chat request not found."})
+    if row.status != "pending":
+        raise HTTPException(status_code=409, detail={"code": "CHAT_REQUEST_ALREADY_DECIDED", "message": "This request has already been decided."})
+    conversation = db.get(ChatConversation, row.conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat is unavailable."})
+    row.status = "accepted" if body.accept else "rejected"
+    row.decided_at = datetime.now(timezone.utc)
+    if not body.accept:
+        _reject_chat_request_opening_message(db, row, row.decided_at)
+    conversation.updated_at = row.decided_at
+    _touch_chat_presence(conversation, "recipient", row.decided_at)
+    db.commit()
+    db.refresh(row)
+    return ChatRequestItem(
+        request_id=row.id,
+        conversation_id=row.conversation_id,
+        status=row.status,
+        initial_message=row.initial_message,
+        created_at=row.created_at,
+        decided_at=row.decided_at,
+    )
+
+
+def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
+    return ChatMessageItem(
+        message_id=row.id,
+        sender_role=row.sender_role,
+        sender_label=row.sender_label,
+        body=None if row.is_deleted else row.body,
+        moderation_status=row.moderation_status,
+        created_at=row.created_at,
+        edited_at=row.edited_at,
+        read_at=row.read_at,
+    )
+
+
+def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetime) -> None:
+    if role == "owner":
+        conversation.owner_last_active_at = now
+    elif role == "recipient":
+        conversation.recipient_last_active_at = now
+    else:
+        raise ValueError("Unsupported chat participant role.")
+
+
+def _chat_message_visible_in_timeline(row: ChatMessage, participant_role: str) -> bool:
+    return row.moderation_status == "approved" or (
+        row.sender_role == participant_role and row.moderation_status in {"pending_review", "rejected"}
+    )
+
+
+def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
+    owner_seen = ensure_utc(conversation.owner_last_active_at) if conversation.owner_last_active_at else None
+    recipient_seen = ensure_utc(conversation.recipient_last_active_at) if conversation.recipient_last_active_at else None
+    cutoff = now - timedelta(seconds=120)
+    return ChatPresenceResponse(
+        owner_online=owner_seen is not None and owner_seen >= cutoff,
+        recipient_online=recipient_seen is not None and recipient_seen >= cutoff,
+        owner_last_active_at=owner_seen,
+        recipient_last_active_at=recipient_seen,
+        online_window_seconds=120,
+    )
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
+@limiter.limit("60/minute")
+def owner_chat_presence(
+    request: Request,
+    conversation_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    db.commit()
+    return _chat_presence_response(conversation, now)
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/presence", response_model=ChatPresenceResponse)
+@limiter.limit("60/minute")
+def recipient_chat_presence(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
+    db.commit()
+    return _chat_presence_response(conversation, now)
+
+
+@app.post("/api/v1/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def recipient_send_chat_message(
+    request: Request,
+    conversation_id: str,
+    body: ChatMessageCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Recipient text messages are queued for participant review; no audio/blob storage."""
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the message request first."})
+    text_body = body.body.strip()
+    if not text_body:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    _enforce_chat_language(db, auth.grant.id, "recipient", text_body, auth.device.key_fingerprint)
+    row = ChatMessage(
+        conversation_id=conversation.id,
+        sender_role="recipient",
+        sender_label=auth.grant.recipient_label,
+        body=text_body,
+        moderation_status="pending_review",
+    )
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
+    db.add(row)
+    conversation.updated_at = now
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.post("/api/v1/owner/chat/conversations/{conversation_id}/messages", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def owner_send_chat_message(
+    request: Request,
+    conversation_id: str,
+    body: ChatMessageCreate,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    grant = db.get(RecipientGrant, conversation.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "Chat is unavailable because this recipient grant is inactive."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the message request first."})
+    text_body = body.body.strip()
+    if not text_body:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
+    _enforce_chat_language(db, grant.id, "owner", text_body)
+    row = ChatMessage(
+        conversation_id=conversation.id,
+        sender_role="owner",
+        sender_label="Vault Guardian",
+        body=text_body,
+        moderation_status="pending_review",
+    )
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    db.add(row)
+    conversation.updated_at = now
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.get("/api/v1/chat/conversations/{conversation_id}/messages", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def recipient_list_chat_messages(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the chat request first."})
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+        .limit(200)
+    ).all()
+    rows = list(reversed(rows))
+    # Pending messages written by the other participant are only available in the review queue.
+    visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
+    changed = False
+    for row in visible_rows:
+        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
+            row.read_at = now
+            changed = True
+    if changed or conversation.recipient_last_active_at == now:
+        db.commit()
+    return [_chat_message_item(row) for row in visible_rows]
+
+
+@app.get("/api/v1/owner/chat/grants/{grant_id}/requests", response_model=list[ChatRequestItem])
+@limiter.limit("30/minute")
+def owner_list_chat_requests(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    rows = db.scalars(
+        select(ChatMessageRequest)
+        .where(ChatMessageRequest.conversation_id == conversation.id)
+        .order_by(ChatMessageRequest.created_at.desc())
+        .limit(50)
+    ).all()
+    return [
+        ChatRequestItem(
+            request_id=row.id,
+            conversation_id=row.conversation_id,
+            status=row.status,
+            initial_message=row.initial_message,
+            created_at=row.created_at,
+            decided_at=row.decided_at,
+        )
+        for row in rows
+    ]
+
+
+@app.get("/api/v1/owner/chat/grants/{grant_id}/messages", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def owner_list_chat_messages(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    banned_state = db.scalar(
+        select(ChatModerationState).where(
+            ChatModerationState.grant_id == conversation.grant_id,
+            ChatModerationState.permanently_banned.is_(True),
+        )
+    )
+    if banned_state is not None:
+        if banned_state.device_key_fingerprint is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "DEVICE_POLICY_BANNED", "message": "A FolioVault Recipient device-key ban is active. Review and reset it to restore access across grants using this key."},
+            )
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "CHAT_PERMANENTLY_BANNED", "message": "A chat language-filter ban is active for this grant. Review and reset it to restore chat."},
+        )
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation.id, ChatMessage.is_deleted.is_(False))
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+        .limit(200)
+    ).all()
+    rows = list(reversed(rows))
+    visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    changed = False
+    for row in visible_rows:
+        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
+            row.read_at = now
+            changed = True
+    if changed or conversation.owner_last_active_at == now:
+        db.commit()
+    return [_chat_message_item(row) for row in visible_rows]
+
+
+@app.get("/api/v1/chat/conversations/{conversation_id}/review-queue", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def recipient_list_chat_review_queue(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(select(ChatMessageRequest.id).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "accepted",
+    ))
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Recipient must accept the chat request first."})
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation.id,
+            ChatMessage.sender_role == "owner",
+            ChatMessage.moderation_status == "pending_review",
+            ChatMessage.is_deleted.is_(False),
+        )
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+        .limit(200)
+    ).all()
+    rows = list(reversed(rows))
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "recipient", now)
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
+    db.commit()
+    return [_chat_message_item(row) for row in rows]
+
+
+@app.get("/api/v1/owner/chat/grants/{grant_id}/review-queue", response_model=list[ChatMessageItem])
+@limiter.limit("30/minute")
+def owner_list_chat_review_queue(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None:
+        return []
+    rows = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation.id,
+            ChatMessage.sender_role == "recipient",
+            ChatMessage.moderation_status == "pending_review",
+            ChatMessage.is_deleted.is_(False),
+        )
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+        .limit(200)
+    ).all()
+    rows = list(reversed(rows))
+    now = datetime.now(timezone.utc)
+    _touch_chat_presence(conversation, "owner", now)
+    for row in rows:
+        if row.read_at is None:
+            row.read_at = now
+    db.commit()
+    return [_chat_message_item(row) for row in rows]
+
+
+@app.post("/api/v1/chat/messages/{message_id}/review", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def recipient_review_owner_message(
+    request: Request,
+    message_id: str,
+    body: ChatMessageDecision,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    row = db.get(ChatMessage, message_id)
+    conversation = db.get(ChatConversation, row.conversation_id) if row else None
+    if row is None or conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
+    if row.sender_role != "owner" or row.moderation_status != "pending_review":
+        raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting recipient review."})
+    now = datetime.now(timezone.utc)
+    row.moderation_status = "approved" if body.approve else "rejected"
+    row.moderation_reason = "recipient_review"
+    row.read_at = row.read_at or now
+    _touch_chat_presence(conversation, "recipient", now)
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)
+
+
+@app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
+@limiter.limit("10/hour")
+def owner_reset_chat_language_ban(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Owner explicitly restores chat after reviewing a language-filter ban."""
+    grant = db.get(RecipientGrant, grant_id)
+    if grant is None:
+        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Recipient grant not found."})
+    grant_states = db.scalars(
+        select(ChatModerationState).where(ChatModerationState.grant_id == grant.id)
+    ).all()
+    fingerprints: set[str] = set()
+    for state in grant_states:
+        legacy_fingerprint = state.device_key_fingerprint
+        if legacy_fingerprint is None:
+            continue
+        fingerprints.add(legacy_fingerprint)
+        if len(legacy_fingerprint) < 64:
+            # Pre-0013 deployments stored only the first 16 hex characters.
+            # Expand that prefix to every matching full key so a legacy ban
+            # cannot survive an Owner-approved reset after migration.
+            matching_keys = db.scalars(
+                select(DeviceBinding.key_fingerprint).where(
+                    DeviceBinding.key_fingerprint.like(f"{legacy_fingerprint}%")
+                )
+            ).all()
+            fingerprints.update(matching_keys)
+    now = datetime.now(timezone.utc)
+    if fingerprints:
+        states = db.scalars(
+            select(ChatModerationState).where(
+                ChatModerationState.device_key_fingerprint.in_(fingerprints)
+            )
+        ).all()
+        _reset_device_policy_states(db, fingerprints, now)
+    else:
+        states = grant_states
+        for state in states:
+            state.violation_count = 0
+            state.permanently_banned = False
+            state.updated_at = now
+
+    document = db.get(Document, grant.document_id)
+    device = None
+    if fingerprints:
+        device = db.scalar(
+            select(DeviceBinding)
+            .where(
+                DeviceBinding.grant_id == grant.id,
+                DeviceBinding.key_fingerprint.in_(fingerprints),
+            )
+            .order_by(DeviceBinding.created_at.desc())
+        )
+    if document is not None:
+        _record_access_event(
+            db,
+            "device_policy_ban_reset" if fingerprints else "chat_language_ban_reset",
+            document,
+            grant,
+            device,
+        )
+    db.commit()
+    return OwnerActionResponse(status="device_policy_ban_reset")
+
+
+@app.post("/api/v1/owner/chat/messages/{message_id}/review", response_model=ChatMessageItem)
+@limiter.limit("30/minute")
+def owner_review_recipient_message(
+    request: Request,
+    message_id: str,
+    body: ChatMessageDecision,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    row = db.get(ChatMessage, message_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Message not found."})
+    if row.sender_role != "recipient" or row.moderation_status != "pending_review":
+        raise HTTPException(status_code=409, detail={"code": "MESSAGE_NOT_REVIEWABLE", "message": "This message is not awaiting Owner review."})
+    conversation = db.get(ChatConversation, row.conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    row.moderation_status = "approved" if body.approve else "rejected"
+    row.moderation_reason = "owner_review"
+    row.read_at = row.read_at or now
+    _touch_chat_presence(conversation, "owner", now)
+    db.commit()
+    db.refresh(row)
+    return _chat_message_item(row)

@@ -5,6 +5,9 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,9 +24,14 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -35,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,19 +56,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
+import com.example.ui.screens.FolioVaultWordmark
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.theme.HairlineBorder
+import com.example.ui.viewmodel.ChatViewModel
+import com.example.ui.viewmodel.OwnerChatTarget
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientViewModel
@@ -72,6 +86,7 @@ class MainActivity : ComponentActivity() {
     private var onFocusGainedCallback: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -81,13 +96,32 @@ class MainActivity : ComponentActivity() {
             tokenVault = InMemoryTokenVault(),
         )
 
+        val themePreferences = getSharedPreferences("foliovault_preferences", MODE_PRIVATE)
+
         setContent {
-            FolioVaultTheme {
+            var themeMode by rememberSaveable {
+                mutableStateOf(themePreferences.getString("theme_mode", "system")?.takeIf {
+                    it == "system" || it == "light" || it == "dark"
+                } ?: "system")
+            }
+            val isDarkTheme = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            SideEffect {
+                val systemBars = WindowCompat.getInsetsController(window, window.decorView)
+                systemBars.isAppearanceLightStatusBars = !isDarkTheme
+                systemBars.isAppearanceLightNavigationBars = !isDarkTheme
+            }
+            FolioVaultTheme(darkTheme = isDarkTheme) {
                 val recipientViewModel: RecipientViewModel = viewModel { RecipientViewModel(repository) }
                 val ownerViewModel: OwnerViewModel = viewModel { OwnerViewModel(repository) }
+                val chatViewModel: ChatViewModel = viewModel { ChatViewModel(repository) }
 
                 val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
                 val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
+                val chatState by chatViewModel.uiState.collectAsStateWithLifecycle()
 
                 // Enforce FLAG_SECURE strictly whenever the protected viewer is active (never toggleable)
                 LaunchedEffect(recipientState.shouldEnforceFlagSecure) {
@@ -123,8 +157,16 @@ class MainActivity : ComponentActivity() {
                 FolioVaultAppShell(
                     recipientState = recipientState,
                     ownerState = ownerState,
+                    chatState = chatState,
                     recipientViewModel = recipientViewModel,
                     ownerViewModel = ownerViewModel,
+                    chatViewModel = chatViewModel,
+                    darkTheme = isDarkTheme,
+                    themeMode = themeMode,
+                    onThemeModeChange = { selectedMode ->
+                        themeMode = selectedMode
+                        themePreferences.edit().putString("theme_mode", selectedMode).apply()
+                    },
                 )
             }
         }
@@ -144,10 +186,43 @@ class MainActivity : ComponentActivity() {
 fun FolioVaultAppShell(
     recipientState: com.example.ui.viewmodel.RecipientUiState,
     ownerState: com.example.ui.viewmodel.OwnerUiState,
+    chatState: com.example.ui.viewmodel.ChatUiState,
     recipientViewModel: RecipientViewModel,
     ownerViewModel: OwnerViewModel,
+    chatViewModel: ChatViewModel,
+    darkTheme: Boolean,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppRoleTab.RECIPIENT) }
+    var isThemeMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(activeTab, recipientState.screenState, ownerState.documents, ownerState.isAuthenticated, recipientState.viewer.isOpen) {
+        if (recipientState.viewer.isOpen) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                when (activeTab) {
+                    AppRoleTab.RECIPIENT -> {
+                        val bindings = (recipientState.screenState as? RecipientScreenState.BoundVault)
+                            ?.grants?.bindings.orEmpty()
+                        chatViewModel.refreshRecipientChats(bindings)
+                    }
+                    AppRoleTab.OWNER -> {
+                        if (ownerState.isAuthenticated) {
+                            val targets = ownerState.documents.flatMap { doc ->
+                                doc.grants.filter { !it.isRevoked && doc.isEnabled }.map { grant ->
+                                    OwnerChatTarget(grant.grantId, grant.recipientLabel, doc.title)
+                                }
+                            }
+                            chatViewModel.refreshOwnerChats(ownerState.serverUrl, targets)
+                        }
+                    }
+                }
+                delay(45_000)
+            }
+        }
+    }
 
     // Full-screen protected viewer takes over and applies FLAG_SECURE prior to displaying content
     if (recipientState.viewer.isOpen) {
@@ -177,19 +252,51 @@ fun FolioVaultAppShell(
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                         ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
+                            FolioVaultWordmark(
+                                contextLabel = if (activeTab == AppRoleTab.RECIPIENT) {
+                                    "RECIPIENT  •  PRIVATE LIBRARY"
+                                } else {
+                                    "OWNER  •  VAULT WORKSPACE"
+                                },
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = if (activeTab == AppRoleTab.RECIPIENT) "Reader" else "Owner",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = { isThemeMenuExpanded = true },
+                                modifier = Modifier.testTag("theme_toggle"),
+                            ) {
+                                Icon(
+                                    imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = "Choose appearance",
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isThemeMenuExpanded,
+                                onDismissRequest = { isThemeMenuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("System") },
+                                    onClick = {
+                                        onThemeModeChange("system")
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Light") },
+                                    onClick = {
+                                        onThemeModeChange("light")
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Dark") },
+                                    onClick = {
+                                        onThemeModeChange("dark")
+                                        isThemeMenuExpanded = false
+                                    },
+                                )
+                            }
                         }
-                        HorizontalDivider(color = HairlineBorder)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             },
@@ -288,6 +395,17 @@ fun FolioVaultAppShell(
                                         onRenewToken = recipientViewModel::renewTokenManually,
                                         onUnlinkDevice = recipientViewModel::unlinkDevice,
                                         onAddDocument = recipientViewModel::addAnotherDocument,
+                                        chatUiState = chatState,
+                                        onRefreshChats = { binding -> chatViewModel.refreshRecipientChats(listOf(binding)) },
+                                        onDecideChatRequest = { binding, requestId, accept ->
+                                            chatViewModel.decideRecipientRequest(binding, requestId, accept)
+                                        },
+                                        onSendChatMessage = { binding, conversationId, message ->
+                                            chatViewModel.sendRecipientMessage(binding, conversationId, message)
+                                        },
+                                        onReviewChatMessage = { binding, messageId, approve ->
+                                            chatViewModel.reviewRecipientMessage(binding, messageId, approve)
+                                        },
                                     )
                                 }
                             }
@@ -295,6 +413,22 @@ fun FolioVaultAppShell(
                     } else {
                         OwnerConsoleScreen(
                             uiState = ownerState,
+                            chatUiState = chatState,
+                            onRefreshChat = { grantId ->
+                                chatViewModel.refreshOwnerChats(ownerState.serverUrl, listOf(OwnerChatTarget(grantId, "", "")))
+                            },
+                            onStartChat = { grantId, message ->
+                                chatViewModel.startOwnerChat(ownerState.serverUrl, grantId, message)
+                            },
+                            onSendChatMessage = { grantId, conversationId, message ->
+                                chatViewModel.sendOwnerMessage(ownerState.serverUrl, grantId, conversationId, message)
+                            },
+                            onReviewChatMessage = { grantId, messageId, approve ->
+                                chatViewModel.reviewOwnerMessage(ownerState.serverUrl, grantId, messageId, approve)
+                            },
+                            onResetChatLanguageBan = { grantId ->
+                                chatViewModel.resetOwnerLanguageBan(ownerState.serverUrl, grantId)
+                            },
                             onServerUrlChange = ownerViewModel::updateServerUrl,
                             onPassphraseChange = ownerViewModel::updatePassphrase,
                             onSignIn = ownerViewModel::signIn,

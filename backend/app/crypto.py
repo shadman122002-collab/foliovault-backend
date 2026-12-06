@@ -138,7 +138,7 @@ def parse_and_validate_ec_p256_public_key(spki_b64: str) -> tuple[ec.EllipticCur
         raise ValueError("Device key must use curve P-256 (secp256r1).")
 
     canonical_der = pub.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
-    fingerprint = hashlib.sha256(canonical_der).hexdigest()[:16].upper()
+    fingerprint = hashlib.sha256(canonical_der).hexdigest().upper()
     return pub, fingerprint
 
 

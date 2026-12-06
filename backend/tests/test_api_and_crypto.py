@@ -252,12 +252,19 @@ def test_activation_reuse_rejection_and_hashed_code_storage():
                 "activation_code": code,
                 "public_key_spki_b64": spki1,
                 "key_algorithm": "EC_P256_SHA256",
-                "key_security_level": "TEE",
+                # Deliberately forged hardware claim: without Key Attestation
+                # the server must persist the level as UNKNOWN.
+                "key_security_level": "STRONGBOX",
                 "device_label": "Pixel 9",
             },
         )
         assert act1.status_code == 200
-        assert act1.json()["key_security_level"] == "TEE"
+        assert act1.json()["key_security_level"] == "UNKNOWN"
+        with SessionLocal() as db:
+            saved_device = db.get(DeviceBinding, act1.json()["device_id"])
+            assert saved_device is not None
+            assert saved_device.key_algorithm == "EC_P256_SHA256"
+            assert saved_device.key_security_level == "UNKNOWN"
 
         # Second activation attempt with same code must be rejected (409)
         _, spki2 = _generate_ec_keypair()

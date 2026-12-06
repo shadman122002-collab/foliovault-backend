@@ -1,8 +1,8 @@
 package com.example.security
 
 enum class KeySecurityLevel(val apiValue: String, val displayLabel: String, val isHardwareBacked: Boolean) {
-    STRONGBOX("STRONGBOX", "StrongBox Hardware Security Module", true),
-    TEE("TEE", "Trusted Execution Environment (TEE)", true),
+    STRONGBOX("STRONGBOX", "Reported StrongBox (not server-verified)", false),
+    TEE("TEE", "Reported TEE (not server-verified)", false),
     SOFTWARE("SOFTWARE", "Software Keystore (Non-Hardware Fallback)", false),
     UNKNOWN("UNKNOWN", "Unverified Keystore Backing", false);
 

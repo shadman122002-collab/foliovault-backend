@@ -207,3 +207,48 @@ class OwnerAccessHistoryResponse(BaseModel):
 class OwnerAccessHistoryClearResponse(BaseModel):
     status: str
     deleted_count: int
+
+
+class OwnerChatRequestCreate(BaseModel):
+    grant_id: str = Field(..., min_length=10, max_length=64)
+    initial_message: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatRequestDecision(BaseModel):
+    accept: bool
+
+
+class ChatRequestItem(BaseModel):
+    request_id: str
+    conversation_id: str
+    status: str
+    initial_message: str
+    created_at: datetime
+    decided_at: datetime | None = None
+
+
+class ChatMessageCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatMessageDecision(BaseModel):
+    approve: bool
+
+
+class ChatMessageItem(BaseModel):
+    message_id: str
+    sender_role: str
+    sender_label: str
+    body: str | None
+    moderation_status: str
+    created_at: datetime
+    edited_at: datetime | None = None
+    read_at: datetime | None = None
+
+
+class ChatPresenceResponse(BaseModel):
+    owner_online: bool
+    recipient_online: bool
+    owner_last_active_at: datetime | None = None
+    recipient_last_active_at: datetime | None = None
+    online_window_seconds: int = 120

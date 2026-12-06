@@ -66,6 +66,7 @@ class RecipientViewModel(
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private var activeFetchJob: Job? = null
+    private var prefetchJob: Job? = null
 
     init {
         initialize()
@@ -231,7 +232,9 @@ class RecipientViewModel(
     }
 
     private fun loadViewerPage(binding: PersistedDeviceBinding, pageNumber: Int) {
-        val cacheKey = "${binding.serverUrl}:${binding.documentId}" to pageNumber
+        activeFetchJob?.cancel()
+        prefetchJob?.cancel()
+        val cacheKey = "${binding.serverUrl}:${binding.documentId}:${binding.deviceId}:${binding.activationRef}" to pageNumber
         val cached = memoryPageCache[cacheKey]
         if (cached != null && !cached.isRecycled) {
             _uiState.update {
@@ -244,10 +247,10 @@ class RecipientViewModel(
                     ),
                 )
             }
+            prefetchNextPage(binding, pageNumber, _uiState.value.viewer.totalPages)
             return
         }
 
-        activeFetchJob?.cancel()
         activeFetchJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -288,6 +291,34 @@ class RecipientViewModel(
                             ),
                         )
                     }
+                    prefetchNextPage(binding, pageNumber, _uiState.value.viewer.totalPages)
+                }
+            }
+        }
+    }
+
+    private fun prefetchNextPage(binding: PersistedDeviceBinding, currentPage: Int, totalPages: Int) {
+        val nextPage = currentPage + 1
+        if (nextPage > totalPages) return
+        val cacheKey = "${binding.serverUrl}:${binding.documentId}:${binding.deviceId}:${binding.activationRef}" to nextPage
+        val cached = memoryPageCache[cacheKey]
+        if (cached != null && !cached.isRecycled) return
+
+        prefetchJob = viewModelScope.launch {
+            when (val result = repository.fetchProtectedPageBitmap(binding, nextPage)) {
+                is VaultResult.Failure -> Unit
+                is VaultResult.Success -> {
+                    val viewer = _uiState.value.viewer
+                    val openBinding = viewer.documentBinding
+                    val stillViewingSameGrant = viewer.isOpen &&
+                        openBinding != null &&
+                        openBinding.deviceId == binding.deviceId &&
+                        openBinding.activationRef == binding.activationRef
+                    if (stillViewingSameGrant) {
+                        cacheBitmapInMemory(cacheKey, result.data)
+                    } else if (!result.data.isRecycled) {
+                        result.data.recycle()
+                    }
                 }
             }
         }
@@ -308,6 +339,7 @@ class RecipientViewModel(
     fun onViewerPausedOrBackgrounded() {
         if (!_uiState.value.viewer.isOpen) return
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
@@ -334,6 +366,7 @@ class RecipientViewModel(
 
     fun closeProtectedViewer() {
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
         }
@@ -362,7 +395,11 @@ class RecipientViewModel(
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
+        if (
+            failure.code == "DEVICE_REVOKED" ||
+            failure.code == "DEVICE_POLICY_BANNED" ||
+            failure.code == "DOCUMENT_DISABLED"
+        ) {
             repository.clearRecipientToken(binding)
             val bindings = repository.loadBindings()
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
@@ -374,10 +411,15 @@ class RecipientViewModel(
                 )
             }
         } else {
+            val userMessage = when (failure.code) {
+                "KEYSTORE_ERROR", "KEYSTORE_SIGN_ERROR" ->
+                    "This device's protected signing key is missing or unavailable. Do not reuse the already-consumed activation code. Ask the Owner to revoke this device binding and issue a fresh activation code before activating again."
+                else -> failure.message
+            }
             _uiState.update {
                 it.copy(
                     isBusy = false,
-                    errorBanner = failure.message,
+                    errorBanner = userMessage,
                 )
             }
         }
@@ -393,6 +435,7 @@ class RecipientViewModel(
 
     override fun onCleared() {
         activeFetchJob?.cancel()
+        prefetchJob?.cancel()
         purgeMemoryPageCache()
         super.onCleared()
     }

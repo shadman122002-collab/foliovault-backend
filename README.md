@@ -2,8 +2,6 @@
 
 FolioVault lets one owner assign separate PDFs to separate recipients. Each uploaded document has its own independent, single-use activation grant and may have **only one active bound Android device at a time**. One recipient/device may hold multiple separate document grants; the same PDF is not simultaneously shareable to multiple devices. The original PDF stays encrypted at rest in a private object store (Cloudflare R2 or Neon Object Storage), is decrypted and rendered into watermarked PNG page images inside a bounded server worker, and is viewed in a `FLAG_SECURE`-protected Jetpack Compose reader with memory-only page handling and zero disk cache.
 
----
-
 ## Architecture Overview
 
 1. **Android Client (`app/`)**:
@@ -16,7 +14,19 @@ FolioVault lets one owner assign separate PDFs to separate recipients. Each uplo
 2. **Cloud API (`backend/`)**:
    - **FastAPI + Alembic + PostgreSQL (Neon-supported)**: Stores document metadata, wrapped DEKs, salted HMAC-SHA256 activation-code hashes, bound device public keys (`key_security_level`), atomic single-use request nonces (`UNIQUE(device_id, nonce)`), owner credentials (Argon2id), and revocable owner sessions. A partial unique database index enforces one active device binding per document, including concurrent activation races.
    - **Envelope Encryption + Private Object Storage**: Each uploaded PDF gets a fresh 256-bit DEK (`AES-256-GCM`), wrapped by `MASTER_ENCRYPTION_KEY`, with ciphertext stored in configured private Cloudflare R2 or Neon Object Storage (or local encrypted directory for offline dev/tests).
-   - **Bounded Rendering Worker (`app/pdf_worker.py`)**: Per-request child process with sanitized environment, closed inherited file descriptors, and a stdin-only PDF pipe. The current defaults are `RLIMIT_AS=512MB`, `RLIMIT_CPU=15s`, a `25s` parent timeout, and one concurrent worker. `pypdfium2` + `Pillow` rasterize each page and bake a diagonal watermark (`recipient_label • activation_ref • Page X/Y`) directly into the PNG image. This is process/resource isolation, not a kernel network namespace or a full sandbox.
+   - **Bounded Rendering Worker (`app/pdf_worker.py`)**: Per-request child process with sanitized environment, closed inherited file descriptors, and a stdin-only PDF pipe. The current defaults are `RLIMIT_AS=320MB`, `RLIMIT_CPU=15s`, a `25s` parent timeout, and one concurrent worker. `pypdfium2` + `Pillow` rasterize each page and bake a diagonal watermark (`recipient_label • activation_ref • Page X/Y`) directly into the PNG image. This is process/resource isolation, not a kernel network namespace or a full sandbox.
+
+---
+
+## Chat safety and moderation
+
+FolioVault does **not** impose a blanket 18+ age gate. The safety requirement is to prevent adult/explicit or abusive language in chat for every user. Chat is text-only; there are no audio-message uploads or audio-storage routes.
+
+- The server checks outgoing Owner and Recipient chat text with a deterministic English/Bangla/Banglish filter. Flagged messages are blocked rather than saved or delivered.
+- On the first Recipient violation, the sender sees a Bangla/English warning and this Hadith reminder: “যে আল্লাহ ও শেষ দিনের প্রতি ঈমান রাখে, সে যেন ভালো কথা বলে অথবা নীরব থাকে।” — Sahih al-Bukhari 6018.
+- A second Recipient violation, even across a different document grant, blocks the same registered public-key identity from FolioVault Recipient access, including PDF, activation, challenge, token-renewal and chat routes. Owner review/reset is a deliberate, confirmed recovery path.
+- This is a registered-key application ban, not an Android OS-level lock or guaranteed physical-handset ban. Reinstalling or replacing the app key may create a different identity unless stronger attestation/managed-device controls are added.
+- The filter is a maintained rule list, not a complete AI classifier; unfamiliar spellings and context can cause missed detections or false positives. Keep tests and reviewed terms updated.
 
 ---
 
@@ -42,7 +52,7 @@ FolioVault lets one owner assign separate PDFs to separate recipients. Each uplo
 ### 1. Android Build & Robolectric Tests
 The Android source uses Gradle 9.3.1 and the versions declared in `gradle/libs.versions.toml`. Open the project root in Android Studio or the intended AI Studio build environment, allow Gradle sync, and run the `FolioVault` configuration or `:app:testDebugUnitTest` task.
 
-**Archive note:** this source archive currently contains `gradle/wrapper/gradle-wrapper.properties` but not the `gradlew` / `gradlew.bat` scripts or `gradle-wrapper.jar`. The standard Gradle wrapper CLI therefore cannot be used from this archive until those wrapper files are restored. No APK build is part of the current backend-completion phase.
+**Archive note:** this source archive currently contains `gradle/wrapper/gradle-wrapper.properties` but not the `gradlew` / `gradlew.bat` scripts or `gradle-wrapper.jar`. The standard Gradle wrapper CLI therefore cannot be used from this archive until those wrapper files are restored. Android CI now runs `:app:testDebugUnitTest` and `assembleDebug`, then uploads a temporary debug APK artifact after both succeed. This confirms automated unit/build validation only; physical-device acceptance remains a separate step.
 
 For local emulator testing, point the server URL to `http://10.0.2.2:8000`; for a deployed backend, use its actual HTTPS URL.
 
@@ -86,7 +96,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
    - `OWNER_BOOTSTRAP_SECRET`: Strong unique passphrase (>= 14 chars). Once the database bootstraps `version = 1` (or after you rotate via `/api/v1/owner/auth/rotate`), you may remove `OWNER_BOOTSTRAP_SECRET` from environment variables; the server never overwrites an existing DB credential.
 4. **Deploy Compute**:
    - **Render**: Connect the repository using `backend/render.yaml` (`rootDir: backend`), enter the database URL, owner bootstrap secret, encryption/signing secrets, and Neon Object Storage credentials in the Render Dashboard, and deploy. The Docker startup command applies Alembic migrations before starting Uvicorn. The free instance may need a larger plan for memory-intensive PDFs; verify real workloads before relying on it.
-   - **Fly.io**: From `backend/`, run `fly launch --no-deploy`, set secrets via `fly secrets set ...`, and `fly deploy`. The Fly release command applies Alembic migrations before machines are updated. The included machine is configured with 1 GB memory because the isolated PDF worker is allowed up to 512 MB.
+   - **Fly.io**: From `backend/`, run `fly launch --no-deploy`, set secrets via `fly secrets set ...`, and `fly deploy`. The Fly release command applies Alembic migrations before machines are updated. The included machine is configured with 1 GB memory because the isolated PDF worker is limited to 320 MB.
    - Production startup deliberately fails when PostgreSQL, a supported cloud object store, encryption/signing secrets, or an active Owner Console credential are missing. This prevents accidental production use of SQLite or ephemeral local storage.
 
 ---

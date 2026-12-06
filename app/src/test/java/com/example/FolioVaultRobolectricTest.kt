@@ -6,10 +6,16 @@ import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.DeviceSummaryDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerGrantItemDto
 import com.example.data.VaultRepository
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
@@ -21,10 +27,14 @@ import com.example.security.SecureBindingStore
 import com.example.ui.screens.ActivationScreen
 import com.example.ui.screens.DocumentVaultScreen
 import com.example.ui.screens.ProtectedPageViewerScreen
+import com.example.ui.screens.ChatThreadCard
+import com.example.ui.screens.OwnerConsoleScreen
 import com.example.ui.theme.FolioVaultTheme
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.ChatThreadUiState
+import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.ViewerState
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -272,8 +282,8 @@ class FolioVaultRobolectricTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Document A").assertIsDisplayed()
-        composeRule.onNodeWithText("Document B").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Document A", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("Document B", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("add_another_document_button").performScrollTo().assertIsDisplayed()
     }
 
@@ -320,4 +330,283 @@ class FolioVaultRobolectricTest {
             controller.pause().stop().destroy()
         }
     }
+    @Test
+    fun `chat ban reset requires an explicit owner confirmation`() {
+        var resetCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                ChatThreadCard(
+                    title = "Recipient",
+                    subtitle = "Protected PDF",
+                    thread = ChatThreadUiState(error = "DEVICE_POLICY_BANNED: access blocked"),
+                    isOwner = true,
+                    onRefresh = {},
+                    onResetLanguageBan = { resetCalled = true },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Review and restore chat access").performClick()
+        composeRule.onNodeWithText("Review FolioVault device ban?").assertIsDisplayed()
+        assertFalse(resetCalled)
+        composeRule.onNodeWithText("Restore FolioVault access").performClick()
+        assertTrue(resetCalled)
+    }
+
+    @Test
+    fun `owner revoke grant device and disable actions require confirmation`() {
+        var revokedGrant: String? = null
+        var revokedDevice: String? = null
+        var toggledDocument: Boolean? = null
+        var reissuedGrant: String? = null
+        val device = DeviceSummaryDto(
+            deviceId = "device-confirm",
+            activationRef = "REF-CONFIRM",
+            keyFingerprint = "AABBCC",
+            keyAlgorithm = "EC_P256",
+            keySecurityLevel = "UNKNOWN",
+            deviceLabel = "Test handset",
+            isRevoked = false,
+            createdAt = "2026-11-30T00:00:00Z",
+        )
+        val document = OwnerDocumentItemDto(
+            documentId = "doc-confirm",
+            title = "Confidential PDF",
+            recipientLabel = "Primary recipient",
+            ownerNote = "",
+            fileSizeBytes = 4096,
+            pageCount = 3,
+            isEnabled = true,
+            createdAt = "2026-11-30T00:00:00Z",
+            boundDevices = listOf(device),
+            grants = listOf(
+                OwnerGrantItemDto(
+                    grantId = "grant-confirm",
+                    recipientLabel = "Recipient A",
+                    isRevoked = false,
+                    boundDevices = listOf(device),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true, documents = listOf(document)),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = { reissuedGrant = it },
+                    onRevokeRecipientGrant = { revokedGrant = it },
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, enabled -> toggledDocument = enabled },
+                    onDeleteDocument = {},
+                    onRevokeDevice = { revokedDevice = it },
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Revoke Recipient").performScrollTo().performClick()
+        composeRule.onNodeWithText("Revoke recipient access?").assertIsDisplayed()
+        assertNull(revokedGrant)
+        composeRule.onNodeWithText("Revoke recipient").performClick()
+        assertEquals("grant-confirm", revokedGrant)
+
+        composeRule.onNodeWithTag("revoke_device_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Revoke this device binding?").assertIsDisplayed()
+        assertNull(revokedDevice)
+        composeRule.onNodeWithText("Revoke device").performClick()
+        assertEquals("device-confirm", revokedDevice)
+
+        composeRule.onNodeWithTag("toggle_doc_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Disable recipient access?").assertIsDisplayed()
+        assertNull(toggledDocument)
+        composeRule.onNodeWithText("Disable document").performClick()
+        assertEquals(false, toggledDocument)
+
+        composeRule.onNodeWithText("New Code").performScrollTo().performClick()
+        composeRule.onNodeWithText("Issue a replacement activation code?").assertIsDisplayed()
+        assertNull(reissuedGrant)
+        composeRule.onNodeWithText("Issue new code").performClick()
+        assertEquals("grant-confirm", reissuedGrant)
+    }
+
+    @Test
+    fun `revoking all owner sessions requires a second confirmation`() {
+        var revokeAllCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> },
+                    onRevokeAllSessions = { revokeAllCalled = true },
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
+        composeRule.onNodeWithText("Revoke All Active Sessions").performClick()
+        composeRule.onNodeWithText("Revoke all Owner sessions?").assertIsDisplayed()
+        assertFalse(revokeAllCalled)
+        composeRule.onNodeWithText("Revoke all sessions").performClick()
+        assertTrue(revokeAllCalled)
+    }
+
+    @Test
+    fun `recipient local unlink requires confirmation and explains server access remains active`() {
+        var unlinkCalled = false
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-local-remove",
+            documentId = "document-local-remove",
+            activationRef = "REF-LOCAL",
+            recipientLabel = "Recipient",
+            documentTitle = "Local removal test",
+            ownerNote = "",
+            pageCount = 2,
+            keyFingerprint = "FINGERPRINT-LOCAL",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.BoundVault(
+                            BoundGrantState(
+                                bindings = listOf(binding),
+                                activeTokenDeviceIds = emptySet(),
+                                tokenExpiresAtEpochSec = emptyMap(),
+                            ),
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = { unlinkCalled = true },
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("unlink_device_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "unlink_server_access_warning",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        assertFalse(unlinkCalled)
+        composeRule.onNodeWithText("Remove locally").performClick()
+        assertTrue(unlinkCalled)
+    }
+
+    @Test
+    fun `owner credential rotation requires a final confirmation`() {
+        var rotationCalled = false
+        composeRule.setContent {
+            FolioVaultTheme {
+                OwnerConsoleScreen(
+                    uiState = OwnerUiState(isAuthenticated = true),
+                    onServerUrlChange = {},
+                    onPassphraseChange = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onRefreshStorage = {},
+                    onDeleteOrphanStorageObject = {},
+                    onRefreshHistory = {},
+                    onClearHistory = {},
+                    onUploadPdf = { _, _, _, _, _ -> },
+                    onGenerateCode = {},
+                    onCreateRecipientGrant = { _, _ -> },
+                    onReissueGrantCode = {},
+                    onRevokeRecipientGrant = {},
+                    onDismissGeneratedCode = {},
+                    onToggleDocumentAccess = { _, _ -> },
+                    onDeleteDocument = {},
+                    onRevokeDevice = {},
+                    onRotateCredential = { _, _ -> rotationCalled = true },
+                    onRevokeAllSessions = {},
+                    onSignOut = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Admin security settings").performClick()
+        composeRule.onNodeWithText("Current Passphrase").performTextInput("current-owner-secret")
+        composeRule.onNodeWithText("New Passphrase (14+ chars)").performTextInput("A-new-owner-secret-2026")
+        composeRule.onNodeWithText("Rotate Secret").performClick()
+        composeRule.onNodeWithText("Rotate Owner credential?").assertIsDisplayed()
+        assertFalse(rotationCalled)
+        composeRule.onNodeWithText("Rotate credential").performClick()
+        assertTrue(rotationCalled)
+    }
+
+    @Test
+    fun `disabled recipient document local unlink also requires confirmation`() {
+        var unlinkCalled = false
+        val binding = PersistedDeviceBinding(
+            serverUrl = "https://api.example.com",
+            deviceId = "device-disabled-remove",
+            documentId = "document-disabled-remove",
+            activationRef = "REF-DISABLED",
+            recipientLabel = "Recipient",
+            documentTitle = "Disabled document",
+            ownerNote = "",
+            pageCount = 1,
+            keyFingerprint = "FINGERPRINT-DISABLED",
+            keySecurityLevel = "UNKNOWN",
+            keyAlias = "foliovault_device_signing_v1",
+        )
+        composeRule.setContent {
+            FolioVaultTheme {
+                DocumentVaultScreen(
+                    uiState = RecipientUiState(
+                        screenState = RecipientScreenState.Disabled(
+                            binding = binding,
+                            reason = "The Owner has paused this document.",
+                        ),
+                    ),
+                    onOpenDocument = {},
+                    onRenewToken = {},
+                    onUnlinkDevice = { unlinkCalled = true },
+                    onAddDocument = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("terminal_unlink_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Remove this document from this app?").assertIsDisplayed()
+        assertFalse(unlinkCalled)
+        composeRule.onNodeWithText("Remove locally").performClick()
+        assertTrue(unlinkCalled)
+    }
+
 }

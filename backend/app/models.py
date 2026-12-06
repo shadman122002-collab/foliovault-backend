@@ -130,7 +130,7 @@ class DeviceBinding(Base):
     )
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False)
     public_key_spki_b64: Mapped[str] = mapped_column(Text, nullable=False)
-    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False)
+    key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     key_algorithm: Mapped[str] = mapped_column(String(48), nullable=False)
     key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
