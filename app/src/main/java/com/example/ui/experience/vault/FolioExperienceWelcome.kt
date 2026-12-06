@@ -2,6 +2,7 @@ package com.example.ui.experience.vault
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -66,13 +67,18 @@ fun FolioExperienceWelcome(
                     color = FolioExperienceColors.InkSecondary,
                 )
             }
-            FolioExperienceVaultPortal(
-                progress = 0f,
-                cameraDistance = 7.2f,
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp),
-            )
+            ) {
+                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+                FolioExperienceVaultPortal(
+                    progress = 0f,
+                    cameraDistance = folioVaultCameraDistance(viewportAspect),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
             Text(
                 "FOLIOVAULT",
