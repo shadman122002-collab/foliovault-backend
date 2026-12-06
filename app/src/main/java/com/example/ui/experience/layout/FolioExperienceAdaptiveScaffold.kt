@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceCorners
-import com.example.ui.experience.design.FolioExperienceElevation
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 
