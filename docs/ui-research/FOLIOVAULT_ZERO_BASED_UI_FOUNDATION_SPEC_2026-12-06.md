@@ -98,9 +98,9 @@ Compose `Modifier.blur` is not backdrop blur. The initial foundation uses tint, 
 ## 4. Natural atmosphere and asset/privacy sheet
 
 Use the already documented authentic sources, not generated scenery:
-- Welcome: Banff alpine lake/mountain photo by Sergey Pesterev; the exact source page and static CDN URL are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`.
-- Workspace/reveal: misty evergreen forest photo by Martina Nette; the exact source page and static CDN URL are recorded in the same manifest.
-- The protected reader must not render either photo.
+- **Active source:** Banff alpine lake/mountain photo by Sergey Pesterev; the exact source page and static CDN URL are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. The same bounded G0 layer is used behind welcome, authorization reveal and non-Reader workspaces.
+- **Alternate source:** misty evergreen forest photo by Martina Nette; it remains researched in the manifest but is not currently requested by the app.
+- The protected reader must not render the active photo.
 - Every photo needs source page, creator, license, download/check date, checksum if bundled, and compact/medium/expanded focal crop note.
 - CDN delivery sends normal connection metadata (including IP/request headers); no FolioVault document IDs, tokens, device IDs, labels or profile details may be included in its request.
 - Offline/error fallback must remain a useful quiet pearl/cream G0 background. Local WebP bundling can be decided separately after provenance, size and checksum review.
@@ -168,7 +168,7 @@ Initial engineering guardrails (to be refined against actual target hardware):
 - One atmospheric photo request per active app scene at most; no animated/video wallpaper.
 - No live backdrop blur across the entire screen; no per-row blur; G2 effects stay on bounded transient surfaces.
 - No continuous parallax, looping particles, pulsing refraction or infinite ambient animations.
-- Static image crops should be cacheable; use the existing Coil dependency only for the named public static image sources. G4 reader should avoid the photo request.
+- The active static photo must use `FolioExperienceNaturalPhoto.kt`: one HTTPS request, a hard 12 MiB encoded-response cap (including responses without Content-Length), maximum 1600-pixel edge, RGB_565 decode and RAM-only ownership/recycling. Do not add a Coil disk cache or local image copy. G4 reader must avoid the photo request.
 - Keep 3D SceneView confined to the vault entry/reveal stages; dispose scene/native resources when the stage is removed.
 - No PDF page bitmap disk cache; keep the existing server-rendered, memory-only page flow and privacy-veil clearing.
 - Avoid per-frame layout work; use draw/layer transforms for purely visual motion where appropriate.
