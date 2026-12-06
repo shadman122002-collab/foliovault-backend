@@ -82,11 +82,9 @@ jobs:
         with:
           name: android-validation-diagnostics
           path: |
-            app/build/reports/lint-results-debug.html
-            app/build/reports/lint-results-debug.sarif
-            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
-            app/build/test-results/testDebugUnitTest/*.xml
-            app/build/reports/tests/testDebugUnitTest/**
+            app/build/reports/**
+            app/build/intermediates/lint_intermediate_text_report/**
+            app/build/test-results/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 7
 
