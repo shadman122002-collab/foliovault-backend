@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -39,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +71,7 @@ fun FolioRecipientHomeScreen(
     onOpenChat: () -> Unit,
     onOpenProfile: () -> Unit,
     onAddDocument: () -> Unit,
+    onRetryLocalAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
@@ -108,7 +106,7 @@ fun FolioRecipientHomeScreen(
                 title = "Local access could not be loaded",
                 detail = state.screenState.reason,
                 retryLabel = "Retry",
-                onRetry = onAddDocument,
+                onRetry = onRetryLocalAccess,
             )
             grants == null -> FolioExperienceEmptyPanel(
                 title = "No active document grants",
@@ -209,6 +207,7 @@ fun FolioRecipientLibraryScreen(
     selectedDeviceId: String?,
     onSelectGrant: (String) -> Unit,
     onAddDocument: () -> Unit,
+    onRetryLocalAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
@@ -248,8 +247,8 @@ fun FolioRecipientLibraryScreen(
             grants == null -> FolioExperienceErrorPanel(
                 title = "Recipient grants are unavailable",
                 detail = state.errorBanner ?: "Retry local bootstrap to read the encrypted grant list.",
-                retryLabel = "Retry",
-                onRetry = onAddDocument,
+                retryLabel = "Retry local access",
+                onRetry = onRetryLocalAccess,
             )
             grants.bindings.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "Your library is empty",
@@ -418,6 +417,7 @@ fun FolioRecipientGrantDetailScreen(
 fun FolioRecipientDeviceProfileScreen(
     state: RecipientUiState,
     onAddDocument: () -> Unit,
+    onRetryLocalAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
@@ -436,6 +436,8 @@ fun FolioRecipientDeviceProfileScreen(
             FolioExperienceErrorPanel(
                 title = "Local device profile unavailable",
                 detail = state.errorBanner ?: "Retry local bootstrap to load this device's grants.",
+                retryLabel = "Retry local access",
+                onRetry = onRetryLocalAccess,
             )
         } else {
             FolioG3ContentSurface(Modifier.fillMaxWidth()) {
