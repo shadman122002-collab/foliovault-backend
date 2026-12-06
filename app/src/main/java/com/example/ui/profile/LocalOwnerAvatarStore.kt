@@ -60,7 +60,14 @@ class LocalOwnerAvatarStore(
     private fun decodeImageFile(file: java.io.File): Bitmap? {
         if (!file.exists()) return null
         return try {
-            file.inputStream().use { BitmapFactory.decodeStream(it) }
+            val options = BitmapFactory.Options().apply {
+                // A private JPEG file has no resource density metadata; preserve its stored pixel
+                // dimensions instead of applying the current device's display-density scale.
+                inScaled = false
+            }
+            file.inputStream().use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            }
         } catch (_: Exception) {
             null
         }
