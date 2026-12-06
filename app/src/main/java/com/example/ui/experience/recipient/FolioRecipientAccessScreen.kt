@@ -253,7 +253,6 @@ fun FolioRecipientAccessScreen(
             onConfirm = {
                 confirmLocalRemoval = false
                 viewModel.unlinkDevice(blockedBinding.first)
-                onBack()
             },
         )
     }
