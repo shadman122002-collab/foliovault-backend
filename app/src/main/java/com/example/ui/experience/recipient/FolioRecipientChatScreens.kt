@@ -1,5 +1,6 @@
 package com.example.ui.experience.recipient
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -125,6 +127,10 @@ fun FolioRecipientConversationScreen(
 
     LaunchedEffect(binding.deviceId) {
         viewModel.loadChatTimeline(binding)
+    }
+    LaunchedEffect(state.chatStatus) {
+        if (state.chatStatus == "Chat request sent to the Owner.") openingMessage = ""
+        if (state.chatStatus == "Message sent.") draft = ""
     }
 
     Column(
@@ -283,10 +289,7 @@ fun FolioRecipientConversationScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
                     Button(
-                        onClick = {
-                            viewModel.sendChatMessage(binding, draft.trim())
-                            draft = ""
-                        },
+                        onClick = { viewModel.sendChatMessage(binding, draft.trim()) },
                         enabled = !state.isChatBusy && draft.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     ) {
