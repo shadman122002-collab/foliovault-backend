@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.material3.Text
