@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
@@ -67,6 +69,7 @@ fun FolioExperienceAuthorizationReveal(
                 .widthIn(max = 720.dp)
                 .fillMaxSize()
                 .align(Alignment.Center)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = FolioExperienceSpace.Lg, vertical = FolioExperienceSpace.Xl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -115,9 +118,10 @@ fun FolioExperienceAuthorizationReveal(
                 )
                 Button(
                     onClick = onContinue,
+                    enabled = progress.value >= 0.995f,
                     modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
-                    Text(if (progress.value < 0.995f) "Continue" else continueLabel)
+                    Text(if (progress.value < 0.995f) "Opening vault…" else continueLabel)
                 }
                 androidx.compose.material3.TextButton(onClick = onBack) {
                     Text("Return to workspace selection")
