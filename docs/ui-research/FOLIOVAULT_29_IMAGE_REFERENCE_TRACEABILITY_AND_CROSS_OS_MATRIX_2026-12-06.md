@@ -74,6 +74,50 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 - Owner/Recipient chat is API-backed. Upload uses the existing PDF contract and bounded in-memory handoff. Recipient grants use real device bindings. No mock remote folders, remote profile sync, favourites/trash or cloud-sync capabilities.
 - Lamp extension/retraction drives the lamp body/cable/shade/bulb treatment and page illumination from one progress value; page bitmap pixels are not modified.
 
+
+## Official-source refresh — 2026-12-06
+
+This refresh checks the cross-platform principles against current official documentation rather than treating visual resemblance as implementation evidence.
+
+| Platform/source | Verified guidance | FolioVault application |
+|---|---|---|
+| Apple Human Interface Guidelines — Materials | Liquid Glass is a functional layer for controls/navigation, distinct from content; use standard materials for content and apply Liquid Glass sparingly. | G1 is reserved for navigation and selected high-level controls; G3/G4 protect information and reading. |
+| Microsoft Fluent 2 — Material | Acrylic is a semi-transparent frosted material for transient, light-dismiss surfaces; Mica is a durable, opaque background-tinted base; Smoke dims behind blocking UI. | G2 is transient; G3 is durable; confirmation dialogs use a blocking scrim rather than turning all content into acrylic. |
+| KDE HIG — Layout and navigation | Position and spacing communicate importance, workflow and grouping; layouts adapt between desktop and mobile; bottom toolbars improve mobile reach. | Use meaningful grouping, thumb-reachable compact navigation, and list/detail panes only when the available window supports them. |
+| System76 COSMIC — Theming and UX | Coherent theming spans panels, docks, applets and apps; workspace/panel composition is modular and shortcuts support productivity. | Maintain one token language across surfaces and support keyboard/pointer use on larger windows without copying a desktop shell. |
+| GNOME HIG — Navigation and accessibility | Keep each view focused and digestible; prefer predictable in-window navigation; use descriptive accessible names and test keyboard, screen-reader and large-text behavior. | Keep route purpose clear, avoid unnecessary hierarchy, and preserve semantic labels/focus as acceptance requirements. |
+| Android adaptive apps | Layout decisions follow the current app-window size and fold posture; width classes are compact below 600dp, medium 600–840dp, expanded 840–1200dp, large 1200–1600dp and extra-large above 1600dp. | Keep phone-first single-pane navigation and add list/detail composition only when the measured window has sufficient width and height. |
+| Jetpack Compose blur | `Modifier.blur` blurs the composable's own layer; it is not backdrop blur of content behind a glass surface. | Current G1/G2 treatments are static tint/sheens/edges, not claimed live backdrop blur. |
+| Jetpack Compose animation | Draw-phase/graphics-layer animation is generally more efficient than causing repeated layout; spring, tween, sequential and concurrent APIs serve different motion needs. | Keep route transitions and Lamp properties state-driven, bounded and reduced-motion-aware; avoid animated scenery. |
+| Unsplash License | The standard license allows free commercial and non-commercial use, but excludes compiling images into a competing image service and does not grant separate trademark/person/artwork rights. | The documented nature photos remain static public assets; review visible third-party rights and keep attribution/provenance records. |
+
+### Official links checked
+
+- Apple Materials: https://developer.apple.com/design/human-interface-guidelines/materials
+- Apple Liquid Glass overview: https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass
+- Fluent 2 Material: https://fluent2.microsoft.design/material
+- Fluent Windows material guidance: https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/materials
+- KDE Layout and navigation: https://develop.kde.org/hig/layout_and_nav/
+- KDE Accessibility: https://develop.kde.org/hig/accessibility/
+- COSMIC Theming: https://system76.com/cosmic/theming
+- COSMIC UX: https://system76.com/cosmic/ux
+- GNOME Navigation: https://developer.gnome.org/hig/guidelines/navigation.html
+- GNOME Accessibility: https://developer.gnome.org/hig/guidelines/accessibility.html
+- Android adaptive apps: https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps
+- Android window size classes: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+- Compose blur: https://developer.android.com/develop/ui/compose/graphics/blur/overview
+- Compose animation: https://developer.android.com/develop/ui/compose/animation/quick-guide
+- Unsplash License: https://unsplash.com/license
+
+### User image-name resolution
+
+A standalone library file named `favimg.jpg` was not present in the available FolioVault source-material folders. The 29-image archive does contain `RefImg/fav.jpeg` (reference 09), a forest-backed glass workspace. The implementation and traceability matrix use that archive image as a composition reference only; they do not assume its photography is licensed for redistribution. If `favimg.jpg` refers to a different image, it has not been silently substituted.
+
+### Updated nature-scene implementation decision
+
+The user has explicitly reaffirmed the importance of nature scenes, nature backgrounds and gradient color treatment. The G0 photo layer is therefore applied across Owner and Recipient routes with lower opacity on messaging/security/profile views; the Welcome keeps the Banff lake image. Route-specific pearl/opal/sage gradients remain underneath. The protected Reader stays photo-free and matte G4. This expands the previous narrower Owner-only forest coverage while preserving the material hierarchy and readability boundary.
+
+
 ## Acceptance boundary
 
 This is a traceability record, not a completion certificate. Source mapping is not visual/runtime/device acceptance. No Gradle build, Kotlin compilation, lint, unit/UI/Android test, CI, emulator, screenshot render, APK or physical-device acceptance has been run or is authorized before the complete Owner + Recipient UI source gate. A source-only route/state completeness review must precede the pre-test report.
