@@ -63,22 +63,22 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun ownerRouteShowsPassphraseGateWithoutAuthenticating() {
-        composeRule.onNodeWithText("Owner workspace").performClick()
+        composeRule.onNodeWithText("Owner space").performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Owner workspace").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner space").assertIsDisplayed()
         composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
         composeRule.onNodeWithText("Owner Admin Passphrase").assertIsDisplayed()
-        composeRule.onNodeWithTag("owner_passphrase_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("experience_owner_passphrase_input").assertIsDisplayed()
 
         assertSecureWindow(false)
-        composeRule.onNodeWithTag("owner_passphrase_input").performTextInput("test-only-passphrase")
+        composeRule.onNodeWithTag("experience_owner_passphrase_input").performTextInput("test-only-passphrase")
         waitForSecureWindow(true)
         assertSecureWindow(true)
 
-        composeRule.onNodeWithTag("owner_passphrase_input").performTextClearance()
+        composeRule.onNodeWithTag("experience_owner_passphrase_input").performTextClearance()
         waitForSecureWindow(false)
         assertSecureWindow(false)
     }
@@ -144,20 +144,19 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.onNodeWithText("Recipient access").performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Add a protected document").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Bind this device").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Recipient space").assertIsDisplayed()
-        composeRule.onNodeWithText("Add a protected document").assertIsDisplayed()
+        composeRule.onNodeWithText("Bind this device").assertIsDisplayed()
         composeRule.onNodeWithText("One-time activation code").assertIsDisplayed()
         composeRule.onNodeWithText("Activate this device").assertIsDisplayed()
-        composeRule.onNodeWithTag("recipient_activation_code_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("experience_recipient_activation_code_input").assertIsDisplayed()
 
         assertSecureWindow(false)
-        composeRule.onNodeWithTag("recipient_activation_code_input").performTextInput("TEST-CODE-1234")
+        composeRule.onNodeWithTag("experience_recipient_activation_code_input").performTextInput("TEST-CODE-1234")
         waitForSecureWindow(true)
         assertSecureWindow(true)
 
-        composeRule.onNodeWithTag("recipient_activation_code_input").performTextClearance()
+        composeRule.onNodeWithTag("experience_recipient_activation_code_input").performTextClearance()
         waitForSecureWindow(false)
         assertSecureWindow(false)
     }
