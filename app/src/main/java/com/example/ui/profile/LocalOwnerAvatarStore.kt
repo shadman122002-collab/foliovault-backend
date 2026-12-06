@@ -75,13 +75,14 @@ class LocalOwnerAvatarStore(
                     inScreenDensity = Bitmap.DENSITY_NONE
                 }
                 BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
-                val sourceWidth = bounds.outWidth
-                val sourceHeight = bounds.outHeight
+                // JPEG SOF dimensions are the authoritative stored pixel size. BitmapFactory
+                // may report display-density-adjusted bounds in framework test environments.
+                val encodedDimensions = readJpegDimensions(encoded)
+                val sourceWidth = encodedDimensions?.first ?: bounds.outWidth
+                val sourceHeight = encodedDimensions?.second ?: bounds.outHeight
                 if (sourceWidth <= 0 || sourceHeight <= 0) return null
 
-                // Give the decoder an explicit 1:1 density mapping. A zero target density
-                // can fall back to the Robolectric/device display density on some decoder paths
-                // even with inScaled=false, enlarging a raw JPEG from 64 px to 100 px.
+                // Give the decoder an explicit 1:1 density mapping for this raw user image.
                 val decodeDensity = context.resources.displayMetrics.densityDpi.coerceAtLeast(1)
                 val options = BitmapFactory.Options().apply {
                     inScaled = false
@@ -112,6 +113,56 @@ class LocalOwnerAvatarStore(
         } catch (_: Exception) {
             null
         }
+    }
+
+    /**
+     * Reads the raw pixel dimensions from a JPEG Start Of Frame segment.
+     * This avoids interpreting user-uploaded JPEGs as density-qualified Android resources.
+     */
+    private fun readJpegDimensions(bytes: ByteArray): Pair<Int, Int>? {
+        if (bytes.size < 4 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) {
+            return null
+        }
+
+        val sofMarkers = setOf(
+            0xC0, 0xC1, 0xC2, 0xC3,
+            0xC5, 0xC6, 0xC7,
+            0xC9, 0xCA, 0xCB,
+            0xCD, 0xCE, 0xCF,
+        )
+        var offset = 2
+        while (offset < bytes.size) {
+            while (offset < bytes.size && (bytes[offset].toInt() and 0xFF) != 0xFF) {
+                offset++
+            }
+            while (offset < bytes.size && (bytes[offset].toInt() and 0xFF) == 0xFF) {
+                offset++
+            }
+            if (offset >= bytes.size) return null
+
+            val marker = bytes[offset++].toInt() and 0xFF
+            if (marker == 0xD9 || marker == 0xDA) return null
+            if (marker == 0x01 || marker in 0xD0..0xD8) continue
+            if (offset + 1 >= bytes.size) return null
+
+            val segmentLength =
+                ((bytes[offset].toInt() and 0xFF) shl 8) or
+                    (bytes[offset + 1].toInt() and 0xFF)
+            if (segmentLength < 2 || offset + segmentLength > bytes.size) return null
+
+            if (marker in sofMarkers) {
+                if (segmentLength < 8) return null
+                val height =
+                    ((bytes[offset + 3].toInt() and 0xFF) shl 8) or
+                        (bytes[offset + 4].toInt() and 0xFF)
+                val width =
+                    ((bytes[offset + 5].toInt() and 0xFF) shl 8) or
+                        (bytes[offset + 6].toInt() and 0xFF)
+                return if (width > 0 && height > 0) width to height else null
+            }
+            offset += segmentLength
+        }
+        return null
     }
 
     fun save(croppedBitmap: Bitmap): Boolean {
