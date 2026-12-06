@@ -52,6 +52,7 @@ import com.example.data.OwnerDocumentItemDto
 import com.example.security.KeySecurityLevel
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceConfirmDialog
 import com.example.ui.experience.shared.FolioExperienceContentGroup
@@ -245,7 +246,7 @@ private fun OwnerMetricSurface(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
 ) {
-    FolioG3ContentSurface(modifier = modifier, contentPadding = PaddingValues(FolioExperienceSpace.Md)) {
+    FolioG1SignatureSurface(modifier = modifier, contentPadding = PaddingValues(FolioExperienceSpace.Md)) {
         Icon(icon, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
         Text(value, style = MaterialTheme.typography.headlineMedium, color = FolioExperienceColors.InkPrimary)
         Text(label, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
