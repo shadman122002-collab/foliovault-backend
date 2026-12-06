@@ -36,14 +36,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -101,11 +107,15 @@ fun FolioExperienceAdaptiveScaffold(
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     val safeStart = safeInsets.calculateStartPadding(layoutDirection)
     val safeTop = safeInsets.calculateTopPadding()
+    var containerOrigin by remember { mutableStateOf(Offset.Zero) }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(safeInsets),
+            .padding(safeInsets)
+            .onGloballyPositioned { coordinates ->
+                containerOrigin = coordinates.positionInWindow()
+            },
     ) {
         val widthClass = when {
             maxWidth < 600.dp -> FolioExperienceWidthClass.COMPACT
@@ -124,8 +134,9 @@ fun FolioExperienceAdaptiveScaffold(
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.HORIZONTAL
                 }
                 ?.let { fold ->
-                    val topEdge = (with(density) { fold.bounds.top.toDp() } - safeTop).coerceAtLeast(0.dp)
-                    val bottomEdge = (with(density) { fold.bounds.bottom.toDp() } - safeTop).coerceAtLeast(topEdge)
+                    val containerTop = with(density) { containerOrigin.y.toDp() }
+                    val topEdge = (with(density) { fold.bounds.top.toDp() } - containerTop - safeTop).coerceAtLeast(0.dp)
+                    val bottomEdge = (with(density) { fold.bounds.bottom.toDp() } - containerTop - safeTop).coerceAtLeast(topEdge)
                     val gutter = (bottomEdge - topEdge).coerceAtLeast(0.dp)
                     val bottom = (maxHeight - bottomEdge).coerceAtLeast(0.dp)
                     if (topEdge >= 72.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
@@ -142,10 +153,11 @@ fun FolioExperienceAdaptiveScaffold(
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL
                 }
                 ?.let { fold ->
+                    val containerLeft = with(density) { containerOrigin.x.toDp() }
                     val leftEdge = with(density) { fold.bounds.left.toDp() }
                     val rightEdge = with(density) { fold.bounds.right.toDp() }
-                    val left = (leftEdge - safeStart).coerceAtLeast(0.dp)
-                    val rightStart = (rightEdge - safeStart).coerceAtLeast(left)
+                    val left = (leftEdge - containerLeft - safeStart).coerceAtLeast(0.dp)
+                    val rightStart = (rightEdge - containerLeft - safeStart).coerceAtLeast(left)
                     val gutter = (rightStart - left).coerceAtLeast(0.dp)
                     val right = (maxWidth - rightStart).coerceAtLeast(0.dp)
 
