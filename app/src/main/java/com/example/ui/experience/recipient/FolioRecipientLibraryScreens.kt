@@ -405,7 +405,6 @@ fun FolioRecipientGrantDetailScreen(
             onConfirm = {
                 confirmUnlink = false
                 viewModel.unlinkDevice(binding)
-                onBack()
             },
         )
     }
