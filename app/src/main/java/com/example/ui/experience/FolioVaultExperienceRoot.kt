@@ -492,6 +492,7 @@ fun FolioVaultExperienceRoot(
                                         recipientDestination = FolioRecipientDestination.LIBRARY.id
                                     },
                                     onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
+                                    onRetryLocalAccess = recipientViewModel::initialize,
                                     onOpenChat = {
                                         selectedRecipientChatDeviceId = null
                                         recipientViewModel.clearChatState()
@@ -513,7 +514,6 @@ fun FolioVaultExperienceRoot(
                                             onBack = {
                                                 recipientDetailOpen = false
                                             },
-                                            onOpenReader = {},
                                             onOpenChat = {
                                                 selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
                                                 recipientDestination = FolioRecipientDestination.MESSAGES.id
@@ -582,6 +582,7 @@ fun FolioVaultExperienceRoot(
                                         recipientDestination = FolioRecipientDestination.LIBRARY.id
                                     },
                                     onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
+                                    onRetryLocalAccess = recipientViewModel::initialize,
                                     onOpenChat = {
                                         selectedRecipientChatDeviceId = null
                                         recipientViewModel.clearChatState()
