@@ -132,3 +132,31 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 - Added an explicit TalkBack-readable semantic description to the Reader privacy veil so the paused/hidden-page state is represented as an announced semantic node as well as visible text and the Return to document action.
 - Updated vault visual direction documentation to match the active source exactly: Welcome uses the Banff lake image; authenticated Owner Overview/Documents use the misty forest image; Recipient and other Owner routes use photo-free gradients; Reader remains matte G4. The prior contradictory description has been removed.
 - Verified that the individual 29-image traceability matrix and cross-OS principle-to-code matrix are committed on main. All 29 references have an explicit disposition, including ideas intentionally not adopted as product features or themes.
+
+
+## 2026-12-06 continued Owner/Recipient completion pass
+
+### Owner and Recipient interaction corrections
+- Owner Devices now exposes the real server-side messaging-policy reset operation. A confirmation explains that this affects the messaging policy tied to the cryptographic device key only; it does not restore a revoked grant or re-enable a disabled document. The ViewModel reports the server's actual `affected_records` result. Device revoke and policy reset are mutually blocked while either operation is active.
+- Owner chat request decisions now expose only pending Recipient-originated requests for Accept/Decline. An Owner-originated pending request is shown as awaiting Recipient response. The Recipient can submit a new request after a previous request has been declined, with copy distinguishing which party declined.
+- Both Owner and Recipient chat threads show server-backed sent/read receipt information when available, expose timeline refresh, and scroll to the newest message after timeline updates.
+- Successful Owner/Recipient request create/accept/decline mutations are reflected locally before the follow-up timeline refresh. If refresh fails, the confirmed mutation is retained and the error is displayed rather than restoring stale pending actions. Creating a new Owner conversation clears the previously selected thread so the old conversation cannot appear beneath the new title.
+- Owner inbox rows and Recipient grant-chat picker selection are disabled while the corresponding timeline fetch is busy, preventing a selected conversation/device from getting out of sync with a rejected in-flight ViewModel request.
+- Recipient local unlink waits for local-store success before leaving grant detail. Failure remains visible and retryable; successful deletion is observed by the route state and returns to the remaining library or activation flow.
+- The Recipient add-document Back label now says "Back to workspace", while first-time activation continues to say "Back to role selection". Add-document cancellation is owned by the root route once rather than being invoked twice.
+
+### Reader, Vault and layout refinements
+- Reader privacy veil disables page navigation, zoom and Lamp controls; the Lamp retracts and dims while privacy is active, then returns to the user's previous Lamp preference after the veil is dismissed. Close remains available. The protected page bitmap remains unmodified and is not written to disk.
+- The Reader Lamp is a visible hanging fixture in the reader canvas. One animated progress value controls its cable, shade, bulb and warm ambient reading-canvas illumination. The same value retracts it before system Back/Close.
+- The authorization reveal is scrollable and its Continue action remains disabled until the door-opening sequence completes (or the reduced-motion path snaps directly to completion).
+- The procedural vault shell uses a warmer creamy pearl body, satin-lilac trim, translucent milky opal door, diffuse pearl backplane and restrained rose/lilac/cyan edge inlays. The Blue System Core remains a separate blue crystalline/circuit object; it is not recolored to the opal palette.
+- Adaptive list/detail and chat panes now use content-width thresholds that allow split composition at useful tablet widths after the navigation rail/sidebar has been accounted for. Compact phone layouts remain one-pane. Overflow menus use the transient porcelain/acrylic G2 material treatment.
+- Welcome, Owner/Recipient access, authorization reveal and Reader content now honor Android safe-drawing insets while their scene/background remains edge-to-edge.
+
+### Final source-only repository review
+- Current canonical `main` tree: 168 tracked files at the reviewed tree snapshot; no matches for the rejected UI package directories, old UI font directory, old launcher/vault image names or removed legacy color resource.
+- The active experience package contains 23 Kotlin source files. A fresh static scan found no TODO/FIXME, coming-soon, sample/demo/fake/dummy/placeholder markers and no duplicate import lines in those files.
+- The Owner startup instrumented-test assertion was updated to check the new `OWNER AUTHENTICATION` screen heading instead of the deleted/obsolete post-navigation `Owner space` button. This updates test source only; no test was executed.
+- Source paths and state coverage now include Owner access, overview, searchable documents/detail, PDF upload, device/security/session controls, local profile, chat inbox/request/thread, Recipient bootstrap/activation/add-grant, home/library/grant detail, local device profile, chat request/thread, protected Reader, Lamp, vault approach/authorization reveal, and compact/medium/expanded plus fold-aware navigation.
+- Remote folders, remote profile sync, and other unsupported API features remain absent rather than simulated.
+- **No Gradle sync, Kotlin compile, lint, test, CI, emulator, screenshot render, APK build, deployment or physical-device acceptance was run.** This source-completion checkpoint is the pre-test boundary requested by the user; the next permitted step is to deliver the pre-test report and wait for the user's approval before any build/test/verification work.
