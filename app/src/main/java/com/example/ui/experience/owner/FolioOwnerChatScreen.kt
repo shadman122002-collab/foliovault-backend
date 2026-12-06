@@ -90,7 +90,7 @@ fun FolioOwnerChatScreen(
     }
 
     LaunchedEffect(state.chatStatus) {
-        if (state.chatStatus == "Message request sent to the bound Recipient device.") {
+        if (state.chatStatus?.startsWith("Request sent.") == true) {
             openingMessage = ""
             showNewRequest = false
         }
