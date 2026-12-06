@@ -212,7 +212,7 @@ fun FolioProtectedDocumentReaderScreen(
                             error = pageError,
                             zoom = zoom,
                             pan = pan,
-                                            onTransform = { gestureZoom, gesturePan ->
+                            onTransform = { gestureZoom, gesturePan ->
                                 val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
                                 zoom = nextZoom
                                 val maxPanX = 280f * density * (nextZoom - 1f)
