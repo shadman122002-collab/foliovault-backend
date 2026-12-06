@@ -82,7 +82,6 @@ fun FolioRecipientAccessScreen(
     ) {
         TextButton(
             onClick = {
-                if (isAddingDocument) viewModel.cancelAddingDocument()
                 viewModel.updateActivationCode("")
                 onBack()
             },
