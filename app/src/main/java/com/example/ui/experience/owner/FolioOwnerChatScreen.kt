@@ -293,6 +293,7 @@ private fun FolioOwnerChatInboxPane(
                         FolioOwnerConversationRow(
                             conversation = conversation,
                             selected = conversation.id == state.selectedChatConversationId,
+                            enabled = !state.isChatBusy,
                             onClick = { viewModel.openChatConversation(conversation.id) },
                         )
                     }
@@ -306,12 +307,13 @@ private fun FolioOwnerChatInboxPane(
 private fun FolioOwnerConversationRow(
     conversation: ChatConversationItemDto,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     FolioG3ContentSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentPadding = PaddingValues(FolioExperienceSpace.Md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
