@@ -16,13 +16,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +44,8 @@ import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
+import com.example.ui.experience.shared.FolioExperienceConfirmDialog
+import com.example.ui.experience.shared.FolioExperienceEmptyPanel
 import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -59,6 +67,12 @@ fun FolioRecipientAccessScreen(
     val isAddingDocument = state.isAddingDocument
     val showActivation = needsActivation || isAddingDocument
     val isBoundWithoutAdd = state.screenState is RecipientScreenState.BoundVault && !isAddingDocument
+    val blockedBinding = when (val screen = state.screenState) {
+        is RecipientScreenState.Disabled -> screen.binding to screen.reason
+        is RecipientScreenState.Revoked -> screen.binding to screen.reason
+        else -> null
+    }
+    var confirmLocalRemoval by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -163,6 +177,40 @@ fun FolioRecipientAccessScreen(
                     }
                 }
             }
+            blockedBinding != null -> {
+                val (binding, reason) = blockedBinding
+                FolioG1SignatureSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+                ) {
+                    Icon(Icons.Outlined.Security, contentDescription = null, tint = FolioExperienceColors.Warning)
+                    FolioExperienceSectionHeading(
+                        title = if (state.screenState is RecipientScreenState.Revoked) {
+                            "This device was revoked"
+                        } else {
+                            "Document access is disabled"
+                        },
+                        supportingText = binding.documentTitle,
+                    )
+                    FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                        Text(reason, style = MaterialTheme.typography.bodyMedium)
+                        Text("Activation reference: " + binding.activationRef, style = MaterialTheme.typography.bodySmall)
+                        Text("Key fingerprint: " + binding.keyFingerprint, style = MaterialTheme.typography.bodySmall)
+                    }
+                    OutlinedButton(
+                        onClick = { confirmLocalRemoval = true },
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text("Remove local grant")
+                    }
+                    Text(
+                        "Removing this grant only clears this device's saved record and RAM token. It does not change the server-side revocation or disabled state.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioExperienceColors.InkSecondary,
+                    )
+                }
+            }
             isBoundWithoutAdd -> {
                 FolioG1SignatureSurface(
                     modifier = Modifier.fillMaxWidth(),
@@ -192,5 +240,21 @@ fun FolioRecipientAccessScreen(
                 )
             }
         }
+    }
+
+    if (confirmLocalRemoval && blockedBinding != null) {
+        FolioExperienceConfirmDialog(
+            title = "Remove this local grant?",
+            body = "This deletes the encrypted local grant metadata and its in-memory access token. Server-side access remains disabled or revoked.",
+            confirmLabel = "Remove local grant",
+            destructive = true,
+            busy = state.isBusy,
+            onDismiss = { if (!state.isBusy) confirmLocalRemoval = false },
+            onConfirm = {
+                confirmLocalRemoval = false
+                viewModel.unlinkDevice(blockedBinding.first)
+                onBack()
+            },
+        )
     }
 }
