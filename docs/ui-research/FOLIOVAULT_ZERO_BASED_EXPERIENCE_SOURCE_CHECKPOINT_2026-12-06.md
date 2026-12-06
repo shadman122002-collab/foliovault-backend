@@ -220,3 +220,27 @@ These are source-text consistency checks only. They do not prove Kotlin compilat
 - These improve source semantics; TalkBack, keyboard focus traversal, screen-reader wording and physical-device accessibility remain unverified.
 
 No Gradle sync/build, dependency resolution, test, lint, CI, emulator, screenshot, APK, deployment, GPU profile, TalkBack or physical-device test was run.
+
+## Final UI source-only completion checkpoint — 2026-12-06
+
+### Newly closed source gaps
+- The protected Reader now uses physical hinge coordinates for vertical book and horizontal tabletop compositions. Controls and protected page viewport occupy separate physical panes; insufficient pane dimensions trigger a resize/close state rather than spanning protected content across the hinge.
+- Compact Reader continues to use the single-pane toolbar, continuous page list and footer controls. Book/tabletop branches share the same ViewModel, LazyListState, visible-page requests, retry callbacks, zoom/pan, Lamp progress and privacy veil.
+- Reader Lamp page light now has a restrained rendering overlay over the visible page area while the source page bitmap remains unmodified.
+- Welcome and authorization reveal use aspect-responsive camera framing for the SceneView/Filament vault.
+- SceneView PBR and unlit MaterialInstances are explicitly released with MaterialLoader.destroyMaterialInstance.
+- SceneView 4.79.0 build metadata is aligned with AGP 9.5.3, Gradle 9.9.2, Kotlin/Compose 2.4.21, Compose BOM 2026.09.00, compileSdk 37 and Java/Kotlin target 21. minSdk 24 and targetSdk 36 remain unchanged.
+- Custom Owner document rows, Owner chat conversation rows, Recipient grant rows and Recipient chat-picker rows expose Button semantics; selection is also exposed where a current selected item exists.
+
+### Final source-only repository review
+- Re-read all 23 Kotlin files in app/src/main/java/com/example/ui/experience/ and MainActivity. No duplicate imports or TODO/FIXME/demo/fake/dummy/placeholder/coming-soon markers were found in the 23 experience files.
+- MainActivity composes FolioVaultExperienceRoot and retains existing Owner/Recipient ViewModels, FLAG_SECURE policy, lifecycle privacy veil and window-focus callbacks.
+- The current main tree has no rejected legacy presentation package directories, old font directory or enumerated retired vault/logo visual assets. Legacy commits remain in Git history for traceability; the separate historical repository is outside this canonical-tree audit.
+- The source tree contains the complete route set: Welcome/authorization; Owner access, overview, documents/detail, upload, devices, security/session and local profile; Recipient bootstrap/activation/add-grant, home/library/detail/device profile; Owner/Recipient chat; protected Reader/Lamp; compact/medium/expanded, vertical book and horizontal tabletop adaptive paths.
+- The UI remains Light Mode only. Nature G0 is present on Welcome and Owner/Recipient routes, with route-specific opacity and pearl/opal/sage gradients. Reader remains photo-free matte G4. ZIP imagery remains reference-only unless independently licensed.
+- Unsupported remote folder CRUD/profile sync/favourites/trash/cloud-sync surfaces remain absent rather than simulated.
+
+### Verification boundary and handoff
+- This is a source-completion/pre-test checkpoint. No Gradle sync, dependency resolution, Kotlin compile, lint, unit/UI/Android test, CI, emulator render, screenshot capture, APK, deployment, GPU profiling, TalkBack session or physical device/foldable acceptance was run.
+- The previous gate remains: after this full Owner + Recipient source-completion report is delivered, wait for the user's explicit approval before the section-wise build/test/verification sequence.
+- Rendered visual fidelity, contrast over actual image/glass composites, responsive behavior, focus/TalkBack, photo decode/memory, Filament GPU performance and physical foldable behavior are still acceptance checks—not source-level claims.
