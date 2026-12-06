@@ -145,7 +145,12 @@ fun FolioRecipientConversationScreen(
         if (count > 0) messageListState.animateScrollToItem(count - 1)
     }
     LaunchedEffect(state.chatStatus) {
-        if (state.chatStatus == "Chat request sent to the Owner.") openingMessage = ""
+        if (
+            state.chatStatus == "Chat request sent to the Owner." ||
+            state.chatStatus?.startsWith("Request submitted.") == true
+        ) {
+            openingMessage = ""
+        }
         if (state.chatStatus == "Message sent.") draft = ""
     }
 
