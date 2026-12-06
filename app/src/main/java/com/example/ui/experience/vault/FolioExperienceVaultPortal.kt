@@ -1,7 +1,6 @@
 package com.example.ui.experience.vault
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -324,9 +323,6 @@ private fun rememberFolioPortalMaterial(
             roughness = roughness,
             reflectance = reflectance,
         )
-    }
-    DisposableEffect(materialLoader, instance) {
-        onDispose { materialLoader.destroyMaterialInstance(instance) }
     }
     return instance
 }
