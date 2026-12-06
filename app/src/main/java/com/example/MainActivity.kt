@@ -23,12 +23,25 @@ import com.example.ui.viewmodel.RecipientViewModel
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS =
+            "com.example.extra.DISABLE_HEAVY_VISUALS_FOR_TESTS"
+    }
+
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Keep release rendering untouched. Instrumented navigation/security tests can
+        // skip the expensive software-rendered 3D portal; a dedicated smoke test still
+        // launches the normal renderer without this extra.
+        val renderHeavyVisuals = !(
+            BuildConfig.DEBUG &&
+                intent.getBooleanExtra(EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, false)
+            )
 
         val repository = VaultRepository(
             bindingStore = SecureBindingStore(applicationContext),
@@ -81,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 recipientState = recipientState,
                 ownerViewModel = ownerViewModel,
                 recipientViewModel = recipientViewModel,
+                renderHeavyVisuals = renderHeavyVisuals,
             )
         }
     }

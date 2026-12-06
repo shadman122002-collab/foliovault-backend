@@ -131,6 +131,7 @@ fun FolioVaultExperienceRoot(
     recipientState: RecipientUiState,
     ownerViewModel: OwnerViewModel,
     recipientViewModel: RecipientViewModel,
+    renderHeavyVisuals: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.WELCOME.name) }
@@ -317,6 +318,7 @@ fun FolioVaultExperienceRoot(
     // Nature atmosphere belongs to the environment layer across both workspaces.
     // The protected Reader is deliberately excluded so G4 remains photo-free and matte.
     val naturalPhotoVariant = when {
+        !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
         selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
@@ -471,6 +473,7 @@ fun FolioVaultExperienceRoot(
                     onRecipientSelected = {
                         workspace = FolioExperienceWorkspace.RECIPIENT.name
                     },
+                    renderVaultPortal = renderHeavyVisuals,
                     modifier = modifier,
                 )
             }

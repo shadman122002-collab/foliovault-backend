@@ -42,6 +42,7 @@ import com.example.ui.experience.design.FOLIO_NATURAL_PHOTO_CREDITS
 fun FolioExperienceWelcome(
     onOwnerSelected: () -> Unit,
     onRecipientSelected: () -> Unit,
+    renderVaultPortal: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     FolioVaultAtmosphere(
@@ -72,12 +73,16 @@ fun FolioExperienceWelcome(
                     .fillMaxWidth()
                     .height(300.dp),
             ) {
-                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
-                FolioExperienceVaultPortal(
-                    progress = 0f,
-                    cameraDistance = folioVaultCameraDistance(viewportAspect),
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (renderVaultPortal) {
+                    val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+                    FolioExperienceVaultPortal(
+                        progress = 0f,
+                        cameraDistance = folioVaultCameraDistance(viewportAspect),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Spacer(Modifier.fillMaxSize())
+                }
             }
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
             Text(

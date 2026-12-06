@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.security.AndroidKeystoreAesGcmCipher
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import org.junit.Assert.assertEquals
@@ -32,7 +35,14 @@ import java.util.UUID
 class FolioVaultStartupInstrumentedTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createAndroidComposeRule(
+        ActivityScenarioRule<MainActivity>(
+            Intent(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                MainActivity::class.java,
+            ).putExtra(MainActivity.EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, true),
+        ),
+    )
 
     private fun waitForSecureWindow(expected: Boolean) {
         composeRule.waitUntil(timeoutMillis = 5_000) {
