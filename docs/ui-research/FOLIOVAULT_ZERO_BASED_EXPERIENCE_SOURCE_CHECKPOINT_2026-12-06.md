@@ -266,3 +266,12 @@ This is source-level interaction implementation only. No pinch/scroll/render beh
 - Current Android API surface exposes chat inbox/timeline, request creation/accept/reject, message send and the Owner device policy-reset endpoint. The backend's moderation behavior is a rule/phrase-based message filter with violation counters/policy ban and Owner reset.
 - No Android/backend route contract was found for per-message report, user block, conversation close/reopen or an Owner moderation-review queue. Those controls remain absent rather than simulated; the server-side ChatConversation.is_closed model field alone does not supply an operational client contract.
 - The Owner Devices screen exposes the real policy-reset endpoint with a confirmation and explains that it does not restore a revoked grant or re-enable a disabled document.
+
+## Final Reader transform and shared fold-state refinement — 2026-12-06
+
+- Per-page transforms are now scoped to the exact grant tuple (server URL, document ID and device ID). Switching grants clears the previous page transforms and scroll position; separate documents cannot inherit another grant's page zoom/pan state.
+- The zoom control reads the current page selected by the Reader ViewModel. Pinch/pan gestures update only the page item that received the gesture. Previous/Next navigation no longer resets the destination page's saved in-memory transform.
+- The Root is now the single WindowInfoTracker fold observer. It passes the same fold information to the adaptive workspace scaffold and Reader; Owner Chat receives the same separating-fold Boolean. This avoids redundant posture observers and prevents nested split panes inside a physical fold layout.
+- Source read-back confirms one rememberFolioExperienceFoldInfo() call in the active UI tree's Root, with the shared value passed to the scaffold, Reader and Owner Chat.
+
+No build, compile, performance profile, emulator, TalkBack or physical-device/foldable acceptance was run.
