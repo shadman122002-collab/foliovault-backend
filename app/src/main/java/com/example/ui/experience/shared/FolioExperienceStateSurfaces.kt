@@ -115,6 +115,7 @@ fun FolioExperienceEmptyPanel(
     detail: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    actionEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     FolioG3ContentSurface(
@@ -136,7 +137,11 @@ fun FolioExperienceEmptyPanel(
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkSecondary)
             if (!actionLabel.isNullOrBlank() && onAction != null) {
                 Spacer(Modifier.height(FolioExperienceSpace.Xs))
-                Button(onClick = onAction, modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget)) {
+                Button(
+                    onClick = onAction,
+                    enabled = actionEnabled,
+                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                ) {
                     Text(actionLabel)
                 }
             }
