@@ -132,6 +132,8 @@ fun FolioRecipientConversationScreen(
     val isOpenOwnerRequest = timeline?.requests.orEmpty().any {
         it.senderRole.equals("owner", ignoreCase = true) && it.status.equals("pending", ignoreCase = true)
     }
+    val latestRequestWasRecipientSent = timeline?.requests?.firstOrNull()
+        ?.senderRole.equals("recipient", ignoreCase = true)
     val conversationAccepted = timeline?.requestStatus.equals("accepted", ignoreCase = true) ||
         timeline?.requests.orEmpty().any { it.status.equals("accepted", ignoreCase = true) }
 
@@ -252,10 +254,18 @@ fun FolioRecipientConversationScreen(
                 } else if (timeline.requestStatus.equals("rejected", true) && !conversationAccepted) {
                     FolioExperienceContentGroup(
                         title = "Request declined",
-                        supportingText = "The Owner declined the previous request. You can send another request when you still need to contact them.",
+                        supportingText = if (latestRequestWasRecipientSent) {
+                            "The Owner declined your previous request. You can submit another request if you still need to contact them."
+                        } else {
+                            "You declined the Owner's previous request. You can now send a new request when you need to contact them."
+                        },
                     ) {
                         FolioExperienceMessage(
-                            "The previous request was declined. A new request will be reviewed separately.",
+                            if (latestRequestWasRecipientSent) {
+                                "The Owner declined your previous request. A new request will be reviewed separately."
+                            } else {
+                                "You declined the Owner's request. A new Recipient request will be reviewed separately."
+                            },
                             FolioExperienceMessageKind.INFO,
                         )
                         OutlinedTextField(
