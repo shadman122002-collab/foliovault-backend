@@ -48,7 +48,9 @@ class MainActivity : ComponentActivity() {
             val lifecycleOwner = LocalLifecycleOwner.current
 
             val shouldEnforceSecureWindow =
-                ownerState.hasSensitiveCredentialInput || recipientState.shouldEnforceFlagSecure
+                ownerState.hasSensitiveCredentialInput ||
+                ownerState.latestGeneratedCode != null ||
+                recipientState.shouldEnforceFlagSecure
 
             SideEffect {
                 val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
