@@ -119,12 +119,24 @@ fun FolioProtectedDocumentReaderScreen(
     val listState = rememberLazyListState()
     val lampPosition = remember { Animatable(FOLIO_READER_LAMP_RETRACTED) }
     var lampEnabled by rememberSaveable { mutableStateOf(true) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
+    var pageTransforms by remember { mutableStateOf(emptyMap<Int, FolioReaderPageTransform>()) }
     var isClosing by remember { mutableStateOf(false) }
 
     val interactionEnabled = !viewer.isPrivacyVeilActive && !isClosing
     val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
+    val currentPageZoom = pageTransforms[viewer.currentPage]?.zoom ?: 1f
+
+    fun updatePageTransform(pageNumber: Int, gestureZoom: Float, gesturePan: Offset) {
+        val current = pageTransforms[pageNumber] ?: FolioReaderPageTransform()
+        val nextZoom = (current.zoom * gestureZoom).coerceIn(1f, 4f)
+        val maxPanX = 280f * density.density * (nextZoom - 1f)
+        val maxPanY = 420f * density.density * (nextZoom - 1f)
+        val nextPan = Offset(
+            (current.pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
+            (current.pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
+        )
+        pageTransforms = pageTransforms + (pageNumber to FolioReaderPageTransform(nextZoom, nextPan))
+    }
 
     LaunchedEffect(viewer.isOpen, lampEnabled, viewer.isPrivacyVeilActive, animationsEnabled) {
         if (viewer.isOpen) {
@@ -175,34 +187,25 @@ fun FolioProtectedDocumentReaderScreen(
     }
 
     fun zoomIn() {
-        zoom = (zoom * 1.25f).coerceAtMost(4f)
+        updatePageTransform(viewer.currentPage, 1.25f, Offset.Zero)
     }
 
     fun zoomOut() {
-        zoom = (zoom / 1.25f).coerceAtLeast(1f)
-        val maxPanX = 280f * density.density * (zoom - 1f)
-        val maxPanY = 420f * density.density * (zoom - 1f)
-        pan = Offset(
-            pan.x.coerceIn(-maxPanX, maxPanX),
-            pan.y.coerceIn(-maxPanY, maxPanY),
-        )
+        updatePageTransform(viewer.currentPage, 1f / 1.25f, Offset.Zero)
     }
 
     fun resetZoom() {
-        zoom = 1f
-        pan = Offset.Zero
+        pageTransforms = pageTransforms + (viewer.currentPage to FolioReaderPageTransform())
     }
 
     fun previousPage() {
         val page = (viewer.currentPage - 1).coerceAtLeast(1)
-        resetZoom()
         viewModel.navigateToPage(page)
         scope.launch { listState.animateScrollToItem(page - 1) }
     }
 
     fun nextPage() {
         val page = (viewer.currentPage + 1).coerceAtMost(viewer.totalPages)
-        resetZoom()
         viewModel.navigateToPage(page)
         scope.launch { listState.animateScrollToItem(page - 1) }
     }
@@ -291,7 +294,7 @@ fun FolioProtectedDocumentReaderScreen(
                         title = documentTitle,
                         currentPage = viewer.currentPage,
                         totalPages = viewer.totalPages,
-                        zoom = zoom,
+                        zoom = currentPageZoom,
                         lampEnabled = lampEnabled && !viewer.isPrivacyVeilActive,
                         interactionEnabled = interactionEnabled,
                         onToggleLamp = { lampEnabled = !lampEnabled },
@@ -316,18 +319,8 @@ fun FolioProtectedDocumentReaderScreen(
                         listState = listState,
                         lampProgress = lampPosition.value,
                         lampEnabled = lampEnabled,
-                        zoom = zoom,
-                        pan = pan,
-                        onTransform = { gestureZoom, gesturePan ->
-                            val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                            zoom = nextZoom
-                            val maxPanX = 280f * density.density * (nextZoom - 1f)
-                            val maxPanY = 420f * density.density * (nextZoom - 1f)
-                            pan = Offset(
-                                (pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
-                                (pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
-                            )
-                        },
+                        pageTransforms = pageTransforms,
+                        onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
@@ -357,7 +350,7 @@ fun FolioProtectedDocumentReaderScreen(
                         FolioReaderPageControls(
                             currentPage = viewer.currentPage,
                             totalPages = viewer.totalPages,
-                            zoom = zoom,
+                            zoom = currentPageZoom,
                             interactionEnabled = interactionEnabled,
                             onZoomIn = ::zoomIn,
                             onZoomOut = ::zoomOut,
@@ -377,18 +370,8 @@ fun FolioProtectedDocumentReaderScreen(
                         listState = listState,
                         lampProgress = lampPosition.value,
                         lampEnabled = lampEnabled,
-                        zoom = zoom,
-                        pan = pan,
-                        onTransform = { gestureZoom, gesturePan ->
-                            val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                            zoom = nextZoom
-                            val maxPanX = 280f * density.density * (nextZoom - 1f)
-                            val maxPanY = 420f * density.density * (nextZoom - 1f)
-                            pan = Offset(
-                                (pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
-                                (pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
-                            )
-                        },
+                        pageTransforms = pageTransforms,
+                        onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
@@ -422,18 +405,8 @@ fun FolioProtectedDocumentReaderScreen(
                         listState = listState,
                         lampProgress = lampPosition.value,
                         lampEnabled = lampEnabled,
-                        zoom = zoom,
-                        pan = pan,
-                        onTransform = { gestureZoom, gesturePan ->
-                            val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                            zoom = nextZoom
-                            val maxPanX = 280f * density.density * (nextZoom - 1f)
-                            val maxPanY = 420f * density.density * (nextZoom - 1f)
-                            pan = Offset(
-                                (pan.x + gesturePan.x).coerceIn(-maxPanX, maxPanX),
-                                (pan.y + gesturePan.y).coerceIn(-maxPanY, maxPanY),
-                            )
-                        },
+                        pageTransforms = pageTransforms,
+                        onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
@@ -443,7 +416,7 @@ fun FolioProtectedDocumentReaderScreen(
                     FolioReaderPageControls(
                         currentPage = viewer.currentPage,
                         totalPages = viewer.totalPages,
-                        zoom = zoom,
+                        zoom = currentPageZoom,
                         interactionEnabled = interactionEnabled,
                         onZoomIn = ::zoomIn,
                         onZoomOut = ::zoomOut,
@@ -456,6 +429,11 @@ fun FolioProtectedDocumentReaderScreen(
         }
     }
 }
+
+private data class FolioReaderPageTransform(
+    val zoom: Float = 1f,
+    val pan: Offset = Offset.Zero,
+)
 
 private data class FolioReaderBookPaneMetrics(
     val leftWidth: Dp,
@@ -475,9 +453,8 @@ private fun FolioReaderPageViewport(
     listState: androidx.compose.foundation.lazy.LazyListState,
     lampProgress: Float,
     lampEnabled: Boolean,
-    zoom: Float,
-    pan: Offset,
-    onTransform: (Float, Offset) -> Unit,
+    pageTransforms: Map<Int, FolioReaderPageTransform>,
+    onTransform: (Int, Float, Offset) -> Unit,
     onRetry: (Int) -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
@@ -512,19 +489,22 @@ private fun FolioReaderPageViewport(
                     val loading = pageNumber in viewer.loadingPages ||
                         (viewer.currentPage == pageNumber && viewer.isLoadingPage)
 
+                    val pageTransform = pageTransforms[pageNumber] ?: FolioReaderPageTransform()
                     FolioReaderPage(
                         pageNumber = pageNumber,
                         bitmap = bitmap,
                         loading = loading,
                         error = pageError,
-                        zoom = zoom,
-                        pan = pan,
+                        zoom = pageTransform.zoom,
+                        pan = pageTransform.pan,
                         lampIntensity = if (
                             pageNumber == lampPageNumber &&
                             lampEnabled &&
                             !viewer.isPrivacyVeilActive
                         ) lampProgress else 0f,
-                        onTransform = onTransform,
+                        onTransform = { gestureZoom, gesturePan ->
+                            onTransform(pageNumber, gestureZoom, gesturePan)
+                        },
                         onRetry = { onRetry(pageNumber) },
                     )
                 }
