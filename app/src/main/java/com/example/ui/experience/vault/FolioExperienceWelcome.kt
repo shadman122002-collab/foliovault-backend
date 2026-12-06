@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.vault.FolioExperienceVaultPortal
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultAtmosphere
 import com.example.ui.experience.design.FolioAtmosphereScene
@@ -59,10 +60,12 @@ fun FolioExperienceWelcome(
             verticalArrangement = Arrangement.Center,
         ) {
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
-            FolioExperienceCoreMark(
+            FolioExperienceVaultPortal(
+                progress = 0f,
+                cameraDistance = 7.2f,
                 modifier = Modifier
-                    .size(176.dp)
-                    .padding(FolioExperienceSpace.Sm),
+                    .fillMaxWidth()
+                    .height(300.dp),
             )
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
             Text(
