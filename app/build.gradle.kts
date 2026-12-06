@@ -114,7 +114,6 @@ dependencies {
   implementation(libs.androidx.window)
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)
-  implementation(libs.coil.compose)
   implementation(libs.sceneview)
   implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
