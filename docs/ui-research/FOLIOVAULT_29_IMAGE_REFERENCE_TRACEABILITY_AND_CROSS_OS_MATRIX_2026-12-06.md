@@ -1,0 +1,79 @@
+# FolioVault — 29-Image Reference Traceability & Cross-OS Matrix
+
+Date: 2026-12-06  
+Repository: shadman122001/foliovault-backend, main  
+Reviewed baseline: 21885f4772b6f3c88d74775b5257de90eac6df9c
+
+## Authority and interpretation
+
+The user-supplied refimg.zip contains 29 JPEGs. It is a visual-research board, not a production asset pack. Do not copy arbitrary ZIP images into production resources without independently verifying provenance and license. "Applied" below means source-level design influence, not screenshot/device acceptance.
+
+Two distinct approved identities govern the work:
+- **Outer environment — Milky Opalescent Vault:** creamy/milky frosted translucent acrylic, soft diffusion, restrained rose/pink, lavender, cyan and subtle spectral reflections, pale ceramic/satin structural details.
+- **Inner technology — Blue System Core:** transparent blue crystalline geometry, layered electronic structures, illuminated circuit traces and controlled electric-blue/cyan light.
+
+The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signature glass, G2 transient acrylic, G3 stable information surfaces and G4 matte PDF reading canvas. Do not claim native Liquid Glass/Mica/Acrylic or live Android backdrop blur. Do not put scenery, blur or reflections over PDF pages.
+
+## Per-image traceability
+
+| # | What the image depicts | Principle / target | Source-level disposition |
+|---:|---|---|---|
+| 01 | Milky opal cube with pink metallic details | Pearl enclosure; Welcome/vault/G1 | Applied in principle in procedural pearl shell and pearlescent G1; not pixel-copied |
+| 02 | Blue-lit architectural portal/door | Approach, threshold, reveal | Partially applied through camera approach and hinged portal |
+| 03 | Bright circular portal with concentric rings | Luminous threshold and radial geometry | Partially applied through lock/iris rings and diffused light |
+| 04 | Transparent blue crystalline cube | Blue System Core | Applied in principle through blue/cyan core and circuit traces |
+| 05 | Recessed silver-white passage | Layered pale structure and depth | Partially applied through pearl rails and stepped enclosure |
+| 06 | High-key white corridor | Calm transition environment | Partially applied in pale opal scene; not a global wallpaper |
+| 07 | Faceted crystalline tower | Geometric precision | Partially applied in core geometry; no decorative facets on content |
+| 08 | Symmetric white tunnel | Axial focal point and approach | Partially applied in portal composition/camera approach |
+| 09 | Forest desktop workspace | Nature behind functional UI | Partially applied: forest G0 on authenticated Owner Overview/Documents only |
+| 10 | Circular sci-fi vault chamber | Radial security and mechanical depth | Partially applied through lock rings, pins, hinge and fasteners |
+| 11 | Blue glass corridor/light shafts | Cool highlights and depth | Partially applied in core lighting only, not global surfaces |
+| 12 | Warm orange productivity dashboard | Grouping and scan hierarchy | Principles only; palette and desktop layout not copied |
+| 13 | Modular analytics workspace | Workspace grouping | Principles only; Overview uses real API metrics/health, not sample analytics |
+| 14 | Light document table | Document rows, metadata and actions | Partially applied in searchable records, G3 surfaces and adaptive grid |
+| 15 | Editorial web page with side panel | Editorial spacing and content/action separation | Principles only; web layout not transplanted |
+| 16 | Minimal light login panels | Focused authentication form | Partially applied in new Owner/Recipient access screens |
+| 17 | Mountain sunset with floating glass navigation | G0 plus distinct functional glass | Partially applied: alpine Welcome image and signature-glass navigation |
+| 18 | Nature-backed multi-screen collage | Consistent system with per-screen atmosphere | Principles applied through scene variants, shared tokens and components |
+| 19 | Terraced landscape with login overlay | Natural depth behind readable form | Principles applied; this image is not shipped |
+| 20 | Misty forest login card | Forest atmosphere and focused foreground | Partially applied: forest G0 on Owner Overview/Documents, not access |
+| 21 | Snow mountain identity/login card | Quiet alpine atmosphere | Partially applied through Banff lake/mountain Welcome G0 |
+| 22 | Outdoor calendar/control panel | Compact bounded controls | Calendar feature intentionally not adopted; no product requirement/API |
+| 23 | Misty mountain login panel | Atmospheric depth and readable form | Principles applied through G0 separation and focused access screens |
+| 24 | Dark forest/cabin landing page | Editorial atmosphere | Dark palette rejected by Light Mode-only rule; restraint/depth only |
+| 25 | Nature macro with circular controls | Compact, reachable control affordances | Principles applied to Lamp/control target sizing; no macro photo behind Reader |
+| 26 | Mountain scene with floating control bar | Functional floating controls | Partially applied in G1/G2; no live-backdrop-blur claim |
+| 27 | Nordic travel website | Typography and editorial spacing | Principles only; travel content/navigation not copied |
+| 28 | Forest with floating translucent media controls | Contextual controls separated from background | Principles applied in G1/G2; no media-player feature added |
+| 29 | Mountain audio player | Compact control hierarchy and selected state | Principles only; no audio feature added |
+
+### Reference-board synthesis
+
+01/04 define the two vault identities. 02–08 and 10–11 inform portal structure, radial lock and core lighting. 09 and 17–23 inform natural atmosphere, but only independently licensed images may ship. 12–16 and 25–29 inform hierarchy, document grouping, focused forms and floating controls. 22 and the dark palette of 24 are intentionally not implemented as product features/themes. No mapping above means rendered visual acceptance.
+
+## Cross-OS principles-to-code traceability
+
+| System | Principle | Current code/application | Status |
+|---|---|---|---|
+| Apple macOS / HIG / Liquid Glass | Controls/navigation are functional layers, separate from content | G1/G2 in `ui/experience/design/FolioVaultExperienceSurfaces.kt`; adaptive navigation scaffold | Partial; not native Apple Liquid Glass, no verified live backdrop blur |
+| Windows 11 / Fluent 2 | Transient Acrylic-like vs durable Mica-like content separation | G2 dialogs/menus; G3 stable forms, rows, chat and metadata | Partial; FolioVault-specific Android treatment, not literal Fluent materials |
+| KDE Plasma HIG | Task-focused grouping, simple by default | Owner/Recipient destinations, grouped screen sections and shared G3 components | Principles applied; no desktop customizability clone |
+| System76 COSMIC | Modular workspace and coherent larger-window productivity | Shared tokens/theme, adaptive navigation, list-detail and split messaging | Partial; keyboard/pointer acceptance remains pending |
+| GNOME HIG | One purpose per view, predictable navigation, low clutter | Route-specific screens, Back handling, shared state surfaces | Principles applied; focus/TalkBack acceptance pending |
+| Android adaptive guidance | Window-size and fold-posture-driven composition | `FolioExperienceAdaptiveScaffold.kt`, `FolioExperienceWindowInfo.kt`, adaptive library grids and list-detail routing | Implemented in source; physical foldable/tablet acceptance pending |
+| WCAG 2.2 AA / Android accessibility | Contrast, labels, semantic roles, touch targets, scaling, focus and reduced motion | Semantic tokens/surfaces, nav semantics, minimum target token and motion preference | Partial; source review is not measured contrast or TalkBack/keyboard testing |
+
+## Material roles and real product boundaries
+
+- **G0:** Banff lake Welcome; misty forest authenticated Owner Overview/Documents; route-specific opal/ice gradients elsewhere; no photo in Reader. CDN-backed, not offline bundled.
+- **G1:** bounded milky porcelain signature glass with sheen/pearlescent edge treatment.
+- **G2:** transient, more opaque porcelain/acrylic dialogs, menus and popovers; static material cue, not proven live backdrop blur.
+- **G3:** stable mostly opaque documents, metadata, forms, messages, settings and security.
+- **G4:** matte Reader canvas; server-prepared in-memory PDF page bitmaps remain faithful and unmodified.
+- Owner/Recipient chat is API-backed. Upload uses the existing PDF contract and bounded in-memory handoff. Recipient grants use real device bindings. No mock remote folders, remote profile sync, favourites/trash or cloud-sync capabilities.
+- Lamp extension/retraction drives the lamp body/cable/shade/bulb treatment and page illumination from one progress value; page bitmap pixels are not modified.
+
+## Acceptance boundary
+
+This is a traceability record, not a completion certificate. Source mapping is not visual/runtime/device acceptance. No Gradle build, Kotlin compilation, lint, unit/UI/Android test, CI, emulator, screenshot render, APK or physical-device acceptance has been run or is authorized before the complete Owner + Recipient UI source gate. A source-only route/state completeness review must precede the pre-test report.
