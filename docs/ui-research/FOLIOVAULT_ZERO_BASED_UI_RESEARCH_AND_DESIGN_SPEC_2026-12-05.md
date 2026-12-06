@@ -12,7 +12,7 @@
 
 This document establishes the research and engineering baseline for rebuilding the entire FolioVault Android presentation layer from zero. It does not authorize a cosmetic refresh, reuse of previous screen structures, or implementation of capabilities that the current API does not expose.
 
-The previous UI was removed from `main` by commit `835bdd256f226e3f5f1179b4102fa28cb6694d72` (`Remove rejected legacy UI implementation and visual assets`). A second deletion is unnecessary. The earlier stale `MainActivity.kt` integration gap was subsequently replaced in source: current `MainActivity.kt` calls `FolioVaultV2Theme` and `FolioVaultAppRoot` from `ui.v2`, while preserving the existing ViewModels, `FLAG_SECURE` and lifecycle/window-focus privacy hooks. This source wiring has been read back from GitHub but has not been compiled or runtime-tested.
+The previous presentation implementation was removed from `main`; the current zero-based implementation is now under `app/src/main/java/com/example/ui/experience/`. The former `ui/screens`, `ui/theme` and `ui/v2` source packages are absent from the current main tree. The new `MainActivity.kt` composes `FolioVaultExperienceRoot` and preserves the existing ViewModels, `FLAG_SECURE` and lifecycle/window-focus privacy hooks. This is GitHub source read-back only; compilation and runtime acceptance remain unverified.
 
 The new product direction combines two separately approved visual roles:
 
@@ -68,13 +68,15 @@ That commit was compared against its parent and its file diff/tree were inspecte
 
 The former stale MainActivity references have been replaced. The current presentation path is:
 
-- `app/src/main/java/com/example/MainActivity.kt` — constructs the existing repository, collects Owner/Recipient ViewModels, applies `FLAG_SECURE`, and wires Activity/window lifecycle to the Recipient privacy veil.
-- `app/src/main/java/com/example/ui/v2/FolioVaultTheme.kt` — current Light Glass palette, typography and G0/G1/G3 surfaces.
-- `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt` — current fresh root, vault portal, Owner/Recipient workspace, chat, reader and Lamp surfaces.
-- `app/src/main/java/com/example/ui/v2/FolioFoldInfo.kt` — separating fold/hinge observation.
-- `app/src/main/java/com/example/ui/v2/OwnerProfileV2.kt` — local-only Owner portrait editor, crop and size-cap controls.
+- `app/src/main/java/com/example/MainActivity.kt` — constructs the existing repository, collects Owner/Recipient ViewModels, applies the sensitive-state `FLAG_SECURE` policy, and wires Activity/window lifecycle to the Recipient privacy veil.
+- `app/src/main/java/com/example/ui/experience/FolioVaultExperienceRoot.kt` — role/workspace state orchestration and the Owner/Recipient route composition.
+- `app/src/main/java/com/example/ui/experience/design/FolioVaultExperienceTheme.kt`, `FolioVaultExperienceTokens.kt`, and `FolioVaultExperienceSurfaces.kt` — new light-only theme, semantic tokens and G0–G4 material primitives.
+- `app/src/main/java/com/example/ui/experience/layout/FolioExperienceAdaptiveScaffold.kt` and `FolioExperienceWindowInfo.kt` — width/height-driven navigation and fold-aware composition.
+- `app/src/main/java/com/example/ui/experience/vault/` — new role-entry, procedural pearl/blue-core vault and server-gated authorization reveal.
+- `app/src/main/java/com/example/ui/experience/owner/` and `recipient/` — fresh role-specific access, workspace, document, profile, device and chat screens.
+- `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt` — matte G4 continuous server-rendered page reader and integrated Lamp controls.
 
-The active entry point now calls `FolioVaultV2Theme` and `FolioVaultAppRoot`. The former `FolioVaultLightGlassTheme`, `FolioVaultRedesignedShell` and `ProtectedContinuousReaderScreen` are not the active path and must not be reintroduced.
+The active entry point calls `FolioVaultExperienceRoot`. The former `ui/screens`, `ui/theme` and `ui/v2` packages are not part of the current UI and must not be restored or used as design scaffolds.
 
 **Verification boundary:** GitHub source read-back confirms these source files and references. No compilation, Gradle task, lint, test, CI, emulator render, APK or device verification has been run. This document records source integration, not confirmed runtime correctness.
 
@@ -114,7 +116,7 @@ The new UI root must retain these behaviors:
 
 ## 4. Verified capability matrix from current source
 
-The current source is the authority for operational UI. UI references may inform screen composition, but must not cause fake backend behavior. The `ui.v2` presentation now uses the actual chat contracts; no folder controls are shown.
+The current source is the authority for operational UI. UI references may inform screen composition, but must not cause fake backend behavior. The `ui/experience` presentation uses the existing Owner and Recipient chat contracts; no folder controls are shown.
 
 ### 4.1 Owner — verified current flows
 
@@ -417,7 +419,7 @@ Accessibility is an implementation requirement, not a final decoration pass.
 
 The user requested authentic nature photography for the atmospheric world. Use real, properly licensed photographs—not generated nature wallpaper—for production atmosphere.
 
-The current repository manifest records two Unsplash sources (Banff lake/mountain by Sergey Pesterev; misty evergreen forest by Martina Nette) and their source pages/license notes. The current `ui.v2` root loads static public CDN URLs through Coil: Banff on the welcome view and forest on Owner/Recipient workspace and reveal; the protected reader omits the photo layer.
+The current repository manifest records two Unsplash sources (Banff lake/mountain by Sergey Pesterev; misty evergreen forest by Martina Nette) and their source pages/license notes. The active `ui/experience` root uses one bounded HTTPS request for the Banff photograph through `FolioExperienceNaturalPhoto.kt`; it decodes to a capped RAM-only bitmap with no Coil disk cache, no local file copy and no redirect following. The pearl/opal gradient remains the fallback, the Reader omits the photo layer, and the alternate forest photograph is not requested.
 
 ### 11.2 Before shipping an asset
 
@@ -645,7 +647,7 @@ Source read-back confirms the RecipientArea enum entry, route, navigation icon a
 
 ## 28. Entry-point status correction — 2026-12-05
 
-Section 1's former note about a stale `MainActivity.kt` is superseded: the current entry point is integrated with `FolioVaultV2Theme` and `FolioVaultAppRoot`. The old stale-symbol reference was from the period immediately after legacy UI deletion and is retained only as historical sequence. Current wiring was fetched back from GitHub; no Gradle compile or runtime validation has been run.
+Section 1's former note about a stale `MainActivity.kt` is superseded: the current entry point is integrated with `FolioVaultExperienceRoot` from `ui/experience`. Historical `ui.v2` implementation details in earlier dated sections record the previous rebuild iteration only; they are not the current source path or a template for new UI work. Current wiring was fetched back from GitHub; no Gradle compile or runtime validation has been run.
 
 ## 29. G0 droplet layer z-order — 2026-12-05
 
@@ -734,3 +736,11 @@ Horizontal tabletop placement and modal-window hinge anchoring remain pending ph
 - Expired-token document metadata refresh propagates the true renewal result rather than returning only the original expiry error.
 - Page-fetch errors are applied only while the original server/device/document binding is still the active non-veiled reader. A late response for a closed or replaced document is discarded.
 - If automatic renewal produced a RAM token that could not be persisted to the encrypted grant, the Repository clears it and the ViewModel also removes its ID/expiry from the UI grant snapshot.
+
+## 42. Zero-based experience source and legacy-path cleanup — 2026-12-06
+
+- The governing inputs for this implementation were the uploaded `refimg.zip` reference collection, the user-provided `Pasted text(2).txt` zero-reuse instructions (which end with a truncation notice), and this research/design specification. The image archive was treated as visual reference material, not as a production asset pack. The light-mode Premium Light Glass × Natural Atmosphere direction remains distinct from the blue crystalline system core.
+- The active `main` source path is `FolioVaultExperienceRoot` under `ui/experience`; the former `ui/screens`, `ui/theme` and `ui/v2` packages are absent. Current Owner/Recipient screens are composed from the verified ViewModel/API contracts; unsupported cloud-folder and cloud-profile features remain omitted.
+- All 34 non-main branch tips and `main` were checked after cleanup. No legacy UI package paths, old UI font directory, old colors resource or enumerated legacy launcher/vault visual assets were found at any of the 35 current branch tips. The cleanup commits are additive; historical parent commits remain reachable in Git history, so this is a live-branch-tip cleanup, not a claim that Git history has been rewritten or purged.
+- Source-level corrections made in the 2026-12-06 main sequence: protect the Owner's visible one-time activation code with `FLAG_SECURE`; clear the Recipient activation code on the explicit UI Back path; make Owner PDF upload buffer ownership transfer explicit and claim the shared busy state synchronously before launching the upload coroutine; use Compose `transformable` with panning disabled at fit zoom so document scrolling remains available, and clamp pan after zoom-out; reset activation-code copy feedback for each new activation reference.
+- These changes were read back from GitHub source. The project test gate is unchanged: no Gradle build, lint, test, CI, emulator, rendered UI, APK or physical-device acceptance has been claimed. The uploaded instruction text is truncated, so unknown later requirements and exact omitted Lamp dimensions/timings remain open rather than invented.
