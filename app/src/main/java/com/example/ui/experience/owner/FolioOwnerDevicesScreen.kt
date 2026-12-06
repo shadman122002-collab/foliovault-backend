@@ -54,6 +54,7 @@ fun FolioOwnerDevicesScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var pendingRevoke by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingPolicyReset by rememberSaveable { mutableStateOf<String?>(null) }
     val allDevices = remember(state.documents) {
         state.documents.flatMap { document ->
             document.boundDevices.map { device -> document to device }
@@ -129,7 +130,9 @@ fun FolioOwnerDevicesScreen(
                         document = document,
                         device = device,
                         busy = state.isBusy,
+                        policyBusy = state.isChatBusy,
                         onRevoke = { pendingRevoke = device.deviceId },
+                        onResetPolicy = { pendingPolicyReset = device.deviceId },
                     )
                 }
             }
@@ -146,6 +149,12 @@ fun FolioOwnerDevicesScreen(
         }
         if (!state.statusBanner.isNullOrBlank()) {
             FolioExperienceMessage(state.statusBanner, FolioExperienceMessageKind.SUCCESS)
+        }
+        if (!state.chatError.isNullOrBlank()) {
+            FolioExperienceMessage(state.chatError, FolioExperienceMessageKind.ERROR)
+        }
+        if (!state.chatStatus.isNullOrBlank()) {
+            FolioExperienceMessage(state.chatStatus, FolioExperienceMessageKind.SUCCESS)
         }
     }
 
@@ -164,6 +173,22 @@ fun FolioOwnerDevicesScreen(
             },
         )
     }
+
+    if (pendingPolicyReset != null) {
+        FolioExperienceConfirmDialog(
+            title = "Reset messaging policy?",
+            body = "This clears messaging warning counters and any messaging ban associated with this device's cryptographic key. It does not restore a revoked device grant, re-enable a disabled document, or change protected-document access.",
+            confirmLabel = "Reset messaging policy",
+            destructive = false,
+            busy = state.isChatBusy,
+            onDismiss = { if (!state.isChatBusy) pendingPolicyReset = null },
+            onConfirm = {
+                val deviceId = pendingPolicyReset
+                pendingPolicyReset = null
+                if (deviceId != null) viewModel.resetDeviceChatPolicy(deviceId)
+            },
+        )
+    }
 }
 
 @Composable
@@ -171,7 +196,9 @@ private fun FolioOwnerDeviceSummaryCard(
     document: OwnerDocumentItemDto,
     device: DeviceSummaryDto,
     busy: Boolean,
+    policyBusy: Boolean,
     onRevoke: () -> Unit,
+    onResetPolicy: () -> Unit,
 ) {
     val securityLevel = KeySecurityLevel.fromApi(device.keySecurityLevel)
     FolioG3ContentSurface(Modifier.fillMaxWidth()) {
@@ -198,6 +225,13 @@ private fun FolioOwnerDeviceSummaryCard(
         DeviceDetailLine("Created", device.createdAt)
         if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
         if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
+        OutlinedButton(
+            onClick = onResetPolicy,
+            enabled = !policyBusy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+        ) {
+            Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
+        }
         if (!device.isRevoked) {
             OutlinedButton(
                 onClick = onRevoke,
