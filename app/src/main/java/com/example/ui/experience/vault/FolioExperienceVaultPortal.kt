@@ -14,7 +14,6 @@ import com.google.android.filament.MaterialInstance
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.loaders.MaterialLoader
-import io.github.sceneview.math.Color as SceneColor
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Size
@@ -126,19 +125,19 @@ fun FolioExperienceVaultPortal(
             type = LightManager.Type.POINT,
             intensity = 1680f,
             position = Position(-2.2f, 2.2f, 2.8f),
-            color = SceneColor(0.76f, 0.91f, 1f, 1f),
+            apply = { color(0.76f, 0.91f, 1f) },
         )
         LightNode(
             type = LightManager.Type.POINT,
             intensity = 760f,
             position = Position(2.5f, -1.7f, 1.8f),
-            color = SceneColor(1f, 0.80f, 0.66f, 1f),
+            apply = { color(1f, 0.80f, 0.66f) },
         )
         LightNode(
             type = LightManager.Type.POINT,
             intensity = 470f + reveal * 680f,
             position = Position(0f, 0.1f, -0.5f),
-            color = SceneColor(0.46f, 0.83f, 1f, 1f),
+            apply = { color(0.46f, 0.83f, 1f) },
         )
 
         // Floating plinth: broad porcelain base with a thin reflective blue seam.
@@ -338,7 +337,7 @@ private fun rememberFolioPortalUnlitMaterial(
     color: Color,
 ): MaterialInstance {
     val instance = remember(materialLoader, color) {
-        materialLoader.createUnlitColorInstance(color)
+        materialLoader.createColorInstance(color = color, unlit = true)
     }
     DisposableEffect(materialLoader, instance) {
         onDispose { materialLoader.destroyMaterialInstance(instance) }
