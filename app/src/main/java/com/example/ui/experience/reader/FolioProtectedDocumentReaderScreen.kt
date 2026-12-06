@@ -112,9 +112,13 @@ fun FolioProtectedDocumentReaderScreen(
     var pan by remember { mutableStateOf(Offset.Zero) }
     var isClosing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(viewer.isOpen, lampEnabled, animationsEnabled) {
+    LaunchedEffect(viewer.isOpen, lampEnabled, viewer.isPrivacyVeilActive, animationsEnabled) {
         if (viewer.isOpen) {
-            val target = if (lampEnabled) FOLIO_READER_LAMP_EXTENDED else FOLIO_READER_LAMP_RETRACTED
+            val target = if (lampEnabled && !viewer.isPrivacyVeilActive) {
+                FOLIO_READER_LAMP_EXTENDED
+            } else {
+                FOLIO_READER_LAMP_RETRACTED
+            }
             if (animationsEnabled) {
                 lampPosition.animateTo(
                     target,
@@ -169,7 +173,7 @@ fun FolioProtectedDocumentReaderScreen(
             title = viewer.documentBinding?.documentTitle ?: "Protected document",
             currentPage = viewer.currentPage,
             totalPages = viewer.totalPages,
-            lampEnabled = lampEnabled,
+            lampEnabled = lampEnabled && !viewer.isPrivacyVeilActive,
             privacyVeilActive = viewer.isPrivacyVeilActive,
             closing = isClosing,
             onToggleLamp = { lampEnabled = !lampEnabled },
@@ -186,7 +190,7 @@ fun FolioProtectedDocumentReaderScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    intensity = if (lampEnabled) lampPosition.value else 0f,
+                    intensity = if (lampEnabled && !viewer.isPrivacyVeilActive) lampPosition.value else 0f,
                 )
                 LazyColumn(
                     state = listState,
@@ -233,7 +237,7 @@ fun FolioProtectedDocumentReaderScreen(
 
             FolioPhysicalLamp(
                 progress = lampPosition.value,
-                isOn = lampEnabled,
+                isOn = lampEnabled && !viewer.isPrivacyVeilActive,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = FolioExperienceSpace.Lg, top = FolioExperienceSpace.Xs),
