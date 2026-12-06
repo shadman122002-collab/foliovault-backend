@@ -1,0 +1,910 @@
+package com.example.ui.experience
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.security.PersistedDeviceBinding
+import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.FolioExperienceMotion
+import com.example.ui.experience.design.FolioG1SignatureSurface
+import com.example.ui.experience.design.FolioVaultExperienceTheme
+import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
+import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
+import com.example.ui.experience.layout.FolioExperienceNavigationItem
+import com.example.ui.experience.owner.FolioOwnerAccessScreen
+import com.example.ui.experience.owner.FolioOwnerChatScreen
+import com.example.ui.experience.owner.FolioOwnerDevicesScreen
+import com.example.ui.experience.owner.FolioOwnerDocumentDetailScreen
+import com.example.ui.experience.owner.FolioOwnerDocumentsScreen
+import com.example.ui.experience.owner.FolioOwnerOverviewScreen
+import com.example.ui.experience.owner.FolioOwnerProfileScreen
+import com.example.ui.experience.owner.FolioOwnerSecurityScreen
+import com.example.ui.experience.owner.FolioOwnerUploadScreen
+import com.example.ui.experience.reader.FolioProtectedDocumentReaderScreen
+import com.example.ui.experience.recipient.FolioRecipientAccessScreen
+import com.example.ui.experience.recipient.FolioRecipientChatPicker
+import com.example.ui.experience.recipient.FolioRecipientConversationScreen
+import com.example.ui.experience.recipient.FolioRecipientDeviceProfileScreen
+import com.example.ui.experience.recipient.FolioRecipientGrantDetailScreen
+import com.example.ui.experience.recipient.FolioRecipientHomeScreen
+import com.example.ui.experience.recipient.FolioRecipientLibraryScreen
+import com.example.ui.experience.shared.FolioExperienceMessage
+import com.example.ui.experience.shared.FolioExperienceMessageKind
+import com.example.ui.experience.vault.FolioExperienceAuthorizationReveal
+import com.example.ui.experience.vault.FolioExperienceWelcome
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.experience.design.FolioExperienceNaturalPhoto
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+private enum class FolioExperienceWorkspace {
+    WELCOME,
+    OWNER,
+    RECIPIENT,
+}
+
+private enum class FolioOwnerDestination(
+    val id: String,
+    val title: String,
+    val compact: String,
+    val icon: ImageVector,
+) {
+    OVERVIEW("overview", "Overview", "Home", Icons.Outlined.Dashboard),
+    DOCUMENTS("documents", "Documents", "Files", Icons.Outlined.FolderOpen),
+    DEVICES("devices", "Devices", "Devices", Icons.Outlined.Devices),
+    MESSAGES("messages", "Messages", "Chat", Icons.Outlined.ChatBubbleOutline),
+    SECURITY("security", "Security", "Security", Icons.Outlined.Security),
+    PROFILE("profile", "Profile", "Profile", Icons.Outlined.PersonOutline),
+}
+
+private enum class FolioRecipientDestination(
+    val id: String,
+    val title: String,
+    val compact: String,
+    val icon: ImageVector,
+) {
+    HOME("home", "Home", "Home", Icons.Outlined.Dashboard),
+    LIBRARY("library", "Library", "Library", Icons.Outlined.FolderOpen),
+    MESSAGES("messages", "Messages", "Chat", Icons.Outlined.ChatBubbleOutline),
+    PROFILE("profile", "This device", "Device", Icons.Outlined.PersonOutline),
+}
+
+/**
+ * New zero-based presentation orchestrator.
+ *
+ * It accepts only the existing state holders and viewmodels; no authorization, API or
+ * cryptographic logic is reimplemented here. MainActivity currently composes this root;
+ * runtime and device-level acceptance remain a separate, still-pending gate.
+ */
+@Composable
+fun FolioVaultExperienceRoot(
+    ownerState: OwnerUiState,
+    recipientState: RecipientUiState,
+    ownerViewModel: OwnerViewModel,
+    recipientViewModel: RecipientViewModel,
+    modifier: Modifier = Modifier,
+) {
+    var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.WELCOME.name) }
+    var ownerDestination by rememberSaveable { mutableStateOf(FolioOwnerDestination.OVERVIEW.id) }
+    var ownerAuthorizationRevealPending by rememberSaveable { mutableStateOf(false) }
+    var ownerTransientRoute by rememberSaveable { mutableStateOf("") }
+    var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var recipientDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
+    var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var recipientDetailOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
+
+    val selectedWorkspace = remember(workspace) {
+        FolioExperienceWorkspace.values().firstOrNull { it.name == workspace }
+            ?: FolioExperienceWorkspace.WELCOME
+    }
+    val boundGrants = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants
+    val recipientBindings = boundGrants?.bindings.orEmpty()
+    val selectedRecipientBinding = recipientBindings.firstOrNull {
+        it.deviceId == selectedRecipientDeviceId
+    } ?: recipientBindings.firstOrNull()
+    val selectedOwnerDocument = ownerState.documents.firstOrNull {
+        it.documentId == selectedOwnerDocumentId
+    }
+    val recipientChatDeviceId = selectedRecipientChatDeviceId ?: recipientState.chatBindingDeviceId
+    val selectedRecipientChatBinding = recipientBindings.firstOrNull {
+        it.deviceId == recipientChatDeviceId
+    }
+
+    val ownerItems = remember {
+        FolioOwnerDestination.values().map {
+            FolioExperienceNavigationItem(
+                id = it.id,
+                label = it.title,
+                compactLabel = it.compact,
+                icon = it.icon,
+            )
+        }
+    }
+    val recipientItems = remember {
+        FolioRecipientDestination.values().map {
+            FolioExperienceNavigationItem(
+                id = it.id,
+                label = it.title,
+                compactLabel = it.compact,
+                icon = it.icon,
+            )
+        }
+    }
+
+    LaunchedEffect(ownerState.isAuthenticated) {
+        if (ownerState.isAuthenticated) {
+            ownerAuthorizationRevealPending = true
+        }
+    }
+
+    LaunchedEffect(
+        selectedWorkspace,
+        ownerState.isAuthenticated,
+    ) {
+        if (selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isAuthenticated) {
+            if (!ownerState.hasLoadedDocuments && !ownerState.isLoadingDocuments) {
+                ownerViewModel.refreshDocuments()
+            }
+            if (ownerState.serviceHealth == null && !ownerState.isHealthBusy) {
+                ownerViewModel.checkServiceHealth()
+            }
+        }
+    }
+
+    LaunchedEffect(recipientBindings.map { it.deviceId }) {
+        val validDeviceIds = recipientBindings.map { it.deviceId }
+        if (selectedRecipientDeviceId == null || selectedRecipientDeviceId !in validDeviceIds) {
+            selectedRecipientDeviceId = recipientBindings.firstOrNull()?.deviceId
+            recipientDetailOpen = false
+        }
+        if (selectedRecipientChatDeviceId != null && selectedRecipientChatDeviceId !in validDeviceIds) {
+            selectedRecipientChatDeviceId = null
+        }
+    }
+
+    BackHandler(
+        enabled = selectedWorkspace != FolioExperienceWorkspace.WELCOME &&
+            !recipientState.viewer.isOpen &&
+            !recipientState.activationRevealPending &&
+            !(selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isBusy) &&
+            !(selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+                (recipientState.isBusy || recipientState.isChatBusy)),
+    ) {
+        when (selectedWorkspace) {
+            FolioExperienceWorkspace.WELCOME -> Unit
+            FolioExperienceWorkspace.OWNER -> {
+                when {
+                    !ownerState.isAuthenticated -> {
+                        ownerViewModel.updatePassphrase("")
+                        ownerViewModel.setSensitiveCredentialInputPresent(false)
+                        ownerTransientRoute = ""
+                        selectedOwnerDocumentId = null
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    }
+                    ownerAuthorizationRevealPending -> {
+                        ownerAuthorizationRevealPending = false
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    }
+                    ownerTransientRoute.isNotBlank() -> {
+                        ownerViewModel.dismissGeneratedCode()
+                        ownerTransientRoute = ""
+                        selectedOwnerDocumentId = null
+                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                    }
+                    ownerDestination != FolioOwnerDestination.OVERVIEW.id -> {
+                        ownerDestination = FolioOwnerDestination.OVERVIEW.id
+                    }
+                    else -> workspace = FolioExperienceWorkspace.WELCOME.name
+                }
+            }
+            FolioExperienceWorkspace.RECIPIENT -> {
+                when {
+                    recipientState.isAddingDocument -> {
+                        recipientViewModel.cancelAddingDocument()
+                        recipientViewModel.updateActivationCode("")
+                        recipientDestination = recipientBeforeAddDestination
+                    }
+                    selectedRecipientChatDeviceId != null -> {
+                        recipientViewModel.clearChatState()
+                        selectedRecipientChatDeviceId = null
+                    }
+                    recipientDestination == FolioRecipientDestination.LIBRARY.id &&
+                        recipientDetailOpen -> {
+                        recipientDetailOpen = false
+                    }
+                    recipientDestination != FolioRecipientDestination.HOME.id &&
+                        recipientState.screenState is RecipientScreenState.BoundVault -> {
+                        recipientDestination = FolioRecipientDestination.HOME.id
+                        selectedRecipientDeviceId = null
+                        recipientDetailOpen = false
+                    }
+                    else -> {
+                        recipientViewModel.updateActivationCode("")
+                        recipientViewModel.clearChatState()
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    }
+                }
+            }
+        }
+    }
+
+    val experienceRouteKey = when {
+        recipientState.viewer.isOpen -> "reader"
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientState.activationRevealPending -> "recipient:authorization"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated && ownerAuthorizationRevealPending -> "owner:authorization"
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME -> "welcome"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated -> "owner:access"
+        selectedWorkspace == FolioExperienceWorkspace.OWNER -> buildString {
+            append("owner:")
+            append(ownerTransientRoute.ifBlank { ownerDestination })
+            if (ownerTransientRoute == "detail") {
+                append(":").append(selectedOwnerDocumentId.orEmpty())
+            }
+        }
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            (recipientState.screenState !is RecipientScreenState.BoundVault ||
+                recipientState.isAddingDocument) -> "recipient:access"
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> buildString {
+            append("recipient:").append(recipientDestination)
+            if (recipientDestination == FolioRecipientDestination.LIBRARY.id) {
+                append(":").append(recipientDetailOpen)
+                append(":").append(selectedRecipientDeviceId.orEmpty())
+            }
+            if (recipientDestination == FolioRecipientDestination.MESSAGES.id) {
+                append(":").append(selectedRecipientChatDeviceId.orEmpty())
+            }
+        }
+        else -> "welcome"
+    }
+
+    FolioVaultExperienceTheme {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            FolioExperienceColors.CanvasPearl,
+                            FolioExperienceColors.CanvasCool,
+                            FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
+                        ),
+                    ),
+                ),
+        ) {
+            if (!recipientState.viewer.isOpen) {
+                FolioExperienceNaturalPhoto(
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = if (selectedWorkspace == FolioExperienceWorkspace.WELCOME) 0.28f else 0.16f,
+                )
+            }
+            FolioExperienceRouteTransition(
+                routeKey = experienceRouteKey,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when {
+            recipientState.viewer.isOpen -> {
+                FolioProtectedDocumentReaderScreen(
+                    state = recipientState,
+                    viewModel = recipientViewModel,
+                    onClose = {
+                        recipientDestination = FolioRecipientDestination.LIBRARY.id
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            recipientState.activationRevealPending &&
+                selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
+                FolioExperienceAuthorizationReveal(
+                    authorizationTitle = "This device is authorized",
+                    authorizationDetail = "The vault server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are still fetched from the server when you open a document.",
+                    continueLabel = "Open Recipient library",
+                    onContinue = {
+                        recipientViewModel.updateActivationCode("")
+                        recipientViewModel.consumeActivationReveal()
+                        recipientDestination = FolioRecipientDestination.HOME.id
+                    },
+                    onBack = {
+                        recipientViewModel.updateActivationCode("")
+                        recipientViewModel.consumeActivationReveal()
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+                ownerState.isAuthenticated &&
+                ownerAuthorizationRevealPending -> {
+                FolioExperienceAuthorizationReveal(
+                    authorizationTitle = "Owner access verified",
+                    authorizationDetail = "The vault server verified the Owner passphrase or restored session for this device. You can now manage the documents and device grants authorized for this Owner session.",
+                    continueLabel = "Open Owner workspace",
+                    onContinue = {
+                        ownerAuthorizationRevealPending = false
+                        ownerDestination = FolioOwnerDestination.OVERVIEW.id
+                    },
+                    onBack = {
+                        ownerAuthorizationRevealPending = false
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.WELCOME -> {
+                FolioExperienceWelcome(
+                    onOwnerSelected = {
+                        workspace = FolioExperienceWorkspace.OWNER.name
+                    },
+                    onRecipientSelected = {
+                        workspace = FolioExperienceWorkspace.RECIPIENT.name
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+                !ownerState.isAuthenticated -> {
+                FolioOwnerAccessScreen(
+                    state = ownerState,
+                    viewModel = ownerViewModel,
+                    onBack = {
+                        ownerViewModel.updatePassphrase("")
+                        ownerViewModel.setSensitiveCredentialInputPresent(false)
+                        workspace = FolioExperienceWorkspace.WELCOME.name
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.OWNER -> {
+                FolioExperienceAdaptiveScaffold(
+                    items = ownerItems,
+                    selectedItemId = ownerDestination,
+                    onItemSelected = { next ->
+                        if (!ownerState.isBusy) {
+                            if (ownerState.latestGeneratedCode != null) {
+                                ownerViewModel.dismissGeneratedCode()
+                            }
+                            ownerTransientRoute = ""
+                            selectedOwnerDocumentId = null
+                            ownerDestination = next
+                        }
+                    },
+                    modifier = modifier,
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        FolioExperienceWorkspaceHeader(
+                            workspace = "OWNER",
+                            destination = FolioOwnerDestination.values()
+                                .firstOrNull { it.id == ownerDestination }?.title ?: "Workspace",
+                            enabled = !ownerState.isBusy,
+                            onSwitchWorkspace = {
+                                ownerViewModel.updatePassphrase("")
+                                ownerViewModel.setSensitiveCredentialInputPresent(false)
+                                ownerViewModel.dismissGeneratedCode()
+                                ownerAuthorizationRevealPending = false
+                                ownerTransientRoute = ""
+                                selectedOwnerDocumentId = null
+                                workspace = FolioExperienceWorkspace.WELCOME.name
+                            },
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .widthIn(max = 1440.dp)
+                                .fillMaxWidth()
+                                .align(Alignment.CenterHorizontally),
+                        ) {
+                            when (ownerTransientRoute) {
+                                "upload" -> FolioOwnerUploadScreen(
+                                    state = ownerState,
+                                    viewModel = ownerViewModel,
+                                    onBack = {
+                                        ownerTransientRoute = ""
+                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                    },
+                                    onUploadAccepted = {
+                                        ownerTransientRoute = ""
+                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                    },
+                                )
+
+                                "detail" -> {
+                                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                                        val useSplit = maxWidth >= 980.dp && maxHeight >= 620.dp && selectedOwnerDocument != null
+                                        if (useSplit) {
+                                            Row(
+                                                Modifier.fillMaxSize(),
+                                                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                                            ) {
+                                                FolioOwnerDocumentsScreen(
+                                                    state = ownerState,
+                                                    onOpenDocument = { selectedOwnerDocumentId = it },
+                                                    onUpload = { ownerTransientRoute = "upload" },
+                                                    onRefresh = ownerViewModel::refreshDocuments,
+                                                    modifier = Modifier.weight(0.88f).fillMaxSize(),
+                                                )
+                                                FolioOwnerDocumentDetailScreen(
+                                                    document = selectedOwnerDocument!!,
+                                                    state = ownerState,
+                                                    viewModel = ownerViewModel,
+                                                    onBack = {
+                                                        ownerViewModel.dismissGeneratedCode()
+                                                        selectedOwnerDocumentId = null
+                                                    },
+                                                    modifier = Modifier.weight(1.12f).fillMaxSize(),
+                                                )
+                                            }
+                                        } else if (selectedOwnerDocument != null) {
+                                            FolioOwnerDocumentDetailScreen(
+                                                document = selectedOwnerDocument,
+                                                state = ownerState,
+                                                viewModel = ownerViewModel,
+                                                onBack = {
+                                                    ownerViewModel.dismissGeneratedCode()
+                                                    ownerTransientRoute = ""
+                                                    ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                },
+                                            )
+                                        } else {
+                                            FolioOwnerDocumentsScreen(
+                                                state = ownerState,
+                                                onOpenDocument = { selectedOwnerDocumentId = it },
+                                                onUpload = { ownerTransientRoute = "upload" },
+                                                onRefresh = ownerViewModel::refreshDocuments,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                else -> when (ownerDestination) {
+                                    FolioOwnerDestination.OVERVIEW.id -> FolioOwnerOverviewScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
+                                        onOpenDocuments = { ownerDestination = FolioOwnerDestination.DOCUMENTS.id },
+                                        onOpenDocument = {
+                                            selectedOwnerDocumentId = it
+                                            ownerTransientRoute = "detail"
+                                        },
+                                        onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
+                                        onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
+                                        onUpload = { ownerTransientRoute = "upload" },
+                                    )
+
+                                    FolioOwnerDestination.DOCUMENTS.id -> FolioOwnerDocumentsScreen(
+                                        state = ownerState,
+                                        onOpenDocument = {
+                                            selectedOwnerDocumentId = it
+                                            ownerTransientRoute = "detail"
+                                        },
+                                        onUpload = { ownerTransientRoute = "upload" },
+                                        onRefresh = ownerViewModel::refreshDocuments,
+                                    )
+
+                                    FolioOwnerDestination.DEVICES.id -> FolioOwnerDevicesScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
+                                    )
+
+                                    FolioOwnerDestination.MESSAGES.id -> FolioOwnerChatScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
+                                        documents = ownerState.documents,
+                                    )
+
+                                    FolioOwnerDestination.SECURITY.id -> FolioOwnerSecurityScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
+                                    )
+
+                                    FolioOwnerDestination.PROFILE.id -> FolioOwnerProfileScreen(
+                                        state = ownerState,
+                                    )
+
+                                    else -> FolioOwnerOverviewScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
+                                        onOpenDocuments = { ownerDestination = FolioOwnerDestination.DOCUMENTS.id },
+                                        onOpenDocument = {
+                                            selectedOwnerDocumentId = it
+                                            ownerTransientRoute = "detail"
+                                        },
+                                        onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
+                                        onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
+                                        onUpload = { ownerTransientRoute = "upload" },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+                (recipientState.screenState !is RecipientScreenState.BoundVault ||
+                    recipientState.isAddingDocument) -> {
+                FolioRecipientAccessScreen(
+                    state = recipientState,
+                    viewModel = recipientViewModel,
+                    onBack = {
+                        recipientViewModel.updateActivationCode("")
+                        if (recipientState.isAddingDocument) {
+                            recipientViewModel.cancelAddingDocument()
+                            recipientDestination = recipientBeforeAddDestination
+                        } else {
+                            recipientViewModel.clearChatState()
+                            workspace = FolioExperienceWorkspace.WELCOME.name
+                        }
+                    },
+                    modifier = modifier,
+                )
+            }
+
+            selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
+                FolioExperienceAdaptiveScaffold(
+                    items = recipientItems,
+                    selectedItemId = recipientDestination,
+                    onItemSelected = { next ->
+                        if (!recipientState.isBusy && !recipientState.isChatBusy) {
+                            recipientDestination = next
+                            recipientDetailOpen = false
+                            if (next != FolioRecipientDestination.MESSAGES.id) {
+                                selectedRecipientChatDeviceId = null
+                                recipientViewModel.clearChatState()
+                            }
+                        }
+                    },
+                    modifier = modifier,
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        FolioExperienceWorkspaceHeader(
+                            workspace = "RECIPIENT",
+                            destination = FolioRecipientDestination.values()
+                                .firstOrNull { it.id == recipientDestination }?.title ?: "Workspace",
+                            enabled = !recipientState.isBusy && !recipientState.isChatBusy,
+                            onSwitchWorkspace = {
+                                recipientViewModel.updateActivationCode("")
+                                recipientViewModel.clearChatState()
+                                selectedRecipientChatDeviceId = null
+                                workspace = FolioExperienceWorkspace.WELCOME.name
+                            },
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .widthIn(max = 1440.dp)
+                                .fillMaxWidth()
+                                .align(Alignment.CenterHorizontally),
+                        ) {
+                            when (recipientDestination) {
+                                FolioRecipientDestination.HOME.id -> FolioRecipientHomeScreen(
+                                    state = recipientState,
+                                    onSelectGrant = {
+                                        selectedRecipientDeviceId = it
+                                        recipientDetailOpen = true
+                                        recipientDestination = FolioRecipientDestination.LIBRARY.id
+                                    },
+                                    onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
+                                    onRetryLocalAccess = recipientViewModel::initialize,
+                                    onOpenChat = {
+                                        selectedRecipientChatDeviceId = null
+                                        recipientViewModel.clearChatState()
+                                        recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                    },
+                                    onOpenProfile = { recipientDestination = FolioRecipientDestination.PROFILE.id },
+                                    onAddDocument = {
+                                        recipientBeforeAddDestination = recipientDestination
+                                        recipientViewModel.addAnotherDocument()
+                                    },
+                                )
+
+                                FolioRecipientDestination.LIBRARY.id -> {
+                                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                                        val useSplit = maxWidth >= 980.dp && maxHeight >= 620.dp &&
+                                            recipientDetailOpen &&
+                                            selectedRecipientBinding != null
+                                        if (useSplit) {
+                                            Row(
+                                                Modifier.fillMaxSize(),
+                                                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                                            ) {
+                                                FolioRecipientLibraryScreen(
+                                                    state = recipientState,
+                                                    selectedDeviceId = selectedRecipientDeviceId,
+                                                    onSelectGrant = {
+                                                        selectedRecipientDeviceId = it
+                                                        recipientDetailOpen = true
+                                                    },
+                                                    onAddDocument = {
+                                                        recipientBeforeAddDestination = recipientDestination
+                                                        recipientViewModel.addAnotherDocument()
+                                                    },
+                                                    onRetryLocalAccess = recipientViewModel::initialize,
+                                                    modifier = Modifier.weight(0.88f).fillMaxSize(),
+                                                )
+                                                FolioRecipientGrantDetailScreen(
+                                                    binding = selectedRecipientBinding!!,
+                                                    state = recipientState,
+                                                    viewModel = recipientViewModel,
+                                                    onBack = { recipientDetailOpen = false },
+                                                    onOpenChat = {
+                                                        selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
+                                                        recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                                    },
+                                                    modifier = Modifier.weight(1.12f).fillMaxSize(),
+                                                )
+                                            }
+                                        } else if (recipientDetailOpen && selectedRecipientBinding != null) {
+                                            FolioRecipientGrantDetailScreen(
+                                                binding = selectedRecipientBinding,
+                                                state = recipientState,
+                                                viewModel = recipientViewModel,
+                                                onBack = { recipientDetailOpen = false },
+                                                onOpenChat = {
+                                                    selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
+                                                    recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                                },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            FolioRecipientLibraryScreen(
+                                                state = recipientState,
+                                                selectedDeviceId = selectedRecipientDeviceId,
+                                                onSelectGrant = {
+                                                    selectedRecipientDeviceId = it
+                                                    recipientDetailOpen = true
+                                                },
+                                                onAddDocument = {
+                                                    recipientBeforeAddDestination = recipientDestination
+                                                    recipientViewModel.addAnotherDocument()
+                                                },
+                                                onRetryLocalAccess = recipientViewModel::initialize,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                FolioRecipientDestination.MESSAGES.id -> {
+                                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                                        val useSplit = maxWidth >= 980.dp && maxHeight >= 620.dp
+                                        if (useSplit) {
+                                            Row(
+                                                Modifier.fillMaxSize(),
+                                                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                                            ) {
+                                                FolioRecipientChatPicker(
+                                                    bindings = recipientBindings,
+                                                    selectedDeviceId = recipientChatDeviceId,
+                                                    onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                    onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
+                                                    modifier = Modifier.weight(0.86f).fillMaxSize(),
+                                                )
+                                                if (selectedRecipientChatBinding != null) {
+                                                    FolioRecipientConversationScreen(
+                                                        binding = selectedRecipientChatBinding,
+                                                        state = recipientState,
+                                                        viewModel = recipientViewModel,
+                                                        onBack = {
+                                                            recipientViewModel.clearChatState()
+                                                            selectedRecipientChatDeviceId = null
+                                                        },
+                                                        modifier = Modifier.weight(1.14f).fillMaxSize(),
+                                                    )
+                                                } else {
+                                                    FolioG1SignatureSurface(
+                                                        modifier = Modifier.weight(1.14f).fillMaxSize(),
+                                                        contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+                                                    ) {
+                                                        FolioExperienceSectionHeading(
+                                                            title = "Choose a conversation",
+                                                            supportingText = "Select a document on the left to open its Owner conversation.",
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        } else if (selectedRecipientChatBinding != null) {
+                                            FolioRecipientConversationScreen(
+                                                binding = selectedRecipientChatBinding,
+                                                state = recipientState,
+                                                viewModel = recipientViewModel,
+                                                onBack = {
+                                                    recipientViewModel.clearChatState()
+                                                    selectedRecipientChatDeviceId = null
+                                                },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            FolioRecipientChatPicker(
+                                                bindings = recipientBindings,
+                                                selectedDeviceId = recipientChatDeviceId,
+                                                onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                onBack = {
+                                                    recipientDestination = FolioRecipientDestination.HOME.id
+                                                },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                FolioRecipientDestination.PROFILE.id -> FolioRecipientDeviceProfileScreen(
+                                    state = recipientState,
+                                    onAddDocument = {
+                                        recipientBeforeAddDestination = recipientDestination
+                                        recipientViewModel.addAnotherDocument()
+                                    },
+                                    onRetryLocalAccess = recipientViewModel::initialize,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+
+                                else -> FolioRecipientHomeScreen(
+                                    state = recipientState,
+                                    onSelectGrant = {
+                                        selectedRecipientDeviceId = it
+                                        recipientDetailOpen = true
+                                        recipientDestination = FolioRecipientDestination.LIBRARY.id
+                                    },
+                                    onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
+                                    onRetryLocalAccess = recipientViewModel::initialize,
+                                    onOpenChat = {
+                                        selectedRecipientChatDeviceId = null
+                                        recipientViewModel.clearChatState()
+                                        recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                    },
+                                    onOpenProfile = { recipientDestination = FolioRecipientDestination.PROFILE.id },
+                                    onAddDocument = {
+                                        recipientBeforeAddDestination = recipientDestination
+                                        recipientViewModel.addAnotherDocument()
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            }
+                }
+        }
+    }
+}
+
+@Composable
+private fun FolioExperienceRouteTransition(
+    routeKey: String,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
+    val density = LocalDensity.current
+    val entryOffsetPx = with(density) { 8.dp.toPx() }
+    val alpha = remember { Animatable(1f) }
+    val translationX = remember { Animatable(0f) }
+
+    LaunchedEffect(routeKey, animationsEnabled, entryOffsetPx) {
+        if (!animationsEnabled) {
+            alpha.snapTo(1f)
+            translationX.snapTo(0f)
+        } else {
+            alpha.snapTo(0.94f)
+            translationX.snapTo(entryOffsetPx)
+            coroutineScope {
+                launch {
+                    alpha.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(FolioExperienceMotion.ContentTransitionMs),
+                    )
+                }
+                launch {
+                    translationX.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(FolioExperienceMotion.ContentTransitionMs),
+                    )
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            this.alpha = alpha.value
+            this.translationX = translationX.value
+        },
+        content = content,
+    )
+}
+
+@Composable
+private fun FolioExperienceWorkspaceHeader(
+    workspace: String,
+    destination: String,
+    enabled: Boolean = true,
+    onSwitchWorkspace: () -> Unit,
+) {
+    FolioG1SignatureSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = FolioExperienceSpace.Sm,
+                vertical = FolioExperienceSpace.Xs,
+            ),
+        contentPadding = PaddingValues(horizontal = FolioExperienceSpace.Md, vertical = FolioExperienceSpace.Sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    workspace,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FolioExperienceColors.BlueCoreDeep,
+                    letterSpacing = 1.2.sp,
+                )
+                Text(destination, style = MaterialTheme.typography.titleMedium)
+            }
+            TextButton(
+                onClick = onSwitchWorkspace,
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Switch role")
+            }
+        }
+    }
+}

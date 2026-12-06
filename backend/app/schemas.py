@@ -32,6 +32,7 @@ class OwnerActionResponse(BaseModel):
     status: str
     revoked_sessions: int = 0
     credential_version: int | None = None
+    affected_records: int = 0
 
 
 class DeviceSummary(BaseModel):
@@ -144,3 +145,75 @@ class TokenExchangeResponse(BaseModel):
     token_expires_at: datetime
     activation_ref: str
     document: DocumentMetaResponse
+
+
+class ChatMessagePreview(BaseModel):
+    id: str
+    sender_role: Literal["owner", "recipient"]
+    sender_label: str
+    body: str
+    moderation_status: str
+    created_at: datetime
+
+
+class ChatRequestItem(BaseModel):
+    id: str
+    conversation_id: str
+    sender_role: Literal["owner", "recipient"]
+    status: Literal["pending", "accepted", "rejected"]
+    created_at: datetime
+    initial_message: ChatMessagePreview | None = None
+
+
+class ChatConversationItem(BaseModel):
+    id: str
+    document_id: str
+    document_title: str
+    recipient_label: str
+    status: str
+    last_message: ChatMessagePreview | None = None
+    unread_count: int = 0
+    updated_at: datetime
+
+
+class ChatMessageItem(BaseModel):
+    id: str
+    sender_role: Literal["owner", "recipient"]
+    sender_label: str
+    body: str
+    moderation_status: str
+    moderation_reason: str | None = None
+    created_at: datetime
+    read_at: datetime | None = None
+
+
+class ChatRequestCreate(BaseModel):
+    initial_message: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatMessageCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatPresenceResponse(BaseModel):
+    owner_online: bool
+    recipient_online: bool
+    owner_last_active_at: datetime | None
+    recipient_last_active_at: datetime | None
+    online_window_seconds: int = 120
+
+
+class ChatInboxResponse(BaseModel):
+    conversations: list[ChatConversationItem]
+
+
+class ChatTimelineResponse(BaseModel):
+    conversation_id: str
+    request_status: str | None = None
+    messages: list[ChatMessageItem]
+    requests: list[ChatRequestItem]
+    presence: ChatPresenceResponse
+
+
+class ChatMessageSendResponse(BaseModel):
+    message: ChatMessageItem

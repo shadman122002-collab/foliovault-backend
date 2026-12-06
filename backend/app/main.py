@@ -6,9 +6,9 @@ import uuid
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
+from app.rate_limit import limiter
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,6 +38,9 @@ from app.models import (
     OwnerCredential,
     OwnerSession,
 )
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
+from app.chat_moderation import has_prohibited_language
+from app.chat_routes import router as chat_router
 from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
     ActivateRequest,
@@ -58,6 +61,13 @@ from app.schemas import (
     TokenExchangeRequest,
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
+    ChatConversationItem,
+    ChatMessageCreate,
+    ChatMessageItem,
+    ChatMessagePreview,
+    ChatPresenceResponse,
+    ChatRequestCreate,
+    ChatRequestItem,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -65,12 +75,104 @@ from app.security import (
     ensure_owner_bootstrap_if_empty,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
 )
 from app.storage import get_blob_store
 
 
 settings_init = get_settings()
-limiter = Limiter(key_func=get_remote_address, enabled=settings_init.RATE_LIMIT_ENABLED)
+
+def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
+    current = ensure_utc(now)
+    owner_active = ensure_utc(conversation.owner_last_active_at) if conversation.owner_last_active_at else None
+    recipient_active = ensure_utc(conversation.recipient_last_active_at) if conversation.recipient_last_active_at else None
+    window = 120
+    return ChatPresenceResponse(
+        owner_online=bool(owner_active and current - owner_active <= timedelta(seconds=window)),
+        recipient_online=bool(recipient_active and current - recipient_active <= timedelta(seconds=window)),
+        owner_last_active_at=owner_active,
+        recipient_last_active_at=recipient_active,
+        online_window_seconds=window,
+    )
+
+
+def _chat_message_visible_in_timeline(message: ChatMessage, viewer_role: str) -> bool:
+    if message.moderation_status in {"pending_review", "rejected"}:
+        return message.sender_role == viewer_role
+    return message.moderation_status == "approved"
+
+
+def _reject_chat_request_opening_message(db: Session, request_record: ChatMessageRequest, now: datetime) -> None:
+    opening_message = db.scalar(
+        select(ChatMessage).where(ChatMessage.message_request_id == request_record.id)
+    )
+    if opening_message is not None:
+        opening_message.read_at = now
+        opening_message.moderation_status = "rejected"
+        opening_message.moderation_reason = "request_declined"
+
+
+def _enforce_chat_language(
+    db: Session,
+    grant_id: str,
+    sender_role: str,
+    body: str,
+    device_key_fingerprint: str | None = None,
+) -> ChatModerationState | None:
+    if sender_role not in {"owner", "recipient"}:
+        raise ValueError("sender_role must be owner or recipient")
+    if not has_prohibited_language(body):
+        return None
+
+    state = db.scalar(
+        select(ChatModerationState).where(
+            ChatModerationState.grant_id == grant_id,
+            ChatModerationState.sender_role == sender_role,
+        )
+    )
+    now = datetime.now(timezone.utc)
+    if state is None:
+        state = ChatModerationState(
+            grant_id=grant_id,
+            sender_role=sender_role,
+            violation_count=0,
+            permanently_banned=False,
+            device_key_fingerprint=None,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(state)
+        db.flush()
+
+    if state.permanently_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging access is blocked by the Owner policy."},
+        )
+
+    state.violation_count = (state.violation_count or 0) + 1
+    state.updated_at = now
+    if sender_role == "recipient" and device_key_fingerprint:
+        state.device_key_fingerprint = device_key_fingerprint[:32]
+
+    if state.violation_count >= 3:
+        state.permanently_banned = True
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging access is blocked after repeated language-policy violations."},
+        )
+
+    db.commit()
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "CHAT_LANGUAGE_WARNING",
+            "message": f"CHAT_LANGUAGE_WARNING:{state.violation_count}: Please keep messages respectful. Warning {state.violation_count} of 3.",
+        },
+    )
+
+
 
 
 def validate_production_configuration(settings: Settings) -> None:
@@ -116,6 +218,8 @@ app = FastAPI(
     redoc_url=None,
     lifespan=lifespan,
 )
+
+app.include_router(chat_router)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -613,6 +717,7 @@ def activate_device(
 ):
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+        ensure_device_not_banned(db, key_fingerprint)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -757,6 +862,7 @@ def create_auth_challenge(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -803,6 +909,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(

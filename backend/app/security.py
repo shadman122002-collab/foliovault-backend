@@ -21,6 +21,7 @@ from app.crypto import (
     verify_ecdsa_p256_signature,
 )
 from app.database import get_db
+from app.chat_models import ChatModerationState
 from app.models import (
     DeviceBinding,
     Document,
@@ -39,6 +40,28 @@ class AuthorizedDeviceContext:
     document: Document
     token_claims: dict
     raw_token: str
+
+
+def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
+    fingerprint = (key_fingerprint or "").strip().upper()
+    if not fingerprint:
+        return
+    banned = db.scalar(
+        select(ChatModerationState.id)
+        .where(
+            ChatModerationState.device_key_fingerprint == fingerprint,
+            ChatModerationState.permanently_banned.is_(True),
+        )
+        .limit(1)
+    )
+    if banned is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "DEVICE_POLICY_BANNED",
+                "message": "This device key is blocked by the FolioVault policy.",
+            },
+        )
 
 
 @dataclass(frozen=True)
@@ -260,6 +283,7 @@ def require_authorized_device_with_pop(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "This device authorization has been revoked by the owner."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
 
     document = db.get(Document, claims["doc"])
     if document is None or document.id != device.document_id:

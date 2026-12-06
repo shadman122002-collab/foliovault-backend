@@ -1,0 +1,95 @@
+# FolioVault Zero-Based Experience — Source Implementation Checkpoint
+
+**Date:** 2026-12-06  
+**Branch:** `main`  
+**Status:** New presentation root connected to `MainActivity`; source-only work. No build, test, lint, emulator, CI or APK execution has been performed.
+
+## Connected presentation architecture
+
+`MainActivity` now renders `FolioVaultExperienceRoot`; the superseded five-file `ui/v2` presentation package has been deleted from `main`. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` for Owner credential entry, a visible Owner one-time activation code, Recipient activation code and protected Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
+
+The new presentation code is isolated under `app/src/main/java/com/example/ui/experience/`. The obsolete `ui/v2` source files are removed; the shared `ui/profile/LocalOwnerAvatarStore.kt` and both ViewModels remain because the new UI depends on them.
+
+## New screen coverage
+
+### Shared and adaptive foundations
+- Light-only experience theme and semantic visual tokens.
+- Bounded glass, opaque content and matte reading surfaces.
+- Shared section headings, loading, empty, error, status and confirmation surfaces.
+- System reduced-motion preference reader.
+- Window width/height classes with compact bottom navigation, medium rail and expanded sidebar.
+- Measured separating vertical hinge book layout and horizontal hinge tabletop layout, using the scaffold's window origin and actual hinge bounds rather than device-model checks.
+
+### Vault entry and authorization
+- New Welcome role-selection screen with the closed procedural 3D pearl vault and blue crystalline core.
+- G0 atmosphere uses one direct HTTPS Unsplash endpoint recorded in the natural-photo manifest behind non-Reader screens at restrained opacity. It is decoded into RAM-only bitmap memory with a hard 12 MiB encoded-response cap even when Content-Length is absent, a 1600-pixel maximum edge and RGB_565; there is no Coil disk cache or persistent image copy. The root owns the pearl/opal fallback gradient, and the matte Reader branch intentionally omits the photo layer.
+- New procedural Filament portal with radial iris and hinged translucent shield.
+- Shared authorization reveal used separately for successful Owner authentication/session restoration and successful Recipient activation. The reveal is not an authorization mechanism; it is only presented after the corresponding ViewModel state reports server success.
+
+### Owner workspace
+- Passphrase access screen with transient credential state and sensitive-input signaling.
+- Overview using current document and health state.
+- Searchable loaded-document list and document detail.
+- One-time activation-code generation/display/copy, document enable/disable and bound-device revocation.
+- In-memory PDF upload preparation: PDF-only picker, 20 MiB upper bound, PDF header verification, metadata entry and ownership transfer to the existing ViewModel for zeroization. The original PDF is not written to an app cache or document directory.
+- Devices registry/search and server-side revoke confirmation.
+- Conversation inbox, bound-device request creation, recipient-request accept/decline, message timeline and presence.
+- Owner credential rotation, session expiry/version display, revoke-all and sign-out confirmation.
+- App-private profile portrait picker, EXIF-aware decode, crop controls, adjustable 128 KiB–1 MiB local size cap, backup recovery through the existing avatar store and remove confirmation. Default profile treatment is a new abstract pearl/cobalt portrait.
+
+### Recipient workspace
+- Local bootstrap and retry, activation and add-another-document flows, plus explicit disabled/revoked states.
+- Home, searchable multi-grant library, per-grant detail and local device profile.
+- Per-document chat picker, initial request, Owner request acceptance/decline and accepted conversation messaging.
+- Multi-grant selection remains keyed by the real `deviceId`; token state and per-grant access issues are shown from the existing in-memory grant state.
+- Remote folder CRUD is not implemented because the current backend/API exposes no folder contract. The UI does not simulate server-synced folders or present local-only folders as a server capability.
+
+### Protected Reader
+- Continuous vertical page flow that requests visible page numbers through the existing ViewModel.
+- Page images are shown from the existing in-memory page cache; no Reader PDF/image disk cache was added.
+- Page retry, zoom/pan gesture support, accessible zoom in/out/reset controls and native image aspect ratio.
+- Privacy veil driven by the existing Viewer lifecycle state.
+- Physical lamp/cable/shade treatment and warm ambient illumination outside the page-image pixels. Closing or system-back first retracts the lamp, then closes the protected Viewer. Reduced-motion preference snaps the lamp and authorization portal to their target states.
+
+## Privacy and business-logic boundaries retained
+
+- Owner credentials and Recipient activation code remain transient input state; the new Owner security rotation form does not save either passphrase in Compose saved state.
+- Existing ViewModels continue to own authentication, activation, token renewal, device signing, page fetching, chat APIs and remote revocation.
+- The Owner upload screen passes its bounded byte array to the existing ViewModel only after a synchronous Boolean ownership handoff. The ViewModel claims the shared busy state before launching upload work; a busy rejection is reported to the UI and the incoming buffer is zeroed. Before successful transfer, local failure/cancellation/disposal zeroes the pending array. After transfer, the ViewModel owns and zeroes it in `finally`.
+- Reader rendering uses the server-prepared page bitmaps only; the new UI does not alter bitmap pixels or persist page content.
+- Recipient local unlink is explained as local metadata/token removal, not a server-side revocation.
+
+## Source-only status and remaining acceptance
+
+- The app entry point has been switched to the new root.
+- The existing instrumented startup/route selectors were updated to the new Owner/Recipient labels and sensitive-field tags.
+- The 23-file experience package has been statically scanned for duplicate imports, legacy UI imports and demo/TODO markers. The old five-file `ui/v2` directory was deleted after checking the entry point and test sources for dependencies. The audit fixed Activity state/security wiring, Recipient Home callback duplication, adaptive imports/inset/origin dependencies, the missing tabletop `height` import, duplicate profile import, Owner chat request selection crash, Recipient chat timeline retry, Owner empty-vs-error document states, busy-state navigation/action guards, and credential rotation now clears transient fields only after the credential version changes (failed rotations retain retryable fields). SceneView source-reference review corrected `LightNode` configuration, removed manual MaterialLoader destruction, keyed the explicit-eye camera manipulator to distance, and disables default lights so the portal uses only its authored point lights. The single bounded RAM-only G0 photo loader now rejects redirects instead of following an unverified target. This is source review only, not a substitute for compilation.
+- No Gradle sync, Kotlin compilation, lint, unit test, emulator test, UI test, CI run or APK build has been executed. The explicit full-UI-first test gate remains in force.
+- Authenticated Owner workflows, all upload outcomes, complete chat moderation edge cases, Reader scroll/cache/revocation behavior, fold postures, compact/medium/expanded screen renders, accessibility and physical-device acceptance still require dedicated verification after the full UI source is complete. No claim of compile correctness or rendered visual acceptance is made.
+- The active photo's creator, source page and Unsplash license are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`, and the welcome surface displays the photographer credit. Physical-device crop/contrast, memory and network acceptance remain pending; the source is CDN-backed rather than bundled. The alternate misty-forest photograph remains a candidate, not an active treatment.
+
+
+
+## 2026-12-06 follow-up source fixes and live-branch cleanup
+
+- Owner activation-code display now participates in the Activity's `FLAG_SECURE` policy for its entire visible lifetime, including the copy dialog.
+- The Recipient access UI's explicit Back action clears the activation-code ViewModel field before leaving the access route, matching the system Back privacy behavior.
+- The Owner upload handoff now returns an explicit acceptance result. The ViewModel claims its single-flight busy state synchronously, and the UI keeps its selected file available when another Owner action rejects the transfer. No PDF source bytes are written to app storage.
+- Reader page gestures now use Compose `transformable` with `canPan = { zoom > 1f }`, allowing the enclosing vertical page list to keep handling ordinary scroll at fit zoom. Zoom-out clamps the existing pan to the reduced range. Activation-code copy feedback resets when the server returns a new activation reference.
+- After cleanup, all 35 current GitHub branch tips (34 non-main plus `main`) were re-read. None contains the old `ui/screens`, `ui/theme`, `ui/v2`, old UI font directory, old `colors.xml`, or the enumerated legacy launcher/vault art resources. The deletion commits were added on top of each branch's tip; prior commits remain in Git history.
+- The active design authority remains the user-provided `refimg.zip`, `Pasted text(2).txt`, and the zero-based research/design spec. The first is a visual reference collection, the second is truncated and must not be extrapolated beyond its visible text, and the third records the engineering and platform research. The current implementation follows Light Mode / Premium Light Glass × Natural Atmosphere with the Milky Opalescent Vault as the exterior material reference and Blue System Core as the internal technology reference.
+- These are GitHub source-level edits/read-backs only. No Gradle compilation, lint, tests, CI, emulator, screenshot/render, APK or device acceptance has been run.
+
+- Follow-up navigation correction: Android system Back from an open Recipient Library grant detail now closes the detail pane first, returning to the Library before leaving the destination.
+- Follow-up upload correction: the upload-success route no longer starts a second document refresh; the Owner ViewModel's successful upload path already performs the authoritative refresh.
+- Reader gesture API opt-in is attached once to the page composable. This is a source-level annotation correction, not a compile result.
+- The Welcome vault now approaches from a wider camera distance using SceneView's smooth camera-node transform; the orbit manipulator remains detached during the scripted move and is attached after the approach settles. The authorization reveal starts from the settled pose instead of replaying the camera approach. The system reduced-motion setting snaps the camera directly to its home position.
+
+- Both Owner Documents and Recipient Library now use `LazyVerticalGrid(GridCells.Adaptive(minSize = 256.dp))`: compact windows retain one column and wider tablet/workspace panes expand to as many columns as fit. Stable document/device IDs, current search filtering, selected-grant state and click routing are retained. This directly fills the user brief's tablet multi-column library requirement at the source level.
+- Replaced ten stale density-specific launcher PNGs (normal and round, mdpi through xxxhdpi) that still showed a generic blue document/shield with API-compatible `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml` layer-list fallbacks built from the approved new pearl background and crystalline-core foreground. Android 26+ continues using the adaptive icon resources and monochrome variant. The unused `tools` XML namespace was removed from the Manifest.
+- Reader Lamp now draws an explicit bulb with an on/off material state tied to the same animated extension/retraction progress as the cable and shade; its warm halo is anchored at the bulb. The existing warm reader-canvas illumination uses that same progress value, while the server-rendered page bitmap remains unchanged and in RAM only.
+- Extended cross-branch resource cleanup to all 34 non-main branch tips: removed the ten old density-specific raster launcher icons, installed the current Light Glass adaptive and pre-26 fallback launcher definitions, replaced stale pre-redesign launcher foreground/background/monochrome vectors, and replaced stale platform/splash theme files that referenced deleted `splash_background` and `ic_foliovault_mark` resources. Compatibility style aliases remain only where older branch manifests still name those platform themes; their visual parent is the new light FolioVault theme.
+- Re-audited all 35 current branch tips: no old UI package directories, named legacy screens/components, UI font directory, old color resource, enumerated old vault/splash artwork or density PNG launcher set remains. This verifies current branch tips, not historical commit object deletion.
+- Owner and Recipient workspace destination changes now animate with a synchronized 260 ms subtle fade and 8 dp horizontal settle. The route key includes the selected Owner document, Recipient Library detail state and selected Recipient conversation, so opening a different detail is treated as a real route change. The same live Android animator-duration observer disables the transition immediately when reduced motion is requested; no ViewModel/API state is changed by the wrapper.
+- Unified route motion at the root now wraps every top-level experience stage (Welcome, Owner/Recipient access, server-confirmed authorization reveal, Owner/Recipient workspaces and protected Reader) in the same 260 ms low-amplitude fade/8 dp horizontal settle. Internal route identity tracks Owner document detail, Recipient grant selection/detail and conversation selection. The previously nested workspace-only wrappers were removed to avoid double animation. All routes use the current live reduced-motion observer.
+- Unified shared confirmation dialogs, the one-time activation-code modal, local portrait crop dialog and Owner chat request dialogs with the same 96%-opaque porcelain G2 treatment, 28 dp signature-glass corners, semantic InkPrimary/InkSecondary contrast and the transient elevation token. The Owner chat target dropdown uses the same transient material/shape. The background remains a real blocking dialog scrim; no false live-backdrop-blur effect was introduced.

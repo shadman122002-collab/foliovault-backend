@@ -2,30 +2,43 @@ package com.example
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.security.keystore.KeyProperties
 import android.util.Base64
-import android.view.WindowManager
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.VaultRepository
+import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.BindingCipher
 import com.example.security.DeviceKeyMetadata
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
+import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
-import com.example.ui.screens.ActivationScreen
-import com.example.ui.screens.DocumentVaultScreen
-import com.example.ui.screens.ProtectedPageViewerScreen
-import com.example.ui.theme.FolioVaultTheme
-import com.example.ui.viewmodel.BoundGrantState
-import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.profile.LocalOwnerAvatarStore
+import com.example.ui.experience.design.FolioVaultExperienceTheme
+import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
+import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -34,13 +47,11 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -85,66 +96,96 @@ class FolioVaultRobolectricTest {
         override fun deleteDeviceKey(alias: String) = Unit
     }
 
+    private class RejectingBindingCipher : BindingCipher {
+        override fun encrypt(plaintext: ByteArray): String =
+            throw IllegalStateException("This test cipher is decrypt-only.")
+
+        override fun decrypt(encodedPayload: String): ByteArray =
+            throw IllegalArgumentException("Simulated encrypted grant integrity failure.")
+    }
+
+    private fun binding(
+        deviceId: String = "dev-1",
+        documentId: String = "doc-1",
+        title: String = "Manuscript",
+    ) = PersistedDeviceBinding(
+        serverUrl = "https://api.example.com",
+        deviceId = deviceId,
+        documentId = documentId,
+        activationRef = "REF-12AB",
+        recipientLabel = "Recipient",
+        documentTitle = title,
+        ownerNote = "",
+        pageCount = 5,
+        keyFingerprint = "ABCDEF1234567890",
+        keySecurityLevel = "TEE",
+        keyAlias = "foliovault_device_signing_v1",
+    )
+
     @Test
-    fun `secure binding store encrypts metadata and keeps tokens in RAM only`() = runTest {
+    fun `secure binding store restores encrypted grant metadata while tokens remain memory only`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = SecureBindingStore(context, JvmTestAesGcmCipher())
         store.clearBinding()
         val tokenVault = InMemoryTokenVault()
         tokenVault.setRecipientToken("dev-1", "secret-jwt-24h", 9999999999L)
+        tokenVault.setOwnerSession("owner-session-secret", 9999999999L, 7)
 
-        val binding = PersistedDeviceBinding(
-            serverUrl = "https://api.example.com",
-            deviceId = "dev-1",
-            documentId = "doc-1",
-            activationRef = "REF-12AB",
-            recipientLabel = "Alex",
-            documentTitle = "Manuscript",
-            ownerNote = "Private",
-            pageCount = 5,
-            keyFingerprint = "ABCDEF1234567890",
-            keySecurityLevel = "TEE",
-            keyAlias = "foliovault_device_signing_v1",
-        )
-        store.saveBinding(binding)
+        val expected = binding()
+        store.saveBinding(expected)
 
-        val loaded = store.loadBinding()
-        assertNotNull(loaded)
-        assertEquals(binding, loaded)
+        assertEquals(expected, store.loadBinding())
+        assertEquals("secret-jwt-24h", tokenVault.recipientToken("dev-1"))
+        assertEquals("owner-session-secret", tokenVault.ownerSessionToken)
+        assertNull(InMemoryTokenVault().recipientToken("dev-1"))
+        assertNull(InMemoryTokenVault().ownerSessionToken)
 
-        val restartedVault = InMemoryTokenVault()
-        assertNull(restartedVault.recipientToken("dev-1"))
+        val persistedFile = File(context.filesDir, "datastore/foliovault_encrypted_prefs.preferences_pb")
+        assertTrue("Encrypted DataStore record should exist after save", persistedFile.isFile)
+        val persistedBytes = persistedFile.readBytes()
+        val persistedText = String(persistedBytes, StandardCharsets.ISO_8859_1)
+        assertFalse("Document metadata must not be persisted in plaintext", persistedText.contains(expected.documentTitle))
+        assertFalse("Recipient access tokens must not be persisted", persistedText.contains("secret-jwt-24h"))
+        assertFalse("Owner session tokens must not be persisted", persistedText.contains("owner-session-secret"))
     }
 
     @Test
-    fun `secure binding store preserves multiple independent document grants`() = runTest {
+    fun `secure binding store fails closed when an encrypted grant cannot be verified`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val writer = SecureBindingStore(context, JvmTestAesGcmCipher())
+        writer.clearBinding()
+        writer.saveBinding(binding())
+
+        try {
+            val reader = SecureBindingStore(context, RejectingBindingCipher())
+            var failedClosed = false
+            try {
+                reader.loadBindings()
+            } catch (error: IllegalStateException) {
+                failedClosed = error.message?.contains("could not be verified") == true
+            }
+            assertTrue("Unverifiable encrypted grants must not be reported as an empty vault", failedClosed)
+        } finally {
+            writer.clearBinding()
+        }
+    }
+
+    @Test
+    fun `secure binding store preserves and removes independent document grants`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = SecureBindingStore(context, JvmTestAesGcmCipher())
-        val first = PersistedDeviceBinding(
-            serverUrl = "https://api.example.com",
-            deviceId = "dev-grant-a",
-            documentId = "doc-a",
-            activationRef = "REF-A",
-            recipientLabel = "Recipient",
-            documentTitle = "Document A",
-            ownerNote = "",
-            pageCount = 2,
-            keyFingerprint = "FINGERPRINT",
-            keySecurityLevel = "TEE",
-            keyAlias = "foliovault_device_signing_v1",
-        )
-        val second = first.copy(
-            deviceId = "dev-grant-b",
-            documentId = "doc-b",
-            activationRef = "REF-B",
-            documentTitle = "Document B",
-        )
+        val first = binding(deviceId = "dev-grant-a", documentId = "doc-a", title = "Document A")
+        val second = binding(deviceId = "dev-grant-b", documentId = "doc-b", title = "Document B")
+        val replacement = binding(deviceId = "dev-grant-a-replacement", documentId = "doc-a", title = "Updated A")
+
         store.clearBinding()
         store.saveBinding(first)
         store.saveBinding(second)
+        store.saveBinding(replacement)
 
         assertEquals(setOf("doc-a", "doc-b"), store.loadBindings().map { it.documentId }.toSet())
-        store.removeBinding("dev-grant-a")
+        assertEquals("Updated A", store.loadBindings().first { it.documentId == "doc-a" }.documentTitle)
+        store.removeBinding("dev-grant-a-replacement")
         assertEquals(listOf("doc-b"), store.loadBindings().map { it.documentId })
 
         val tokens = InMemoryTokenVault()
@@ -158,160 +199,316 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `repository enforces https for remote hosts and allows local emulator host`() {
+    fun `repository requires https remotely and permits local emulator development host`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repo = VaultRepository(
+        val repository = VaultRepository(
             bindingStore = SecureBindingStore(context, JvmTestAesGcmCipher()),
             keyManager = StubSigningBackend(),
             tokenVault = InMemoryTokenVault(),
         )
-        assertTrue(repo.currentServerUrlOrDefault("https://foliovault.onrender.com/").isSuccess)
-        assertTrue(repo.currentServerUrlOrDefault("http://10.0.2.2:8000").isSuccess)
-        assertFalse(repo.currentServerUrlOrDefault("http://foliovault.onrender.com").isSuccess)
+
+        assertTrue(repository.currentServerUrlOrDefault("https://foliovault.onrender.com/").isSuccess)
+        assertTrue(repository.currentServerUrlOrDefault("http://10.0.2.2:8000").isSuccess)
+        assertFalse(repository.currentServerUrlOrDefault("http://foliovault.onrender.com").isSuccess)
     }
 
     @Test
-    fun `activation screen renders inputs and activate button`() {
-        composeRule.setContent {
-            FolioVaultTheme {
-                ActivationScreen(
-                    uiState = RecipientUiState(screenState = RecipientScreenState.NeedsActivation),
-                    onServerUrlChange = {},
-                    onActivationCodeChange = {},
-                    onActivateClick = {},
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("activation_server_url_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("activation_code_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("activate_button").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun `document vault renders revoked state clearly`() {
-        val sampleBinding = PersistedDeviceBinding(
-            serverUrl = "https://api.example.com",
-            deviceId = "dev-1",
-            documentId = "doc-1",
-            activationRef = "REF-88AA",
-            recipientLabel = "Alex",
-            documentTitle = "Board Memo",
-            ownerNote = "",
-            pageCount = 3,
-            keyFingerprint = "1234567890ABCDEF",
-            keySecurityLevel = "STRONGBOX",
-            keyAlias = "alias",
+    fun `recipient state requires secure window while viewing or entering activation code`() {
+        assertFalse(RecipientUiState().shouldEnforceFlagSecure)
+        assertTrue(RecipientUiState(viewer = ViewerState(isOpen = true)).shouldEnforceFlagSecure)
+        assertTrue(RecipientUiState(activationCodeInput = "ABCD-1234").shouldEnforceFlagSecure)
+        assertFalse(
+            RecipientUiState(
+                viewer = ViewerState(isOpen = false),
+                activationCodeInput = "",
+            ).shouldEnforceFlagSecure,
         )
-        composeRule.setContent {
-            FolioVaultTheme {
-                DocumentVaultScreen(
-                    uiState = RecipientUiState(
-                        screenState = RecipientScreenState.Revoked(
-                            binding = sampleBinding,
-                            reason = "Revoked by owner.",
-                        ),
-                    ),
-                    onOpenDocument = {},
-                    onRenewToken = {},
-                    onUnlinkDevice = {},
-                    onAddDocument = {},
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("revoked_state_card").assertIsDisplayed()
-        composeRule.onNodeWithText("Device Authorization Revoked").assertIsDisplayed()
     }
 
     @Test
-    fun `document vault lists independent grants and offers another activation`() {
-        val first = PersistedDeviceBinding(
-            serverUrl = "https://api.example.com",
-            deviceId = "device-a",
-            documentId = "document-a",
-            activationRef = "REF-A",
-            recipientLabel = "Recipient",
-            documentTitle = "Document A",
-            ownerNote = "",
-            pageCount = 2,
-            keyFingerprint = "FINGERPRINT-A",
-            keySecurityLevel = "TEE",
-            keyAlias = "foliovault_device_signing_v1",
+    fun `request proof payload matches server canonical format for utf8 fields`() {
+        val payload = RequestProofSigner.buildCanonicalRequestPayload(
+            method = "get",
+            path = "/v1/docs/é",
+            queryItems = listOf(
+                "q" to "space value",
+                "q" to "a+b",
+                "slash" to "/",
+                "tilde" to "~",
+                "reserved" to "!*'()~",
+                "unicode" to "café ☃",
+            ),
+            deviceId = "device-1",
+            rawToken = "token-π",
+            timestampSeconds = 1_700_000_000L,
+            nonce = "0123456789abcdef",
         )
-        val second = first.copy(
-            deviceId = "device-b",
-            documentId = "document-b",
-            activationRef = "REF-B",
-            documentTitle = "Document B",
-            keyFingerprint = "FINGERPRINT-B",
+
+        val expected = """3:GET
+11:/v1/docs/é
+97:q=a%2Bb&q=space%20value&reserved=%21%2A%27%28%29~&slash=%2F&tilde=~&unicode=caf%C3%A9%20%E2%98%83
+8:device-1
+43:u3CWwKfaRQq0wRDCqwj7GowhfT9zK7FFu-JxoBcRBxs
+10:1700000000
+16:0123456789abcdef"""
+        assertEquals(expected, String(payload, StandardCharsets.UTF_8))
+    }
+
+    @Test
+    fun `challenge payload uses utf8 byte lengths rather than character counts`() {
+        val payload = RequestProofSigner.buildChallengePayload(
+            nonceB64 = "bm9uY2U=",
+            deviceId = "device-π",
+            documentId = "doc-é",
+            timestampIso = "2026-12-05T12:00:00Z",
         )
-        composeRule.setContent {
-            FolioVaultTheme {
-                DocumentVaultScreen(
-                    uiState = RecipientUiState(
-                        screenState = RecipientScreenState.BoundVault(
-                            BoundGrantState(
-                                bindings = listOf(first, second),
-                                activeTokenDeviceIds = emptySet(),
-                                tokenExpiresAtEpochSec = emptyMap(),
-                            ),
-                        ),
-                    ),
-                    onOpenDocument = {},
-                    onRenewToken = {},
-                    onUnlinkDevice = {},
-                    onAddDocument = {},
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("Document A").assertIsDisplayed()
-        composeRule.onNodeWithText("Document B").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("add_another_document_button").performScrollTo().assertIsDisplayed()
+
+        assertEquals(
+            """8:bm9uY2U=
+9:device-π
+6:doc-é
+20:2026-12-05T12:00:00Z""",
+            String(payload, StandardCharsets.UTF_8),
+        )
     }
 
     @Test
-    fun `protected viewer hides content behind privacy veil when backgrounded`() {
-        val bmp = Bitmap.createBitmap(100, 140, Bitmap.Config.ARGB_8888)
-        composeRule.setContent {
-            FolioVaultTheme {
-                ProtectedPageViewerScreen(
-                    documentTitle = "Confidential Draft",
-                    activationRef = "REF-1122",
-                    viewer = ViewerState(
-                        isOpen = true,
-                        isPrivacyVeilActive = true,
-                        currentPage = 1,
-                        totalPages = 2,
-                        currentBitmap = bmp,
-                    ),
-                    onNavigatePage = {},
-                    onRetryPage = {},
-                    onClose = {},
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("viewer_privacy_veil").assertIsDisplayed()
-        bmp.recycle()
+    fun `request nonce is a 128 bit lowercase hexadecimal value`() {
+        val nonces = (1..16).map { RequestProofSigner.generateNonceHex() }
+
+        assertTrue(nonces.all { it.matches(Regex("^[0-9a-f]{32}$")) })
+        assertEquals(nonces.size, nonces.toSet().size)
     }
 
     @Test
-    fun `viewer state controls FLAG_SECURE requirement cleanly`() {
-        val closedState = RecipientUiState(viewer = ViewerState(isOpen = false))
-        val openState = RecipientUiState(viewer = ViewerState(isOpen = true))
-        assertFalse(closedState.shouldEnforceFlagSecure)
-        assertTrue(openState.shouldEnforceFlagSecure)
+    fun `key security api labels are parsed without promoting unknown values`() {
+        assertEquals(KeySecurityLevel.STRONGBOX, KeySecurityLevel.fromApi("strongbox"))
+        assertEquals(KeySecurityLevel.TEE, KeySecurityLevel.fromApi("TEE"))
+        assertEquals(KeySecurityLevel.SOFTWARE, KeySecurityLevel.fromApi("software"))
+        assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi("unexpected"))
+        assertEquals(KeySecurityLevel.UNKNOWN, KeySecurityLevel.fromApi(null))
 
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        assertEquals(
+            KeySecurityLevel.STRONGBOX,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_STRONGBOX),
+        )
+        assertEquals(
+            KeySecurityLevel.TEE,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT),
+        )
+        assertEquals(
+            KeySecurityLevel.SOFTWARE,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_SOFTWARE),
+        )
+        assertEquals(
+            KeySecurityLevel.UNKNOWN,
+            AndroidKeystoreDeviceKeyManager.classifyApi31SecurityLevel(KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE),
+        )
+    }
+
+    @Test
+    fun `owner avatar loader recovers valid backup when primary image is corrupted`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        listOf(target, temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
+
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val backupBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        bitmap.recycle()
+
         try {
-            val activity = controller.get()
-            assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            assertTrue((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0)
+            target.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03))
+            backup.writeBytes(backupBytes)
+
+            val restored = checkNotNull(LocalOwnerAvatarStore(context).load()) {
+                "Last known-good avatar backup should be recoverable"
+            }
+            assertEquals(64, restored.width)
+            assertEquals(64, restored.height)
+            assertTrue("Recovered portrait should be promoted to the primary file", target.isFile)
+            assertFalse("Consumed backup should be removed after successful recovery", backup.exists())
+            restored.recycle()
         } finally {
-            controller.pause().stop().destroy()
+            backupBytes.fill(0)
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
         }
+    }
+
+    @Test
+    fun `owner avatar save reconciles a valid backup before replacing a corrupted primary`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        val oldBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val newBitmap = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
+        val oldBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(oldBitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        oldBitmap.recycle()
+
+        try {
+            target.writeBytes(byteArrayOf(0x00, 0x01, 0x02))
+            backup.writeBytes(oldBytes)
+
+            assertTrue("New portrait should save after recovering the valid backup", store.save(newBitmap))
+            assertTrue(target.isFile)
+            assertFalse("Backup should be removed only after the new target is committed", backup.exists())
+            val loaded = checkNotNull(store.load()) { "New portrait should be readable after save" }
+            assertEquals(80, loaded.width)
+            assertEquals(80, loaded.height)
+            loaded.recycle()
+        } finally {
+            oldBytes.fill(0)
+            newBitmap.recycle()
+            store.delete()
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
+        }
+    }
+
+    @Test
+    fun `owner avatar failed replacement retains last known good backup`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        listOf(temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
+        if (target.exists()) {
+            if (target.isDirectory) {
+                target.listFiles()?.forEach { it.delete() }
+            }
+            assertTrue(target.delete())
+        }
+
+        val previous = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val replacement = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
+        val previousBytes = ByteArrayOutputStream().use { output ->
+            assertTrue(previous.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.toByteArray()
+        }
+        previous.recycle()
+
+        try {
+            assertTrue("Corrupt target directory fixture should be created", target.mkdir())
+            assertTrue("Non-empty target fixture prevents destructive replacement", File(target, "keep").writeText("block") > 0)
+            backup.writeBytes(previousBytes)
+
+            assertFalse("Save must fail when the existing target cannot be safely replaced", store.save(replacement))
+            assertTrue("Last known-good backup must remain intact after a failed commit", backup.isFile)
+            assertTrue("Blocked target must not be deleted recursively", target.isDirectory)
+            assertFalse("Failed temporary write must be cleaned up", temporary.exists())
+            val recoverable = checkNotNull(LocalOwnerAvatarStore(context).load()) {
+                "The backup must remain usable after replacement failure"
+            }
+            assertEquals(64, recoverable.width)
+            assertEquals(64, recoverable.height)
+            recoverable.recycle()
+        } finally {
+            previousBytes.fill(0)
+            replacement.recycle()
+            File(target, "keep").takeIf { it.exists() }?.delete()
+            if (target.exists()) target.delete()
+            if (backup.exists()) backup.delete()
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    @Test
+    fun `owner avatar saves within configured private storage limit`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalOwnerAvatarStore(context)
+        val previousLimit = store.maxAvatarBytes
+        val target = File(context.filesDir, "foliovault_owner_avatar.jpg")
+        val temporary = File(context.filesDir, "foliovault_owner_avatar.tmp")
+        val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        try {
+            store.updateMaxAvatarBytes(128 * 1024)
+            assertEquals(128 * 1024, store.maxAvatarBytes)
+            assertTrue("Avatar should save under the minimum supported storage cap", store.save(bitmap))
+            assertTrue(target.isFile)
+            assertTrue("Persisted JPEG must respect the configured cap", target.length() <= store.maxAvatarBytes.toLong())
+
+            val reloadedStore = LocalOwnerAvatarStore(context)
+            assertEquals(128 * 1024, reloadedStore.maxAvatarBytes)
+            val loaded = checkNotNull(reloadedStore.load()) { "Saved private portrait should be readable" }
+            assertEquals(96, loaded.width)
+            assertEquals(96, loaded.height)
+            loaded.recycle()
+        } finally {
+            bitmap.recycle()
+            store.delete()
+            store.updateMaxAvatarBytes(previousLimit)
+            listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
+        }
+    }
+
+    @Test
+    fun `compact experience navigation changes the selected workspace`() {
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                val selected = remember { mutableStateOf("home") }
+                Box(Modifier.size(400.dp, 800.dp)) {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
+                    ) {
+                        Text("Selected workspace: ${selected.value}")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Selected workspace: home").assertIsDisplayed()
+        composeRule.onNodeWithText("Files").performClick()
+        composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
+    }
+
+    @Test
+    fun `expanded experience navigation exposes full destination labels`() {
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                Box(Modifier.requiredSize(1000.dp, 700.dp)) {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = "home",
+                        onItemSelected = {},
+                    ) {
+                        Text("Expanded workspace content")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        composeRule.onNodeWithText("Expanded workspace content").assertIsDisplayed()
+    }
+
+    @Test
+    fun `zero based experience light theme renders content`() {
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                Text("FolioVault current theme")
+            }
+        }
+
+        composeRule.onNodeWithText("FolioVault current theme").assertIsDisplayed()
     }
 }

@@ -3,10 +3,12 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ChatTimelineResponseDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,7 @@ data class BoundGrantState(
 
 sealed class RecipientScreenState {
     data object Bootstrapping : RecipientScreenState()
+    data class BootstrapFailed(val reason: String) : RecipientScreenState()
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
 
@@ -37,11 +40,11 @@ data class ViewerState(
     val currentPage: Int = 1,
     val totalPages: Int = 1,
     val isLoadingPage: Boolean = false,
-    val loadingPage: Int? = null,
     val currentBitmap: Bitmap? = null,
-    val cachedPages: Map<Int, Bitmap> = emptyMap(),
-    val pageErrors: Map<Int, String> = emptyMap(),
     val pageError: String? = null,
+    val pageBitmaps: Map<Int, Bitmap> = emptyMap(),
+    val loadingPages: Set<Int> = emptySet(),
+    val pageErrors: Map<Int, String> = emptyMap(),
     val documentBinding: PersistedDeviceBinding? = null,
 )
 
@@ -54,9 +57,15 @@ data class RecipientUiState(
     val errorBanner: String? = null,
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val viewer: ViewerState = ViewerState(),
+    val activationRevealPending: Boolean = false,
+    val chatBindingDeviceId: String? = null,
+    val chatTimeline: ChatTimelineResponseDto? = null,
+    val isChatBusy: Boolean = false,
+    val chatError: String? = null,
+    val chatStatus: String? = null,
 ) {
     val shouldEnforceFlagSecure: Boolean
-        get() = viewer.isOpen
+        get() = viewer.isOpen || activationCodeInput.isNotBlank()
 }
 
 class RecipientViewModel(
@@ -68,22 +77,47 @@ class RecipientViewModel(
 
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
-    private var activeFetchJob: Job? = null
+    private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
 
     init {
         initialize()
     }
 
     fun initialize() {
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                errorBanner = null,
+                statusBanner = null,
+                screenState = RecipientScreenState.Bootstrapping,
+                isAddingDocument = false,
+            )
+        }
         viewModelScope.launch {
-            val savedUrl = repository.loadSavedServerUrl()
-            val bindings = repository.loadBindings()
-            _uiState.update {
-                it.copy(
-                    serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
-                    screenState = screenStateFor(bindings),
-                    isAddingDocument = false,
-                )
+            try {
+                val savedUrl = repository.loadSavedServerUrl()
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
+                        screenState = screenStateFor(bindings),
+                        isBusy = false,
+                        isAddingDocument = false,
+                        errorBanner = null,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        screenState = RecipientScreenState.BootstrapFailed(message),
+                        errorBanner = message,
+                    )
+                }
             }
         }
     }
@@ -118,7 +152,7 @@ class RecipientViewModel(
 
     fun addAnotherDocument() {
         val state = _uiState.value
-        if (state.screenState !is RecipientScreenState.BoundVault) return
+        if (state.isBusy || state.screenState !is RecipientScreenState.BoundVault) return
         _uiState.update {
             it.copy(
                 isAddingDocument = true,
@@ -140,259 +174,366 @@ class RecipientViewModel(
         }
     }
 
+    fun consumeActivationReveal() {
+        _uiState.update { it.copy(activationRevealPending = false) }
+    }
+
     fun activateDevice() {
         val current = _uiState.value
+        if (current.isBusy) return
         if (current.activationCodeInput.isBlank()) {
             _uiState.update { it.copy(errorBanner = "Enter the one-time activation code shared by the owner.") }
             return
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
-                is VaultResult.Failure -> {
-                    _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
-                }
-                is VaultResult.Success -> {
-                    val secLevel = KeySecurityLevel.fromApi(res.data.keySecurityLevel)
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            activationCodeInput = "",
-                            isAddingDocument = false,
-                            statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
-                            errorBanner = null,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
-                        )
+            try {
+                when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
+                    is VaultResult.Failure -> {
+                        if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            val savedBindings = try {
+                                repository.loadBindings()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    activationCodeInput = "",
+                                    isAddingDocument = false,
+                                    screenState = savedBindings?.let {
+                                        screenStateFor(it, currentAccessIssues())
+                                    } ?: RecipientScreenState.BootstrapFailed(
+                                        "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
+                                    ),
+                                    errorBanner = res.message,
+                                )
+                            }
+                        } else {
+                            _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
+                        }
                     }
+                    is VaultResult.Success -> {
+                        val secLevel = KeySecurityLevel.fromApi(res.data.keySecurityLevel)
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            val message = "Activation was accepted, but the encrypted local grant list could not be reloaded. Retry local access; do not reuse the one-time code."
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    activationCodeInput = "",
+                                    isAddingDocument = false,
+                                    screenState = RecipientScreenState.BootstrapFailed(message),
+                                    errorBanner = message,
+                                )
+                            }
+                            return@launch
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                activationCodeInput = "",
+                                isAddingDocument = false,
+                                activationRevealPending = current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument,
+                                statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
+                                errorBanner = null,
+                                screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Recipient activation could not be completed.",
+                    )
                 }
             }
         }
     }
 
     fun renewTokenManually(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val res = repository.renewAccessToken(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, res)
-                is VaultResult.Success -> {
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
-                            screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
-                        )
+            try {
+                when (val res = repository.renewAccessToken(binding)) {
+                    is VaultResult.Failure -> {
+                        if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
+                            clearTokenFromGrantSnapshot(binding.deviceId)
+                        }
+                        handleVaultFailure(binding, res)
                     }
+                    is VaultResult.Success -> {
+                        val bindings = repository.loadBindings()
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                statusBanner = "Access token renewed for ${res.data.documentTitle} using Keystore proof.",
+                                screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Saved device access could not be renewed. Check local storage and retry.",
+                    )
                 }
             }
         }
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
-        activeFetchJob?.cancel()
-
-        activeFetchJob = null
+        if (_uiState.value.isBusy) return
+        cancelPageFetches()
         purgeMemoryPageCache()
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-            when (val meta = repository.refreshDocumentMeta(binding)) {
-                is VaultResult.Failure -> handleVaultFailure(binding, meta)
-                is VaultResult.Success -> {
-                    val updatedBinding = meta.data
-                    val bindings = repository.loadBindings()
-                    _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            isAddingDocument = false,
-                            screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
-                            viewer = ViewerState(
-                                isOpen = true,
-                                isPrivacyVeilActive = false,
-                                currentPage = 1,
-                                totalPages = updatedBinding.pageCount.coerceAtLeast(1),
-                                isLoadingPage = true,
-                                loadingPage = 1,
-                                documentBinding = updatedBinding,
-                            ),
-                        )
+            try {
+                when (val meta = repository.refreshDocumentMeta(binding)) {
+                    is VaultResult.Failure -> handleVaultFailure(binding, meta)
+                    is VaultResult.Success -> {
+                        val updatedBinding = meta.data
+                        val bindings = repository.loadBindings()
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isAddingDocument = false,
+                                screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
+                                viewer = ViewerState(
+                                    isOpen = true,
+                                    isPrivacyVeilActive = false,
+                                    currentPage = 1,
+                                    totalPages = updatedBinding.pageCount.coerceAtLeast(1),
+                                    isLoadingPage = true,
+                                    documentBinding = updatedBinding,
+                                ),
+                            )
+                        }
+                        requestViewerPage(1)
                     }
-                    loadViewerPage(updatedBinding, 1, makeCurrent = true)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "Protected document access could not be refreshed. Check local storage and retry.",
+                    )
                 }
             }
         }
     }
 
-    fun setVisiblePage(pageNumber: Int) {
+    fun navigateToPage(pageNumber: Int) {
+        markViewerPageVisible(pageNumber)
+        requestViewerPage(pageNumber)
+    }
+
+    fun markViewerPageVisible(pageNumber: Int) {
         val viewer = _uiState.value.viewer
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
+        if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
         _uiState.update {
-            val pageBitmap = it.viewer.cachedPages[pageNumber]
             it.copy(
                 viewer = it.viewer.copy(
                     currentPage = pageNumber,
-                    currentBitmap = pageBitmap,
+                    currentBitmap = it.viewer.pageBitmaps[pageNumber],
+                    isLoadingPage = pageNumber in it.viewer.loadingPages,
                     pageError = it.viewer.pageErrors[pageNumber],
                 ),
             )
         }
     }
 
-    fun requestPage(pageNumber: Int) {
+    fun requestViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
-        if (viewer.cachedPages[pageNumber] != null || viewer.pageErrors.containsKey(pageNumber)) return
-        loadViewerPage(binding, pageNumber, makeCurrent = false)
-    }
+        if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
 
-    fun retryPage(pageNumber: Int) {
-        val viewer = _uiState.value.viewer
-        val binding = viewer.documentBinding ?: return
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
-        if (activeFetchJob?.isActive == true) return
-        _uiState.update {
-            it.copy(viewer = it.viewer.copy(pageErrors = it.viewer.pageErrors - pageNumber))
-        }
-        loadViewerPage(binding, pageNumber, makeCurrent = false)
-    }
-
-    fun navigateToPage(pageNumber: Int) {
-        val viewer = _uiState.value.viewer
-        val binding = viewer.documentBinding ?: return
-        if (!viewer.isOpen || pageNumber !in 1..viewer.totalPages) return
-        setVisiblePage(pageNumber)
-        loadViewerPage(binding, pageNumber, makeCurrent = true)
-    }
-
-    fun retryCurrentPage() {
-        retryPage(_uiState.value.viewer.currentPage)
-    }
-
-    private fun cacheKey(binding: PersistedDeviceBinding, pageNumber: Int): Pair<String, Int> =
-        "${binding.serverUrl}:${binding.documentId}" to pageNumber
-
-    private fun cachedPagesFor(binding: PersistedDeviceBinding): Map<Int, Bitmap> {
-        val documentKey = "${binding.serverUrl}:${binding.documentId}"
-        return memoryPageCache.entries
-            .filter { it.key.first == documentKey && !it.value.isRecycled }
-            .associate { it.key.second to it.value }
-    }
-
-    private fun loadViewerPage(
-        binding: PersistedDeviceBinding,
-        pageNumber: Int,
-        makeCurrent: Boolean,
-    ) {
-        val key = cacheKey(binding, pageNumber)
-        val cached = memoryPageCache[key]
+        val cacheKey = "${binding.serverUrl}:${binding.documentId}" to pageNumber
+        val cached = memoryPageCache[cacheKey]
         if (cached != null && !cached.isRecycled) {
-            val pages = cachedPagesFor(binding)
             _uiState.update { state ->
                 state.copy(
                     viewer = state.viewer.copy(
-                        currentPage = if (makeCurrent) pageNumber else state.viewer.currentPage,
-                        currentBitmap = if (makeCurrent) cached else state.viewer.cachedPages[state.viewer.currentPage],
-                        cachedPages = pages,
-                        loadingPage = if (state.viewer.loadingPage == pageNumber) null else state.viewer.loadingPage,
-                        isLoadingPage = state.viewer.loadingPage != null && state.viewer.loadingPage != pageNumber,
+                        pageBitmaps = state.viewer.pageBitmaps + (pageNumber to cached),
+                        currentBitmap = if (state.viewer.currentPage == pageNumber) cached else state.viewer.currentBitmap,
+                        isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                        pageError = if (state.viewer.currentPage == pageNumber) null else state.viewer.pageError,
+                        loadingPages = state.viewer.loadingPages - pageNumber,
                         pageErrors = state.viewer.pageErrors - pageNumber,
-                        pageError = state.viewer.pageErrors[if (makeCurrent) pageNumber else state.viewer.currentPage],
                     ),
                 )
             }
             return
         }
+        if (activeFetchJobs.containsKey(cacheKey)) return
 
-        if (activeFetchJob?.isActive == true) return
-
-        val fetchJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             _uiState.update { state ->
                 state.copy(
                     viewer = state.viewer.copy(
-                        currentPage = if (makeCurrent) pageNumber else state.viewer.currentPage,
-                        currentBitmap = if (makeCurrent) null else state.viewer.currentBitmap,
-                        isLoadingPage = true,
-                        loadingPage = pageNumber,
+                        loadingPages = state.viewer.loadingPages + pageNumber,
+                        isLoadingPage = if (state.viewer.currentPage == pageNumber) true else state.viewer.isLoadingPage,
                         pageErrors = state.viewer.pageErrors - pageNumber,
-                        pageError = if (makeCurrent) null else state.viewer.pageError,
+                        pageError = if (state.viewer.currentPage == pageNumber) null else state.viewer.pageError,
                     ),
                 )
             }
-            when (val res = repository.fetchProtectedPageBitmap(binding, pageNumber)) {
-                    is VaultResult.Failure -> {
-                        if (res.code == "DEVICE_REVOKED" || res.code == "DOCUMENT_DISABLED") {
-                            _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
-                            purgeMemoryPageCache()
-                            handleVaultFailure(binding, res)
-                        } else {
-                            _uiState.update { state ->
-                                state.copy(
-                                    viewer = state.viewer.copy(
-                                        isLoadingPage = false,
-                                        loadingPage = null,
-                                        pageErrors = state.viewer.pageErrors + (pageNumber to res.message),
-                                        pageError = if (makeCurrent) res.message else state.viewer.pageError,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                    is VaultResult.Success -> {
-                        val evicted = cacheBitmapInMemory(key, res.data)
-                        val pages = cachedPagesFor(binding)
+            val result = try {
+                repository.fetchProtectedPageBitmap(binding, pageNumber)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val activeViewer = _uiState.value.viewer
+                val activeBinding = activeViewer.documentBinding
+                if (
+                    !activeViewer.isOpen ||
+                    activeViewer.isPrivacyVeilActive ||
+                    activeBinding == null ||
+                    activeBinding.serverUrl != binding.serverUrl ||
+                    activeBinding.deviceId != binding.deviceId ||
+                    activeBinding.documentId != binding.documentId
+                ) {
+                    return@launch
+                }
+                val message = error.message ?: "This protected page could not be loaded. Check access and local storage, then retry."
+                _uiState.update { state ->
+                    state.copy(
+                        viewer = state.viewer.copy(
+                            loadingPages = state.viewer.loadingPages - pageNumber,
+                            pageErrors = state.viewer.pageErrors + (pageNumber to message),
+                            isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                            pageError = if (state.viewer.currentPage == pageNumber) message else state.viewer.pageError,
+                        ),
+                    )
+                }
+                return@launch
+            }
+            if (result is VaultResult.Failure && result.code == "LOCAL_BINDING_SAVE_FAILED") {
+                // Repository has already cleared the RAM token; keep the global grant
+                // snapshot in sync even if this page request has since become stale.
+                clearTokenFromGrantSnapshot(binding.deviceId)
+            }
+            val activeViewer = _uiState.value.viewer
+            val activeBinding = activeViewer.documentBinding
+            if (
+                !activeViewer.isOpen ||
+                activeViewer.isPrivacyVeilActive ||
+                activeBinding == null ||
+                activeBinding.serverUrl != binding.serverUrl ||
+                activeBinding.deviceId != binding.deviceId ||
+                activeBinding.documentId != binding.documentId
+            ) {
+                if (result is VaultResult.Success && !result.data.isRecycled) result.data.recycle()
+                return@launch
+            }
+
+            when (result) {
+                is VaultResult.Failure -> {
+                    if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
+                        _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
+                        // Other in-flight requests will discard their result after checking the closed viewer.
+                        purgeMemoryPageCache()
+                        handleVaultFailure(binding, result)
+                    } else {
                         _uiState.update { state ->
-                            val currentPage = if (makeCurrent) pageNumber else state.viewer.currentPage
                             state.copy(
                                 viewer = state.viewer.copy(
-                                    currentPage = currentPage,
-                                    currentBitmap = if (currentPage == pageNumber) res.data else pages[currentPage],
-                                    cachedPages = pages,
-                                    isLoadingPage = false,
-                                    loadingPage = null,
-                                    pageErrors = state.viewer.pageErrors - pageNumber,
-                                    pageError = if (currentPage == pageNumber) null else state.viewer.pageErrors[currentPage],
+                                    loadingPages = state.viewer.loadingPages - pageNumber,
+                                    pageErrors = state.viewer.pageErrors + (pageNumber to result.message),
+                                    isLoadingPage = if (state.viewer.currentPage == pageNumber) false else state.viewer.isLoadingPage,
+                                    pageError = if (state.viewer.currentPage == pageNumber) result.message else state.viewer.pageError,
                                 ),
                             )
                         }
-                        val retained = pages.values.toSet() + listOfNotNull(_uiState.value.viewer.currentBitmap)
-                        evicted.filterNot { it in retained }.forEach { bitmap ->
-                            if (!bitmap.isRecycled) bitmap.recycle()
-                        }
                     }
                 }
+                is VaultResult.Success -> {
+                    cacheBitmapInMemory(cacheKey, result.data)
+                    _uiState.update { state ->
+                        val isCurrent = state.viewer.currentPage == pageNumber
+                        state.copy(
+                            viewer = state.viewer.copy(
+                                pageBitmaps = state.viewer.pageBitmaps + (pageNumber to result.data),
+                                loadingPages = state.viewer.loadingPages - pageNumber,
+                                pageErrors = state.viewer.pageErrors - pageNumber,
+                                currentBitmap = if (isCurrent) result.data else state.viewer.currentBitmap,
+                                isLoadingPage = if (isCurrent) false else state.viewer.isLoadingPage,
+                                pageError = if (isCurrent) null else state.viewer.pageError,
+                            ),
+                        )
+                    }
+                }
+            }
         }
-        activeFetchJob = fetchJob
+        activeFetchJobs[cacheKey] = job
+        job.invokeOnCompletion {
+            if (activeFetchJobs[cacheKey] === job) activeFetchJobs.remove(cacheKey)
+        }
     }
 
-    private fun cacheBitmapInMemory(
-        cacheKey: Pair<String, Int>,
-        bitmap: Bitmap,
-    ): List<Bitmap> {
+    fun retryViewerPage(pageNumber: Int) {
+        val viewer = _uiState.value.viewer
+        if (viewer.isOpen && pageNumber in 1..viewer.totalPages) requestViewerPage(pageNumber)
+    }
+
+    fun retryCurrentPage() {
+        retryViewerPage(_uiState.value.viewer.currentPage)
+    }
+
+    private fun cacheBitmapInMemory(cacheKey: Pair<String, Int>, bitmap: Bitmap) {
         memoryPageCache[cacheKey] = bitmap
-        val evicted = mutableListOf<Bitmap>()
         while (memoryPageCache.size > MAX_RAM_CACHED_PAGES) {
             val eldestKey = memoryPageCache.entries.firstOrNull()?.key ?: break
             if (eldestKey == cacheKey) break
-            memoryPageCache.remove(eldestKey)?.let(evicted::add)
+            val removed = memoryPageCache.remove(eldestKey)
+            val evictedPage = eldestKey.second
+            if (removed != null) {
+                _uiState.update { state ->
+                    state.copy(
+                        viewer = state.viewer.copy(
+                            pageBitmaps = state.viewer.pageBitmaps - evictedPage,
+                            currentBitmap = if (state.viewer.currentPage == evictedPage) null else state.viewer.currentBitmap,
+                        ),
+                    )
+                }
+                if (removed != _uiState.value.viewer.currentBitmap && !removed.isRecycled) removed.recycle()
+            }
         }
-        return evicted
+    }
+
+    private fun cancelPageFetches() {
+        activeFetchJobs.values.toList().forEach { it.cancel() }
+        activeFetchJobs.clear()
     }
 
     fun onViewerPausedOrBackgrounded() {
         if (!_uiState.value.viewer.isOpen) return
-        activeFetchJob?.cancel()
-
-        activeFetchJob = null
+        cancelPageFetches()
         _uiState.update {
             it.copy(
                 viewer = it.viewer.copy(
                     isPrivacyVeilActive = true,
                     currentBitmap = null,
-                    cachedPages = emptyMap(),
-                    loadingPage = null,
-                    isLoadingPage = false,
+                    pageBitmaps = emptyMap(),
+                    loadingPages = emptySet(),
                     pageErrors = emptyMap(),
+                    isLoadingPage = false,
                 ),
             )
         }
@@ -405,16 +546,14 @@ class RecipientViewModel(
         _uiState.update {
             it.copy(viewer = it.viewer.copy(isPrivacyVeilActive = false))
         }
-        val binding = state.viewer.documentBinding ?: return
-        if (state.viewer.cachedPages[state.viewer.currentPage] == null) {
-            loadViewerPage(binding, state.viewer.currentPage, makeCurrent = true)
+        if (state.viewer.documentBinding == null) return
+        if (state.viewer.pageBitmaps[state.viewer.currentPage] == null) {
+            requestViewerPage(state.viewer.currentPage)
         }
     }
 
     fun closeProtectedViewer() {
-        activeFetchJob?.cancel()
-
-        activeFetchJob = null
+        cancelPageFetches()
         _uiState.update {
             it.copy(viewer = ViewerState(isOpen = false))
         }
@@ -422,37 +561,307 @@ class RecipientViewModel(
     }
 
     fun unlinkDevice(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
         val shouldCloseViewer = _uiState.value.viewer.documentBinding?.deviceId == binding.deviceId
         if (shouldCloseViewer) closeProtectedViewer()
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                errorBanner = null,
+                statusBanner = null,
+            )
+        }
         viewModelScope.launch {
-            repository.unlinkBinding(binding)
-            val bindings = repository.loadBindings()
+            try {
+                repository.unlinkBinding(binding)
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = null,
+                        statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
+                        screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                        isAddingDocument = false,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = "This device binding could not be removed from local storage. Try again.",
+                    )
+                }
+            }
+        }
+    }
+
+
+    fun loadChatTimeline(binding: PersistedDeviceBinding) {
+        val current = _uiState.value
+        if (current.isChatBusy) return
+        viewModelScope.launch {
+            try {
             _uiState.update {
                 it.copy(
-                    isBusy = false,
-                    errorBanner = null,
-                    statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
-                    screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
-                    isAddingDocument = false,
+                    isChatBusy = true,
+                    chatBindingDeviceId = binding.deviceId,
+                    chatTimeline = null,
+                    chatError = null,
+                    chatStatus = null,
                 )
             }
+            when (val result = repository.recipientChatTimeline(binding)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(isChatBusy = false, chatTimeline = result.data)
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The Recipient conversation could not be loaded.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun startChatRequest(binding: PersistedDeviceBinding, initialMessage: String) {
+        if (_uiState.value.isChatBusy) return
+        if (initialMessage.isBlank()) {
+            _uiState.update { it.copy(chatError = "Write a short opening message first.") }
+            return
+        }
+        viewModelScope.launch {
+            var serverMutationSucceeded = false
+            try {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = true,
+                        chatBindingDeviceId = binding.deviceId,
+                        chatError = null,
+                        chatStatus = null,
+                    )
+                }
+                when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> {
+                    serverMutationSucceeded = true
+                    _uiState.update { it.copy(chatStatus = "Request submitted. Refreshing its status…") }
+                    when (val timeline = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatStatus = "Request submitted. Refresh to view its status.",
+                            )
+                        }
+                        is VaultResult.Success -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatTimeline = timeline.data,
+                                chatStatus = "Chat request sent to the Owner.",
+                                chatError = null,
+                            )
+                        }
+                    }
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = if (serverMutationSucceeded) {
+                            "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
+                        } else {
+                            error.message ?: "The chat request could not be created."
+                        },
+                        chatStatus = if (serverMutationSucceeded) {
+                            "Request submitted. Refresh its status before trying again."
+                        } else {
+                            it.chatStatus
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
+        if (_uiState.value.isChatBusy) return
+        viewModelScope.launch {
+            var serverMutationSucceeded = false
+            try {
+                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                val decision = if (accept) {
+                repository.recipientAcceptChatRequest(binding, requestId)
+            } else {
+                repository.recipientRejectChatRequest(binding, requestId)
+            }
+            when (decision) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = decision.message)
+                }
+                is VaultResult.Success -> {
+                    serverMutationSucceeded = true
+                    _uiState.update {
+                        it.copy(chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…")
+                    }
+                    when (val refreshed = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatStatus = if (accept) "Request accepted." else "Request declined.",
+                            )
+                        }
+                        is VaultResult.Success -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatTimeline = refreshed.data,
+                                chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
+                            )
+                        }
+                    }
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = if (serverMutationSucceeded) {
+                            "The request decision completed, but the conversation could not be refreshed: ${error.message ?: "Refresh failed."}"
+                        } else {
+                            error.message ?: "The chat request decision could not be completed."
+                        },
+                        chatStatus = if (serverMutationSucceeded) {
+                            if (accept) "Request accepted. Refresh to view the updated conversation."
+                            else "Request declined. Refresh to view the updated conversation."
+                        } else {
+                            it.chatStatus
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
+        if (_uiState.value.isChatBusy || body.isBlank()) return
+        viewModelScope.launch {
+            try {
+            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            when (val result = repository.recipientSendChatMessage(binding, body)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isChatBusy = false, chatError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    val timeline = it.chatTimeline
+                    it.copy(
+                        isChatBusy = false,
+                        chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                        chatStatus = "Message sent.",
+                    )
+                }
+            }
+        
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isChatBusy = false,
+                        chatError = error.message ?: "The message could not be sent.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearChatState() {
+        _uiState.update {
+            it.copy(
+                chatBindingDeviceId = null,
+                chatTimeline = null,
+                isChatBusy = false,
+                chatError = null,
+                chatStatus = null,
+            )
         }
     }
 
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
 
+    private fun clearTokenFromGrantSnapshot(deviceId: String) {
+        _uiState.update { state ->
+            val bound = state.screenState as? RecipientScreenState.BoundVault
+                ?: return@update state
+            state.copy(
+                screenState = RecipientScreenState.BoundVault(
+                    bound.grants.copy(
+                        activeTokenDeviceIds = bound.grants.activeTokenDeviceIds - deviceId,
+                        tokenExpiresAtEpochSec = bound.grants.tokenExpiresAtEpochSec - deviceId,
+                    ),
+                ),
+            )
+        }
+    }
+
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
         if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
             repository.clearRecipientToken(binding)
-            val bindings = repository.loadBindings()
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    errorBanner = null,
-                    screenState = screenStateFor(bindings, issues),
-                )
+
+            // Update the current grant snapshot immediately after clearing the RAM token.
+            // If DataStore cannot be read again, the UI must not continue showing the token
+            // as cached/active in its previous immutable snapshot.
+            _uiState.update { state ->
+                val bound = state.screenState as? RecipientScreenState.BoundVault
+                val nextScreen = bound?.let { current ->
+                    RecipientScreenState.BoundVault(
+                        current.grants.copy(
+                            activeTokenDeviceIds = current.grants.activeTokenDeviceIds - binding.deviceId,
+                            tokenExpiresAtEpochSec = current.grants.tokenExpiresAtEpochSec - binding.deviceId,
+                            accessIssues = issues,
+                        ),
+                    )
+                } ?: state.screenState
+                state.copy(screenState = nextScreen)
+            }
+
+            try {
+                val bindings = repository.loadBindings()
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = null,
+                        screenState = screenStateFor(bindings, issues),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = "The Owner has disabled or revoked this grant and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
+                    )
+                }
             }
         } else {
             _uiState.update {
@@ -467,26 +876,13 @@ class RecipientViewModel(
     private fun purgeMemoryPageCache() {
         val values = memoryPageCache.values.toList()
         memoryPageCache.clear()
-        _uiState.update { state ->
-            state.copy(
-                viewer = state.viewer.copy(
-                    currentBitmap = null,
-                    cachedPages = emptyMap(),
-                    loadingPage = null,
-                    isLoadingPage = false,
-                    pageErrors = emptyMap(),
-                ),
-            )
-        }
         values.forEach { bmp ->
             if (!bmp.isRecycled) bmp.recycle()
         }
     }
 
     override fun onCleared() {
-        activeFetchJob?.cancel()
-
-        activeFetchJob = null
+        cancelPageFetches()
         purgeMemoryPageCache()
         super.onCleared()
     }

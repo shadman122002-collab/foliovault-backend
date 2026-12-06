@@ -125,8 +125,10 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         fun classifyApi31SecurityLevel(level: Int): KeySecurityLevel {
             return when (level) {
                 KeyProperties.SECURITY_LEVEL_STRONGBOX -> KeySecurityLevel.STRONGBOX
-                KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT,
-                KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> KeySecurityLevel.TEE
+                KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> KeySecurityLevel.TEE
+                // Secure hardware is indicated, but its exact boundary is not identified.
+                // Do not present an unknown secure level as a confirmed TEE.
+                KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> KeySecurityLevel.UNKNOWN
                 KeyProperties.SECURITY_LEVEL_SOFTWARE -> KeySecurityLevel.SOFTWARE
                 else -> KeySecurityLevel.UNKNOWN
             }

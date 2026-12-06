@@ -1,0 +1,100 @@
+name: Android validation
+
+on:
+  workflow_call:
+    inputs:
+      run_unit_tests:
+        description: Run Android lint, Robolectric tests and debug APK assembly
+        required: true
+        type: boolean
+      run_instrumented_tests:
+        description: Run Android instrumented tests on an emulator
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.7.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.7.0"
+          validate-wrappers: true
+
+      - name: Create ephemeral CI debug signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Use preinstalled Android SDK
+        run: |
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
+          java -version
+
+      - name: Install Android 36 and 37 SDK components
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-36" "platforms;android-37" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Check toolchain
+        run: |
+          ./gradlew --version
+          sdkmanager --list_installed
+
+      - name: Android lint, Robolectric tests and debug APK
+        if: inputs.run_unit_tests == true
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :app:lintDebug \
+            :app:testDebugUnitTest \
+            :app:assembleDebug
+
+      - name: Prepare debug APK for instrumented-only run
+        if: inputs.run_instrumented_tests == true && inputs.run_unit_tests != true
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Run instrumented tests on Android emulator
+        if: inputs.run_instrumented_tests == true
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+
+      - name: Upload debug APK
+        if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: foliovault-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

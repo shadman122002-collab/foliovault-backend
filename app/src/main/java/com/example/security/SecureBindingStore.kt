@@ -133,8 +133,11 @@ class SecureBindingStore(
         if (currentPayload != null) {
             return try {
                 decryptBindings(currentPayload)
-            } catch (_: Exception) {
-                emptyList()
+            } catch (error: Exception) {
+                throw IllegalStateException(
+                    "Saved encrypted Recipient grants could not be verified. Local access is unavailable.",
+                    error,
+                )
             }
         }
 
@@ -147,8 +150,11 @@ class SecureBindingStore(
             } finally {
                 plaintext.fill(0)
             }
-        } catch (_: Exception) {
-            return emptyList()
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "The legacy encrypted Recipient grant could not be verified. Local access is unavailable.",
+                error,
+            )
         }
         context.folioVaultDataStore.edit { prefs ->
             if (prefs[encryptedBindingsKey] == null && prefs[legacyEncryptedBindingKey] == legacyPayload) {
@@ -163,11 +169,16 @@ class SecureBindingStore(
         return if (migratedPayload != null) {
             try {
                 decryptBindings(migratedPayload)
-            } catch (_: Exception) {
-                emptyList()
+            } catch (error: Exception) {
+                throw IllegalStateException(
+                    "Migrated encrypted Recipient grants could not be verified. Local access is unavailable.",
+                    error,
+                )
             }
         } else {
-            listOf(legacy)
+            // A concurrent unlink/clear may have removed the legacy record during migration.
+            // Never resurrect the stale grant snapshot in that case.
+            emptyList()
         }
     }
 

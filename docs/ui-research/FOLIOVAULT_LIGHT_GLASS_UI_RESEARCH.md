@@ -566,3 +566,119 @@ The visual layer may be replaced, but the following existing behavior remains au
 
 These are functional and security invariants, not visual components to reuse.
 
+
+
+---
+
+## 17. User-confirmed dual visual language — Opalescent Shell + Blue System Core (2026-12-05)
+
+This section records the user's latest clarification and is additive. It does **not** replace or weaken the cross-platform research in Sections 2–4 and 15–16. The Apple macOS, Windows 11 / Fluent, KDE Plasma, System76 COSMIC, GNOME, Android/Compose, and WCAG findings remain active design inputs.
+
+### 17.1 Reference 2 — primary surface, material, and colour language
+
+The user prefers the second reference most for its overall theme. It is a pearlescent, translucent safe-like object with a soft, creamy appearance and pastel optical colour.
+
+Use this material vocabulary:
+
+- **Milky opalescent glass:** translucent rather than fully clear, with a soft milky body.
+- **Frosted / diffused transparency:** underlying forms remain perceptible through controlled blur and diffusion.
+- **Creamy translucent texture:** smooth, soft, almost ceramic-like visual body; avoid a hard, cold, razor-clear glass appearance.
+- **Pearlescent finish:** gentle pink, lavender, cyan, and pearl-white colour travel across the surface.
+- **Soft iridescence:** subtle rainbow shifts and edge chromatic highlights, not strong oil-slick saturation.
+- **Diffused internal illumination:** broad, gentle light gradients rather than sharp neon hotspots.
+- **Refined optical edges:** thin luminous rims, subtle refraction, restrained reflections, and soft shadows.
+- **Pastel metallic accents:** pink/chrome locking details can inform small brand accents, but must not turn the entire product UI pink or decorative.
+
+**Canonical shorthand:** *Milky Opal Glass + Pearlescent Frosted Acrylic + Soft Iridescence.*
+
+This is the primary reference for the app's surface character, palette, translucent material treatment, and overall premium softness. Translate it into the G1/G2/G3 hierarchy rather than applying blur indiscriminately. Dense information and PDF reading still follow the existing G3/G4 rules.
+
+### 17.2 Reference 1 — system-core identity
+
+The first reference is a distinct technology motif: a transparent blue cube containing intricate illuminated circuit-board and computational layers, held within a clean pale geometric enclosure.
+
+The user compares its impression to the central system core in the film *Ra.One*. This is a visual analogy for a powerful, recognizable computational heart—not a request to reproduce film imagery or protected designs.
+
+Preserve these characteristics:
+
+- a clearly recognizable blue crystalline / transparent cube;
+- visible internal electronic and computational architecture;
+- fine illuminated circuit traces and layered component geometry;
+- controlled cobalt, electric-blue, and cyan illumination;
+- a pale, clean, geometric outer structure;
+- real perspective, depth, and carefully composed spatial layers;
+- a focused central object that reads as the system's core, not as a generic glowing cube.
+
+**Canonical shorthand:** *Blue Crystalline Computational Core.*
+
+Use this primarily for the vault's central core, activation/reveal sequence, and selected system-identity moments. Keep it visually distinct from the opalescent outer material.
+
+### 17.3 How the two references combine
+
+The approved FolioVault identity has two complementary layers:
+
+1. **Outer world / interface material:** Reference 2 — creamy milky-opal translucency, pearlescent pastel reflections, frosted diffusion, and soft iridescence.
+2. **Inner technology / system identity:** Reference 1 — a blue crystalline computational core with intricate luminous circuitry and precise geometric depth.
+
+The intended result is a **soft, luxurious opalescent environment surrounding a powerful blue digital core**. Do not average the two references into one indistinct style:
+
+- The entire interface must not become a blue circuit-board aesthetic.
+- The central system core must not become a pink decorative safe.
+- The outer UI should remain calm, legible, and task-focused.
+- The blue core should be used as a deliberate signature focal point, not repeated as decoration on every screen.
+
+### 17.4 Cross-platform research remains mandatory
+
+The visual synthesis must continue to use the existing platform research:
+
+- **macOS / Liquid Glass:** functional control layers distinct from content; avoid glass-on-glass stacking.
+- **Windows 11 / Fluent 2:** transient frosted Acrylic versus durable Mica-like tinted base surfaces; use elevation and consistent light direction.
+- **KDE Plasma:** workflow grouping, clear hierarchy, useful action priority, and spacing rather than excessive cards.
+- **System76 COSMIC:** modularity, coherent theming, workspace awareness, performance, and readable defaults.
+- **GNOME HIG:** clear screen subject, digestible content, simple predictable navigation, and shallow hierarchy.
+- **Android / Jetpack Compose:** adaptive layouts based on available window size and posture; implement with Compose-compatible, measured rendering effects.
+- **W3C WCAG 2.2:** maintain contrast, readable type, keyboard/focus behavior where relevant, accessible controls, and reduced-motion support.
+
+These are design principles to adapt—not visual templates to copy. FolioVault remains a native Android product with its own identity.
+
+### 17.5 Implementation and acceptance consequences
+
+- Apply the opalescent material language consistently across launch/onboarding, vault chrome, navigation, selected floating controls, and carefully chosen surfaces.
+- Preserve G3 stable tinted surfaces for dense lists, file metadata, forms, chat content, and settings; preserve G4 matte PDF reading.
+- Use real backdrop blur only where technically supported and bounded. Compose's ordinary layer blur must not be described as backdrop blur.
+- Use the blue core as the central vault focal point, with geometry and lighting that remain understandable at phone size.
+- Keep server-authorized state as the sole trigger for successful unlock/reveal; no animation may imply authorization before the server confirms it.
+- Keep natural scenery as a separate atmospheric layer, using authentic, properly licensed photography as already specified in Section 5.
+- Do not substitute generated images for the two supplied references or for the required authentic natural-scene photographs.
+- Preserve adaptive compact/medium/expanded layouts, reduced-motion alternatives, accessibility, and lower-end-device performance budgets.
+
+### 17.6 User-facing descriptions to preserve
+
+**Reference 2:** “Transparent but blurred, with colours and a creamy texture.” Design terminology: “milky opalescent glass, frosted translucent acrylic, creamy diffusion, pearlescent finish, and soft iridescence.”
+
+**Reference 1:** “Like a system core, like the one in the Ra.One movie.” Design terminology: “blue crystalline computational core, transparent electronic cube, illuminated circuitry, layered internal architecture, and precise 3D depth.”
+
+**Combined identity:** “A luxurious, soft opalescent world on the outside, with a powerful blue technological core at its centre.”
+
+---
+
+**Change note — 2026-12-05:** Added the user's explicit distinction between the second reference as the preferred surface/theme language and the first reference as the computational-core motif. Existing cross-platform research, material hierarchy, natural-photography requirements, adaptive-layout constraints, and security invariants remain in force.
+
+---
+
+## 18. Explicit Pop!_OS / COSMIC platform note (2026-12-05)
+
+Pop!_OS is explicitly included in the cross-platform reference set. The relevant desktop interface layer is COSMIC: System76's official documentation states that Pop!_OS 24.04 ships with COSMIC by default, and the official Pop!_OS 26.04 release page lists a frosted-glass effect among the COSMIC features.
+
+Design interpretation for FolioVault:
+- Treat Pop!_OS and COSMIC as related but distinct references: Pop!_OS is the operating system/distribution; COSMIC is its desktop environment.
+- Retain the already documented COSMIC principles: modular panels/applets, workspace awareness, coherent theming, personalization, performance and readable defaults.
+- The newly documented COSMIC frosted-glass capability is additional context for the material research, not a reason to copy desktop panel chrome or apply blur to all mobile content.
+- Adapt only the useful principles to FolioVault's native Android task flows, preserving the G0–G4 hierarchy, content readability and adaptive window behavior.
+
+Official sources:
+- System76 Support — Change Desktop Environment (Pop!_OS 24.04): https://support.system76.com/support/desktop-environment
+- System76 Support — Pop!_OS Basics: https://support.system76.com/support/pop-basics/
+- System76 — Download Pop!_OS (26.04 release notes and COSMIC features): https://system76.com/download-pop/
+
+**Change note:** This explicit Pop!_OS note supplements the earlier COSMIC row in the OS research matrix; it does not replace the macOS, Windows 11 / Fluent, KDE Plasma, GNOME, Android/Compose or WCAG findings.

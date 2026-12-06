@@ -14,6 +14,7 @@ import java.io.IOException
 import java.net.URI
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
@@ -34,6 +35,14 @@ sealed class VaultResult<out T> {
         val httpStatus: Int? = null,
     ) : VaultResult<Nothing>()
 }
+
+private data class RecipientRequestProof(
+    val authorization: String,
+    val deviceId: String,
+    val timestamp: String,
+    val nonce: String,
+    val signature: String,
+)
 
 class VaultRepository(
     private val bindingStore: SecureBindingStore,
@@ -123,7 +132,16 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        bindingStore.saveServerUrl(normalizedUrl)
+        try {
+            bindingStore.saveServerUrl(normalizedUrl)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_STORAGE_ERROR",
+                "This device could not save the Recipient server setting. Check local storage and try again.",
+            )
+        }
 
         val keyMeta = try {
             keyManager.getOrCreateDeviceKey()
@@ -153,30 +171,43 @@ class VaultRepository(
             is VaultResult.Failure -> response
             is VaultResult.Success -> {
                 val body = response.data
-                body.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                // If this is a replacement grant for a document already listed locally,
-                // discard the old device token before replacing the encrypted record.
-                bindingStore.loadBindings()
-                    .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
-                    .forEach { tokenVault.clearRecipientToken(it.deviceId) }
-                val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
-                tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
+                try {
+                    body.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                    // If this is a replacement grant for a document already listed locally,
+                    // discard the old device token before replacing the encrypted record.
+                    bindingStore.loadBindings()
+                        .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
+                        .forEach { tokenVault.clearRecipientToken(it.deviceId) }
+                    val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
+                    tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
 
-                val binding = PersistedDeviceBinding(
-                    serverUrl = normalizedUrl,
-                    deviceId = body.deviceId,
-                    documentId = body.document.documentId,
-                    activationRef = body.activationRef,
-                    recipientLabel = body.document.recipientLabel,
-                    documentTitle = body.document.title,
-                    ownerNote = body.document.ownerNote,
-                    pageCount = body.document.pageCount,
-                    keyFingerprint = body.keyFingerprint,
-                    keySecurityLevel = body.keySecurityLevel,
-                    keyAlias = keyMeta.alias,
-                )
-                bindingStore.saveBinding(binding)
-                VaultResult.Success(binding)
+                    val binding = PersistedDeviceBinding(
+                        serverUrl = normalizedUrl,
+                        deviceId = body.deviceId,
+                        documentId = body.document.documentId,
+                        activationRef = body.activationRef,
+                        recipientLabel = body.document.recipientLabel,
+                        documentTitle = body.document.title,
+                        ownerNote = body.document.ownerNote,
+                        pageCount = body.document.pageCount,
+                        keyFingerprint = body.keyFingerprint,
+                        keySecurityLevel = body.keySecurityLevel,
+                        keyAlias = keyMeta.alias,
+                    )
+                    bindingStore.saveBinding(binding)
+                    VaultResult.Success(binding)
+                } catch (cancelled: CancellationException) {
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The one-time activation was accepted by the server, but without an
+                    // encrypted local binding this device must not retain the new token.
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_SAVE_FAILED",
+                        "The server accepted activation, but this device could not save the encrypted grant. Ask the Owner to issue a new one-time code after local storage is available.",
+                    )
+                }
             }
         }
     }
@@ -229,20 +260,32 @@ class VaultRepository(
                 is VaultResult.Failure -> exchangeResult
                 is VaultResult.Success -> {
                     val data = exchangeResult.data
-                    data.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                    tokenVault.setRecipientToken(
-                        binding.deviceId,
-                        data.accessToken,
-                        parseIsoEpochSeconds(data.tokenExpiresAt),
-                    )
-                    val updated = binding.copy(
-                        documentTitle = data.document.title,
-                        recipientLabel = data.document.recipientLabel,
-                        ownerNote = data.document.ownerNote,
-                        pageCount = data.document.pageCount,
-                    )
-                    bindingStore.saveBinding(updated)
-                    VaultResult.Success(updated)
+                    try {
+                        data.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                        tokenVault.setRecipientToken(
+                            binding.deviceId,
+                            data.accessToken,
+                            parseIsoEpochSeconds(data.tokenExpiresAt),
+                        )
+                        val updated = binding.copy(
+                            documentTitle = data.document.title,
+                            recipientLabel = data.document.recipientLabel,
+                            ownerNote = data.document.ownerNote,
+                            pageCount = data.document.pageCount,
+                        )
+                        bindingStore.saveBinding(updated)
+                        VaultResult.Success(updated)
+                    } catch (cancelled: CancellationException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Do not leave a fresh RAM token attached to an unpersisted binding state.
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_SAVE_FAILED",
+                            "The server renewed access, but this device could not update the encrypted grant. Check local storage and retry renewal.",
+                        )
+                    }
                 }
             }
         }
@@ -289,10 +332,10 @@ class VaultRepository(
                 is VaultResult.Failure -> {
                     if (metaRes.code == "TOKEN_EXPIRED" || metaRes.code == "REQUEST_TIMESTAMP_EXPIRED") {
                         syncServerTime(api)
-                        val renewed = renewAccessToken(binding)
-                        if (renewed is VaultResult.Success) {
-                            return@withContext renewed
-                        }
+                        // Preserve the renewal failure itself. A local encrypted
+                        // binding write failure or server revocation is more actionable
+                        // than returning the original expired-token response.
+                        return@withContext renewAccessToken(binding)
                     }
                     metaRes
                 }
@@ -305,8 +348,17 @@ class VaultRepository(
                         ownerNote = doc.ownerNote,
                         pageCount = doc.pageCount,
                     )
-                    bindingStore.saveBinding(updated)
-                    VaultResult.Success(updated)
+                    try {
+                        bindingStore.saveBinding(updated)
+                        VaultResult.Success(updated)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        VaultResult.Failure(
+                            "LOCAL_METADATA_SAVE_FAILED",
+                            "Server access was confirmed, but the refreshed document details could not be saved locally. Check storage and retry.",
+                        )
+                    }
                 }
             }
         }
@@ -381,6 +433,8 @@ class VaultRepository(
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
@@ -428,11 +482,19 @@ class VaultRepository(
 
     suspend fun ownerLogout(serverUrl: String): VaultResult<Unit> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
+        // Local sign-out must not depend on network availability.
         tokenVault.clearOwnerSession()
         if (token == null) return@withContext VaultResult.Success(Unit)
-        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrNull() ?: return@withContext VaultResult.Success(Unit)
-        safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }
-        VaultResult.Success(Unit)
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure(
+                "INVALID_URL",
+                it.message ?: "The local session was cleared, but remote logout could not be confirmed.",
+            )
+        }
+        when (val result = safeApiCall { buildApi(normalizedUrl).ownerLogout("Bearer $token") }) {
+            is VaultResult.Failure -> result
+            is VaultResult.Success -> VaultResult.Success(Unit)
+        }
     }
 
     suspend fun ownerRevokeAllSessions(serverUrl: String): VaultResult<Int> = withContext(Dispatchers.IO) {
@@ -566,6 +628,210 @@ class VaultRepository(
         safeApiCall { buildApi(normalizedUrl).ownerRevokeDevice("Bearer $token", deviceId) }
     }
 
+
+    // --- Owner / Recipient text chat ---
+    suspend fun ownerChatInbox(serverUrl: String): VaultResult<ChatInboxResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalized).ownerChatInbox("Bearer $token") }
+    }
+
+    suspend fun ownerCreateChatRequest(serverUrl: String, grantId: String, initialMessage: String): VaultResult<ChatRequestItemDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall {
+                buildApi(normalized).ownerCreateChatRequest(
+                    "Bearer $token", grantId, ChatRequestCreateDto(initialMessage.trim()),
+                )
+            }
+        }
+
+    suspend fun ownerChatTimeline(serverUrl: String, conversationId: String): VaultResult<ChatTimelineResponseDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalized).ownerChatTimeline("Bearer $token", conversationId) }
+        }
+
+    suspend fun ownerAcceptChatRequest(serverUrl: String, conversationId: String, requestId: String): VaultResult<ChatRequestItemDto> =
+        ownerChatRequestDecision(serverUrl, conversationId, requestId, accept = true)
+
+    suspend fun ownerRejectChatRequest(serverUrl: String, conversationId: String, requestId: String): VaultResult<ChatRequestItemDto> =
+        ownerChatRequestDecision(serverUrl, conversationId, requestId, accept = false)
+
+    private suspend fun ownerChatRequestDecision(
+        serverUrl: String,
+        conversationId: String,
+        requestId: String,
+        accept: Boolean,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            if (accept) buildApi(normalized).ownerAcceptChatRequest("Bearer $token", conversationId, requestId)
+            else buildApi(normalized).ownerRejectChatRequest("Bearer $token", conversationId, requestId)
+        }
+    }
+
+    suspend fun ownerSendChatMessage(serverUrl: String, conversationId: String, body: String): VaultResult<ChatMessageItemDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall {
+                buildApi(normalized).ownerSendChatMessage("Bearer $token", conversationId, ChatMessageCreateDto(body.trim()))
+            }
+        }
+
+    suspend fun ownerResetDevicePolicy(serverUrl: String, deviceId: String): VaultResult<OwnerActionResponseDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalized).ownerResetDevicePolicy("Bearer $token", deviceId) }
+        }
+
+    suspend fun recipientCreateChatRequest(
+        binding: PersistedDeviceBinding,
+        initialMessage: String,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val proof = recipientChatProof(binding, "POST", "/api/v1/documents/" + binding.documentId + "/chat/requests")
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientCreateChatRequest(
+                binding.documentId, ChatRequestCreateDto(initialMessage.trim()),
+                proof.data.authorization, proof.data.deviceId, proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientChatTimeline(binding: PersistedDeviceBinding): VaultResult<ChatTimelineResponseDto> =
+        withContext(Dispatchers.IO) {
+            val proof = recipientChatProof(binding, "GET", "/api/v1/documents/" + binding.documentId + "/chat")
+            if (proof is VaultResult.Failure) return@withContext proof
+            proof as VaultResult.Success
+            safeApiCall {
+                buildApi(binding.serverUrl).recipientChatTimeline(
+                    binding.documentId, proof.data.authorization, proof.data.deviceId,
+                    proof.data.timestamp, proof.data.nonce, proof.data.signature,
+                )
+            }
+        }
+
+    suspend fun recipientAcceptChatRequest(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = true)
+
+    suspend fun recipientRejectChatRequest(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = false)
+
+    private suspend fun recipientChatRequestDecision(
+        binding: PersistedDeviceBinding,
+        requestId: String,
+        accept: Boolean,
+    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
+        val action = if (accept) "accept" else "reject"
+        val path = "/api/v1/documents/" + binding.documentId + "/chat/requests/" + requestId + "/" + action
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            val api = buildApi(binding.serverUrl)
+            if (accept) api.recipientAcceptChatRequest(
+                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
+                proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            ) else api.recipientRejectChatRequest(
+                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
+                proof.data.timestamp, proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientSendChatMessage(
+        binding: PersistedDeviceBinding,
+        body: String,
+    ): VaultResult<ChatMessageItemDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/" + binding.documentId + "/chat/messages"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientSendChatMessage(
+                binding.documentId, ChatMessageCreateDto(body.trim()),
+                proof.data.authorization, proof.data.deviceId, proof.data.timestamp,
+                proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    private suspend fun recipientChatProof(
+        binding: PersistedDeviceBinding,
+        method: String,
+        path: String,
+    ): VaultResult<RecipientRequestProof> {
+        val tokenResult = ensureValidRecipientToken(binding)
+        if (tokenResult is VaultResult.Failure) return tokenResult
+        val token = tokenVault.recipientToken(binding.deviceId)
+            ?: return VaultResult.Failure("TOKEN_MISSING", "Access token unavailable.")
+        val timestamp = adjustedEpochSeconds().toString()
+        val nonce = RequestProofSigner.generateNonceHex()
+        val payload = RequestProofSigner.buildCanonicalRequestPayload(
+            method = method,
+            path = path,
+            queryItems = emptyList(),
+            deviceId = binding.deviceId,
+            rawToken = token,
+            timestampSeconds = timestamp.toLong(),
+            nonce = nonce,
+        )
+        val signature = try {
+            keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: Exception) {
+            return VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
+        }
+        return VaultResult.Success(
+            RecipientRequestProof(
+                authorization = "Bearer $token",
+                deviceId = binding.deviceId,
+                timestamp = timestamp,
+                nonce = nonce,
+                signature = signature,
+            ),
+        )
+    }
+
+    suspend fun checkServiceHealth(serverUrl: String): VaultResult<HealthDto> =
+        withContext(Dispatchers.IO) {
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure(
+                    "INVALID_URL",
+                    it.message ?: "Invalid server URL.",
+                )
+            }
+            safeApiCall { buildApi(normalizedUrl).health() }
+        }
+
     private suspend fun ensureValidRecipientToken(binding: PersistedDeviceBinding): VaultResult<Unit> {
         if (hasValidRecipientTokenInMemory(binding)) return VaultResult.Success(Unit)
         return when (val res = renewAccessToken(binding)) {
@@ -580,6 +846,8 @@ class VaultRepository(
             if (res.isSuccessful) {
                 res.body()?.serverEpochSeconds?.let { syncClockOffset(it) }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
         }
     }
@@ -614,6 +882,8 @@ class VaultRepository(
             } else {
                 parseErrorBody(response.errorBody()?.string(), response.code())
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IOException) {
             VaultResult.Failure(
                 "NETWORK_ERROR",
