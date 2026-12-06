@@ -9,19 +9,20 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Photographer: Martina Nette (@dalmartina).
 - Photo page: https://unsplash.com/photos/misty-evergreen-forest-on-a-foggy-day-uBjBr9CvNiw
 - Subject: evergreen forest softened by fog; restrained, cool forest palette.
-- Intended use: primary atmospheric backdrop for vault welcome / onboarding, with a sufficiently opaque overlay behind controls.
+- Intended use: restrained secondary atmosphere for authenticated Owner Overview/Documents, with G3 content surfaces keeping document data readable.
 - Source page states: free to use under the Unsplash License.
 - Current UI use (2026-12-06): selected for the authenticated Owner Overview and Documents workspace background at restrained opacity. The Reader, Recipient workspace and Owner forms/settings do not load this photo.
-- CDN URL: `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82` The source page identifies Martina Nette and lists the photo under the Unsplash License.
+- CDN URL: `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
+- The source page identifies Martina Nette and lists the photo under the Unsplash License.
 
 ## Candidate 2 — Banff lake and mountain reflection
 
 - Photographer: Sergey Pesterev.
 - Photo page: https://unsplash.com/photos/snow-capped-mountain-near-body-of-water-and-trees-ARCmSc41EHM
 - Subject: calm lake reflection, evergreen shoreline, snow-capped mountain, and soft atmospheric cloud/fog.
-- Intended use: secondary landscape variant for a restrained welcome or selected dashboard atmosphere; avoid placing dense content directly over the image.
+- Intended use: primary Welcome/role-selection landscape, where broad quiet sky and lake reflections support the opening vault scene.
 - Source page states: free to use under the Unsplash License.
-- Current UI use (2026-12-06): used for the Welcome role-selection scene. The Welcome screen displays its creator credit; it is not reused across the Owner/Recipient workspaces. The welcome screen displays the photographer credit.
+- Current UI use (2026-12-06): used for the Welcome role-selection scene. The welcome surface credits both natural-photo creators in the app-level photography line.
 
 ## License and provenance policy
 
@@ -33,7 +34,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 
 ## Integration gate
 
-Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one static Unsplash photo URL over HTTPS. The response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or stored in a Coil cache. The request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The native pearl/opal atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
+Current implementation uses `FolioExperienceNaturalPhoto.kt` to select one of the documented static Unsplash URLs by scene and request only the active URL over HTTPS. The Welcome scene selects the Banff lake; authenticated Owner Overview/Documents select the misty forest. Recipient workspace and other Owner destinations use route-specific photo-free gradients. The selected response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or stored in a Coil cache. The request contains only the selected static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The scene-specific native atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
 
 ## Rendering constraints
 
