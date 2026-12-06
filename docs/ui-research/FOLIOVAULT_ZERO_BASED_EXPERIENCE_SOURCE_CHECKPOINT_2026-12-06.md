@@ -160,3 +160,31 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 - Source paths and state coverage now include Owner access, overview, searchable documents/detail, PDF upload, device/security/session controls, local profile, chat inbox/request/thread, Recipient bootstrap/activation/add-grant, home/library/grant detail, local device profile, chat request/thread, protected Reader, Lamp, vault approach/authorization reveal, and compact/medium/expanded plus fold-aware navigation.
 - Remote folders, remote profile sync, and other unsupported API features remain absent rather than simulated.
 - **No Gradle sync, Kotlin compile, lint, test, CI, emulator, screenshot render, APK build, deployment or physical-device acceptance was run.** This source-completion checkpoint is the pre-test boundary requested by the user; the next permitted step is to deliver the pre-test report and wait for the user's approval before any build/test/verification work.
+
+
+## User-directed visual-scope expansion — 2026-12-06
+
+The user reaffirmed that the full cross-OS research, all 29 images in `refimg.zip`, the saved Milky Opalescent Vault / Blue System Core references, and the nature/glass/gradient direction are governing requirements. The source archive was inspected as a 29-image contact sheet and the light-mode reference board was inspected at full resolution. The four approved light desktop sections remain the dashboard, PDF reader, profile and messaging; dark-mode app screenshots were not treated as the target theme.
+
+### Additional source implementation
+
+- G0 now uses the Banff lake on Welcome and the documented misty evergreen forest across Owner and Recipient routes, including access and workspace screens. Route-specific opacity is reduced on message/security/profile-heavy screens.
+- The forest photo sits over route-specific pearl/opal/sage gradient combinations. The nature photograph is a subordinate atmosphere, not a content surface.
+- The protected Reader explicitly selects no nature photo and remains matte G4.
+- Owner and Recipient overview metric surfaces now use bounded G1 signature glass; detailed records, message bodies and status information remain on stable G3.
+- The forest loader enum is `MISTY_FOREST` and is shared by both workspaces.
+- `RefImg/fav.jpeg` (image 09) is recorded as a nature-backed glass-workspace composition reference only. Its provenance is not established by the archive, so it is not copied into production assets.
+- A separate file named `favimg.jpg` was not present in the available FolioVault Library/source folders. If that exact file is a different reference, it remains an unresolved input rather than being silently replaced by another image.
+
+### Source-only consistency checks after the visual update
+
+Verified in the current GitHub source:
+- Root and loader both reference/define/map `MISTY_FOREST`; no stale `OWNER_FOREST` enum reference remains.
+- Reader-open state returns no natural-photo variant.
+- Owner and Recipient route-specific photo opacity branches are present.
+- `NatureMist` and `NatureCanopy` gradient tokens are defined.
+- Owner and Recipient metric surfaces use G1.
+- The documented G0/G1/G3/G4 boundaries remain in place.
+
+These are source-text consistency checks only. They do not prove Kotlin compilation, runtime image loading, contrast, layout, memory behavior, visual fidelity, or device acceptance. The existing build/test gate remains unchanged.
+
