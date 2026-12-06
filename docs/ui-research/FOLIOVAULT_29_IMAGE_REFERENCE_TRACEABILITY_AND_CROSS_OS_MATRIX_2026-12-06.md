@@ -37,7 +37,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 17 | Mountain sunset with floating glass navigation | G0 plus distinct functional glass | Partially applied: alpine Welcome image and signature-glass navigation |
 | 18 | Nature-backed multi-screen collage | Consistent system with per-screen atmosphere | Principles applied through scene variants, shared tokens and components |
 | 19 | Terraced landscape with login overlay | Natural depth behind readable form | Principles applied; this image is not shipped |
-| 20 | Misty forest login card | Forest atmosphere and focused foreground | Partially applied: forest G0 on Owner Overview/Documents, not access |
+| 20 | Misty forest login card | Forest atmosphere and focused foreground | Applied as a principle: shared misty-forest G0 on Owner and Recipient access/workspace routes, with G3 foregrounds and reduced route-specific opacity |
 | 21 | Snow mountain identity/login card | Quiet alpine atmosphere | Partially applied through Banff lake/mountain Welcome G0 |
 | 22 | Outdoor calendar/control panel | Compact bounded controls | Calendar feature intentionally not adopted; no product requirement/API |
 | 23 | Misty mountain login panel | Atmospheric depth and readable form | Principles applied through G0 separation and focused access screens |
@@ -66,7 +66,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 
 ## Material roles and real product boundaries
 
-- **G0:** Banff lake Welcome; misty forest across Owner and Recipient routes with route-specific opacity and pearl/opal/sage gradients; no photo in Reader. CDN-backed, not offline bundled. `RefImg/fav.jpeg` informs composition only and is not a production asset.
+- **G0:** Banff lake Welcome; misty forest across Owner and Recipient access/workspace routes with route-specific opacity and pearl/opal/sage gradients; no photo in Reader. CDN-backed, not offline bundled. `RefImg/fav.jpeg` informs composition only and is not a production asset.
 - **G1:** bounded milky porcelain signature glass with sheen/pearlescent edge treatment.
 - **G2:** transient, more opaque porcelain/acrylic dialogs, menus and popovers; static material cue, not proven live backdrop blur.
 - **G3:** stable mostly opaque documents, metadata, forms, messages, settings and security.
