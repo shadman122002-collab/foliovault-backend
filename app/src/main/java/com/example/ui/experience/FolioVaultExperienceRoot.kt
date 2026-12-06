@@ -1,6 +1,8 @@
 package com.example.ui.experience
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,14 +38,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.FolioExperienceMotion
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultExperienceTheme
+import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.experience.owner.FolioOwnerAccessScreen
@@ -75,6 +81,8 @@ import com.example.ui.viewmodel.RecipientViewModel
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.experience.design.FolioExperienceNaturalPhoto
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 private enum class FolioExperienceWorkspace {
     WELCOME,
@@ -399,7 +407,9 @@ fun FolioVaultExperienceRoot(
                                 workspace = FolioExperienceWorkspace.WELCOME.name
                             },
                         )
-                        Box(
+                        FolioExperienceRouteTransition(
+                            routeKey = ownerTransientRoute.ifBlank { ownerDestination } +
+                                if (ownerTransientRoute == "detail") ":" + selectedOwnerDocumentId.orEmpty() else "",
                             modifier = Modifier
                                 .weight(1f)
                                 .widthIn(max = 1440.dp)
@@ -580,7 +590,16 @@ fun FolioVaultExperienceRoot(
                                 workspace = FolioExperienceWorkspace.WELCOME.name
                             },
                         )
-                        Box(
+                        FolioExperienceRouteTransition(
+                            routeKey = buildString {
+                                append(recipientDestination)
+                                if (recipientDestination == FolioRecipientDestination.LIBRARY.id) {
+                                    append(":").append(recipientDetailOpen)
+                                }
+                                if (recipientDestination == FolioRecipientDestination.MESSAGES.id) {
+                                    append(":").append(selectedRecipientChatDeviceId.orEmpty())
+                                }
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .widthIn(max = 1440.dp)
@@ -777,6 +796,51 @@ fun FolioVaultExperienceRoot(
             }
         }
     }
+}
+
+@Composable
+private fun FolioExperienceRouteTransition(
+    routeKey: String,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
+    val density = LocalDensity.current
+    val entryOffsetPx = with(density) { 8.dp.toPx() }
+    val alpha = remember { Animatable(1f) }
+    val translationX = remember { Animatable(0f) }
+
+    LaunchedEffect(routeKey, animationsEnabled, entryOffsetPx) {
+        if (!animationsEnabled) {
+            alpha.snapTo(1f)
+            translationX.snapTo(0f)
+        } else {
+            alpha.snapTo(0.94f)
+            translationX.snapTo(entryOffsetPx)
+            coroutineScope {
+                launch {
+                    alpha.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(FolioExperienceMotion.ContentTransitionMs),
+                    )
+                }
+                launch {
+                    translationX.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(FolioExperienceMotion.ContentTransitionMs),
+                    )
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            this.alpha = alpha.value
+            this.translationX = translationX.value
+        },
+        content = content,
+    )
 }
 
 @Composable
