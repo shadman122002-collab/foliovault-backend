@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -111,6 +110,7 @@ fun FolioOwnerUploadScreen(
         submitted = false
         sawBusy = false
         if (uri != null) {
+            selectedFileName = "document.pdf"
             scope.launch {
                 selectedFileName = withContext(Dispatchers.IO) {
                     readDisplayName(context, uri)
@@ -253,6 +253,11 @@ fun FolioOwnerUploadScreen(
                             pendingBuffer = null
                             bytes = null
                         } catch (cancelled: CancellationException) {
+                            bytes?.fill(0)
+                            pendingBuffer?.fill(0)
+                            pendingBuffer = null
+                            submitted = false
+                            sawBusy = false
                             throw cancelled
                         } catch (error: Exception) {
                             bytes?.fill(0)
@@ -269,6 +274,7 @@ fun FolioOwnerUploadScreen(
                 enabled = selectedUri != null &&
                     title.isNotBlank() &&
                     recipientLabel.isNotBlank() &&
+                    selectedFileName.isNotBlank() &&
                     !preparing &&
                     !state.isBusy &&
                     !submitted,
