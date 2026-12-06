@@ -1,0 +1,490 @@
+package com.example.ui.experience.owner
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.data.ChatConversationItemDto
+import com.example.data.ChatTimelineResponseDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.FolioG3ContentSurface
+import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
+import com.example.ui.experience.shared.FolioExperienceLoadingPanel
+import com.example.ui.experience.shared.FolioExperienceMessage
+import com.example.ui.experience.shared.FolioExperienceMessageKind
+import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+
+@Composable
+fun FolioOwnerChatScreen(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    documents: List<OwnerDocumentItemDto>,
+    modifier: Modifier = Modifier,
+) {
+    var showNewRequest by rememberSaveable { mutableStateOf(false) }
+    var selectedGrantId by rememberSaveable { mutableStateOf("") }
+    var openingMessage by rememberSaveable { mutableStateOf("") }
+
+    val eligibleDevices = remember(documents) {
+        documents
+            .filter { it.isEnabled }
+            .flatMap { document ->
+                document.boundDevices
+                    .filterNot { it.isRevoked }
+                    .map { device -> Triple(device.deviceId, device.deviceLabel, document.title) }
+            }
+    }
+
+    LaunchedEffect(state.isAuthenticated) {
+        if (state.isAuthenticated && state.chatConversations.isEmpty() && state.selectedChatConversationId == null) {
+            viewModel.refreshChatInbox()
+        }
+    }
+
+    LaunchedEffect(state.chatStatus) {
+        if (state.chatStatus == "Message request sent to the bound Recipient device.") {
+            openingMessage = ""
+            showNewRequest = false
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(FolioExperienceSpace.CompactPageGutter),
+    ) {
+        val expanded = maxWidth >= 840.dp && maxHeight >= 520.dp
+        if (expanded) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+            ) {
+                FolioOwnerChatInboxPane(
+                    state = state,
+                    viewModel = viewModel,
+                    onNewRequest = { showNewRequest = true },
+                    modifier = Modifier.weight(0.86f).fillMaxHeight(),
+                )
+                FolioOwnerChatThreadPane(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = viewModel::clearSelectedChat,
+                    modifier = Modifier.weight(1.14f).fillMaxHeight(),
+                )
+            }
+        } else {
+            if (state.selectedChatConversationId == null) {
+                FolioOwnerChatInboxPane(
+                    state = state,
+                    viewModel = viewModel,
+                    onNewRequest = { showNewRequest = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                FolioOwnerChatThreadPane(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = viewModel::clearSelectedChat,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+
+    if (showNewRequest) {
+        if (eligibleDevices.isEmpty()) {
+            AlertDialog(
+                onDismissRequest = { showNewRequest = false },
+                title = { Text("No eligible devices") },
+                text = { Text("A new chat request can only target an active device bound to an enabled document.") },
+                confirmButton = {
+                    TextButton(onClick = { showNewRequest = false }) { Text("Done") }
+                },
+            )
+        } else {
+            if (selectedGrantId.isBlank() || eligibleDevices.none { it.first == selectedGrantId }) {
+                selectedGrantId = eligibleDevices.first().first
+            }
+            AlertDialog(
+                onDismissRequest = { if (!state.isChatBusy) showNewRequest = false },
+                title = { Text("Start a conversation") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 480.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                    ) {
+                        Text("Choose an actual bound Recipient device.")
+                        var menuOpen by remember { mutableStateOf(false) }
+                        val selected = eligibleDevices.first { it.first == selectedGrantId }
+                        Box {
+                            OutlinedButton(
+                                onClick = { menuOpen = true },
+                                enabled = !state.isChatBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(selected.third + " · " + selected.second)
+                            }
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuOpen = false },
+                            ) {
+                                eligibleDevices.forEach { target ->
+                                    DropdownMenuItem(
+                                        text = { Text(target.third + " · " + target.second) },
+                                        onClick = {
+                                            selectedGrantId = target.first
+                                            menuOpen = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = openingMessage,
+                            onValueChange = { openingMessage = it.take(2000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Opening message") },
+                            minLines = 3,
+                            maxLines = 5,
+                            enabled = !state.isChatBusy,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.createChatRequest(selectedGrantId, openingMessage.trim())
+                        },
+                        enabled = !state.isChatBusy && openingMessage.isNotBlank(),
+                    ) {
+                        Text(if (state.isChatBusy) "Sending…" else "Send request")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewRequest = false }, enabled = !state.isChatBusy) {
+                        Text("Cancel")
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolioOwnerChatInboxPane(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onNewRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+    ) {
+        FolioExperienceSectionHeading(
+            title = "Messages",
+            supportingText = "Conversations returned by the Owner chat API.",
+            trailing = {
+                TextButton(onClick = viewModel::refreshChatInbox, enabled = !state.isChatBusy) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh messages")
+                }
+            },
+        )
+        Button(
+            onClick = onNewRequest,
+            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+        ) {
+            Text("New conversation")
+        }
+
+        when {
+            state.isChatBusy && state.chatConversations.isEmpty() -> FolioExperienceLoadingPanel(
+                title = "Loading inbox",
+                detail = "Fetching the current server-side conversation list.",
+            )
+            !state.chatError.isNullOrBlank() && state.chatConversations.isEmpty() -> FolioExperienceErrorPanel(
+                title = "Inbox could not be loaded",
+                detail = state.chatError,
+                retryLabel = "Refresh inbox",
+                onRetry = viewModel::refreshChatInbox,
+            )
+            state.chatConversations.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No conversations",
+                detail = "Start a request for an active Recipient device bound to one of your enabled documents.",
+                actionLabel = "New conversation",
+                onAction = onNewRequest,
+            )
+            else -> {
+                if (!state.chatError.isNullOrBlank()) {
+                    FolioExperienceMessage(state.chatError, FolioExperienceMessageKind.WARNING)
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                ) {
+                    items(state.chatConversations, key = { it.id }) { conversation ->
+                        FolioOwnerConversationRow(
+                            conversation = conversation,
+                            selected = conversation.id == state.selectedChatConversationId,
+                            onClick = { viewModel.openChatConversation(conversation.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioOwnerConversationRow(
+    conversation: ChatConversationItemDto,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    FolioG3ContentSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        contentPadding = PaddingValues(FolioExperienceSpace.Md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
+            Spacer(Modifier.size(FolioExperienceSpace.Sm))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(conversation.documentTitle, style = MaterialTheme.typography.titleMedium)
+                Text(conversation.recipientLabel, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+            }
+            if (selected) {
+                Text("Open", style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.BlueCoreDeep)
+            }
+        }
+        Text(
+            conversation.lastMessage?.body ?: conversation.status,
+            style = MaterialTheme.typography.bodyMedium,
+            color = FolioExperienceColors.InkSecondary,
+            maxLines = 2,
+        )
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(conversation.updatedAt, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkTertiary)
+            if (conversation.unreadCount > 0) {
+                Text(
+                    conversation.unreadCount.toString() + " unread",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FolioExperienceColors.BlueCoreDeep,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioOwnerChatThreadPane(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var draft by rememberSaveable(state.selectedChatConversationId) { mutableStateOf("") }
+    val timeline = state.selectedChatTimeline
+    val conversationAccepted = timeline?.requestStatus.equals("accepted", true) ||
+        timeline?.requests.orEmpty().any { it.status.equals("accepted", true) }
+
+    LaunchedEffect(state.chatStatus) {
+        if (state.chatStatus == "Message sent.") draft = ""
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            FolioExperienceSectionHeading(
+                title = timeline?.messages?.firstOrNull()?.senderLabel ?: "Conversation",
+                supportingText = timeline?.requestStatus ?: "Select an inbox conversation.",
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onBack) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = null)
+                Text("Back")
+            }
+        }
+
+        when {
+            state.selectedChatConversationId == null -> FolioExperienceEmptyPanel(
+                title = "Choose a conversation",
+                detail = "Select a server-side conversation from the inbox to view its requests and messages.",
+            )
+            state.isChatBusy && timeline == null -> FolioExperienceLoadingPanel("Loading conversation")
+            !state.chatError.isNullOrBlank() && timeline == null -> FolioExperienceErrorPanel(
+                title = "Conversation could not be opened",
+                detail = state.chatError,
+                retryLabel = "Retry",
+                onRetry = { viewModel.openChatConversation(state.selectedChatConversationId) },
+            )
+            timeline == null -> FolioExperienceEmptyPanel(
+                title = "No timeline loaded",
+                detail = "Refresh this conversation to retrieve the current server state.",
+                actionLabel = "Refresh",
+                onAction = { viewModel.openChatConversation(state.selectedChatConversationId) },
+            )
+            else -> {
+                FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                    Text("Presence", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Owner: " + if (timeline.presence.ownerOnline) "Online" else "Not currently online",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioExperienceColors.InkSecondary,
+                    )
+                    Text(
+                        "Recipient: " + if (timeline.presence.recipientOnline) "Online" else "Not currently online",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioExperienceColors.InkSecondary,
+                    )
+                    if (timeline.presence.ownerLastActiveAt != null) {
+                        Text("Owner last active: " + timeline.presence.ownerLastActiveAt, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (timeline.presence.recipientLastActiveAt != null) {
+                        Text("Recipient last active: " + timeline.presence.recipientLastActiveAt, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
+                if (timeline.requests.any { it.status.equals("pending", true) }) {
+                    FolioExperienceSectionHeading("Pending requests")
+                    timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
+                        FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                            Text(request.senderRole.replaceFirstChar { it.uppercase() } + " request", style = MaterialTheme.typography.titleMedium)
+                            if (request.initialMessage != null) Text(request.initialMessage.body)
+                            Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+                                Button(
+                                    onClick = { viewModel.decideChatRequest(request.id, true) },
+                                    enabled = !state.isChatBusy,
+                                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                                ) { Text("Accept") }
+                                OutlinedButton(
+                                    onClick = { viewModel.decideChatRequest(request.id, false) },
+                                    enabled = !state.isChatBusy,
+                                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                                ) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+
+                if (timeline.messages.isNotEmpty()) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(vertical = FolioExperienceSpace.Sm),
+                        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                    ) {
+                        items(timeline.messages, key = { it.id }) { message ->
+                            FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                                Text(message.senderLabel, style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.BlueCoreDeep)
+                                Text(message.body, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    message.createdAt + " · " + message.moderationStatus,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = FolioExperienceColors.InkSecondary,
+                                )
+                                if (!message.moderationReason.isNullOrBlank()) {
+                                    Text(message.moderationReason, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.Warning)
+                                }
+                            }
+                        }
+                    }
+                } else if (conversationAccepted) {
+                    FolioExperienceEmptyPanel(
+                        title = "Conversation is open",
+                        detail = "There are no messages in the current timeline yet.",
+                    )
+                } else if (timeline.requestStatus.equals("pending", true)) {
+                    FolioExperienceMessage("Waiting for the Recipient to respond to this request.", FolioExperienceMessageKind.INFO)
+                }
+
+                if (conversationAccepted) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(2000) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Message") },
+                        minLines = 2,
+                        maxLines = 4,
+                        enabled = !state.isChatBusy,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                    Button(
+                        onClick = { viewModel.sendChatMessage(draft.trim()) },
+                        enabled = !state.isChatBusy && draft.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text(if (state.isChatBusy) "Sending…" else "Send message")
+                    }
+                }
+            }
+        }
+
+        if (!state.chatError.isNullOrBlank() && timeline != null) {
+            FolioExperienceMessage(state.chatError, FolioExperienceMessageKind.ERROR)
+        }
+        if (!state.chatStatus.isNullOrBlank()) {
+            FolioExperienceMessage(state.chatStatus, FolioExperienceMessageKind.SUCCESS)
+        }
+    }
+}
