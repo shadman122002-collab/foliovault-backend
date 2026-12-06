@@ -3,6 +3,9 @@ package com.example.ui.profile
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import java.io.ByteArrayOutputStream
 
 /**
@@ -93,18 +96,30 @@ class LocalOwnerAvatarStore(
                 val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size, options)
                     ?: return null
 
-                // Keep the serialized pixel geometry canonical and prevent resource-density
-                // metadata from changing the dimensions used by profile display and crop logic.
+                // Normalize into a new pixel-sized bitmap using explicit source/destination
+                // rectangles. This avoids decoder/shadow density conversions being retained by
+                // createScaledBitmap for JPEGs carrying JFIF resolution metadata.
                 if (decoded.width == sourceWidth && decoded.height == sourceHeight) {
                     decoded.apply { density = Bitmap.DENSITY_NONE }
                 } else {
-                    val normalized = try {
-                        Bitmap.createScaledBitmap(decoded, sourceWidth, sourceHeight, true)
+                    val normalized = Bitmap.createBitmap(
+                        sourceWidth,
+                        sourceHeight,
+                        decoded.config ?: Bitmap.Config.ARGB_8888,
+                    )
+                    try {
+                        Canvas(normalized).drawBitmap(
+                            decoded,
+                            Rect(0, 0, decoded.width, decoded.height),
+                            Rect(0, 0, sourceWidth, sourceHeight),
+                            Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG),
+                        )
                     } catch (error: Exception) {
+                        if (!normalized.isRecycled) normalized.recycle()
                         if (!decoded.isRecycled) decoded.recycle()
                         throw error
                     }
-                    if (normalized !== decoded && !decoded.isRecycled) decoded.recycle()
+                    if (!decoded.isRecycled) decoded.recycle()
                     normalized.apply { density = Bitmap.DENSITY_NONE }
                 }
             } finally {
