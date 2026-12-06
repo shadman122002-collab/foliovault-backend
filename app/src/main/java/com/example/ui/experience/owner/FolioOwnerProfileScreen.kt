@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,7 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -158,11 +165,10 @@ fun FolioOwnerProfileScreen(
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Icon(
-                        Icons.Outlined.PersonOutline,
-                        contentDescription = "Default Owner portrait",
-                        tint = FolioExperienceColors.BlueCoreDeep,
-                        modifier = Modifier.size(64.dp),
+                    FolioDefaultOwnerPortrait(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { contentDescription = "Default premium Owner portrait" },
                     )
                 }
             }
@@ -401,6 +407,165 @@ private fun FolioOwnerPortraitCropDialog(
             TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel") }
         },
     )
+}
+
+@Composable
+private fun FolioDefaultOwnerPortrait(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val center = Offset(size.width * 0.5f, size.height * 0.5f)
+        val unit = size.minDimension
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White,
+                    FolioExperienceColors.OpalLilac,
+                    FolioExperienceColors.OpalCyan,
+                    FolioExperienceColors.OpalRose,
+                ),
+                center = center,
+                radius = unit * 0.60f,
+            ),
+            radius = unit * 0.49f,
+            center = center,
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.94f),
+            radius = unit * 0.46f,
+            center = center,
+            style = Stroke(width = unit * 0.012f),
+        )
+        drawCircle(
+            color = Color(0xFFD6B782).copy(alpha = 0.52f),
+            radius = unit * 0.425f,
+            center = center,
+            style = Stroke(width = unit * 0.006f),
+        )
+
+        val shoulders = Path().apply {
+            moveTo(center.x - unit * 0.38f, center.y + unit * 0.40f)
+            cubicTo(
+                center.x - unit * 0.35f, center.y + unit * 0.15f,
+                center.x - unit * 0.17f, center.y + unit * 0.11f,
+                center.x, center.y + unit * 0.12f,
+            )
+            cubicTo(
+                center.x + unit * 0.18f, center.y + unit * 0.11f,
+                center.x + unit * 0.35f, center.y + unit * 0.17f,
+                center.x + unit * 0.38f, center.y + unit * 0.40f,
+            )
+            close()
+        }
+        drawPath(
+            shoulders,
+            Brush.linearGradient(
+                colors = listOf(Color(0xFF799FC7), Color(0xFF3E6395), Color(0xFF777AA8)),
+                start = Offset(center.x - unit * 0.32f, center.y + unit * 0.12f),
+                end = Offset(center.x + unit * 0.32f, center.y + unit * 0.42f),
+            ),
+        )
+        drawPath(shoulders, Color.White.copy(alpha = 0.74f), style = Stroke(width = unit * 0.008f))
+
+        drawRoundRect(
+            color = Color(0xFFE6CBB7),
+            topLeft = Offset(center.x - unit * 0.07f, center.y + unit * 0.015f),
+            size = Size(unit * 0.14f, unit * 0.19f),
+            cornerRadius = CornerRadius(unit * 0.035f),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF233B5F), Color(0xFF4A6386), Color(0xFF31496D)),
+                start = Offset(center.x - unit * 0.20f, center.y - unit * 0.30f),
+                end = Offset(center.x + unit * 0.20f, center.y + unit * 0.16f),
+            ),
+            topLeft = Offset(center.x - unit * 0.205f, center.y - unit * 0.31f),
+            size = Size(unit * 0.41f, unit * 0.50f),
+        )
+        drawOval(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFE8D8), Color(0xFFE9CDBB), Color(0xFFD9B6A2)),
+                start = Offset(center.x - unit * 0.14f, center.y - unit * 0.20f),
+                end = Offset(center.x + unit * 0.14f, center.y + unit * 0.16f),
+            ),
+            topLeft = Offset(center.x - unit * 0.145f, center.y - unit * 0.21f),
+            size = Size(unit * 0.29f, unit * 0.37f),
+        )
+        val fringe = Path().apply {
+            moveTo(center.x - unit * 0.15f, center.y - unit * 0.11f)
+            cubicTo(
+                center.x - unit * 0.17f, center.y - unit * 0.26f,
+                center.x - unit * 0.06f, center.y - unit * 0.31f,
+                center.x + unit * 0.03f, center.y - unit * 0.24f,
+            )
+            cubicTo(
+                center.x + unit * 0.11f, center.y - unit * 0.25f,
+                center.x + unit * 0.14f, center.y - unit * 0.20f,
+                center.x + unit * 0.15f, center.y - unit * 0.11f,
+            )
+            cubicTo(
+                center.x + unit * 0.06f, center.y - unit * 0.15f,
+                center.x - unit * 0.04f, center.y - unit * 0.13f,
+                center.x - unit * 0.15f, center.y - unit * 0.11f,
+            )
+            close()
+        }
+        drawPath(fringe, Color(0xFF2A4266))
+        drawRoundRect(
+            color = Color(0xFF344D72),
+            topLeft = Offset(center.x - unit * 0.19f, center.y - unit * 0.12f),
+            size = Size(unit * 0.055f, unit * 0.26f),
+            cornerRadius = CornerRadius(unit * 0.03f),
+        )
+        drawRoundRect(
+            color = Color(0xFF344D72),
+            topLeft = Offset(center.x + unit * 0.135f, center.y - unit * 0.12f),
+            size = Size(unit * 0.055f, unit * 0.26f),
+            cornerRadius = CornerRadius(unit * 0.03f),
+        )
+
+        val collar = Path().apply {
+            moveTo(center.x - unit * 0.13f, center.y + unit * 0.15f)
+            lineTo(center.x, center.y + unit * 0.27f)
+            lineTo(center.x + unit * 0.13f, center.y + unit * 0.15f)
+            lineTo(center.x + unit * 0.085f, center.y + unit * 0.13f)
+            lineTo(center.x, center.y + unit * 0.20f)
+            lineTo(center.x - unit * 0.085f, center.y + unit * 0.13f)
+            close()
+        }
+        drawPath(collar, Color.White.copy(alpha = 0.96f))
+        drawPath(collar, Color(0xFFC3D6E2), style = Stroke(width = unit * 0.006f))
+        drawCircle(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFFFE9BE), Color(0xFFD6B782), Color(0xFFB18A55)),
+            ),
+            radius = unit * 0.028f,
+            center = Offset(center.x, center.y + unit * 0.235f),
+        )
+
+        val crest = Path().apply {
+            moveTo(center.x - unit * 0.14f, center.y - unit * 0.31f)
+            lineTo(center.x - unit * 0.12f, center.y - unit * 0.40f)
+            lineTo(center.x - unit * 0.045f, center.y - unit * 0.345f)
+            lineTo(center.x, center.y - unit * 0.415f)
+            lineTo(center.x + unit * 0.055f, center.y - unit * 0.345f)
+            lineTo(center.x + unit * 0.12f, center.y - unit * 0.40f)
+            lineTo(center.x + unit * 0.14f, center.y - unit * 0.31f)
+            close()
+        }
+        drawPath(
+            crest,
+            Brush.linearGradient(
+                listOf(Color(0xFFFFE9BD), Color(0xFFD6B782), Color(0xFFB58B54)),
+                start = Offset(center.x, center.y - unit * 0.42f),
+                end = Offset(center.x, center.y - unit * 0.30f),
+            ),
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.95f),
+            start = Offset(center.x - unit * 0.14f, center.y - unit * 0.30f),
+            end = Offset(center.x + unit * 0.14f, center.y - unit * 0.30f),
+            strokeWidth = unit * 0.008f,
+        )
+    }
 }
 
 private fun decodeOwnerPortrait(context: Context, uri: Uri): Bitmap? {
