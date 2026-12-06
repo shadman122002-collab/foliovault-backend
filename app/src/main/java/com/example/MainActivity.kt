@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,11 +37,49 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
+            val ownerViewModel: OwnerViewModel = viewModel {
+                OwnerViewModel(repository)
+            }
+            val recipientViewModel: RecipientViewModel = viewModel {
+                RecipientViewModel(repository)
+            }
+            val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
+            val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val shouldEnforceSecureWindow =
+                ownerState.hasSensitiveCredentialInput || recipientState.shouldEnforceFlagSecure
+
+            SideEffect {
+                val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
+                window.setFlags(if (shouldEnforceSecureWindow) secureFlag else 0, secureFlag)
+                onFocusLostCallback = recipientViewModel::onViewerPausedOrBackgrounded
+                onFocusGainedCallback = recipientViewModel::onViewerResumed
+            }
+
+            DisposableEffect(lifecycleOwner, recipientViewModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_PAUSE -> recipientViewModel.onViewerPausedOrBackgrounded()
+                        Lifecycle.Event.ON_RESUME -> recipientViewModel.onViewerResumed()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    onFocusLostCallback = null
+                    onFocusGainedCallback = null
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
             FolioVaultExperienceRoot(
-                    ownerState = ownerState,
-                    recipientState = recipientState,
-                    ownerViewModel = ownerViewModel,
-                    recipientViewModel = recipientViewModel)
+                ownerState = ownerState,
+                recipientState = recipientState,
+                ownerViewModel = ownerViewModel,
+                recipientViewModel = recipientViewModel,
+            )
         }
     }
 
