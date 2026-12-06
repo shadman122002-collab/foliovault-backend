@@ -62,6 +62,7 @@ fun FolioRecipientChatPicker(
     bindings: List<PersistedDeviceBinding>,
     selectedDeviceId: String?,
     onSelect: (PersistedDeviceBinding) -> Unit,
+    busy: Boolean = false,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,7 +97,7 @@ fun FolioRecipientChatPicker(
                     FolioG3ContentSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(binding) },
+                            .clickable(enabled = !busy) { onSelect(binding) },
                         contentPadding = PaddingValues(FolioExperienceSpace.Md),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
