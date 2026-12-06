@@ -68,6 +68,7 @@ fun FolioRecipientHomeScreen(
     state: RecipientUiState,
     onSelectGrant: (String) -> Unit,
     onOpenLibrary: () -> Unit,
+    onRetryLocalAccess: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenProfile: () -> Unit,
     onAddDocument: () -> Unit,
@@ -298,7 +299,6 @@ fun FolioRecipientGrantDetailScreen(
     state: RecipientUiState,
     viewModel: RecipientViewModel,
     onBack: () -> Unit,
-    onOpenReader: () -> Unit,
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -308,12 +308,6 @@ fun FolioRecipientGrantDetailScreen(
     val expiry = grants?.tokenExpiresAtEpochSec?.get(binding.deviceId) ?: 0L
     val accessIssue = grants?.accessIssues?.get(binding.deviceId)
     val securityLevel = KeySecurityLevel.fromApi(binding.keySecurityLevel)
-
-    LaunchedEffect(state.viewer.isOpen, binding.deviceId) {
-        if (state.viewer.isOpen && state.viewer.documentBinding?.deviceId == binding.deviceId) {
-            onOpenReader()
-        }
-    }
 
     Column(
         modifier = modifier
