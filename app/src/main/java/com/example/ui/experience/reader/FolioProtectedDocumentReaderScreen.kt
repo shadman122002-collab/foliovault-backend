@@ -29,6 +29,9 @@ import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.material.icons.outlined.ZoomOut
+import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.design.FolioG4ReadingCanvas
@@ -91,6 +95,7 @@ fun FolioProtectedDocumentReaderScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewer = state.viewer
+    val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
     if (!viewer.isOpen) return
 
     val scope = rememberCoroutineScope()
@@ -101,12 +106,17 @@ fun FolioProtectedDocumentReaderScreen(
     var pan by remember { mutableStateOf(Offset.Zero) }
     var isClosing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(viewer.isOpen, lampEnabled) {
+    LaunchedEffect(viewer.isOpen, lampEnabled, animationsEnabled) {
         if (viewer.isOpen) {
-            lampPosition.animateTo(
-                if (lampEnabled) FOLIO_READER_LAMP_EXTENDED else FOLIO_READER_LAMP_RETRACTED,
-                animationSpec = tween(FOLIO_READER_LAMP_TRANSITION_MS),
-            )
+            val target = if (lampEnabled) FOLIO_READER_LAMP_EXTENDED else FOLIO_READER_LAMP_RETRACTED
+            if (animationsEnabled) {
+                lampPosition.animateTo(
+                    target,
+                    animationSpec = tween(FOLIO_READER_LAMP_TRANSITION_MS),
+                )
+            } else {
+                lampPosition.snapTo(target)
+            }
         }
     }
 
@@ -127,10 +137,14 @@ fun FolioProtectedDocumentReaderScreen(
         if (isClosing) return
         isClosing = true
         scope.launch {
-            lampPosition.animateTo(
-                FOLIO_READER_LAMP_RETRACTED,
-                animationSpec = tween(FOLIO_READER_LAMP_TRANSITION_MS),
-            )
+            if (animationsEnabled) {
+                lampPosition.animateTo(
+                    FOLIO_READER_LAMP_RETRACTED,
+                    animationSpec = tween(FOLIO_READER_LAMP_TRANSITION_MS),
+                )
+            } else {
+                lampPosition.snapTo(FOLIO_READER_LAMP_RETRACTED)
+            }
             viewModel.closeProtectedViewer()
             onClose()
         }
@@ -221,6 +235,10 @@ fun FolioProtectedDocumentReaderScreen(
         FolioReaderPageControls(
             currentPage = viewer.currentPage,
             totalPages = viewer.totalPages,
+            zoom = zoom,
+            onZoomIn = { zoom = (zoom * 1.25f).coerceAtMost(4f) },
+            onZoomOut = { zoom = (zoom / 1.25f).coerceAtLeast(1f) },
+            onZoomReset = { zoom = 1f; pan = Offset.Zero },
             onPrevious = {
                 val page = (viewer.currentPage - 1).coerceAtLeast(1)
                 zoom = 1f
@@ -312,7 +330,10 @@ private fun FolioReaderPage(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.707f)
+            .aspectRatio(
+                bitmap?.let { (it.width.toFloat() / it.height.toFloat()).coerceIn(0.50f, 1.80f) }
+                    ?: 0.707f,
+            )
             .clip(RoundedCornerShape(4.dp))
             .background(Color.White),
     ) {
@@ -401,6 +422,10 @@ private fun FolioReaderPrivacyVeil(
 private fun FolioReaderPageControls(
     currentPage: Int,
     totalPages: Int,
+    zoom: Float,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    onZoomReset: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -434,6 +459,38 @@ private fun FolioReaderPageControls(
             ) {
                 Text("Next")
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onZoomOut,
+                enabled = zoom > 1f,
+                modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out")
+            }
+            IconButton(
+                onClick = onZoomReset,
+                enabled = zoom != 1f,
+                modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Reset zoom and position")
+            }
+            IconButton(
+                onClick = onZoomIn,
+                enabled = zoom < 4f,
+                modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in")
+            }
+            Text(
+                (zoom * 100).toInt().toString() + "%",
+                style = MaterialTheme.typography.labelMedium,
+                color = FolioExperienceColors.InkSecondary,
+            )
         }
     }
 }
