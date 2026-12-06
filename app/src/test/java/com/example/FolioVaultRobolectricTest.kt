@@ -398,7 +398,9 @@ class FolioVaultRobolectricTest {
 
         try {
             assertTrue("Corrupt target directory fixture should be created", target.mkdir())
-            assertTrue("Non-empty target fixture prevents destructive replacement", File(target, "keep").writeBytes("block".toByteArray()) > 0)
+            val blockingFixture = File(target, "keep")
+            blockingFixture.writeText("block")
+            assertTrue("Non-empty target fixture prevents destructive replacement", blockingFixture.length() > 0)
             backup.writeBytes(previousBytes)
 
             assertFalse("Save must fail when the existing target cannot be safely replaced", store.save(replacement))
