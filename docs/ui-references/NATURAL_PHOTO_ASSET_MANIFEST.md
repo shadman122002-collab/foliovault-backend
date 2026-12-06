@@ -11,7 +11,8 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: evergreen forest softened by fog; restrained, cool forest palette.
 - Intended use: primary atmospheric backdrop for vault welcome / onboarding, with a sufficiently opaque overlay behind controls.
 - Source page states: free to use under the Unsplash License.
-- Current UI use: retained as a researched alternate asset; it is not currently loaded by the zero-based experience. The source page identifies Martina Nette and lists the photo under the Unsplash License.
+- Current UI use (2026-12-06): selected for the authenticated Owner Overview and Documents workspace background at restrained opacity. The Reader, Recipient workspace and Owner forms/settings do not load this photo.
+- CDN URL: `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82` The source page identifies Martina Nette and lists the photo under the Unsplash License.
 
 ## Candidate 2 — Banff lake and mountain reflection
 
@@ -20,7 +21,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: calm lake reflection, evergreen shoreline, snow-capped mountain, and soft atmospheric cloud/fog.
 - Intended use: secondary landscape variant for a restrained welcome or selected dashboard atmosphere; avoid placing dense content directly over the image.
 - Source page states: free to use under the Unsplash License.
-- Current UI use: this is the single active G0 photo source. It appears behind the welcome, Owner, Recipient and authorization-reveal surfaces at restrained opacity; the protected Reader excludes the photograph. The welcome screen displays the photographer credit.
+- Current UI use (2026-12-06): used for the Welcome role-selection scene. The Welcome screen displays its creator credit; it is not reused across the Owner/Recipient workspaces. The welcome screen displays the photographer credit.
 
 ## License and provenance policy
 
@@ -44,10 +45,12 @@ Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one stat
 
 ## Current zero-based experience implementation (2026-12-06)
 
-- **Active G0 source:** Banff alpine-lake photograph by Sergey Pesterev, from the Unsplash photo page listed above.
-- **CDN URL:** `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
-- **Coverage:** rendered as a low-opacity decorative layer on all non-Reader screens. The protected Reader remains on its matte G4 surface.
-- **Attribution:** the welcome surface displays “Photograph by Sergey Pesterev · Unsplash”.
+- **Welcome G0 source:** Banff alpine-lake photograph by Sergey Pesterev, from the Unsplash photo page listed above.
+- **Owner G0 source:** misty evergreen forest photograph by Martina Nette, from the Unsplash photo page listed above.
+- **Welcome CDN URL:** `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
+- **Owner CDN URL:** `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
+- **Coverage:** the Welcome uses the Banff lake image; authenticated Owner Overview/Documents use the misty forest image; Recipient workspace and other Owner screens use distinct photo-free gradients; the protected Reader remains matte G4.
+- **Attribution:** Welcome displays “Photography: Sergey Pesterev and Martina Nette · Unsplash”.
 - **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request without following redirects, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
 - **Fallback:** the underlying pearl/opal gradient remains when the network, response validation or decode fails.
 - **Not yet accepted:** device-level crop, contrast, memory and network review remain pending. The source photo is not bundled, so the photo itself is unavailable offline; the native fallback remains available.
