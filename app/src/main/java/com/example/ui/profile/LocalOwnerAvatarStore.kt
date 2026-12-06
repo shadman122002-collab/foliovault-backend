@@ -119,7 +119,7 @@ class LocalOwnerAvatarStore(
      * Reads the raw pixel dimensions from a JPEG Start Of Frame segment.
      * This avoids interpreting user-uploaded JPEGs as density-qualified Android resources.
      */
-    private fun readJpegDimensions(bytes: ByteArray): Pair<Int, Int>? {
+    internal fun readJpegDimensions(bytes: ByteArray): Pair<Int, Int>? {
         if (bytes.size < 4 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) {
             return null
         }

@@ -341,12 +341,24 @@ class FolioVaultRobolectricTest {
         val expectedWidth = encodedBounds.outWidth
         val expectedHeight = encodedBounds.outHeight
         assertTrue("Backup JPEG must contain valid pixel dimensions", expectedWidth > 0 && expectedHeight > 0)
+        val store = LocalOwnerAvatarStore(context)
+        val parsedDimensions = store.readJpegDimensions(backupBytes)
+        assertEquals(
+            "JPEG SOF dimensions must match the encoded pixel bounds; parsed=$parsedDimensions",
+            expectedWidth,
+            parsedDimensions?.first,
+        )
+        assertEquals(
+            "JPEG SOF dimensions must match the encoded pixel bounds; parsed=$parsedDimensions",
+            expectedHeight,
+            parsedDimensions?.second,
+        )
 
         try {
             target.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03))
             backup.writeBytes(backupBytes)
 
-            val restored = checkNotNull(LocalOwnerAvatarStore(context).load()) {
+            val restored = checkNotNull(store.load()) {
                 "Last known-good avatar backup should be recoverable"
             }
             assertEquals(expectedWidth, restored.width)
