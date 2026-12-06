@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Dashboard
@@ -396,7 +397,9 @@ fun FolioVaultExperienceRoot(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxWidth(),
+                                .widthIn(max = 1440.dp)
+                                .fillMaxWidth()
+                                .align(Alignment.CenterHorizontally),
                         ) {
                             when (ownerTransientRoute) {
                                 "upload" -> FolioOwnerUploadScreen(
@@ -574,7 +577,9 @@ fun FolioVaultExperienceRoot(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxWidth(),
+                                .widthIn(max = 1440.dp)
+                                .fillMaxWidth()
+                                .align(Alignment.CenterHorizontally),
                         ) {
                             when (recipientDestination) {
                                 FolioRecipientDestination.HOME.id -> FolioRecipientHomeScreen(
