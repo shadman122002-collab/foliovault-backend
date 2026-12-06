@@ -25,8 +25,18 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal const val FOLIO_NATURAL_HERO_PHOTO_URL = "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
+enum class FolioNaturalPhotoVariant {
+    WELCOME_LAKE,
+    OWNER_FOREST,
+}
+
 internal const val FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION = "Photograph by Sergey Pesterev · Unsplash"
+internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev and Martina Nette · Unsplash"
+
+private const val WELCOME_LAKE_PHOTO_URL =
+    "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
+private const val OWNER_FOREST_PHOTO_URL =
+    "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 private const val MAX_NATURAL_PHOTO_BYTES = 12 * 1024 * 1024
 
 /**
@@ -36,9 +46,14 @@ private const val MAX_NATURAL_PHOTO_BYTES = 12 * 1024 * 1024
  */
 @Composable
 fun FolioExperienceNaturalPhoto(
+    variant: FolioNaturalPhotoVariant,
     modifier: Modifier = Modifier,
     alpha: Float = 0.18f,
 ) {
+    val sourceUrl = when (variant) {
+        FolioNaturalPhotoVariant.WELCOME_LAKE -> WELCOME_LAKE_PHOTO_URL
+        FolioNaturalPhotoVariant.OWNER_FOREST -> OWNER_FOREST_PHOTO_URL
+    }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     val latestBitmap = rememberUpdatedState(bitmap)
     DisposableEffect(Unit) {
@@ -46,11 +61,13 @@ fun FolioExperienceNaturalPhoto(
             latestBitmap.value?.takeIf { !it.isRecycled }?.recycle()
         }
     }
-    LaunchedEffect(FOLIO_NATURAL_HERO_PHOTO_URL) {
+    LaunchedEffect(sourceUrl) {
+        bitmap?.takeIf { !it.isRecycled }?.recycle()
+        bitmap = null
         val loaded = withContext(Dispatchers.IO) {
             var connection: HttpURLConnection? = null
             try {
-                val url = URL(FOLIO_NATURAL_HERO_PHOTO_URL)
+                val url = URL(sourceUrl)
                 require(url.protocol.equals("https", ignoreCase = true)) {
                     "Natural photo source must use HTTPS."
                 }
