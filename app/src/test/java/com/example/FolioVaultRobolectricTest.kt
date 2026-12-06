@@ -326,6 +326,21 @@ class FolioVaultRobolectricTest {
         }
         bitmap.recycle()
 
+        // JPEG stores pixel dimensions, not the source Bitmap's runtime density field.
+        // Read the serialized file's actual bounds so the recovery assertion is stable on
+        // both Android and Robolectric decoders.
+        val encodedBounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+            inScaled = false
+            inDensity = Bitmap.DENSITY_NONE
+            inTargetDensity = Bitmap.DENSITY_NONE
+            inScreenDensity = Bitmap.DENSITY_NONE
+        }
+        BitmapFactory.decodeByteArray(backupBytes, 0, backupBytes.size, encodedBounds)
+        val expectedWidth = encodedBounds.outWidth
+        val expectedHeight = encodedBounds.outHeight
+        assertTrue("Backup JPEG must contain valid pixel dimensions", expectedWidth > 0 && expectedHeight > 0)
+
         try {
             target.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03))
             backup.writeBytes(backupBytes)
@@ -333,8 +348,8 @@ class FolioVaultRobolectricTest {
             val restored = checkNotNull(LocalOwnerAvatarStore(context).load()) {
                 "Last known-good avatar backup should be recoverable"
             }
-            assertEquals(64, restored.width)
-            assertEquals(64, restored.height)
+            assertEquals(expectedWidth, restored.width)
+            assertEquals(expectedHeight, restored.height)
             assertTrue("Recovered portrait should be promoted to the primary file", target.isFile)
             assertFalse("Consumed backup should be removed after successful recovery", backup.exists())
             restored.recycle()
