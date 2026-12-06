@@ -276,7 +276,6 @@ fun FolioProtectedDocumentReaderScreen(
         val verticalFoldNeedsResize = foldInfo?.let {
             it.isSeparating &&
                 it.orientation == FoldingFeature.Orientation.VERTICAL &&
-                maxWidth >= 600.dp &&
                 verticalBookMetrics == null
         } == true
         val horizontalFoldNeedsResize = foldInfo?.let {
@@ -515,6 +514,8 @@ private fun FolioReaderPageViewport(
                     val loading = pageNumber in viewer.loadingPages ||
                         (viewer.currentPage == pageNumber && viewer.isLoadingPage)
 
+                    val lampPageNumber = listState.layoutInfo.visibleItemsInfo
+                        .firstOrNull()?.index?.plus(1)
                     FolioReaderPage(
                         pageNumber = pageNumber,
                         bitmap = bitmap,
@@ -522,6 +523,11 @@ private fun FolioReaderPageViewport(
                         error = pageError,
                         zoom = zoom,
                         pan = pan,
+                        lampIntensity = if (
+                            pageNumber == lampPageNumber &&
+                            lampEnabled &&
+                            !viewer.isPrivacyVeilActive
+                        ) lampProgress else 0f,
                         onTransform = onTransform,
                         onRetry = { onRetry(pageNumber) },
                     )
@@ -746,6 +752,7 @@ private fun FolioReaderPage(
     error: String?,
     zoom: Float,
     pan: Offset,
+    lampIntensity: Float,
     onTransform: (Float, Offset) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -764,10 +771,7 @@ private fun FolioReaderPage(
             .background(Color.White),
     ) {
         if (bitmap != null && !bitmap.isRecycled) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Protected document page $pageNumber",
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -781,7 +785,33 @@ private fun FolioReaderPage(
                         canPan = { zoom > 1f },
                         lockRotationOnZoomPan = true,
                     ),
-            )
+            ) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Protected document page $pageNumber",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (lampIntensity > 0.001f) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val strength = (lampIntensity * 0.055f).coerceIn(0f, 0.05f)
+                        val center = Offset(size.width * 0.94f, size.height * 0.03f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFE5A9).copy(alpha = strength),
+                                    Color(0xFFFFE5A9).copy(alpha = strength * 0.24f),
+                                    Color.Transparent,
+                                ),
+                                center = center,
+                                radius = size.minDimension * 0.48f,
+                            ),
+                            radius = size.minDimension * 0.48f,
+                            center = center,
+                        )
+                    }
+                }
+            }
         } else {
             Column(
                 modifier = Modifier
