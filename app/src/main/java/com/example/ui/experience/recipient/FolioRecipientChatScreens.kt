@@ -250,10 +250,32 @@ fun FolioRecipientConversationScreen(
                         onAction = { viewModel.loadChatTimeline(binding) },
                     )
                 } else if (timeline.requestStatus.equals("rejected", true) && !conversationAccepted) {
-                    FolioExperienceEmptyPanel(
+                    FolioExperienceContentGroup(
                         title = "Request declined",
-                        detail = "The Owner did not accept this chat request.",
-                    )
+                        supportingText = "The Owner declined the previous request. You can send another request when you still need to contact them.",
+                    ) {
+                        FolioExperienceMessage(
+                            "The previous request was declined. A new request will be reviewed separately.",
+                            FolioExperienceMessageKind.INFO,
+                        )
+                        OutlinedTextField(
+                            value = openingMessage,
+                            onValueChange = { openingMessage = it.take(2000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("New opening message") },
+                            minLines = 3,
+                            maxLines = 5,
+                            enabled = !state.isChatBusy,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        )
+                        Button(
+                            onClick = { viewModel.startChatRequest(binding, openingMessage.trim()) },
+                            enabled = !state.isChatBusy && openingMessage.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                        ) {
+                            Text(if (state.isChatBusy) "Sending request…" else "Send another request")
+                        }
+                    }
                 } else if (!conversationAccepted && timeline.requests.isEmpty() && timeline.messages.isEmpty()) {
                     FolioExperienceContentGroup(
                         title = "Start a conversation",
