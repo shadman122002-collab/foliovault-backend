@@ -58,43 +58,52 @@ class LocalOwnerAvatarStore(
     }
 
     private fun decodeImageFile(file: java.io.File): Bitmap? {
-        if (!file.exists()) return null
+        if (!file.isFile) return null
         return try {
-            // Read the encoded dimensions first. Private JPEGs are raw user content, not
-            // density-qualified Android resources, so their stored pixel geometry is canonical.
-            val bounds = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-                inScaled = false
-                inDensity = Bitmap.DENSITY_NONE
-                inTargetDensity = Bitmap.DENSITY_NONE
-                inScreenDensity = Bitmap.DENSITY_NONE
-            }
-            file.inputStream().use { input ->
-                BitmapFactory.decodeStream(input, null, bounds)
-            }
-            val sourceWidth = bounds.outWidth
-            val sourceHeight = bounds.outHeight
-            if (sourceWidth <= 0 || sourceHeight <= 0) return null
-
-            val options = BitmapFactory.Options().apply {
-                inScaled = false
-                inDensity = Bitmap.DENSITY_NONE
-                inTargetDensity = Bitmap.DENSITY_NONE
-                inScreenDensity = Bitmap.DENSITY_NONE
-            }
-            val decoded = file.inputStream().use { input ->
-                BitmapFactory.decodeStream(input, null, options)
-            } ?: return null
-
-            // Some decoders may still apply display-density scaling. Normalize to the encoded
-            // dimensions so portrait crops and saved limits always operate on real source pixels.
-            if (decoded.width == sourceWidth && decoded.height == sourceHeight) {
-                decoded.apply { density = Bitmap.DENSITY_NONE }
-            } else {
-                Bitmap.createScaledBitmap(decoded, sourceWidth, sourceHeight, true).also { normalized ->
-                    if (normalized !== decoded && !decoded.isRecycled) decoded.recycle()
-                    normalized.density = Bitmap.DENSITY_NONE
+            // Avatar files are small, app-private JPEG payloads. Decode both bounds and pixels
+            // from the same byte array: stream decoders can apply JPEG density metadata
+            // differently from byte-array decoders, which can silently enlarge a 64 px image.
+            val encodedSize = file.length()
+            if (encodedSize !in 1L..MAX_CONFIGURABLE_BYTES.toLong()) return null
+            val encoded = file.readBytes()
+            try {
+                val bounds = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                    inScaled = false
+                    inDensity = Bitmap.DENSITY_NONE
+                    inTargetDensity = Bitmap.DENSITY_NONE
+                    inScreenDensity = Bitmap.DENSITY_NONE
                 }
+                BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
+                val sourceWidth = bounds.outWidth
+                val sourceHeight = bounds.outHeight
+                if (sourceWidth <= 0 || sourceHeight <= 0) return null
+
+                val options = BitmapFactory.Options().apply {
+                    inScaled = false
+                    inDensity = Bitmap.DENSITY_NONE
+                    inTargetDensity = Bitmap.DENSITY_NONE
+                    inScreenDensity = Bitmap.DENSITY_NONE
+                }
+                val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size, options)
+                    ?: return null
+
+                // Keep the serialized pixel geometry canonical and prevent resource-density
+                // metadata from changing the dimensions used by profile display and crop logic.
+                if (decoded.width == sourceWidth && decoded.height == sourceHeight) {
+                    decoded.apply { density = Bitmap.DENSITY_NONE }
+                } else {
+                    val normalized = try {
+                        Bitmap.createScaledBitmap(decoded, sourceWidth, sourceHeight, true)
+                    } catch (error: Exception) {
+                        if (!decoded.isRecycled) decoded.recycle()
+                        throw error
+                    }
+                    if (normalized !== decoded && !decoded.isRecycled) decoded.recycle()
+                    normalized.apply { density = Bitmap.DENSITY_NONE }
+                }
+            } finally {
+                encoded.fill(0)
             }
         } catch (_: Exception) {
             null
