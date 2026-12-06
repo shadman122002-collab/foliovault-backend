@@ -2,6 +2,7 @@ package com.example.ui.experience.vault
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,10 +36,12 @@ fun FolioExperienceVaultPortal(
     val cameraNode = rememberCameraNode(engine) {
         position = Position(0f, 0.12f, distance)
     }
-    val cameraManipulator = rememberCameraManipulator(
-        orbitHomePosition = Position(0f, 0.12f, distance),
-        targetPosition = Position(0f, 0f, 0f),
-    )
+    val cameraManipulator = key(distance) {
+        rememberCameraManipulator(
+            orbitHomePosition = Position(0f, 0.12f, distance),
+            targetPosition = Position(0f, 0f, 0f),
+        )
+    }
     val reveal = progress.coerceIn(0f, 1f)
     LaunchedEffect(cameraNode, distance) {
         cameraNode.position = Position(0f, 0.12f, distance)
