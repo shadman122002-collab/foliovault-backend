@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
