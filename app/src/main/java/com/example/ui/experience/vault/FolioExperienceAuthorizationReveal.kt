@@ -88,6 +88,7 @@ fun FolioExperienceAuthorizationReveal(
                     progress = progress.value,
                     modifier = Modifier.fillMaxSize(),
                     cameraDistance = 7.2f,
+                    animateCameraApproach = false,
                 )
             }
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
