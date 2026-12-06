@@ -149,9 +149,7 @@ fun FolioOwnerChatScreen(
                 },
             )
         } else {
-            if (selectedGrantId.isBlank() || eligibleDevices.none { it.first == selectedGrantId }) {
-                selectedGrantId = eligibleDevices.first().first
-            }
+            val selectedTarget = eligibleDevices.firstOrNull { it.first == selectedGrantId } ?: eligibleDevices.first()
             AlertDialog(
                 onDismissRequest = { if (!state.isChatBusy) showNewRequest = false },
                 title = { Text("Start a conversation") },
@@ -171,7 +169,7 @@ fun FolioOwnerChatScreen(
                                 enabled = !state.isChatBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(selected.third + " · " + selected.second)
+                                Text(selectedTarget.third + " · " + selectedTarget.second)
                             }
                             DropdownMenu(
                                 expanded = menuOpen,
@@ -203,7 +201,7 @@ fun FolioOwnerChatScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            viewModel.createChatRequest(selectedGrantId, openingMessage.trim())
+                            viewModel.createChatRequest(selectedTarget.first, openingMessage.trim())
                         },
                         enabled = !state.isChatBusy && openingMessage.isNotBlank(),
                     ) {
@@ -340,6 +338,7 @@ private fun FolioOwnerChatThreadPane(
 ) {
     var draft by rememberSaveable(state.selectedChatConversationId) { mutableStateOf("") }
     val timeline = state.selectedChatTimeline
+    val selectedConversation = state.chatConversations.firstOrNull { it.id == state.selectedChatConversationId }
     val conversationAccepted = timeline?.requestStatus.equals("accepted", true) ||
         timeline?.requests.orEmpty().any { it.status.equals("accepted", true) }
 
@@ -357,8 +356,8 @@ private fun FolioOwnerChatThreadPane(
             modifier = Modifier.fillMaxWidth(),
         ) {
             FolioExperienceSectionHeading(
-                title = timeline?.messages?.firstOrNull()?.senderLabel ?: "Conversation",
-                supportingText = timeline?.requestStatus ?: "Select an inbox conversation.",
+                title = selectedConversation?.documentTitle ?: "Conversation",
+                supportingText = selectedConversation?.recipientLabel ?: "Select an inbox conversation.",
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onBack) {
@@ -455,7 +454,7 @@ private fun FolioOwnerChatThreadPane(
                         detail = "There are no messages in the current timeline yet.",
                     )
                 } else if (timeline.requestStatus.equals("pending", true)) {
-                    FolioExperienceMessage("Waiting for the Recipient to respond to this request.", FolioExperienceMessageKind.INFO)
+                    FolioExperienceMessage("Waiting for the Recipient to respond to the Owner's request.", FolioExperienceMessageKind.INFO)
                 }
 
                 if (conversationAccepted) {
