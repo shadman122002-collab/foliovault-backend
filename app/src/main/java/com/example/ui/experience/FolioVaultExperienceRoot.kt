@@ -206,7 +206,10 @@ fun FolioVaultExperienceRoot(
     BackHandler(
         enabled = selectedWorkspace != FolioExperienceWorkspace.WELCOME &&
             !recipientState.viewer.isOpen &&
-            !recipientState.activationRevealPending,
+            !recipientState.activationRevealPending &&
+            !(selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isBusy) &&
+            !(selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+                (recipientState.isBusy || recipientState.isChatBusy)),
     ) {
         when (selectedWorkspace) {
             FolioExperienceWorkspace.WELCOME -> Unit
@@ -377,6 +380,7 @@ fun FolioVaultExperienceRoot(
                             workspace = "OWNER",
                             destination = FolioOwnerDestination.values()
                                 .firstOrNull { it.id == ownerDestination }?.title ?: "Workspace",
+                            enabled = !ownerState.isBusy,
                             onSwitchWorkspace = {
                                 ownerViewModel.updatePassphrase("")
                                 ownerViewModel.setSensitiveCredentialInputPresent(false)
@@ -555,6 +559,7 @@ fun FolioVaultExperienceRoot(
                             workspace = "RECIPIENT",
                             destination = FolioRecipientDestination.values()
                                 .firstOrNull { it.id == recipientDestination }?.title ?: "Workspace",
+                            enabled = !recipientState.isBusy && !recipientState.isChatBusy,
                             onSwitchWorkspace = {
                                 recipientViewModel.updateActivationCode("")
                                 recipientViewModel.clearChatState()
@@ -763,6 +768,7 @@ fun FolioVaultExperienceRoot(
 private fun FolioExperienceWorkspaceHeader(
     workspace: String,
     destination: String,
+    enabled: Boolean = true,
     onSwitchWorkspace: () -> Unit,
 ) {
     FolioG1SignatureSurface(
@@ -790,6 +796,7 @@ private fun FolioExperienceWorkspaceHeader(
             }
             TextButton(
                 onClick = onSwitchWorkspace,
+                enabled = enabled,
                 modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text("Switch role")
