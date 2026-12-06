@@ -77,9 +77,10 @@ Android Compose `Modifier.blur` blurs the composable's own rendered layer; it do
 
 ### Natural-scene atmosphere
 - Welcome uses the Banff alpine-lake photograph by Sergey Pesterev.
-- Authenticated Owner Overview/Documents use the misty evergreen forest photograph by Martina Nette.
-- Recipient workspace and other Owner destinations use distinct photo-free pearl/ice/cyan/opal gradients.
+- Owner and Recipient access/workspace routes use the misty evergreen forest photograph by Martina Nette at restrained, route-specific opacity, with pearl/opal/sage gradient combinations underneath.
+- Message, security and profile routes reduce the photo contribution so G3 information surfaces remain visually dominant.
 - Protected Reader does not load a nature photograph and remains matte G4.
+- `RefImg/fav.jpeg` (reference-board image 09) informs the nature-integrated glass-workspace composition only; it is not shipped as an asset because the ZIP does not establish its provenance/license.
 - The photo loader is bounded HTTPS, does not follow redirects, caps encoded response size at 12 MiB, limits the decoded edge to 1600 px, uses RGB_565, keeps the bitmap in RAM only, and does not use disk cache.
 - The underlying pearl/opal gradient remains as the fallback. The images are CDN-backed rather than bundled; the photograph itself is therefore not available offline.
 - Source pages, creator names and Unsplash license references are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. The ZIP reference photographs are not production assets unless individually licensed and recorded.
