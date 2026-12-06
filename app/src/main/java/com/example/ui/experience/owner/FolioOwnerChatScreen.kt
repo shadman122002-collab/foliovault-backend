@@ -58,7 +58,6 @@ import com.example.data.ChatConversationItemDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.ui.experience.design.FolioExperienceColors
-import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
@@ -75,12 +74,12 @@ fun FolioOwnerChatScreen(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
     documents: List<OwnerDocumentItemDto>,
+    hasSeparatingFold: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var showNewRequest by rememberSaveable { mutableStateOf(false) }
     var selectedGrantId by rememberSaveable { mutableStateOf("") }
     var openingMessage by rememberSaveable { mutableStateOf("") }
-    val hasSeparatingFold = rememberFolioExperienceFoldInfo()?.isSeparating == true
 
     val eligibleDevices = remember(documents) {
         documents
