@@ -643,10 +643,15 @@ class RecipientViewModel(
         viewModelScope.launch {
             var serverMutationSucceeded = false
             try {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    state.copy(
                         isChatBusy = true,
                         chatBindingDeviceId = binding.deviceId,
+                        chatTimeline = if (state.chatBindingDeviceId == binding.deviceId) {
+                            state.chatTimeline
+                        } else {
+                            null
+                        },
                         chatError = null,
                         chatStatus = null,
                     )
