@@ -60,17 +60,41 @@ class LocalOwnerAvatarStore(
     private fun decodeImageFile(file: java.io.File): Bitmap? {
         if (!file.exists()) return null
         return try {
-            val options = BitmapFactory.Options().apply {
-                // A private JPEG is raw user content, not a density-qualified Android resource.
-                // Explicitly clear all density fields so Robolectric and device density cannot
-                // silently rescale the stored pixel dimensions during recovery.
+            // Read the encoded dimensions first. Private JPEGs are raw user content, not
+            // density-qualified Android resources, so their stored pixel geometry is canonical.
+            val bounds = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
                 inScaled = false
                 inDensity = Bitmap.DENSITY_NONE
                 inTargetDensity = Bitmap.DENSITY_NONE
                 inScreenDensity = Bitmap.DENSITY_NONE
             }
             file.inputStream().use { input ->
+                BitmapFactory.decodeStream(input, null, bounds)
+            }
+            val sourceWidth = bounds.outWidth
+            val sourceHeight = bounds.outHeight
+            if (sourceWidth <= 0 || sourceHeight <= 0) return null
+
+            val options = BitmapFactory.Options().apply {
+                inScaled = false
+                inDensity = Bitmap.DENSITY_NONE
+                inTargetDensity = Bitmap.DENSITY_NONE
+                inScreenDensity = Bitmap.DENSITY_NONE
+            }
+            val decoded = file.inputStream().use { input ->
                 BitmapFactory.decodeStream(input, null, options)
+            } ?: return null
+
+            // Some decoders may still apply display-density scaling. Normalize to the encoded
+            // dimensions so portrait crops and saved limits always operate on real source pixels.
+            if (decoded.width == sourceWidth && decoded.height == sourceHeight) {
+                decoded.apply { density = Bitmap.DENSITY_NONE }
+            } else {
+                Bitmap.createScaledBitmap(decoded, sourceWidth, sourceHeight, true).also { normalized ->
+                    if (normalized !== decoded && !decoded.isRecycled) decoded.recycle()
+                    normalized.density = Bitmap.DENSITY_NONE
+                }
             }
         } catch (_: Exception) {
             null
