@@ -170,6 +170,7 @@ fun FolioProtectedDocumentReaderScreen(
             currentPage = viewer.currentPage,
             totalPages = viewer.totalPages,
             lampEnabled = lampEnabled,
+            privacyVeilActive = viewer.isPrivacyVeilActive,
             closing = isClosing,
             onToggleLamp = { lampEnabled = !lampEnabled },
             onClose = ::closeAfterLampRetracts,
@@ -250,6 +251,7 @@ fun FolioProtectedDocumentReaderScreen(
             currentPage = viewer.currentPage,
             totalPages = viewer.totalPages,
             zoom = zoom,
+            interactionEnabled = !viewer.isPrivacyVeilActive && !isClosing,
             onZoomIn = { zoom = (zoom * 1.25f).coerceAtMost(4f) },
             onZoomOut = {
                 zoom = (zoom / 1.25f).coerceAtLeast(1f)
@@ -285,6 +287,7 @@ private fun FolioReaderToolbar(
     currentPage: Int,
     totalPages: Int,
     lampEnabled: Boolean,
+    privacyVeilActive: Boolean,
     closing: Boolean,
     onToggleLamp: () -> Unit,
     onClose: () -> Unit,
@@ -313,7 +316,7 @@ private fun FolioReaderToolbar(
             }
             IconButton(
                 onClick = onToggleLamp,
-                enabled = !closing,
+                enabled = !closing && !privacyVeilActive,
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
@@ -447,6 +450,7 @@ private fun FolioReaderPageControls(
     currentPage: Int,
     totalPages: Int,
     zoom: Float,
+    interactionEnabled: Boolean,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
@@ -466,7 +470,7 @@ private fun FolioReaderPageControls(
         ) {
             OutlinedButton(
                 onClick = onPrevious,
-                enabled = currentPage > 1,
+                enabled = interactionEnabled && currentPage > 1,
                 modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text("Previous")
@@ -478,7 +482,7 @@ private fun FolioReaderPageControls(
             )
             Button(
                 onClick = onNext,
-                enabled = currentPage < totalPages,
+                enabled = interactionEnabled && currentPage < totalPages,
                 modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text("Next")
@@ -491,21 +495,21 @@ private fun FolioReaderPageControls(
         ) {
             IconButton(
                 onClick = onZoomOut,
-                enabled = zoom > 1f,
+                enabled = interactionEnabled && zoom > 1f,
                 modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out")
             }
             IconButton(
                 onClick = onZoomReset,
-                enabled = zoom != 1f,
+                enabled = interactionEnabled && zoom != 1f,
                 modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Reset zoom and position")
             }
             IconButton(
                 onClick = onZoomIn,
-                enabled = zoom < 4f,
+                enabled = interactionEnabled && zoom < 4f,
                 modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in")
