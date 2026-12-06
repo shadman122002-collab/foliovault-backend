@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -125,7 +126,8 @@ fun FolioOwnerAccessScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics { contentDescription = "Owner Admin Passphrase" },
+                            .semantics { contentDescription = "Owner Admin Passphrase" }
+                            .testTag("experience_owner_passphrase_input"),
                         label = { Text("Owner Admin Passphrase") },
                         singleLine = true,
                         enabled = !state.isBusy,
