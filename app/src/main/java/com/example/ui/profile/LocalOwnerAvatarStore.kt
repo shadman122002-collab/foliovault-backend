@@ -79,11 +79,15 @@ class LocalOwnerAvatarStore(
                 val sourceHeight = bounds.outHeight
                 if (sourceWidth <= 0 || sourceHeight <= 0) return null
 
+                // Give the decoder an explicit 1:1 density mapping. A zero target density
+                // can fall back to the Robolectric/device display density on some decoder paths
+                // even with inScaled=false, enlarging a raw JPEG from 64 px to 100 px.
+                val decodeDensity = context.resources.displayMetrics.densityDpi.coerceAtLeast(1)
                 val options = BitmapFactory.Options().apply {
                     inScaled = false
-                    inDensity = Bitmap.DENSITY_NONE
-                    inTargetDensity = Bitmap.DENSITY_NONE
-                    inScreenDensity = Bitmap.DENSITY_NONE
+                    inDensity = decodeDensity
+                    inTargetDensity = decodeDensity
+                    inScreenDensity = decodeDensity
                 }
                 val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size, options)
                     ?: return null
