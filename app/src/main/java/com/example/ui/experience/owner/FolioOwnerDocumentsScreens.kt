@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Devices
@@ -322,9 +324,11 @@ fun FolioOwnerDocumentsScreen(
                         FolioExperienceMessageKind.WARNING,
                     )
                 }
-                LazyColumn(
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 280.dp),
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                     verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                 ) {
                     items(filtered, key = { it.documentId }) { document ->
