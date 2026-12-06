@@ -102,9 +102,20 @@ jobs:
           echo "Disk space after cleanup:"
           df -h /
 
+      - name: Upload debug APK
+        if: inputs.run_unit_tests == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: foliovault-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run instrumented tests on Android emulator
         if: inputs.run_instrumented_tests == true
         uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
           target: google_apis
@@ -113,11 +124,3 @@ jobs:
           disk-size: 2048M
           script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
-      - name: Upload debug APK
-        if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
-        uses: actions/upload-artifact@v4
-        with:
-          name: foliovault-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
