@@ -70,20 +70,12 @@ class LocalOwnerAvatarStore(
             if (encodedSize !in 1L..MAX_CONFIGURABLE_BYTES.toLong()) return null
             val encoded = file.readBytes()
             try {
-                val bounds = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                    inScaled = false
-                    inDensity = Bitmap.DENSITY_NONE
-                    inTargetDensity = Bitmap.DENSITY_NONE
-                    inScreenDensity = Bitmap.DENSITY_NONE
-                }
-                BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
-                // JPEG SOF dimensions are the authoritative stored pixel size. BitmapFactory
-                // may report display-density-adjusted bounds in framework test environments.
-                val encodedDimensions = readJpegDimensions(encoded)
-                val sourceWidth = encodedDimensions?.first ?: bounds.outWidth
-                val sourceHeight = encodedDimensions?.second ?: bounds.outHeight
-                if (sourceWidth <= 0 || sourceHeight <= 0) return null
+                // This store writes JPEG only. Require a real JPEG frame header before
+                // asking BitmapFactory to decode: framework test decoders can return placeholder
+                // dimensions for short/corrupt input, which must never be accepted as a portrait.
+                val encodedDimensions = readJpegDimensions(encoded) ?: return null
+                val sourceWidth = encodedDimensions.first
+                val sourceHeight = encodedDimensions.second
 
                 // Give the decoder an explicit 1:1 density mapping for this raw user image.
                 val decodeDensity = context.resources.displayMetrics.densityDpi.coerceAtLeast(1)
