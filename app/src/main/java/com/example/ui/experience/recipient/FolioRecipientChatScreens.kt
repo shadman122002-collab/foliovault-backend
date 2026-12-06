@@ -57,6 +57,7 @@ import com.example.ui.viewmodel.RecipientViewModel
 @Composable
 fun FolioRecipientChatPicker(
     bindings: List<PersistedDeviceBinding>,
+    selectedDeviceId: String?,
     onSelect: (PersistedDeviceBinding) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,6 +89,7 @@ fun FolioRecipientChatPicker(
                 verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
             ) {
                 items(bindings, key = { it.deviceId }) { binding ->
+                    val selected = binding.deviceId == selectedDeviceId
                     FolioG3ContentSurface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -100,6 +102,9 @@ fun FolioRecipientChatPicker(
                             Column(Modifier.weight(1f)) {
                                 Text(binding.documentTitle, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                                 Text(binding.recipientLabel, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+                            }
+                            if (selected) {
+                                Text("Selected", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = FolioExperienceColors.BlueCoreDeep)
                             }
                         }
                     }
