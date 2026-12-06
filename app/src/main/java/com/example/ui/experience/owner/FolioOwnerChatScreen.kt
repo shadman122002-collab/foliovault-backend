@@ -1,5 +1,8 @@
 package com.example.ui.experience.owner
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.ui.experience.design.FolioExperienceCorners
+import com.example.ui.experience.design.FolioExperienceElevation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,6 +146,11 @@ fun FolioOwnerChatScreen(
         if (eligibleDevices.isEmpty()) {
             AlertDialog(
                 onDismissRequest = { showNewRequest = false },
+                shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+                containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+                titleContentColor = FolioExperienceColors.InkPrimary,
+                textContentColor = FolioExperienceColors.InkSecondary,
+                tonalElevation = FolioExperienceElevation.Transient,
                 title = { Text("No eligible devices") },
                 text = { Text("A new chat request can only target an active device bound to an enabled document.") },
                 confirmButton = {
@@ -153,6 +161,11 @@ fun FolioOwnerChatScreen(
             val selectedTarget = eligibleDevices.firstOrNull { it.first == selectedGrantId } ?: eligibleDevices.first()
             AlertDialog(
                 onDismissRequest = { if (!state.isChatBusy) showNewRequest = false },
+                shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+                containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+                titleContentColor = FolioExperienceColors.InkPrimary,
+                textContentColor = FolioExperienceColors.InkSecondary,
+                tonalElevation = FolioExperienceElevation.Transient,
                 title = { Text("Start a conversation") },
                 text = {
                     Column(
@@ -174,6 +187,9 @@ fun FolioOwnerChatScreen(
                             DropdownMenu(
                                 expanded = menuOpen,
                                 onDismissRequest = { menuOpen = false },
+                                shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+                                containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+                                tonalElevation = FolioExperienceElevation.Transient,
                             ) {
                                 eligibleDevices.forEach { target ->
                                     DropdownMenuItem(

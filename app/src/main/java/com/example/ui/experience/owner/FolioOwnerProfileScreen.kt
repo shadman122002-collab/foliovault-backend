@@ -1,5 +1,7 @@
 package com.example.ui.experience.owner
 
+import com.example.ui.experience.design.FolioExperienceCorners
+import com.example.ui.experience.design.FolioExperienceElevation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -359,6 +361,11 @@ private fun FolioOwnerPortraitCropDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+            containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+            titleContentColor = FolioExperienceColors.InkPrimary,
+            textContentColor = FolioExperienceColors.InkSecondary,
+            tonalElevation = FolioExperienceElevation.Transient,
         title = { Text("Position your portrait") },
         text = {
             Column(

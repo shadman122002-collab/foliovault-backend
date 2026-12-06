@@ -1,5 +1,8 @@
 package com.example.ui.experience.owner
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.ui.experience.design.FolioExperienceCorners
+import com.example.ui.experience.design.FolioExperienceElevation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -487,6 +490,11 @@ fun FolioOwnerDocumentDetailScreen(
     if (generatedCode != null) {
         AlertDialog(
             onDismissRequest = viewModel::dismissGeneratedCode,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+            containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+            titleContentColor = FolioExperienceColors.InkPrimary,
+            textContentColor = FolioExperienceColors.InkSecondary,
+            tonalElevation = FolioExperienceElevation.Transient,
             title = { Text("One-time activation code") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {

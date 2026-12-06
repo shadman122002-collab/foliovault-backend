@@ -1,5 +1,6 @@
 package com.example.ui.experience.shared
 
+import com.example.ui.experience.design.FolioExperienceElevation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -237,6 +238,11 @@ fun FolioExperienceConfirmDialog(
     AlertDialog(
         modifier = modifier,
         onDismissRequest = { if (!busy) onDismiss() },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
+            containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
+            titleContentColor = FolioExperienceColors.InkPrimary,
+            textContentColor = FolioExperienceColors.InkSecondary,
+            tonalElevation = FolioExperienceElevation.Transient,
         title = { Text(title) },
         text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
