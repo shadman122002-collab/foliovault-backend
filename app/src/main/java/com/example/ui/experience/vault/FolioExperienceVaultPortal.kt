@@ -59,6 +59,8 @@ fun FolioExperienceVaultPortal(
         cameraNode = cameraNode,
         cameraManipulator = cameraManipulator,
         isOpaque = false,
+        mainLightNode = null,
+        fillLightNode = null,
         autoCenterContent = false,
         autoFitContent = false,
     ) {
