@@ -118,3 +118,15 @@ The master source explicitly requires the Lamp body, suspension cable, bulb stat
 The current Lamp is a Compose Canvas rendering layered over the protected page workspace; it is not a SceneView/Filament 3D lamp model. The user asked for synchronized physical parts and page illumination, not specifically that the Reader Lamp be rendered in 3D. This rendering distinction must remain explicit in design notes.
 
 The supplied source does not specify numeric travel distance, dimensions, speed, duration, spring parameters or a persistence rule before truncation. Values such as 66dp cable travel, glow opacity/radius and spring settings are implementation choices, not source-confirmed requirements. The Reader book posture places Lamp controls on the left pane and the protected PDF page list plus Lamp/page-light overlay on the right. No runtime visual acceptance has been performed.
+
+## Active zero-based source and toolchain state — 2026-12-06
+
+The active presentation path is under app/src/main/java/com/example/ui/experience/; the older ui/v2 paths cited in original historical sections are not the active UI tree.
+
+Current committed build pins are AGP 9.5.3, Gradle 9.9.2, Kotlin/Compose 2.4.21, Compose BOM 2026.09.00 and compileSdk 37, with Java/Kotlin target 21 and minSdk 24. This resolves the prior AGP 9.3.1 / compileSdk 36 mismatch against SceneView 4.79.0's published requirements. targetSdk 36 remains unchanged.
+
+The active Reader now uses coordinate-aware vertical book and horizontal tabletop fold layouts. Both layouts keep the same continuous page list state, ViewModel page requests, retry callbacks, zoom/pan, Lamp progress and privacy veil. Where a separating hinge cannot provide minimum usable pane dimensions, a resize/close prompt is shown rather than intentionally drawing protected page content across the hinge.
+
+The active vault portal has aspect-responsive camera framing on Welcome and authorization reveal. Material instances are disposed using the MaterialLoader API.
+
+These are source/config edits only. No build, test, rendered screenshot or physical-device validation has been performed.
