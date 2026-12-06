@@ -20,7 +20,7 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
-import com.example.ui.v2.FolioVaultV2Theme
+import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
 import java.io.ByteArrayOutputStream
@@ -439,9 +439,9 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `current v2 light theme renders content`() {
+    fun `zero based experience light theme renders content`() {
         composeRule.setContent {
-            FolioVaultV2Theme {
+            FolioVaultExperienceTheme {
                 Text("FolioVault current theme")
             }
         }
