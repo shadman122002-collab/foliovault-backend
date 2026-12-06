@@ -188,3 +188,11 @@ Verified in the current GitHub source:
 
 These are source-text consistency checks only. They do not prove Kotlin compilation, runtime image loading, contrast, layout, memory behavior, visual fidelity, or device acceptance. The existing build/test gate remains unchanged.
 
+
+
+## Source accessibility and reference-matrix consistency pass — 2026-12-06
+
+- Owner document rows expose a semantic Button role through their clickable surface.
+- Recipient grant rows expose a semantic Button role and announce whether the grant is currently selected, in addition to the visible selected state.
+- Updated image 20 traceability: the current root applies misty-forest G0 to Owner and Recipient access/workspace routes, not only authenticated Owner Overview/Documents. This supersedes the earlier narrow coverage wording in the initial source review section.
+- The update remains source-only. TalkBack, keyboard focus traversal, selected-state announcement and contrast in composed screenshots still require the post-source verification phase.
