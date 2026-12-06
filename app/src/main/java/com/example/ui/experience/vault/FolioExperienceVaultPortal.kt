@@ -121,6 +121,34 @@ fun FolioExperienceVaultPortal(
             roughness = 0.13f,
             reflectance = 0.90f,
         )
+        val frostedPearl = rememberFolioPortalMaterial(
+            materialLoader = materialLoader,
+            color = Color(0x88F1EAF2),
+            metallic = 0.06f,
+            roughness = 0.72f,
+            reflectance = 0.62f,
+        )
+        val opalRose = rememberFolioPortalMaterial(
+            materialLoader = materialLoader,
+            color = Color(0x66E7CBD8),
+            metallic = 0.18f,
+            roughness = 0.34f,
+            reflectance = 0.82f,
+        )
+        val opalLilac = rememberFolioPortalMaterial(
+            materialLoader = materialLoader,
+            color = Color(0x66DDD6EE),
+            metallic = 0.16f,
+            roughness = 0.34f,
+            reflectance = 0.82f,
+        )
+        val opalCyan = rememberFolioPortalMaterial(
+            materialLoader = materialLoader,
+            color = Color(0x66CBE8ED),
+            metallic = 0.16f,
+            roughness = 0.34f,
+            reflectance = 0.82f,
+        )
         val crystalBlue = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
             color = Color(0xFF2C68B1),
@@ -198,6 +226,34 @@ fun FolioExperienceVaultPortal(
         CubeNode(size = Size(0.055f, 2.48f, 0.12f), position = Position(1.14f, -0.02f, 0.30f), materialInstance = trim)
         CubeNode(size = Size(2.31f, 0.055f, 0.12f), position = Position(0f, 1.12f, 0.30f), materialInstance = trim)
         CubeNode(size = Size(2.31f, 0.055f, 0.12f), position = Position(0f, -1.12f, 0.30f), materialInstance = trim)
+
+        // A softly diffusing pearl backplane and restrained spectral inlays give the
+        // enclosure its milky opalescent identity without tinting the blue system core.
+        CubeNode(
+            size = Size(2.48f, 2.52f, 0.045f),
+            position = Position(0f, 0f, -0.48f),
+            materialInstance = frostedPearl,
+        )
+        CubeNode(
+            size = Size(0.022f, 2.28f, 0.028f),
+            position = Position(-1.08f, 0f, 0.385f),
+            materialInstance = opalRose,
+        )
+        CubeNode(
+            size = Size(0.022f, 2.28f, 0.028f),
+            position = Position(1.08f, 0f, 0.385f),
+            materialInstance = opalLilac,
+        )
+        CubeNode(
+            size = Size(2.12f, 0.022f, 0.028f),
+            position = Position(0f, 1.07f, 0.385f),
+            materialInstance = opalCyan,
+        )
+        CubeNode(
+            size = Size(2.12f, 0.022f, 0.028f),
+            position = Position(0f, -1.07f, 0.385f),
+            materialInstance = opalRose,
+        )
 
         // The blue core is a nested faceted crystal with luminous circuit traces.
         Node(position = Position(0f, 0f, -0.30f)) {
