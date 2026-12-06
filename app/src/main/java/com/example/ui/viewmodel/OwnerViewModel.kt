@@ -618,6 +618,7 @@ class OwnerViewModel(
                     _uiState.update {
                         it.copy(
                             selectedChatConversationId = result.data.conversationId,
+                            selectedChatTimeline = null,
                             chatStatus = "Request sent. Refreshing conversation…",
                         )
                     }
@@ -627,7 +628,8 @@ class OwnerViewModel(
                         it.copy(
                             isChatBusy = false,
                             selectedChatConversationId = result.data.conversationId,
-                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data,
+                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data
+                                ?: it.selectedChatTimeline,
                             chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations ?: it.chatConversations,
                             chatError = (timelineResult as? VaultResult.Failure)?.message
                                 ?: (inboxResult as? VaultResult.Failure)?.message,
