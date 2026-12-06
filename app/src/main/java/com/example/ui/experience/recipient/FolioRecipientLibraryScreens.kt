@@ -72,7 +72,6 @@ fun FolioRecipientHomeScreen(
     onOpenChat: () -> Unit,
     onOpenProfile: () -> Unit,
     onAddDocument: () -> Unit,
-    onRetryLocalAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
