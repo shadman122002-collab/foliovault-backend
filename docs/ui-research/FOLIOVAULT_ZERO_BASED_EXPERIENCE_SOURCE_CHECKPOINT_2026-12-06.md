@@ -244,3 +244,9 @@ No Gradle sync/build, dependency resolution, test, lint, CI, emulator, screensho
 - This is a source-completion/pre-test checkpoint. No Gradle sync, dependency resolution, Kotlin compile, lint, unit/UI/Android test, CI, emulator render, screenshot capture, APK, deployment, GPU profiling, TalkBack session or physical device/foldable acceptance was run.
 - The previous gate remains: after this full Owner + Recipient source-completion report is delivered, wait for the user's explicit approval before the section-wise build/test/verification sequence.
 - Rendered visual fidelity, contrast over actual image/glass composites, responsive behavior, focus/TalkBack, photo decode/memory, Filament GPU performance and physical foldable behavior are still acceptance checks—not source-level claims.
+
+## Nested fold-pane guard — 2026-12-06
+
+Final foldable source review found that a very wide unfolded device could theoretically satisfy an inner list/detail width threshold after the outer physical book split had already been selected. Added a separating-fold guard to Owner document detail, Recipient library detail and Recipient chat split decisions. Owner Chat's inbox/thread split now independently checks the same separating-fold state. This keeps the measured physical hinge as the only top-level pane boundary and avoids nested list/detail panes inside a physical book/tabletop composition.
+
+This correction is source-only. The final read-back confirms the guard in all three root split decisions and in Owner Chat. No foldable device or emulator was used.
