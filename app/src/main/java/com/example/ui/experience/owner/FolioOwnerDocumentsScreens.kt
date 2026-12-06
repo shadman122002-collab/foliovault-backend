@@ -52,6 +52,7 @@ import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceConfirmDialog
 import com.example.ui.experience.shared.FolioExperienceContentGroup
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -94,13 +95,21 @@ fun FolioOwnerOverviewScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
             OwnerMetricSurface(
                 label = "Documents",
-                value = state.documents.size.toString(),
+                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
+                    "—"
+                } else {
+                    state.documents.size.toString()
+                },
                 icon = Icons.Outlined.Description,
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricSurface(
                 label = "Bound devices",
-                value = state.documents.sumOf { it.boundDevices.size }.toString(),
+                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
+                    "—"
+                } else {
+                    state.documents.sumOf { it.boundDevices.size }.toString()
+                },
                 icon = Icons.Outlined.Devices,
                 modifier = Modifier.weight(1f),
             )
@@ -160,11 +169,19 @@ fun FolioOwnerOverviewScreen(
                     title = "Preparing the vault",
                     detail = "The initial document request has not completed.",
                 )
+                state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank() ->
+                    FolioExperienceErrorPanel(
+                        title = "Documents could not be loaded",
+                        detail = state.documentsLoadError ?: "The vault did not return a document list.",
+                        retryLabel = "Retry",
+                        onRetry = viewModel::refreshDocuments,
+                    )
                 state.documents.isEmpty() -> FolioExperienceEmptyPanel(
                     title = "No documents yet",
                     detail = "Upload a PDF to create the first protected document grant.",
                     actionLabel = "Upload a PDF",
                     onAction = onUpload,
+                    actionEnabled = !state.isBusy,
                 )
                 else -> {
                     if (state.isLoadingDocuments) {
@@ -207,6 +224,7 @@ fun FolioOwnerOverviewScreen(
         }
         Button(
             onClick = onUpload,
+            enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
         ) {
             Icon(Icons.Outlined.UploadFile, contentDescription = null)
@@ -276,11 +294,19 @@ fun FolioOwnerDocumentsScreen(
                 "Preparing document list",
                 "The first Owner document request is still pending.",
             )
+            state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank() ->
+                FolioExperienceErrorPanel(
+                    title = "Documents could not be loaded",
+                    detail = state.documentsLoadError ?: "The vault did not return a document list.",
+                    retryLabel = "Retry",
+                    onRetry = onRefresh,
+                )
             state.documents.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "No documents in this vault",
                 detail = "Select a PDF and create a protected document grant.",
                 actionLabel = "Upload a PDF",
                 onAction = onUpload,
+                actionEnabled = !state.isBusy,
             )
             filtered.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "No matching documents",
@@ -312,6 +338,7 @@ fun FolioOwnerDocumentsScreen(
         }
         Button(
             onClick = onUpload,
+            enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
         ) {
             Icon(Icons.Outlined.UploadFile, contentDescription = null)
