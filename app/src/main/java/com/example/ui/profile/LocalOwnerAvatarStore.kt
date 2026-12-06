@@ -61,9 +61,13 @@ class LocalOwnerAvatarStore(
         if (!file.exists()) return null
         return try {
             val options = BitmapFactory.Options().apply {
-                // A private JPEG file has no resource density metadata; preserve its stored pixel
-                // dimensions instead of applying the current device's display-density scale.
+                // A private JPEG is raw user content, not a density-qualified Android resource.
+                // Explicitly clear all density fields so Robolectric and device density cannot
+                // silently rescale the stored pixel dimensions during recovery.
                 inScaled = false
+                inDensity = Bitmap.DENSITY_NONE
+                inTargetDensity = Bitmap.DENSITY_NONE
+                inScreenDensity = Bitmap.DENSITY_NONE
             }
             file.inputStream().use { input ->
                 BitmapFactory.decodeStream(input, null, options)
