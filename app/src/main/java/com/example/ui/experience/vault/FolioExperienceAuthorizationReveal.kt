@@ -39,6 +39,9 @@ import com.example.ui.experience.design.FolioG1SignatureSurface
  */
 @Composable
 fun FolioExperienceAuthorizationReveal(
+    authorizationTitle: String,
+    authorizationDetail: String,
+    continueLabel: String,
     onContinue: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,12 +111,12 @@ fun FolioExperienceAuthorizationReveal(
                     modifier = Modifier.size(28.dp),
                 )
                 Text(
-                    "This device is authorized",
+                    authorizationTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     color = FolioExperienceColors.InkPrimary,
                 )
                 Text(
-                    "The vault server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are still fetched from the server when you open a document.",
+                    authorizationDetail,
                     style = MaterialTheme.typography.bodyMedium,
                     color = FolioExperienceColors.InkSecondary,
                     textAlign = TextAlign.Start,
@@ -122,7 +125,7 @@ fun FolioExperienceAuthorizationReveal(
                     onClick = onContinue,
                     modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
-                    Text(if (progress.value < 0.995f) "Continue" else "Open Recipient library")
+                    Text(if (progress.value < 0.995f) "Continue" else continueLabel)
                 }
                 androidx.compose.material3.TextButton(onClick = onBack) {
                     Text("Return to workspace selection")
