@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,6 +100,7 @@ fun FolioExperienceAdaptiveScaffold(
     val density = LocalDensity.current
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     val safeStart = safeInsets.calculateStartPadding(layoutDirection)
+    val safeTop = safeInsets.calculateTopPadding()
 
     BoxWithConstraints(
         modifier = modifier
@@ -116,6 +118,24 @@ fun FolioExperienceAdaptiveScaffold(
             else -> FolioExperienceHeightClass.EXPANDED
         }
         val windowSize = FolioExperienceWindowSize(widthClass, heightClass)
+        val tabletopPanes = remember(foldInfo, safeTop, maxWidth, maxHeight, density) {
+            foldInfo
+                ?.takeIf {
+                    it.isSeparating && it.orientation == FoldingFeature.Orientation.HORIZONTAL
+                }
+                ?.let { fold ->
+                    val topEdge = (with(density) { fold.bounds.top.toDp() } - safeTop).coerceAtLeast(0.dp)
+                    val bottomEdge = (with(density) { fold.bounds.bottom.toDp() } - safeTop).coerceAtLeast(topEdge)
+                    val gutter = (bottomEdge - topEdge).coerceAtLeast(0.dp)
+                    val bottom = (maxHeight - bottomEdge).coerceAtLeast(0.dp)
+                    if (topEdge >= 72.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
+                        TabletopPaneHeights(top = topEdge, gutter = gutter, bottom = bottom)
+                    } else {
+                        null
+                    }
+                }
+        }
+
         val bookPanes = remember(foldInfo, safeStart, maxWidth, maxHeight, density, windowSize) {
             foldInfo
                 ?.takeIf {
@@ -138,6 +158,30 @@ fun FolioExperienceAdaptiveScaffold(
         }
 
         when {
+            tabletopPanes != null -> {
+                Column(Modifier.fillMaxSize()) {
+                    FolioTabletopNavigation(
+                        items = items,
+                        selectedItemId = selectedItemId,
+                        onItemSelected = onItemSelected,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(tabletopPanes.top),
+                    )
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(tabletopPanes.gutter.coerceAtLeast(12.dp))
+                            .background(FolioExperienceColors.CanvasCool),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(tabletopPanes.bottom),
+                        content = content,
+                    )
+                }
+            }
             bookPanes != null -> {
                 Row(Modifier.fillMaxSize()) {
                     FolioExpandedNavigation(
@@ -202,6 +246,78 @@ private data class BookPaneWidths(
     val gutter: Dp,
     val right: Dp,
 )
+
+private data class TabletopPaneHeights(
+    val top: Dp,
+    val gutter: Dp,
+    val bottom: Dp,
+)
+
+@Composable
+private fun FolioTabletopNavigation(
+    items: List<FolioExperienceNavigationItem>,
+    selectedItemId: String,
+    onItemSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val visibleItems = if (items.size > 5) items.take(4) else items
+    val overflowItems = if (items.size > 5) items.drop(4) else emptyList()
+    var overflowOpen by remember { mutableStateOf(false) }
+
+    FolioG1SignatureSurface(
+        modifier = modifier
+            .padding(
+                horizontal = FolioExperienceSpace.Sm,
+                vertical = FolioExperienceSpace.Xs,
+            ),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            visibleItems.forEach { item ->
+                FolioCompactNavigationTab(
+                    item = item,
+                    selected = item.id == selectedItemId,
+                    onClick = { onItemSelected(item.id) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (overflowItems.isNotEmpty()) {
+                Box(Modifier.weight(1f)) {
+                    FolioCompactNavigationTab(
+                        item = FolioExperienceNavigationItem(
+                            id = "__more__",
+                            label = "More",
+                            compactLabel = "More",
+                            icon = Icons.Outlined.MoreHoriz,
+                        ),
+                        selected = overflowItems.any { it.id == selectedItemId },
+                        onClick = { overflowOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DropdownMenu(
+                        expanded = overflowOpen,
+                        onDismissRequest = { overflowOpen = false },
+                    ) {
+                        overflowItems.forEach { item ->
+                            DropdownMenuItem(
+                                text = { Text(item.label) },
+                                leadingIcon = { Icon(item.icon, contentDescription = null) },
+                                onClick = {
+                                    overflowOpen = false
+                                    onItemSelected(item.id)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun FolioCompactNavigation(
