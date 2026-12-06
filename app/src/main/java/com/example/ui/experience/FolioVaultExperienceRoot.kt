@@ -415,7 +415,7 @@ fun FolioVaultExperienceRoot(
 
                                 "detail" -> {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val useSplit = maxWidth >= 980.dp && selectedOwnerDocument != null
+                                        val useSplit = maxWidth >= 980.dp && maxHeight >= 620.dp && maxHeight >= 620.dp && selectedOwnerDocument != null
                                         if (useSplit) {
                                             Row(
                                                 Modifier.fillMaxSize(),
@@ -600,7 +600,7 @@ fun FolioVaultExperienceRoot(
 
                                 FolioRecipientDestination.LIBRARY.id -> {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val useSplit = maxWidth >= 980.dp &&
+                                        val useSplit = maxWidth >= 980.dp && maxHeight >= 620.dp &&
                                             recipientDetailOpen &&
                                             selectedRecipientBinding != null
                                         if (useSplit) {
