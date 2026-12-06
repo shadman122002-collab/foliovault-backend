@@ -29,9 +29,6 @@ import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.ZoomIn
-import androidx.compose.material.icons.outlined.ZoomOut
-import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,6 +71,7 @@ import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 private const val FOLIO_READER_LAMP_EXTENDED = 0.86f
@@ -122,12 +120,6 @@ fun FolioProtectedDocumentReaderScreen(
                 visiblePages.forEach(viewModel::requestViewerPage)
                 visiblePages.firstOrNull()?.let(viewModel::markViewerPageVisible)
             }
-        }
-    }
-
-    LaunchedEffect(viewer.currentPage, viewer.totalPages) {
-        if (viewer.isOpen && viewer.currentPage in 1..viewer.totalPages) {
-            listState.animateScrollToItem(viewer.currentPage - 1)
         }
     }
 
