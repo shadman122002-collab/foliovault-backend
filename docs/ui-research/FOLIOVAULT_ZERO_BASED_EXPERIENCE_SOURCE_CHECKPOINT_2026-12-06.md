@@ -250,3 +250,13 @@ No Gradle sync/build, dependency resolution, test, lint, CI, emulator, screensho
 Final foldable source review found that a very wide unfolded device could theoretically satisfy an inner list/detail width threshold after the outer physical book split had already been selected. Added a separating-fold guard to Owner document detail, Recipient library detail and Recipient chat split decisions. Owner Chat's inbox/thread split now independently checks the same separating-fold state. This keeps the measured physical hinge as the only top-level pane boundary and avoids nested list/detail panes inside a physical book/tabletop composition.
 
 This correction is source-only. The final read-back confirms the guard in all three root split decisions and in Owner Chat. No foldable device or emulator was used.
+## Per-page Reader interaction completion — 2026-12-06
+
+- Continuous Reader zoom/pan now uses a page-number keyed in-memory transform map rather than one global transform shared by the full document.
+- Pinch/drag on a page updates only that page's zoom and pan. Explicit zoom controls operate on the current visible page reported by the Reader ViewModel.
+- Previous/Next navigation preserves the destination page's transform; returning to an already viewed page restores its prior in-memory transform.
+- Opening a different device-bound document grant clears the prior document's transform map and scroll position so page state cannot leak between documents.
+- Transform state is transient Compose memory only. It does not write document content or page pixels, and it does not persist outside the current Reader composition.
+- Source read-back checks confirm all three compact/book/tabletop page viewport call sites pass the page-transform map, each lazy page reads its own transform, and gesture callbacks write back with the page number.
+
+This is source-level interaction implementation only. No pinch/scroll/render behavior has been compiled or device-tested.
