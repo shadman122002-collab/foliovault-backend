@@ -89,6 +89,7 @@ fun FolioRecipientHomeScreen(
             trailing = {
                 OutlinedButton(
                     onClick = onOpenProfile,
+                    enabled = !state.isBusy,
                     modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
                     Icon(Icons.Outlined.PersonOutline, contentDescription = null)
@@ -138,6 +139,7 @@ fun FolioRecipientHomeScreen(
                             detail = "Ask the Owner for a one-time activation code.",
                             actionLabel = "Add a document",
                             onAction = onAddDocument,
+                            actionEnabled = !state.isBusy,
                         )
                     } else {
                         grants.bindings.take(4).forEach { binding ->
@@ -156,6 +158,7 @@ fun FolioRecipientHomeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
                     OutlinedButton(
                         onClick = onOpenChat,
+                        enabled = !state.isBusy && !state.isChatBusy,
                         modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     ) {
                         Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null)
@@ -164,6 +167,7 @@ fun FolioRecipientHomeScreen(
                     }
                     OutlinedButton(
                         onClick = onOpenProfile,
+                        enabled = !state.isBusy,
                         modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     ) {
                         Icon(Icons.Outlined.PersonOutline, contentDescription = null)
@@ -173,6 +177,7 @@ fun FolioRecipientHomeScreen(
                 }
                 Button(
                     onClick = onAddDocument,
+                    enabled = !state.isBusy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
                     Text("Add another document")
@@ -452,6 +457,7 @@ fun FolioRecipientDeviceProfileScreen(
             }
             Button(
                 onClick = onAddDocument,
+                enabled = !state.isBusy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text("Add another document")
