@@ -98,8 +98,10 @@ Compose `Modifier.blur` is not backdrop blur. The initial foundation uses tint, 
 ## 4. Natural atmosphere and asset/privacy sheet
 
 Use the already documented authentic sources, not generated scenery:
-- **Active source:** Banff alpine lake/mountain photo by Sergey Pesterev; the exact source page and static CDN URL are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. The same bounded G0 layer is used behind welcome, authorization reveal and non-Reader workspaces.
-- **Alternate source:** misty evergreen forest photo by Martina Nette; it remains researched in the manifest but is not currently requested by the app.
+- **Welcome source:** Banff alpine lake/mountain photo by Sergey Pesterev; the exact source page and static CDN URL are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. It is used on the Welcome/role-selection scene.
+- **Owner source:** misty evergreen forest photo by Martina Nette is used only on authenticated Owner Overview/Documents at restrained opacity.
+- **Recipient and secondary Owner destinations:** use their own photo-free cool-pearl, opal or warm-neutral gradient treatments rather than reusing one full-screen photo on every route.
+- **Reader:** the protected Reader never requests or renders a nature photo and keeps its matte G4 canvas.
 - The protected reader must not render the active photo.
 - Every photo needs source page, creator, license, download/check date, checksum if bundled, and compact/medium/expanded focal crop note.
 - CDN delivery sends normal connection metadata (including IP/request headers); no FolioVault document IDs, tokens, device IDs, labels or profile details may be included in its request.
@@ -168,7 +170,7 @@ Initial engineering guardrails (to be refined against actual target hardware):
 - One atmospheric photo request per active app scene at most; no animated/video wallpaper.
 - No live backdrop blur across the entire screen; no per-row blur; G2 effects stay on bounded transient surfaces.
 - No continuous parallax, looping particles, pulsing refraction or infinite ambient animations.
-- The active static photo must use `FolioExperienceNaturalPhoto.kt`: one HTTPS request, a hard 12 MiB encoded-response cap (including responses without Content-Length), maximum 1600-pixel edge, RGB_565 decode and RAM-only ownership/recycling. Do not add a Coil disk cache or local image copy. G4 reader must avoid the photo request.
+- The selected static photo must use `FolioExperienceNaturalPhoto.kt`: at most one HTTPS request for the active scene, a hard 12 MiB encoded-response cap (including responses without Content-Length), maximum 1600-pixel edge, RGB_565 decode and RAM-only ownership/recycling. Do not prefetch both variants, add a Coil disk cache or write a local image copy. G4 reader must avoid the photo request.
 - Keep 3D SceneView confined to the vault entry/reveal stages; dispose scene/native resources when the stage is removed.
 - No PDF page bitmap disk cache; keep the existing server-rendered, memory-only page flow and privacy-veil clearing.
 - Avoid per-frame layout work; use draw/layer transforms for purely visual motion where appropriate.
