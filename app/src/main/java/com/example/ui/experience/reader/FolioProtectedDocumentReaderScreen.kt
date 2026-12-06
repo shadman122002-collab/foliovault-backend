@@ -87,7 +87,6 @@ import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
-import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
 import androidx.window.layout.FoldingFeature
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
@@ -107,6 +106,7 @@ fun FolioProtectedDocumentReaderScreen(
     state: RecipientUiState,
     viewModel: RecipientViewModel,
     onClose: () -> Unit,
+    foldInfo: com.example.ui.experience.layout.FolioExperienceFoldInfo? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewer = state.viewer
@@ -218,7 +218,6 @@ fun FolioProtectedDocumentReaderScreen(
         closeAfterLampRetracts()
     }
 
-    val foldInfo = rememberFolioExperienceFoldInfo()
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
 
     BoxWithConstraints(
