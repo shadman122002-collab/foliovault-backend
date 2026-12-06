@@ -678,21 +678,55 @@ class OwnerViewModel(
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val decisionData = result.data
+                        val previousTimeline = state.selectedChatTimeline
+                            ?.takeIf { state.selectedChatConversationId == conversationId }
+                        val updatedTimeline = previousTimeline?.let { timeline ->
+                            val opening = decisionData.initialMessage
+                            val messages = if (opening == null) {
+                                timeline.messages
+                            } else {
+                                timeline.messages.map { message ->
+                                    if (message.id == opening.id) {
+                                        message.copy(
+                                            moderationStatus = opening.moderationStatus,
+                                            moderationReason = if (
+                                                opening.moderationStatus.equals("rejected", ignoreCase = true)
+                                            ) "request_declined" else null,
+                                        )
+                                    } else {
+                                        message
+                                    }
+                                }
+                            }
+                            timeline.copy(
+                                requestStatus = decisionData.status,
+                                requests = listOf(decisionData) + timeline.requests.filterNot { it.id == decisionData.id },
+                                messages = messages,
+                            )
+                        }
+                        state.copy(
+                            selectedChatTimeline = updatedTimeline ?: state.selectedChatTimeline,
                             chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…",
                         )
                     }
                     val timelineResult = repository.ownerChatTimeline(current.serverUrl, conversationId)
                     val inboxResult = repository.ownerChatInbox(current.serverUrl)
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        state.copy(
                             isChatBusy = false,
-                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data,
-                            chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations ?: it.chatConversations,
+                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data
+                                ?: state.selectedChatTimeline,
+                            chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations
+                                ?: state.chatConversations,
                             chatError = (timelineResult as? VaultResult.Failure)?.message
                                 ?: (inboxResult as? VaultResult.Failure)?.message,
-                            chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
+                            chatStatus = if (accept) {
+                                "Chat request accepted."
+                            } else {
+                                "Chat request declined."
+                            },
                         )
                     }
                 }
