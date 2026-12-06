@@ -57,7 +57,7 @@ fun FolioExperienceNaturalPhoto(
                 connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 3500
                     readTimeout = 4500
-                    instanceFollowRedirects = true
+                    instanceFollowRedirects = false
                     useCaches = false
                 }
                 connection.connect()
