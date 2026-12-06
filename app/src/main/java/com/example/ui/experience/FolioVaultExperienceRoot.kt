@@ -111,8 +111,8 @@ private enum class FolioRecipientDestination(
  * New zero-based presentation orchestrator.
  *
  * It accepts only the existing state holders and viewmodels; no authorization, API or
- * cryptographic logic is reimplemented here. MainActivity is intentionally switched only
- * after this new presentation has passed the complete screen/state source audit.
+ * cryptographic logic is reimplemented here. MainActivity currently composes this root;
+ * runtime and device-level acceptance remain a separate, still-pending gate.
  */
 @Composable
 fun FolioVaultExperienceRoot(
