@@ -81,6 +81,7 @@ import com.example.ui.viewmodel.RecipientViewModel
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.experience.design.FolioExperienceNaturalPhoto
+import com.example.ui.experience.design.FolioNaturalPhotoVariant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -309,24 +310,88 @@ fun FolioVaultExperienceRoot(
         else -> "welcome"
     }
 
+    val naturalPhotoVariant = when {
+        recipientState.viewer.isOpen -> null
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
+            FolioNaturalPhotoVariant.WELCOME_LAKE
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated &&
+            (ownerDestination == FolioOwnerDestination.OVERVIEW.id ||
+                ownerDestination == FolioOwnerDestination.DOCUMENTS.id) ->
+            FolioNaturalPhotoVariant.OWNER_FOREST
+        else -> null
+    }
+    val atmosphereColors = when {
+        recipientState.viewer.isOpen -> listOf(
+            FolioExperienceColors.ReaderCanvas,
+            FolioExperienceColors.ReaderCanvas,
+        )
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME -> listOf(
+            FolioExperienceColors.CanvasPearl,
+            FolioExperienceColors.CanvasCool,
+            FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
+        )
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerDestination == FolioOwnerDestination.MESSAGES.id -> listOf(
+                FolioExperienceColors.CanvasPearl,
+                FolioExperienceColors.OpalLilac.copy(alpha = 0.46f),
+                FolioExperienceColors.SurfacePorcelain,
+            )
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerDestination == FolioOwnerDestination.DEVICES.id -> listOf(
+                FolioExperienceColors.CanvasCool,
+                FolioExperienceColors.SurfaceIce,
+                FolioExperienceColors.OpalCyan.copy(alpha = 0.38f),
+            )
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerDestination == FolioOwnerDestination.PROFILE.id -> listOf(
+                FolioExperienceColors.CanvasPearl,
+                FolioExperienceColors.OpalRose.copy(alpha = 0.34f),
+                FolioExperienceColors.SurfacePorcelain,
+            )
+        selectedWorkspace == FolioExperienceWorkspace.OWNER -> listOf(
+            FolioExperienceColors.CanvasPearl,
+            FolioExperienceColors.SurfacePorcelain,
+            FolioExperienceColors.OpalRose.copy(alpha = 0.22f),
+        )
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientDestination == FolioRecipientDestination.MESSAGES.id -> listOf(
+                FolioExperienceColors.CanvasCool,
+                FolioExperienceColors.OpalLilac.copy(alpha = 0.42f),
+                FolioExperienceColors.SurfacePorcelain,
+            )
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientDestination == FolioRecipientDestination.PROFILE.id -> listOf(
+                FolioExperienceColors.CanvasPearl,
+                FolioExperienceColors.SurfaceIce,
+                FolioExperienceColors.OpalLilac.copy(alpha = 0.30f),
+            )
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> listOf(
+            FolioExperienceColors.CanvasCool,
+            FolioExperienceColors.SurfaceIce,
+            FolioExperienceColors.OpalCyan.copy(alpha = 0.48f),
+        )
+        else -> listOf(
+            FolioExperienceColors.CanvasPearl,
+            FolioExperienceColors.CanvasCool,
+            FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
+        )
+    }
+
     FolioVaultExperienceTheme {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            FolioExperienceColors.CanvasPearl,
-                            FolioExperienceColors.CanvasCool,
-                            FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
-                        ),
-                    ),
-                ),
+                .background(Brush.linearGradient(colors = atmosphereColors)),
         ) {
-            if (!recipientState.viewer.isOpen) {
+            naturalPhotoVariant?.let { variant ->
                 FolioExperienceNaturalPhoto(
+                    variant = variant,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = if (selectedWorkspace == FolioExperienceWorkspace.WELCOME) 0.28f else 0.16f,
+                    alpha = when (variant) {
+                        FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
+                        FolioNaturalPhotoVariant.OWNER_FOREST -> 0.11f
+                    },
                 )
             }
             FolioExperienceRouteTransition(
