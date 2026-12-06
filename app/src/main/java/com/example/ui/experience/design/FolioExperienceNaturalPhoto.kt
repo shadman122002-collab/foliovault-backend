@@ -27,7 +27,7 @@ import java.net.URL
 
 enum class FolioNaturalPhotoVariant {
     WELCOME_LAKE,
-    OWNER_FOREST,
+    MISTY_FOREST,
 }
 
 internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev and Martina Nette · Unsplash"
