@@ -490,9 +490,7 @@ fun FolioVaultExperienceRoot(
                     selectedItemId = recipientDestination,
                     onItemSelected = { next ->
                         recipientDestination = next
-                        if (next != FolioRecipientDestination.LIBRARY.id) {
-                            recipientDetailOpen = false
-                        }
+                        recipientDetailOpen = false
                         if (next != FolioRecipientDestination.MESSAGES.id) {
                             selectedRecipientChatDeviceId = null
                             recipientViewModel.clearChatState()
