@@ -71,6 +71,7 @@ import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.experience.design.FolioExperienceNaturalPhoto
 
 private enum class FolioExperienceWorkspace {
     WELCOME,
@@ -259,7 +260,14 @@ fun FolioVaultExperienceRoot(
     }
 
     FolioVaultExperienceTheme {
-        when {
+        Box(Modifier.fillMaxSize()) {
+            if (!recipientState.viewer.isOpen) {
+                FolioExperienceNaturalPhoto(
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = 0.11f,
+                )
+            }
+            when {
             recipientState.viewer.isOpen -> {
                 FolioProtectedDocumentReaderScreen(
                     state = recipientState,
@@ -731,6 +739,7 @@ fun FolioVaultExperienceRoot(
                         }
                     }
                 }
+            }
             }
         }
     }
