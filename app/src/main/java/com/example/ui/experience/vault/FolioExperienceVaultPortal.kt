@@ -335,8 +335,5 @@ private fun rememberFolioPortalUnlitMaterial(
     val instance = remember(materialLoader, color) {
         materialLoader.createColorInstance(color = color, unlit = true)
     }
-    DisposableEffect(materialLoader, instance) {
-        onDispose { materialLoader.destroyMaterialInstance(instance) }
-    }
     return instance
 }
