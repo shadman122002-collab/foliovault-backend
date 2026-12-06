@@ -32,7 +32,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 
 ## Integration gate
 
-Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one static Unsplash photo URL over HTTPS. The response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or cached by Coil. The request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The native pearl/opal atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
+Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one static Unsplash photo URL over HTTPS. The response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or stored in a Coil cache. The request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The native pearl/opal atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
 
 ## Rendering constraints
 
@@ -48,6 +48,6 @@ Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one stat
 - **CDN URL:** `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
 - **Coverage:** rendered as a low-opacity decorative layer on all non-Reader screens. The protected Reader remains on its matte G4 surface.
 - **Attribution:** the welcome surface displays “Photograph by Sergey Pesterev · Unsplash”.
-- **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
+- **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request without following redirects, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
 - **Fallback:** the underlying pearl/opal gradient remains when the network, response validation or decode fails.
 - **Not yet accepted:** device-level crop, contrast, memory and network review remain pending. The source photo is not bundled, so the photo itself is unavailable offline; the native fallback remains available.
