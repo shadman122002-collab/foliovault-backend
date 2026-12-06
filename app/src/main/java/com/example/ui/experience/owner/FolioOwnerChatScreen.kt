@@ -163,7 +163,6 @@ fun FolioOwnerChatScreen(
                     ) {
                         Text("Choose an actual bound Recipient device.")
                         var menuOpen by remember { mutableStateOf(false) }
-                        val selected = eligibleDevices.first { it.first == selectedGrantId }
                         Box {
                             OutlinedButton(
                                 onClick = { menuOpen = true },
