@@ -69,6 +69,8 @@ import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.ui.experience.shared.FolioExperienceSectionHeading
 
 private enum class FolioExperienceWorkspace {
     WELCOME,
