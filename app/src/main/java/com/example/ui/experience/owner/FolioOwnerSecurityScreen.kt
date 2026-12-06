@@ -62,14 +62,26 @@ fun FolioOwnerSecurityScreen(
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var rotationSubmitted by remember { mutableStateOf(false) }
     var sawRotationBusy by remember { mutableStateOf(false) }
+    var credentialVersionAtSubmit by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(state.isBusy, rotationSubmitted) {
+    LaunchedEffect(state.isBusy, state.credentialVersion, rotationSubmitted) {
         if (rotationSubmitted && state.isBusy) sawRotationBusy = true
         if (rotationSubmitted && sawRotationBusy && !state.isBusy) {
+            val rotationSucceeded = credentialVersionAtSubmit != null &&
+                state.credentialVersion != credentialVersionAtSubmit
             rotationSubmitted = false
             sawRotationBusy = false
-            viewModel.setSensitiveCredentialInputPresent(false)
-            showRotationForm = false
+            credentialVersionAtSubmit = null
+            if (rotationSucceeded) {
+                currentPassphrase = ""
+                newPassphrase = ""
+                viewModel.setSensitiveCredentialInputPresent(false)
+                showRotationForm = false
+            } else {
+                viewModel.setSensitiveCredentialInputPresent(
+                    currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty(),
+                )
+            }
         }
     }
 
@@ -166,10 +178,9 @@ fun FolioOwnerSecurityScreen(
                         onClick = {
                             val current = currentPassphrase
                             val next = newPassphrase
-                            currentPassphrase = ""
-                            newPassphrase = ""
                             rotationSubmitted = true
                             sawRotationBusy = false
+                            credentialVersionAtSubmit = state.credentialVersion
                             viewModel.setSensitiveCredentialInputPresent(true)
                             viewModel.rotateCredential(current, next)
                         },
