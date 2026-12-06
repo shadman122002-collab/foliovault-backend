@@ -59,6 +59,12 @@ fun FolioExperienceNaturalPhoto(
                 }
                 connection.connect()
                 require(connection.responseCode in 200..299) { "Natural photo request failed." }
+                require(connection.contentType?.startsWith("image/") == true) {
+                    "Natural photo source did not return an image."
+                }
+                require(connection.contentLengthLong < 0L || connection.contentLengthLong <= 12L * 1024L * 1024L) {
+                    "Natural photo source exceeded the in-memory image budget."
+                }
                 val options = Options().apply { inJustDecodeBounds = true }
                 connection.inputStream.use { BitmapFactory.decodeStream(it, null, options) }
                 if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
@@ -74,6 +80,9 @@ fun FolioExperienceNaturalPhoto(
                     useCaches = false
                 }
                 connection.connect()
+                require(connection.responseCode in 200..299)
+                require(connection.contentType?.startsWith("image/") == true)
+                require(connection.contentLengthLong < 0L || connection.contentLengthLong <= 12L * 1024L * 1024L)
                 connection.inputStream.use {
                     BitmapFactory.decodeStream(
                         it,
