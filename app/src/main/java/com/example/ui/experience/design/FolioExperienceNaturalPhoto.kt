@@ -20,11 +20,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal const val FOLIO_NATURAL_HERO_PHOTO_URL = "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`"
-internal const val FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION = "`"
+internal const val FOLIO_NATURAL_HERO_PHOTO_URL = "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
+internal const val FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION = "Photograph by Sergey Pesterev · Unsplash"
+private const val MAX_NATURAL_PHOTO_BYTES = 12 * 1024 * 1024
 
 /**
  * G0 nature-photo layer. Image bytes are fetched over HTTPS into RAM only; there is no
@@ -65,38 +67,37 @@ fun FolioExperienceNaturalPhoto(
                 require(connection.contentType?.startsWith("image/") == true) {
                     "Natural photo source did not return an image."
                 }
-                require(connection.contentLengthLong < 0L || connection.contentLengthLong <= 12L * 1024L * 1024L) {
-                    "Natural photo source exceeded the in-memory image budget."
+                val encodedImage = connection.inputStream.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var totalBytes = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        totalBytes += count
+                        require(totalBytes <= MAX_NATURAL_PHOTO_BYTES) {
+                            "Natural photo source exceeded the in-memory image budget."
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
                 }
-                val options = Options().apply { inJustDecodeBounds = true }
-                connection.inputStream.use { BitmapFactory.decodeStream(it, null, options) }
-                if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
+                val bounds = Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(encodedImage, 0, encodedImage.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
                 var sample = 1
-                while (options.outWidth / sample > 1600 || options.outHeight / sample > 1600) {
+                while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
                     sample *= 2
                 }
-                connection.disconnect()
-                connection = (url.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 3500
-                    readTimeout = 4500
-                    instanceFollowRedirects = true
-                    useCaches = false
-                }
-                connection.connect()
-                require(connection.url.protocol.equals("https", ignoreCase = true))
-                require(connection.responseCode in 200..299)
-                require(connection.contentType?.startsWith("image/") == true)
-                require(connection.contentLengthLong < 0L || connection.contentLengthLong <= 12L * 1024L * 1024L)
-                connection.inputStream.use {
-                    BitmapFactory.decodeStream(
-                        it,
-                        null,
-                        Options().apply {
-                            inSampleSize = sample
-                            inPreferredConfig = Bitmap.Config.RGB_565
-                        },
-                    )
-                }
+                BitmapFactory.decodeByteArray(
+                    encodedImage,
+                    0,
+                    encodedImage.size,
+                    Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    },
+                )
             } catch (_: Exception) {
                 null
             } finally {
