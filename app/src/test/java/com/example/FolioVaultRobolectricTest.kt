@@ -5,6 +5,15 @@ import android.graphics.Bitmap
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +30,8 @@ import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.experience.design.FolioVaultExperienceTheme
+import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
+import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
 import java.io.ByteArrayOutputStream
@@ -436,6 +447,56 @@ class FolioVaultRobolectricTest {
             store.updateMaxAvatarBytes(previousLimit)
             listOf(target, temporary, backup).forEach { if (it.exists()) it.delete() }
         }
+    }
+
+    @Test
+    fun `compact experience navigation changes the selected workspace`() {
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                val selected = remember { mutableStateOf("home") }
+                Box(Modifier.size(400.dp, 800.dp)) {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
+                    ) {
+                        Text("Selected workspace: ${selected.value}")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Selected workspace: home").assertIsDisplayed()
+        composeRule.onNodeWithText("Files").performClick()
+        composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
+    }
+
+    @Test
+    fun `expanded experience navigation exposes full destination labels`() {
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                Box(Modifier.size(1000.dp, 700.dp)) {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = "home",
+                        onItemSelected = {},
+                    ) {
+                        Text("Expanded workspace content")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        composeRule.onNodeWithText("Expanded workspace content").assertIsDisplayed()
     }
 
     @Test
