@@ -126,6 +126,9 @@ jobs:
           profile: pixel_2
           disk-size: 2048M
           disable-linux-hw-accel: false
+          # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
+          # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set +e
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
