@@ -58,6 +58,9 @@ fun FolioExperienceNaturalPhoto(
                     useCaches = false
                 }
                 connection.connect()
+                require(connection.url.protocol.equals("https", ignoreCase = true)) {
+                    "Natural photo redirects must remain HTTPS."
+                }
                 require(connection.responseCode in 200..299) { "Natural photo request failed." }
                 require(connection.contentType?.startsWith("image/") == true) {
                     "Natural photo source did not return an image."
@@ -80,6 +83,7 @@ fun FolioExperienceNaturalPhoto(
                     useCaches = false
                 }
                 connection.connect()
+                require(connection.url.protocol.equals("https", ignoreCase = true))
                 require(connection.responseCode in 200..299)
                 require(connection.contentType?.startsWith("image/") == true)
                 require(connection.contentLengthLong < 0L || connection.contentLengthLong <= 12L * 1024L * 1024L)
