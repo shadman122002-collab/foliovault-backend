@@ -5,17 +5,18 @@ import android.graphics.Bitmap
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -482,8 +483,10 @@ class FolioVaultRobolectricTest {
     @Test
     fun `expanded experience navigation exposes full destination labels`() {
         composeRule.setContent {
-            FolioVaultExperienceTheme {
-                Box(Modifier.requiredSize(1000.dp, 700.dp)) {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 700.dp)),
+            ) {
+                FolioVaultExperienceTheme {
                     FolioExperienceAdaptiveScaffold(
                         items = listOf(
                             FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
