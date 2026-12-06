@@ -125,7 +125,7 @@ fun FolioProtectedDocumentReaderScreen(
     val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
     val currentPageZoom = pageTransforms[viewer.currentPage]?.zoom ?: 1f
 
-    LaunchedEffect(viewer.documentBinding?.deviceId) {
+    LaunchedEffect(viewer.documentBinding?.serverUrl, viewer.documentBinding?.documentId, viewer.documentBinding?.deviceId) {
         pageTransforms = emptyMap()
         listState.scrollToItem(0)
     }
