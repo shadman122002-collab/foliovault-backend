@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -480,7 +481,7 @@ class FolioVaultRobolectricTest {
     fun `expanded experience navigation exposes full destination labels`() {
         composeRule.setContent {
             FolioVaultExperienceTheme {
-                Box(Modifier.size(1000.dp, 700.dp)) {
+                Box(Modifier.requiredSize(1000.dp, 700.dp)) {
                     FolioExperienceAdaptiveScaffold(
                         items = listOf(
                             FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
