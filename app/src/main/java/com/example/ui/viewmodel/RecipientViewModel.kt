@@ -657,11 +657,23 @@ class RecipientViewModel(
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
-                    _uiState.update { it.copy(chatStatus = "Request submitted. Refreshing its status…") }
+                    _uiState.update { current ->
+                        val existingTimeline = current.chatTimeline
+                            ?.takeIf { current.chatBindingDeviceId == binding.deviceId }
+                        val optimisticTimeline = existingTimeline?.copy(
+                            requestStatus = result.data.status,
+                            requests = listOf(result.data) + existingTimeline.requests.filterNot { it.id == result.data.id },
+                        )
+                        current.copy(
+                            chatTimeline = optimisticTimeline ?: current.chatTimeline,
+                            chatStatus = "Request submitted. Refreshing its status…",
+                        )
+                    }
                     when (val timeline = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> _uiState.update {
                             it.copy(
                                 isChatBusy = false,
+                                chatError = timeline.message,
                                 chatStatus = "Request submitted. Refresh to view its status.",
                             )
                         }
@@ -716,14 +728,47 @@ class RecipientViewModel(
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
-                    _uiState.update {
-                        it.copy(chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…")
+                    _uiState.update { current ->
+                        val existingTimeline = current.chatTimeline
+                            ?.takeIf { current.chatBindingDeviceId == binding.deviceId }
+                        val updatedTimeline = existingTimeline?.let { previous ->
+                            val opening = decision.data.initialMessage
+                            val updatedMessages = if (opening == null) {
+                                previous.messages
+                            } else {
+                                previous.messages.map { message ->
+                                    if (message.id == opening.id) {
+                                        message.copy(
+                                            body = opening.body,
+                                            moderationStatus = opening.moderationStatus,
+                                            moderationReason = if (opening.moderationStatus.equals("rejected", true)) {
+                                                "request_declined"
+                                            } else {
+                                                null
+                                            },
+                                        )
+                                    } else {
+                                        message
+                                    }
+                                }
+                            }
+                            previous.copy(
+                                requestStatus = decision.data.status,
+                                requests = listOf(decision.data) + previous.requests.filterNot { it.id == decision.data.id },
+                                messages = updatedMessages,
+                            )
+                        }
+                        current.copy(
+                            chatTimeline = updatedTimeline ?: current.chatTimeline,
+                            chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…",
+                        )
                     }
                     when (val refreshed = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> _uiState.update {
                             it.copy(
                                 isChatBusy = false,
-                                chatStatus = if (accept) "Request accepted." else "Request declined.",
+                                chatError = refreshed.message,
+                                chatStatus = if (accept) "Request accepted. Refresh to view the updated conversation." else "Request declined. Refresh to view the updated conversation.",
                             )
                         }
                         is VaultResult.Success -> _uiState.update {
