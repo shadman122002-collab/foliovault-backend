@@ -360,7 +360,7 @@ fun FolioOwnerDocumentDetailScreen(
     var pendingDeviceRevoke by rememberSaveable(document.documentId) { mutableStateOf<String?>(null) }
     val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
     val clipboardManager = LocalClipboardManager.current
-    var codeCopied by rememberSaveable(document.documentId) { mutableStateOf(false) }
+    var codeCopied by remember(generatedCode?.activationRef) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
