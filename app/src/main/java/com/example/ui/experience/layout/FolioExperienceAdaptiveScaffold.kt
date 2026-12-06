@@ -34,9 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,7 +119,7 @@ fun FolioExperienceAdaptiveScaffold(
             else -> FolioExperienceHeightClass.EXPANDED
         }
         val windowSize = FolioExperienceWindowSize(widthClass, heightClass)
-        val tabletopPanes = remember(foldInfo, safeTop, maxWidth, maxHeight, density) {
+        val tabletopPanes = remember(foldInfo, safeInsets, maxWidth, maxHeight, density) {
             foldInfo
                 ?.takeIf {
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.HORIZONTAL
@@ -141,7 +138,7 @@ fun FolioExperienceAdaptiveScaffold(
                 }
         }
 
-        val bookPanes = remember(foldInfo, safeStart, maxWidth, maxHeight, density, windowSize) {
+        val bookPanes = remember(foldInfo, safeInsets, maxWidth, maxHeight, density, windowSize) {
             foldInfo
                 ?.takeIf {
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL
