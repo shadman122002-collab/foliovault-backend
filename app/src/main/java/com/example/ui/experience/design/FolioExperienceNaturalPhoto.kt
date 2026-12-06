@@ -30,7 +30,6 @@ enum class FolioNaturalPhotoVariant {
     OWNER_FOREST,
 }
 
-internal const val FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION = "Photograph by Sergey Pesterev · Unsplash"
 internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev and Martina Nette · Unsplash"
 
 private const val WELCOME_LAKE_PHOTO_URL =
