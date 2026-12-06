@@ -6,9 +6,9 @@
 
 ## Connected presentation architecture
 
-`MainActivity` now renders `FolioVaultExperienceRoot` rather than the restored `ui.v2` root. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` from Owner credential / Recipient activation / Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
+`MainActivity` now renders `FolioVaultExperienceRoot`; the superseded five-file `ui/v2` presentation package has been deleted from `main`. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` from Owner credential / Recipient activation / Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
 
-The new presentation code is isolated under `app/src/main/java/com/example/ui/experience/`. No new screen imports the old `ui.v2`, `ui.screens` or `ui.theme` composables.
+The new presentation code is isolated under `app/src/main/java/com/example/ui/experience/`. The obsolete `ui/v2` source files are removed; the shared `ui/profile/LocalOwnerAvatarStore.kt` and both ViewModels remain because the new UI depends on them.
 
 ## New screen coverage
 
@@ -63,8 +63,8 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 
 - The app entry point has been switched to the new root.
 - The existing instrumented startup/route selectors were updated to the new Owner/Recipient labels and sensitive-field tags.
-- The new experience package has been statically scanned for duplicate imports, legacy `ui.v2`/old-theme imports and demo/TODO markers. Duplicate Recipient Home callback declaration, Activity state wiring, adaptive-scaffold imports/inset keys and the profile's duplicate import were corrected. This is source review only, not a substitute for compilation.
+- The 23-file experience package has been statically scanned for duplicate imports, legacy UI imports and demo/TODO markers. The old five-file `ui/v2` directory was deleted after checking the entry point and test sources for dependencies. The audit fixed Activity state/security wiring, Recipient Home callback duplication, adaptive imports/inset/origin dependencies, the missing tabletop `height` import, duplicate profile import, Owner chat request selection crash, Recipient chat retry behavior, Owner empty-vs-error document states and busy-state navigation/upload guards. A single bounded RAM-only G0 photo loader replaced the former duplicate Coil wallpaper path. This is source review only, not a substitute for compilation.
 - No Gradle sync, Kotlin compilation, lint, unit test, emulator test, UI test, CI run or APK build has been executed. The explicit full-UI-first test gate remains in force.
-- Authenticated Owner workflows, all upload outcomes, complete chat moderation edge cases, Reader scroll/cache/revocation behavior, fold postures, compact/medium/expanded screen renders, accessibility and physical-device acceptance still require dedicated verification after the full UI source is complete.
+- Authenticated Owner workflows, all upload outcomes, complete chat moderation edge cases, Reader scroll/cache/revocation behavior, fold postures, compact/medium/expanded screen renders, accessibility and physical-device acceptance still require dedicated verification after the full UI source is complete. No claim of compile correctness or rendered visual acceptance is made.
 - The active photo's creator, source page and Unsplash license are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`, and the welcome surface displays the photographer credit. Physical-device crop/contrast, memory and network acceptance remain pending; the source is CDN-backed rather than bundled. The alternate misty-forest photograph remains a candidate, not an active treatment.
 
