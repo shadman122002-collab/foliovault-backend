@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,10 +37,10 @@ fun FolioExperienceNaturalPhoto(
     alpha: Float = 0.18f,
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val latestBitmap = rememberUpdatedState(bitmap)
     DisposableEffect(Unit) {
         onDispose {
-            bitmap?.takeIf { !it.isRecycled }?.recycle()
-            bitmap = null
+            latestBitmap.value?.takeIf { !it.isRecycled }?.recycle()
         }
     }
     LaunchedEffect(FOLIO_NATURAL_HERO_PHOTO_URL) {
