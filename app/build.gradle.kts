@@ -13,7 +13,7 @@ plugins {
 android {
   experimentalProperties["android.nativeLibraryAlignmentPageSize"] = "16k"
   namespace = "com.example"
-  compileSdk { version = release(37) { minorApiLevel = 0 } }
+  compileSdk = 36
 
   defaultConfig {
     applicationId = "com.aistudio.foliovault.x7m4k9"
