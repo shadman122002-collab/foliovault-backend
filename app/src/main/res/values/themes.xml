@@ -3,7 +3,7 @@
     <!-- The product redesign is intentionally Light Mode only. Keep the platform window
          theme aligned with the Compose lightColorScheme instead of inheriting device-dark
          defaults from Theme.DeviceDefault. -->
-    <style name="Theme.MyApplication" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.FolioVault" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:colorAccent">#2868D8</item>
         <item name="android:windowBackground">#F7F4F7</item>
