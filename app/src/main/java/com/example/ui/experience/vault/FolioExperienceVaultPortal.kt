@@ -95,17 +95,17 @@ fun FolioExperienceVaultPortal(
     ) {
         val shell = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
-            color = Color(0xFFF2F5F2),
-            metallic = 0.20f,
-            roughness = 0.30f,
-            reflectance = 0.82f,
+            color = Color(0xFFF5EFE7),
+            metallic = 0.12f,
+            roughness = 0.40f,
+            reflectance = 0.76f,
         )
         val trim = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
-            color = Color(0xFFBFD7E0),
-            metallic = 0.66f,
-            roughness = 0.22f,
-            reflectance = 0.88f,
+            color = Color(0xFFE2DAE5),
+            metallic = 0.34f,
+            roughness = 0.32f,
+            reflectance = 0.82f,
         )
         val roseMetal = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
@@ -116,10 +116,10 @@ fun FolioExperienceVaultPortal(
         )
         val glass = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
-            color = Color(0x80D9EEF4),
-            metallic = 0.08f,
-            roughness = 0.13f,
-            reflectance = 0.90f,
+            color = Color(0x88F1E8EE),
+            metallic = 0.02f,
+            roughness = 0.36f,
+            reflectance = 0.78f,
         )
         val frostedPearl = rememberFolioPortalMaterial(
             materialLoader = materialLoader,
