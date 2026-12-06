@@ -58,6 +58,18 @@ fun FolioOwnerSecurityScreen(
     var newPassphrase by remember { mutableStateOf("") }
     var confirmRevokeAll by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    var rotationSubmitted by remember { mutableStateOf(false) }
+    var sawRotationBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.isBusy, rotationSubmitted) {
+        if (rotationSubmitted && state.isBusy) sawRotationBusy = true
+        if (rotationSubmitted && sawRotationBusy && !state.isBusy) {
+            rotationSubmitted = false
+            sawRotationBusy = false
+            viewModel.setSensitiveCredentialInputPresent(false)
+            showRotationForm = false
+        }
+    }
 
     DisposableEffect(viewModel) {
         onDispose {
@@ -153,7 +165,9 @@ fun FolioOwnerSecurityScreen(
                             val next = newPassphrase
                             currentPassphrase = ""
                             newPassphrase = ""
-                            viewModel.setSensitiveCredentialInputPresent(false)
+                            rotationSubmitted = true
+                            sawRotationBusy = false
+                            viewModel.setSensitiveCredentialInputPresent(true)
                             viewModel.rotateCredential(current, next)
                         },
                         enabled = !state.isBusy &&
