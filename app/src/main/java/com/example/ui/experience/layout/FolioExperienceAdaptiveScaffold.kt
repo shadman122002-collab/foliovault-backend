@@ -120,7 +120,7 @@ fun FolioExperienceAdaptiveScaffold(
             else -> FolioExperienceHeightClass.EXPANDED
         }
         val windowSize = FolioExperienceWindowSize(widthClass, heightClass)
-        val tabletopPanes = remember(foldInfo, safeInsets, maxWidth, maxHeight, density) {
+        val tabletopPanes = remember(foldInfo, safeInsets, containerOrigin, maxWidth, maxHeight, density) {
             foldInfo
                 ?.takeIf {
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.HORIZONTAL
@@ -139,7 +139,7 @@ fun FolioExperienceAdaptiveScaffold(
                 }
         }
 
-        val bookPanes = remember(foldInfo, safeInsets, maxWidth, maxHeight, density, windowSize) {
+        val bookPanes = remember(foldInfo, safeInsets, containerOrigin, maxWidth, maxHeight, density, windowSize) {
             foldInfo
                 ?.takeIf {
                     it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL
