@@ -6,7 +6,7 @@
 
 ## Connected presentation architecture
 
-`MainActivity` now renders `FolioVaultExperienceRoot` rather than the restored `ui.v2` root. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity's window privacy flag and Recipient pause/resume callbacks were retained during the root switch.
+`MainActivity` now renders `FolioVaultExperienceRoot` rather than the restored `ui.v2` root. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` from Owner credential / Recipient activation / Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
 
 The new presentation code is isolated under `app/src/main/java/com/example/ui/experience/`. No new screen imports the old `ui.v2`, `ui.screens` or `ui.theme` composables.
 
@@ -22,7 +22,7 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 
 ### Vault entry and authorization
 - New Welcome role-selection screen with the closed procedural 3D pearl vault and blue crystalline core.
-- G0 atmosphere uses the direct HTTPS image endpoint recorded in the natural-photo manifest behind non-Reader screens at restrained opacity. It is decoded into RAM-only bitmap memory with a 12 MiB response cap; there is no disk cache or persistent image copy, and the porcelain fallback remains visible if the network request fails. The matte Reader branch intentionally omits this photo layer.
+- G0 atmosphere uses one direct HTTPS Unsplash endpoint recorded in the natural-photo manifest behind non-Reader screens at restrained opacity. It is decoded into RAM-only bitmap memory with a hard 12 MiB encoded-response cap even when Content-Length is absent, a 1600-pixel maximum edge and RGB_565; there is no Coil disk cache or persistent image copy. The root owns the pearl/opal fallback gradient, and the matte Reader branch intentionally omits the photo layer.
 - New procedural Filament portal with radial iris and hinged translucent shield.
 - Shared authorization reveal used separately for successful Owner authentication/session restoration and successful Recipient activation. The reveal is not an authorization mechanism; it is only presented after the corresponding ViewModel state reports server success.
 
@@ -42,6 +42,7 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 - Home, searchable multi-grant library, per-grant detail and local device profile.
 - Per-document chat picker, initial request, Owner request acceptance/decline and accepted conversation messaging.
 - Multi-grant selection remains keyed by the real `deviceId`; token state and per-grant access issues are shown from the existing in-memory grant state.
+- Remote folder CRUD is not implemented because the current backend/API exposes no folder contract. The UI does not simulate server-synced folders or present local-only folders as a server capability.
 
 ### Protected Reader
 - Continuous vertical page flow that requests visible page numbers through the existing ViewModel.
@@ -62,8 +63,8 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 
 - The app entry point has been switched to the new root.
 - The existing instrumented startup/route selectors were updated to the new Owner/Recipient labels and sensitive-field tags.
-- The source tree has been statically reviewed for duplicate imports and forbidden legacy UI dependencies; this is not a substitute for compilation.
+- The new experience package has been statically scanned for duplicate imports, legacy `ui.v2`/old-theme imports and demo/TODO markers. Duplicate Recipient Home callback declaration, Activity state wiring, adaptive-scaffold imports/inset keys and the profile's duplicate import were corrected. This is source review only, not a substitute for compilation.
 - No Gradle sync, Kotlin compilation, lint, unit test, emulator test, UI test, CI run or APK build has been executed. The explicit full-UI-first test gate remains in force.
 - Authenticated Owner workflows, all upload outcomes, complete chat moderation edge cases, Reader scroll/cache/revocation behavior, fold postures, compact/medium/expanded screen renders, accessibility and physical-device acceptance still require dedicated verification after the full UI source is complete.
-- The welcome photo still requires final attribution/source/licence confirmation and on-device crop/contrast review against `NATURAL_PHOTO_ASSET_MANIFEST.md`. Other planned photo treatments have not yet passed acceptance; this checkpoint does not claim the full natural-atmosphere art direction is complete.
+- The active photo's creator, source page and Unsplash license are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`, and the welcome surface displays the photographer credit. Physical-device crop/contrast, memory and network acceptance remain pending; the source is CDN-backed rather than bundled. The alternate misty-forest photograph remains a candidate, not an active treatment.
 
