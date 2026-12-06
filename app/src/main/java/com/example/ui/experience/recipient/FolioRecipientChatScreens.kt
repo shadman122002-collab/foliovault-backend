@@ -46,6 +46,7 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceContentGroup
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -146,7 +147,7 @@ fun FolioRecipientConversationScreen(
             .padding(horizontal = FolioExperienceSpace.CompactPageGutter, vertical = FolioExperienceSpace.Md),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
     ) {
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, enabled = !state.isChatBusy) {
             Icon(Icons.Outlined.ArrowBack, contentDescription = null)
             Spacer(Modifier.size(FolioExperienceSpace.Xs))
             Text("Back to messages")
@@ -161,9 +162,11 @@ fun FolioRecipientConversationScreen(
                 title = "Loading conversation",
                 detail = "Retrieving the signed Recipient chat timeline.",
             )
-            state.chatError != null && timeline == null -> FolioExperienceMessage(
-                state.chatError,
-                FolioExperienceMessageKind.ERROR,
+            !state.chatError.isNullOrBlank() && timeline == null -> FolioExperienceErrorPanel(
+                title = "Conversation could not be loaded",
+                detail = state.chatError ?: "The current chat timeline is unavailable.",
+                retryLabel = "Retry conversation",
+                onRetry = { viewModel.loadChatTimeline(binding) },
             )
             timeline == null -> FolioExperienceEmptyPanel(
                 title = "Conversation unavailable",
