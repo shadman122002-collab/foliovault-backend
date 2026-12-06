@@ -75,12 +75,12 @@ The two source images were uploaded by the user in this conversation on 2026-12-
 
 ## 6. Natural-scene atmosphere integration (2026-12-05)
 
-The Light Glass app now uses two authentic Unsplash photographs as decorative atmospheric layers, with a native opalescent gradient fallback:
+The zero-based Light Glass experience uses one authentic Unsplash photograph as a restrained G0 decorative layer, with the native opalescent gradient fallback:
 
-- **Vault welcome — Banff alpine lake:** Sergey Pesterev, https://unsplash.com/photos/snow-capped-mountain-near-body-of-water-and-trees-ARCmSc41EHM. Loaded at a stronger veiled opacity to establish a calm, cinematic opening environment.
-- **Authorization reveal and workspace — misty evergreen forest:** Martina Nette, https://unsplash.com/photos/misty-evergreen-forest-on-a-foggy-day-uBjBr9CvNiw. Used more subtly behind controls and information surfaces.
+- **Active G0 image — Banff alpine lake:** Sergey Pesterev, https://unsplash.com/photos/snow-capped-mountain-near-body-of-water-and-trees-ARCmSc41EHM. The same source is used behind the welcome, authorization reveal and Owner/Recipient workspaces at restrained opacity; the protected Reader excludes it.
+- **Alternate candidate — misty evergreen forest:** Martina Nette, https://unsplash.com/photos/misty-evergreen-forest-on-a-foggy-day-uBjBr9CvNiw. Preserved in the asset manifest but not currently requested by the app.
 - Both source pages identify the photographs as free to use under the Unsplash License. The license allows free commercial and non-commercial use without required attribution, while attribution is appreciated; see https://unsplash.com/license.
-- The current implementation loads only these public static image URLs through the existing Coil Compose 2.7.0 catalogue dependency. It sends no FolioVault documents, tokens, device IDs, recipient labels or Owner data. The CDN still receives normal connection metadata, including the client's IP address and request headers.
+- The current implementation requests one public static image URL using a bounded HTTPS loader in `FolioExperienceNaturalPhoto.kt`. Encoded response size is capped at 12 MiB, the decoded bitmap is limited to a 1600-pixel maximum edge and RGB_565, and no disk cache or local file is used. It sends no FolioVault documents, tokens, device IDs, recipient labels or Owner data. The CDN still receives normal connection metadata, including the client's IP address and request headers. Crop, contrast and memory acceptance on physical devices remain pending.
 - The app retains a soft pearl/cream gradient and low-opacity optical accents if the CDN image cannot load. This current delivery is CDN-backed, not a bundled first-launch-offline asset pack.
 
 Reader pages, document rows, message content, forms and dense details remain on stable G3/G4 surfaces; nature imagery never becomes the content surface.
