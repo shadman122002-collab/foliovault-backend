@@ -37,6 +37,7 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceConfirmDialog
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -82,7 +83,7 @@ fun FolioOwnerDevicesScreen(
             trailing = {
                 androidx.compose.material3.IconButton(
                     onClick = viewModel::refreshDocuments,
-                    enabled = !state.isLoadingDocuments,
+                    enabled = !state.isLoadingDocuments && !state.isBusy,
                 ) {
                     androidx.compose.material3.Icon(Icons.Outlined.Refresh, contentDescription = "Refresh devices")
                 }
@@ -103,6 +104,13 @@ fun FolioOwnerDevicesScreen(
                 "Preparing device list",
                 "Waiting for the Owner document records.",
             )
+            allDevices.isEmpty() && !state.documentsLoadError.isNullOrBlank() ->
+                FolioExperienceErrorPanel(
+                    title = "Bound devices could not be loaded",
+                    detail = state.documentsLoadError ?: "The vault did not return its device records.",
+                    retryLabel = "Retry",
+                    onRetry = viewModel::refreshDocuments,
+                )
             allDevices.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "No devices bound",
                 detail = "A device appears after its one-time activation code is accepted by the server.",
