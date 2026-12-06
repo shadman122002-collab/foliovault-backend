@@ -40,14 +40,14 @@ jobs:
 
       - name: Create ephemeral CI debug signing key
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
+          keytool -genkeypair -v \\
+            -keystore debug.keystore \\
+            -storepass android \\
+            -alias androiddebugkey \\
+            -keypass android \\
+            -keyalg RSA \\
+            -keysize 2048 \\
+            -validity 10000 \\
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Use preinstalled Android SDK
@@ -71,9 +71,9 @@ jobs:
       - name: Android lint, Robolectric tests and debug APK
         if: inputs.run_unit_tests == true
         run: |
-          ./gradlew --no-daemon --stacktrace \
-            :app:lintDebug \
-            :app:testDebugUnitTest \
+          ./gradlew --no-daemon --stacktrace \\
+            :app:lintDebug \\
+            :app:testDebugUnitTest \\
             :app:assembleDebug
 
       - name: Upload Android diagnostics
@@ -102,6 +102,20 @@ jobs:
           echo "Disk space after cleanup:"
           df -h /
 
+      - name: Enable KVM when available
+        if: inputs.run_instrumented_tests == true
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is available to the runner."
+          else
+            echo "KVM is unavailable; emulator will use automatic software fallback."
+          fi
+
       - name: Upload debug APK
         if: inputs.run_unit_tests == true
         uses: actions/upload-artifact@v4
@@ -122,5 +136,5 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disk-size: 2048M
+          disable-linux-hw-accel: false
           script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
-
