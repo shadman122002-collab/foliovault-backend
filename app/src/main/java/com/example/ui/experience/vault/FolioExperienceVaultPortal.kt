@@ -35,6 +35,7 @@ fun FolioExperienceVaultPortal(
     progress: Float,
     modifier: Modifier = Modifier,
     cameraDistance: Float = 6.8f,
+    animateCameraApproach: Boolean = true,
 ) {
     val engine = rememberEngine()
     val distance = cameraDistance.coerceIn(5.8f, 9.4f)
@@ -54,11 +55,11 @@ fun FolioExperienceVaultPortal(
     var cameraApproachComplete by remember(cameraNode, distance) { mutableStateOf(false) }
     val reveal = progress.coerceIn(0f, 1f)
 
-    LaunchedEffect(cameraNode, distance, animationsEnabled) {
+    LaunchedEffect(cameraNode, distance, animationsEnabled, animateCameraApproach) {
         cameraApproachComplete = false
         cameraNode.position = cameraStart
         cameraNode.lookAt(Position(0f, 0f, 0f))
-        if (animationsEnabled) {
+        if (animationsEnabled && animateCameraApproach) {
             // SceneView's smooth node transform owns the camera while no manipulator is attached.
             cameraNode.transform(
                 position = cameraHome,
