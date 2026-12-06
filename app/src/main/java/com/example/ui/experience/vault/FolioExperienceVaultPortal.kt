@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
-import com.google.android.filament.View as FilamentView
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.loaders.MaterialLoader
@@ -25,7 +24,6 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberView
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import kotlinx.coroutines.delay
 
@@ -41,7 +39,6 @@ fun FolioExperienceVaultPortal(
     animateCameraApproach: Boolean = true,
 ) {
     val engine = rememberEngine()
-    val view = rememberView(engine)
     val distance = cameraDistance.coerceIn(5.8f, 9.4f)
     val cameraHome = Position(0f, 0.12f, distance)
     val cameraStart = Position(0f, 0.12f, distance + 2.6f)
@@ -89,7 +86,6 @@ fun FolioExperienceVaultPortal(
         },
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
-        view = view,
         cameraNode = cameraNode,
         cameraManipulator = if (cameraApproachComplete) cameraManipulator else null,
         isOpaque = false,
@@ -399,13 +395,6 @@ fun FolioExperienceVaultPortal(
         )
     }
 
-    // SceneView 4.79 applies its Default quality preset (including FXAA) in an internal
-    // LaunchedEffect. On the x86_64 software-emulated CI renderer that FXAA shader fails to
-    // compile and aborts the native Filament process. Disable only that post-process after
-    // SceneView has applied its preset; keep the PBR scene, lighting, bloom and 3D vault intact.
-    LaunchedEffect(view) {
-        view.antiAliasing = FilamentView.AntiAliasing.NONE
-    }
 }
 
 @Composable
