@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -342,9 +343,9 @@ private fun FolioOwnerPortraitCropDialog(
     onCancel: () -> Unit,
     onSave: (Float, Float, Float) -> Unit,
 ) {
-    var zoom by rememberSaveable { mutableStateOf(1.2f) }
-    var horizontalPosition by rememberSaveable { mutableStateOf(0.5f) }
-    var verticalPosition by rememberSaveable { mutableStateOf(0.5f) }
+    var zoom by remember(source) { mutableStateOf(1.2f) }
+    var horizontalPosition by remember(source) { mutableStateOf(0.5f) }
+    var verticalPosition by remember(source) { mutableStateOf(0.5f) }
 
     AlertDialog(
         onDismissRequest = onCancel,
@@ -484,6 +485,7 @@ private fun cropOwnerPortrait(
         val cropped = Bitmap.createBitmap(source, left, top, cropEdge, cropEdge)
         if (cropped === source) {
             cropped.copy(Bitmap.Config.ARGB_8888, false)
+                ?: throw IllegalStateException("The portrait crop could not be copied.")
         } else {
             cropped
         }
