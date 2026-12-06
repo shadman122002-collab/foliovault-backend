@@ -285,7 +285,7 @@ private fun FolioReaderToolbar(
             horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Page $currentPage of $totalPages",
                     style = MaterialTheme.typography.bodySmall,
