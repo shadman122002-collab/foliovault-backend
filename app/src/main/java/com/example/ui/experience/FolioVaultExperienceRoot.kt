@@ -51,6 +51,7 @@ import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
+import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
 import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.experience.owner.FolioOwnerAccessScreen
 import com.example.ui.experience.owner.FolioOwnerChatScreen
@@ -143,6 +144,8 @@ fun FolioVaultExperienceRoot(
     var recipientDetailOpen by rememberSaveable { mutableStateOf(false) }
     var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
+
+    val hasSeparatingFold = rememberFolioExperienceFoldInfo()?.isSeparating == true
 
     val selectedWorkspace = remember(workspace) {
         FolioExperienceWorkspace.values().firstOrNull { it.name == workspace }
@@ -539,7 +542,7 @@ fun FolioVaultExperienceRoot(
 
                                 "detail" -> {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val useSplit = maxWidth >= 680.dp && maxHeight >= 620.dp && selectedOwnerDocument != null
+                                        val useSplit = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 620.dp && selectedOwnerDocument != null
                                         if (useSplit) {
                                             Row(
                                                 Modifier.fillMaxSize(),
@@ -728,7 +731,7 @@ fun FolioVaultExperienceRoot(
 
                                 FolioRecipientDestination.LIBRARY.id -> {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val useSplit = maxWidth >= 680.dp && maxHeight >= 620.dp &&
+                                        val useSplit = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 620.dp &&
                                             recipientDetailOpen &&
                                             selectedRecipientBinding != null
                                         if (useSplit) {
@@ -795,7 +798,7 @@ fun FolioVaultExperienceRoot(
 
                                 FolioRecipientDestination.MESSAGES.id -> {
                                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val useSplit = maxWidth >= 680.dp && maxHeight >= 620.dp
+                                        val useSplit = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 620.dp
                                         if (useSplit) {
                                             Row(
                                                 Modifier.fillMaxSize(),
