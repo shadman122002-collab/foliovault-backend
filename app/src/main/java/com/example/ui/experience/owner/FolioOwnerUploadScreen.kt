@@ -243,18 +243,28 @@ fun FolioOwnerUploadScreen(
                             pendingBuffer = bytes
                             submitted = true
                             sawBusy = false
-                            selectedUri = null
                             val transfer = pendingBuffer ?: return@launch
-                            viewModel.uploadPdf(
+                            val accepted = viewModel.uploadPdf(
                                 pdfBytes = transfer,
                                 fileName = selectedFileName.ifBlank { "document.pdf" },
                                 title = title.trim(),
                                 recipientLabel = recipientLabel.trim(),
                                 ownerNote = ownerNote.trim(),
                             )
-                            // ViewModel owns this exact buffer and zeroes it in finally.
-                            pendingBuffer = null
-                            bytes = null
+                            if (accepted) {
+                                // Ownership transfers only after the ViewModel confirms it has started.
+                                pendingBuffer = null
+                                bytes = null
+                                selectedUri = null
+                            } else {
+                                // The ViewModel rejected the transfer and zeroed the buffer.
+                                pendingBuffer?.fill(0)
+                                pendingBuffer = null
+                                bytes = null
+                                submitted = false
+                                sawBusy = false
+                                fileError = "Another Owner action is already running. The selected PDF is ready to retry when it finishes."
+                            }
                         } catch (cancelled: CancellationException) {
                             bytes?.fill(0)
                             pendingBuffer?.fill(0)

@@ -240,15 +240,17 @@ class OwnerViewModel(
         title: String,
         recipientLabel: String,
         ownerNote: String,
-    ) {
+    ): Boolean {
         if (_uiState.value.isBusy) {
             if (activeUploadBuffer !== pdfBytes) pdfBytes.fill(0)
-            return
+            return false
         }
         activeUploadBuffer = pdfBytes
         val serverUrl = _uiState.value.serverUrl
+        // Claim the shared Owner busy state before launching work so another UI action
+        // cannot start in the gap before the coroutine is scheduled.
+        _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (
                     val res = repository.ownerUploadPdf(
@@ -285,6 +287,7 @@ class OwnerViewModel(
                 if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
             }
         }
+        return true
     }
 
     fun generateActivationCode(documentId: String) {
