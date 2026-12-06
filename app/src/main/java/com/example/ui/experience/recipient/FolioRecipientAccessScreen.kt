@@ -92,7 +92,7 @@ fun FolioRecipientAccessScreen(
         ) {
             Icon(Icons.Outlined.ArrowBack, contentDescription = null)
             Spacer(Modifier.size(FolioExperienceSpace.Xs))
-            Text("Back to role selection")
+            Text(if (isAddingDocument) "Back to workspace" else "Back to role selection")
         }
         Spacer(Modifier.height(FolioExperienceSpace.Md))
 
