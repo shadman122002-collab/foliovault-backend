@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -142,7 +143,8 @@ fun FolioRecipientAccessScreen(
                             onValueChange = viewModel::updateActivationCode,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .semantics { contentDescription = "One-time activation code" },
+                                .semantics { contentDescription = "One-time activation code" }
+                                .testTag("experience_recipient_activation_code_input"),
                             label = { Text("One-time activation code") },
                             singleLine = true,
                             enabled = !state.isBusy,
