@@ -261,7 +261,7 @@ fun FolioProtectedDocumentReaderScreen(
                         with(density) { fold.bounds.bottom.toDp() } - originY
                     ).coerceIn(top, maxHeight)
                     val bottom = (maxHeight - bottomStart).coerceAtLeast(0.dp)
-                    if (top >= 180.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
+                    if (top >= 280.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
                         FolioReaderTabletopMetrics(
                             topHeight = top,
                             hingeHeight = (bottomStart - top).coerceAtLeast(12.dp),
