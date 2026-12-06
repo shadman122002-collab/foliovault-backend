@@ -1,0 +1,556 @@
+package com.example.ui.experience.owner
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.DeviceSummaryDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.security.KeySecurityLevel
+import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.FolioG3ContentSurface
+import com.example.ui.experience.shared.FolioExperienceConfirmDialog
+import com.example.ui.experience.shared.FolioExperienceContentGroup
+import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceLoadingPanel
+import com.example.ui.experience.shared.FolioExperienceMessage
+import com.example.ui.experience.shared.FolioExperienceMessageKind
+import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+import java.util.Locale
+
+@Composable
+fun FolioOwnerOverviewScreen(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onOpenDocuments: () -> Unit,
+    onOpenDocument: (String) -> Unit,
+    onOpenDevices: () -> Unit,
+    onOpenChat: () -> Unit,
+    onUpload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                horizontal = FolioExperienceSpace.CompactPageGutter,
+                vertical = FolioExperienceSpace.Lg,
+            ),
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Lg),
+    ) {
+        FolioExperienceSectionHeading(
+            title = "Your vault",
+            supportingText = "Documents and devices managed by this Owner session.",
+            trailing = {
+                OutlinedButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) {
+                    Text(if (state.isLoadingDocuments) "Refreshing…" else "Refresh")
+                }
+            },
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+            OwnerMetricSurface(
+                label = "Documents",
+                value = state.documents.size.toString(),
+                icon = Icons.Outlined.Description,
+                modifier = Modifier.weight(1f),
+            )
+            OwnerMetricSurface(
+                label = "Bound devices",
+                value = state.documents.sumOf { it.boundDevices.size }.toString(),
+                icon = Icons.Outlined.Devices,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        when {
+            state.serviceHealth != null -> {
+                FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                    ) {
+                        Icon(Icons.Outlined.HealthAndSafety, contentDescription = null, tint = FolioExperienceColors.Success)
+                        Column(Modifier.weight(1f)) {
+                            Text("Service health", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                state.serviceHealth.status,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = FolioExperienceColors.Success,
+                            )
+                            Text(
+                                "Storage: " + state.serviceHealth.storageBackend + " · " + state.serviceHealth.serverTime,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioExperienceColors.InkSecondary,
+                            )
+                        }
+                        if (state.isHealthBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                    if (!state.healthError.isNullOrBlank()) {
+                        FolioExperienceMessage(
+                            state.healthError,
+                            kind = FolioExperienceMessageKind.WARNING,
+                        )
+                    }
+                }
+            }
+            state.isHealthBusy -> FolioExperienceLoadingPanel(
+                title = "Checking service health",
+                detail = "Status comes from the configured vault server.",
+            )
+            !state.healthError.isNullOrBlank() -> FolioExperienceMessage(
+                state.healthError,
+                kind = FolioExperienceMessageKind.WARNING,
+            )
+        }
+
+        FolioExperienceContentGroup(
+            title = "Recent documents",
+            supportingText = "Only records returned by the Owner documents endpoint appear here.",
+        ) {
+            when {
+                state.isLoadingDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
+                    title = "Loading documents",
+                    detail = "Retrieving the documents in this vault.",
+                )
+                !state.hasLoadedDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
+                    title = "Preparing the vault",
+                    detail = "The initial document request has not completed.",
+                )
+                state.documents.isEmpty() -> FolioExperienceEmptyPanel(
+                    title = "No documents yet",
+                    detail = "Upload a PDF to create the first protected document grant.",
+                    actionLabel = "Upload a PDF",
+                    onAction = onUpload,
+                )
+                else -> {
+                    if (state.isLoadingDocuments) {
+                        FolioExperienceMessage("Refreshing document records…", FolioExperienceMessageKind.INFO)
+                    }
+                    if (!state.documentsLoadError.isNullOrBlank()) {
+                        FolioExperienceMessage(
+                            "Showing the last successfully loaded records. " + state.documentsLoadError,
+                            FolioExperienceMessageKind.WARNING,
+                        )
+                    }
+                    state.documents.take(3).forEach { document ->
+                        FolioOwnerDocumentRow(
+                            document = document,
+                            onClick = { onOpenDocument(document.documentId) },
+                        )
+                    }
+                    TextButton(onClick = onOpenDocuments) {
+                        Text("View all documents")
+                    }
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+            OutlinedButton(
+                onClick = onOpenDevices,
+                modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.Devices, contentDescription = null)
+                Spacer(Modifier.size(FolioExperienceSpace.Xs))
+                Text("Devices")
+            }
+            OutlinedButton(
+                onClick = onOpenChat,
+                modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Messages")
+            }
+        }
+        Button(
+            onClick = onUpload,
+            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+        ) {
+            Icon(Icons.Outlined.UploadFile, contentDescription = null)
+            Spacer(Modifier.size(FolioExperienceSpace.Xs))
+            Text("Upload protected PDF")
+        }
+    }
+}
+
+@Composable
+private fun OwnerMetricSurface(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    FolioG3ContentSurface(modifier = modifier, contentPadding = PaddingValues(FolioExperienceSpace.Md)) {
+        Icon(icon, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = FolioExperienceColors.InkPrimary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+    }
+}
+
+@Composable
+fun FolioOwnerDocumentsScreen(
+    state: OwnerUiState,
+    onOpenDocument: (String) -> Unit,
+    onUpload: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(state.documents, query) {
+        val term = query.trim().lowercase(Locale.ROOT)
+        if (term.isEmpty()) state.documents
+        else state.documents.filter { document ->
+            document.title.lowercase(Locale.ROOT).contains(term) ||
+                document.recipientLabel.lowercase(Locale.ROOT).contains(term) ||
+                document.ownerNote.lowercase(Locale.ROOT).contains(term)
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = FolioExperienceSpace.CompactPageGutter, vertical = FolioExperienceSpace.Lg),
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+    ) {
+        FolioExperienceSectionHeading(
+            title = "Documents",
+            supportingText = "Searches the records already loaded for this Owner session.",
+            trailing = {
+                TextButton(onClick = onRefresh, enabled = !state.isBusy) { Text("Refresh") }
+            },
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Search documents") },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+        )
+        when {
+            state.isLoadingDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel("Loading documents")
+            !state.hasLoadedDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
+                "Preparing document list",
+                "The first Owner document request is still pending.",
+            )
+            state.documents.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No documents in this vault",
+                detail = "Select a PDF and create a protected document grant.",
+                actionLabel = "Upload a PDF",
+                onAction = onUpload,
+            )
+            filtered.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No matching documents",
+                detail = "Try a different title, recipient label or shared note.",
+            )
+            else -> {
+                if (state.isLoadingDocuments) {
+                    FolioExperienceMessage("Refreshing document records…", FolioExperienceMessageKind.INFO)
+                }
+                if (!state.documentsLoadError.isNullOrBlank()) {
+                    FolioExperienceMessage(
+                        "Showing the last successful document list. " + state.documentsLoadError,
+                        FolioExperienceMessageKind.WARNING,
+                    )
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                ) {
+                    items(filtered, key = { it.documentId }) { document ->
+                        FolioOwnerDocumentRow(
+                            document = document,
+                            onClick = { onOpenDocument(document.documentId) },
+                        )
+                    }
+                }
+            }
+        }
+        Button(
+            onClick = onUpload,
+            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+        ) {
+            Icon(Icons.Outlined.UploadFile, contentDescription = null)
+            Spacer(Modifier.size(FolioExperienceSpace.Xs))
+            Text("Upload PDF")
+        }
+    }
+}
+
+@Composable
+fun FolioOwnerDocumentDetailScreen(
+    document: OwnerDocumentItemDto,
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var confirmDisable by rememberSaveable(document.documentId) { mutableStateOf(false) }
+    var pendingDeviceRevoke by rememberSaveable(document.documentId) { mutableStateOf<String?>(null) }
+    val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = FolioExperienceSpace.CompactPageGutter, vertical = FolioExperienceSpace.Lg),
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Lg),
+    ) {
+        TextButton(onClick = onBack) {
+            Text("Back to documents")
+        }
+        FolioExperienceSectionHeading(
+            title = document.title,
+            supportingText = document.recipientLabel,
+        )
+
+        FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+            Text("Document details", style = MaterialTheme.typography.titleLarge)
+            DetailLine("Pages", document.pageCount.toString())
+            DetailLine("File size", formatOwnerFileSize(document.fileSizeBytes.toLong()))
+            DetailLine("Created", document.createdAt)
+            DetailLine("Shared note", document.ownerNote.ifBlank { "No note supplied" })
+            DetailLine("Access", if (document.isEnabled) "Enabled" else "Disabled")
+            DetailLine("Bound devices", document.boundDevices.size.toString())
+        }
+
+        FolioExperienceContentGroup(
+            title = "Access controls",
+            supportingText = "Changes are sent to the Owner API. The server remains authoritative.",
+        ) {
+            Button(
+                onClick = { viewModel.generateActivationCode(document.documentId) },
+                enabled = !state.isBusy && document.isEnabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (state.isBusy) "Working…" else "Generate one-time activation code")
+            }
+            OutlinedButton(
+                onClick = {
+                    if (document.isEnabled) confirmDisable = true
+                    else viewModel.toggleDocumentEnabled(document.documentId, true)
+                },
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (document.isEnabled) "Disable document access" else "Enable document access")
+            }
+            if (document.latestActivation != null) {
+                FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                    Text("Latest activation", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("Reference", document.latestActivation.activationRef)
+                    DetailLine("Consumed", if (document.latestActivation.isConsumed) "Yes" else "No")
+                    DetailLine("Invalidated", if (document.latestActivation.isInvalidated) "Yes" else "No")
+                    DetailLine("Expires", document.latestActivation.expiresAt)
+                }
+            }
+        }
+
+        FolioExperienceContentGroup(
+            title = "Bound devices",
+            supportingText = "Only devices returned by the Owner documents endpoint appear here.",
+        ) {
+            if (document.boundDevices.isEmpty()) {
+                FolioExperienceEmptyPanel(
+                    title = "No devices bound",
+                    detail = "A recipient device appears after a valid one-time activation is accepted.",
+                )
+            } else {
+                document.boundDevices.forEach { device ->
+                    FolioOwnerBoundDeviceCard(
+                        device = device,
+                        busy = state.isBusy,
+                        onRevoke = { pendingDeviceRevoke = device.deviceId },
+                    )
+                }
+            }
+        }
+
+        if (state.isBusy) {
+            FolioExperienceMessage("The vault server is processing this action…", FolioExperienceMessageKind.INFO)
+        }
+        if (!state.errorBanner.isNullOrBlank()) {
+            FolioExperienceMessage(state.errorBanner, FolioExperienceMessageKind.ERROR)
+        }
+        if (!state.statusBanner.isNullOrBlank()) {
+            FolioExperienceMessage(state.statusBanner, FolioExperienceMessageKind.SUCCESS)
+        }
+    }
+
+    if (confirmDisable) {
+        FolioExperienceConfirmDialog(
+            title = "Disable this document?",
+            body = "Recipients will no longer be able to access protected pages until access is enabled again.",
+            confirmLabel = "Disable access",
+            destructive = true,
+            busy = state.isBusy,
+            onDismiss = { confirmDisable = false },
+            onConfirm = {
+                confirmDisable = false
+                viewModel.toggleDocumentEnabled(document.documentId, false)
+            },
+        )
+    }
+
+    if (pendingDeviceRevoke != null) {
+        FolioExperienceConfirmDialog(
+            title = "Revoke this device?",
+            body = "The selected device will lose server authorization for this document. This cannot be undone from the Recipient device.",
+            confirmLabel = "Revoke device",
+            destructive = true,
+            busy = state.isBusy,
+            onDismiss = { if (!state.isBusy) pendingDeviceRevoke = null },
+            onConfirm = {
+                val target = pendingDeviceRevoke
+                pendingDeviceRevoke = null
+                if (target != null) viewModel.revokeDevice(target)
+            },
+        )
+    }
+
+    if (generatedCode != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissGeneratedCode,
+            title = { Text("One-time activation code") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+                    Text("Share this code only with the intended recipient. It is shown here once.")
+                    Text(
+                        generatedCode.activationCode,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    DetailLine("Reference", generatedCode.activationRef)
+                    DetailLine("Expires", generatedCode.expiresAt)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Done") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun FolioOwnerDocumentRow(
+    document: OwnerDocumentItemDto,
+    onClick: () -> Unit,
+) {
+    FolioG3ContentSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        contentPadding = PaddingValues(FolioExperienceSpace.Md),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+        ) {
+            Icon(Icons.Outlined.Description, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(document.title, style = MaterialTheme.typography.titleMedium)
+                Text(document.recipientLabel, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+                Text(
+                    document.pageCount.toString() + " pages · " + document.boundDevices.size + " device(s)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioExperienceColors.InkSecondary,
+                )
+            }
+            Text(
+                if (document.isEnabled) "Enabled" else "Disabled",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (document.isEnabled) FolioExperienceColors.Success else FolioExperienceColors.Warning,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolioOwnerBoundDeviceCard(
+    device: DeviceSummaryDto,
+    busy: Boolean,
+    onRevoke: () -> Unit,
+) {
+    val level = KeySecurityLevel.fromApi(device.keySecurityLevel)
+    FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Devices, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
+            Spacer(Modifier.size(FolioExperienceSpace.Sm))
+            Column(Modifier.weight(1f)) {
+                Text(device.deviceLabel, style = MaterialTheme.typography.titleMedium)
+                Text(level.displayLabel, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
+            }
+            Text(if (device.isRevoked) "Revoked" else "Active", style = MaterialTheme.typography.labelMedium)
+        }
+        DetailLine("Fingerprint", device.keyFingerprint)
+        DetailLine("Key algorithm", device.keyAlgorithm)
+        DetailLine("Created", device.createdAt)
+        if (device.lastSeenAt != null) DetailLine("Last seen", device.lastSeenAt)
+        if (device.revokedAt != null) DetailLine("Revoked at", device.revokedAt)
+        if (!device.isRevoked) {
+            OutlinedButton(
+                onClick = onRevoke,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Revoke device")
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkPrimary)
+    }
+}
+
+private fun formatOwnerFileSize(bytes: Long): String {
+    if (bytes < 1_000_000L) return String.format(Locale.ROOT, "%.0f KB", bytes / 1_000.0)
+    return String.format(Locale.ROOT, "%.2f MB", bytes / 1_000_000.0)
+}
