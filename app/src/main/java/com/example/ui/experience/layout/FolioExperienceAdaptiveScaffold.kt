@@ -415,7 +415,7 @@ private fun FolioCompactNavigationTab(
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(item.icon, contentDescription = null)
-            Text(item.compactLabel, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            Text(item.compactLabel, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
