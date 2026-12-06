@@ -365,6 +365,12 @@ private fun FolioOwnerChatThreadPane(
     }
     val conversationAccepted = timeline?.requestStatus.equals("accepted", true) ||
         timeline?.requests.orEmpty().any { it.status.equals("accepted", true) }
+    val pendingRecipientRequests = timeline?.requests.orEmpty().filter {
+        it.senderRole.equals("recipient", true) && it.status.equals("pending", true)
+    }
+    val ownerRequestPending = timeline?.requests.orEmpty().any {
+        it.senderRole.equals("owner", true) && it.status.equals("pending", true)
+    }
 
     LaunchedEffect(state.chatStatus) {
         if (state.chatStatus == "Message sent.") draft = ""
@@ -435,11 +441,11 @@ private fun FolioOwnerChatThreadPane(
                     }
                 }
 
-                if (timeline.requests.any { it.status.equals("pending", true) }) {
-                    FolioExperienceSectionHeading("Pending requests")
-                    timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
+                if (pendingRecipientRequests.isNotEmpty()) {
+                    FolioExperienceSectionHeading("Recipient requests")
+                    pendingRecipientRequests.forEach { request ->
                         FolioG3ContentSurface(Modifier.fillMaxWidth()) {
-                            Text(request.senderRole.replaceFirstChar { it.uppercase() } + " request", style = MaterialTheme.typography.titleMedium)
+                            Text("Recipient request", style = MaterialTheme.typography.titleMedium)
                             if (request.initialMessage != null) Text(request.initialMessage.body)
                             Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
                                 Button(
@@ -455,6 +461,12 @@ private fun FolioOwnerChatThreadPane(
                             }
                         }
                     }
+                }
+                if (ownerRequestPending) {
+                    FolioExperienceMessage(
+                        "Waiting for the Recipient to respond to the Owner's request.",
+                        FolioExperienceMessageKind.INFO,
+                    )
                 }
 
                 if (timeline.messages.isNotEmpty()) {
@@ -497,8 +509,6 @@ private fun FolioOwnerChatThreadPane(
                         title = "Conversation is open",
                         detail = "There are no messages in the current timeline yet.",
                     )
-                } else if (timeline.requestStatus.equals("pending", true)) {
-                    FolioExperienceMessage("Waiting for the Recipient to respond to the Owner's request.", FolioExperienceMessageKind.INFO)
                 }
 
                 if (conversationAccepted) {
