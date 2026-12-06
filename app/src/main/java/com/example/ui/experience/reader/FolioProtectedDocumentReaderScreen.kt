@@ -49,7 +49,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -125,6 +124,11 @@ fun FolioProtectedDocumentReaderScreen(
     val interactionEnabled = !viewer.isPrivacyVeilActive && !isClosing
     val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
     val currentPageZoom = pageTransforms[viewer.currentPage]?.zoom ?: 1f
+
+    LaunchedEffect(viewer.documentBinding?.deviceId) {
+        pageTransforms = emptyMap()
+        listState.scrollToItem(0)
+    }
 
     fun updatePageTransform(pageNumber: Int, gestureZoom: Float, gesturePan: Offset) {
         val current = pageTransforms[pageNumber] ?: FolioReaderPageTransform()
