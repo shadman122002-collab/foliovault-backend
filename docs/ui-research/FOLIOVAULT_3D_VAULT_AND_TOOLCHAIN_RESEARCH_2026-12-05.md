@@ -173,3 +173,31 @@ Current source mapping:
 - In book-fold Reader layout, Lamp controls are in the left control pane; the protected server-rendered PDF page workspace and Lamp/page-light overlay are in the right pane. Compact layout uses compact Reader controls and a full-width page area.
 
 **Source requirement vs implementation choice:** synchronized body/cable/bulb/page illumination and descent/retraction are explicit user requirements. The 66dp cable travel, bulb/shade dimensions, glow radius/intensity, spring damping/stiffness and exact motion timing are engineering choices because the supplied master TXT does not specify numeric values before it truncates with `Context window full`. They must not be described as exact user-specified values. No rendered visual or physical-device acceptance has been performed.
+
+## Active zero-based experience toolchain and portal reconciliation — 2026-12-06
+
+The initial table above recorded AGP 9.5.2 as an upstream baseline. The active repository was rechecked against the current official SceneView 4.79.0 Quickstart and Android Gradle compatibility documentation, then aligned to:
+
+| Setting | Active repository value |
+|---|---:|
+| SceneView | 4.79.0 |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle wrapper | 9.9.2 |
+| Kotlin / Compose compiler | 2.4.21 |
+| Compose BOM | 2026.09.00 |
+| compileSdk | 37 |
+| minSdk / targetSdk | 24 / 36 |
+| Java / Kotlin JVM target | 21 |
+
+SceneView 4.79.0 requires compileSdk 37, AGP 9.4.0 or newer, Kotlin 2.3 or newer, Java/Kotlin JVM target 21 and JDK 21+. Android's AGP compatibility table gives Gradle 9.6.0 as the minimum for AGP 9.5; Gradle 9.9.2 satisfies that floor. The wrapper distribution SHA-256 matches the official Gradle 9.9.2 checksum register.
+
+Current active portal source paths are under app/src/main/java/com/example/ui/experience/vault/: FolioExperienceVaultPortal.kt, FolioExperienceWelcome.kt and FolioExperienceAuthorizationReveal.kt. The portal is genuine procedural SceneView/Filament 3D; it is not the discarded Canvas portal.
+
+Camera distance now adapts to the viewport aspect ratio on Welcome and authorization reveal. Both PBR and unlit MaterialInstance helpers explicitly release instances through MaterialLoader.destroyMaterialInstance in DisposableEffect.
+
+No Gradle sync, dependency resolution, compilation, lint, tests, CI, emulator, screenshot, APK or physical-device verification was run after these source/config edits.
+
+Official references:
+- https://sceneview.github.io/docs/quickstart/
+- https://developer.android.com/build/releases/about-agp
+- https://gradle.org/release-checksums/
