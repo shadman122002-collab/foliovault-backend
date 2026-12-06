@@ -31,7 +31,7 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultAtmosphere
 import com.example.ui.experience.design.FolioAtmosphereScene
-import com.example.ui.experience.design.FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION
+import com.example.ui.experience.design.FOLIO_NATURAL_PHOTO_CREDITS
 
 /** New role-entry composition. It grants no access and exposes no document metadata. */
 @Composable
@@ -55,9 +55,9 @@ fun FolioExperienceWelcome(
             verticalArrangement = Arrangement.Center,
         ) {
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
-            if (FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION.isNotBlank()) {
+            if (FOLIO_NATURAL_PHOTO_CREDITS.isNotBlank()) {
                 Text(
-                    FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION,
+                    FOLIO_NATURAL_PHOTO_CREDITS,
                     style = MaterialTheme.typography.labelSmall,
                     color = FolioExperienceColors.InkSecondary,
                 )
