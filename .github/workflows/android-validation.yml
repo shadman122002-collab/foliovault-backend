@@ -40,7 +40,7 @@ jobs:
 
       - name: Create ephemeral CI debug signing key
         run: |
-          keytool -genkeypair -v  -keystore debug.keystore  -storepass android  -alias androiddebugkey  -keypass android  -keyalg RSA  -keysize 2048  -validity 10000  -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Use preinstalled Android SDK
         run: |
@@ -63,7 +63,7 @@ jobs:
       - name: Android lint, Robolectric tests and debug APK
         if: inputs.run_unit_tests == true
         run: |
-          ./gradlew --no-daemon --stacktrace  :app:lintDebug  :app:testDebugUnitTest  :app:assembleDebug
+          ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload Android diagnostics
         if: always() && inputs.run_unit_tests == true
@@ -126,4 +126,25 @@ jobs:
           profile: pixel_2
           disk-size: 2048M
           disable-linux-hw-accel: false
-          script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: |
+            set +e
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            test_status=$?
+            mkdir -p app/build/outputs/connected_android_test_additional_output
+            adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1
+            adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1
+            adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1
+            exit "$test_status"
+
+      - name: Upload instrumented Android test reports and emulator logs
+        if: always() && inputs.run_instrumented_tests == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-android-test-diagnostics
+          path: |
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+            app/build/outputs/connected_android_test_additional_output/**
+            app/build/outputs/logs/**
+          if-no-files-found: warn
+          retention-days: 7
