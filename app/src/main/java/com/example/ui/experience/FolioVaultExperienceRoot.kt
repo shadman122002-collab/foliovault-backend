@@ -264,7 +264,7 @@ fun FolioVaultExperienceRoot(
             if (!recipientState.viewer.isOpen) {
                 FolioExperienceNaturalPhoto(
                     modifier = Modifier.fillMaxSize(),
-                    alpha = 0.11f,
+                    alpha = 0.16f,
                 )
             }
             when {
