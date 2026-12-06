@@ -26,7 +26,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 06 | High-key white corridor | Calm transition environment | Partially applied in pale opal scene; not a global wallpaper |
 | 07 | Faceted crystalline tower | Geometric precision | Partially applied in core geometry; no decorative facets on content |
 | 08 | Symmetric white tunnel | Axial focal point and approach | Partially applied in portal composition/camera approach |
-| 09 | Forest desktop workspace | Nature behind functional UI | Partially applied: forest G0 on authenticated Owner Overview/Documents only |
+| 09 | Forest desktop workspace (`RefImg/fav.jpeg`) | Nature behind a bounded translucent workspace | Applied as a design principle: shared misty-forest G0 across Owner/Recipient routes, with restrained route-specific opacity and G3 information surfaces |
 | 10 | Circular sci-fi vault chamber | Radial security and mechanical depth | Partially applied through lock rings, pins, hinge and fasteners |
 | 11 | Blue glass corridor/light shafts | Cool highlights and depth | Partially applied in core lighting only, not global surfaces |
 | 12 | Warm orange productivity dashboard | Grouping and scan hierarchy | Principles only; palette and desktop layout not copied |
@@ -66,7 +66,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 
 ## Material roles and real product boundaries
 
-- **G0:** Banff lake Welcome; misty forest authenticated Owner Overview/Documents; route-specific opal/ice gradients elsewhere; no photo in Reader. CDN-backed, not offline bundled.
+- **G0:** Banff lake Welcome; misty forest across Owner and Recipient routes with route-specific opacity and pearl/opal/sage gradients; no photo in Reader. CDN-backed, not offline bundled. `RefImg/fav.jpeg` informs composition only and is not a production asset.
 - **G1:** bounded milky porcelain signature glass with sheen/pearlescent edge treatment.
 - **G2:** transient, more opaque porcelain/acrylic dialogs, menus and popovers; static material cue, not proven live backdrop blur.
 - **G3:** stable mostly opaque documents, metadata, forms, messages, settings and security.
