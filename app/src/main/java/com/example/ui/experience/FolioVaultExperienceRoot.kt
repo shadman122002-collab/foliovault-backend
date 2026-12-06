@@ -366,12 +366,14 @@ fun FolioVaultExperienceRoot(
                     items = ownerItems,
                     selectedItemId = ownerDestination,
                     onItemSelected = { next ->
-                        if (ownerState.latestGeneratedCode != null) {
-                            ownerViewModel.dismissGeneratedCode()
+                        if (!ownerState.isBusy) {
+                            if (ownerState.latestGeneratedCode != null) {
+                                ownerViewModel.dismissGeneratedCode()
+                            }
+                            ownerTransientRoute = ""
+                            selectedOwnerDocumentId = null
+                            ownerDestination = next
                         }
-                        ownerTransientRoute = ""
-                        selectedOwnerDocumentId = null
-                        ownerDestination = next
                     },
                     modifier = modifier,
                 ) {
@@ -545,11 +547,13 @@ fun FolioVaultExperienceRoot(
                     items = recipientItems,
                     selectedItemId = recipientDestination,
                     onItemSelected = { next ->
-                        recipientDestination = next
-                        recipientDetailOpen = false
-                        if (next != FolioRecipientDestination.MESSAGES.id) {
-                            selectedRecipientChatDeviceId = null
-                            recipientViewModel.clearChatState()
+                        if (!recipientState.isBusy && !recipientState.isChatBusy) {
+                            recipientDestination = next
+                            recipientDetailOpen = false
+                            if (next != FolioRecipientDestination.MESSAGES.id) {
+                                selectedRecipientChatDeviceId = null
+                                recipientViewModel.clearChatState()
+                            }
                         }
                     },
                     modifier = modifier,
