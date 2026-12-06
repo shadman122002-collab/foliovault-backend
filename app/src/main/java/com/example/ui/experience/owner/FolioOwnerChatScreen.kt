@@ -377,6 +377,12 @@ private fun FolioOwnerChatThreadPane(
                 supportingText = selectedConversation?.recipientLabel ?: "Select an inbox conversation.",
                 modifier = Modifier.weight(1f),
             )
+            TextButton(
+                onClick = { state.selectedChatConversationId?.let(viewModel::openChatConversation) },
+                enabled = !state.isChatBusy && state.selectedChatConversationId != null,
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh conversation")
+            }
             TextButton(onClick = onBack, enabled = !state.isChatBusy) {
                 Icon(Icons.Outlined.ArrowBack, contentDescription = null)
                 Text("Back")
