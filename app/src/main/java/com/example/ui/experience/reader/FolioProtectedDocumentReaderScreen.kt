@@ -318,7 +318,6 @@ fun FolioProtectedDocumentReaderScreen(
                         lampEnabled = lampEnabled,
                         zoom = zoom,
                         pan = pan,
-                        density = density.density,
                         onTransform = { gestureZoom, gesturePan ->
                             val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
                             zoom = nextZoom
@@ -380,7 +379,6 @@ fun FolioProtectedDocumentReaderScreen(
                         lampEnabled = lampEnabled,
                         zoom = zoom,
                         pan = pan,
-                        density = density.density,
                         onTransform = { gestureZoom, gesturePan ->
                             val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
                             zoom = nextZoom
@@ -426,7 +424,6 @@ fun FolioProtectedDocumentReaderScreen(
                         lampEnabled = lampEnabled,
                         zoom = zoom,
                         pan = pan,
-                        density = density.density,
                         onTransform = { gestureZoom, gesturePan ->
                             val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
                             zoom = nextZoom
@@ -480,7 +477,6 @@ private fun FolioReaderPageViewport(
     lampEnabled: Boolean,
     zoom: Float,
     pan: Offset,
-    density: Float,
     onTransform: (Float, Offset) -> Unit,
     onRetry: (Int) -> Unit,
     onResume: () -> Unit,
@@ -494,6 +490,8 @@ private fun FolioReaderPageViewport(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 intensity = if (lampEnabled && !viewer.isPrivacyVeilActive) lampProgress else 0f,
             )
+            val lampPageNumber = listState.layoutInfo.visibleItemsInfo
+                .firstOrNull()?.index?.plus(1)
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -514,8 +512,6 @@ private fun FolioReaderPageViewport(
                     val loading = pageNumber in viewer.loadingPages ||
                         (viewer.currentPage == pageNumber && viewer.isLoadingPage)
 
-                    val lampPageNumber = listState.layoutInfo.visibleItemsInfo
-                        .firstOrNull()?.index?.plus(1)
                     FolioReaderPage(
                         pageNumber = pageNumber,
                         bitmap = bitmap,
