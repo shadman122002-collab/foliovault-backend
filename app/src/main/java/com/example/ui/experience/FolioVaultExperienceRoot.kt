@@ -419,6 +419,7 @@ fun FolioVaultExperienceRoot(
                     onClose = {
                         recipientDestination = FolioRecipientDestination.LIBRARY.id
                     },
+                    foldInfo = foldInfo,
                     modifier = modifier,
                 )
             }
