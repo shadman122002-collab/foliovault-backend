@@ -2,8 +2,11 @@ package com.example.ui.experience.vault
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -20,6 +23,8 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
+import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
+import kotlinx.coroutines.delay
 
 /**
  * New procedural 3D authorization portal for the zero-based experience.
@@ -33,18 +38,38 @@ fun FolioExperienceVaultPortal(
 ) {
     val engine = rememberEngine()
     val distance = cameraDistance.coerceIn(5.8f, 9.4f)
+    val cameraHome = Position(0f, 0.12f, distance)
+    val cameraStart = Position(0f, 0.12f, distance + 2.6f)
     val cameraNode = rememberCameraNode(engine) {
-        position = Position(0f, 0.12f, distance)
+        position = cameraStart
+        lookAt(Position(0f, 0f, 0f))
     }
     val cameraManipulator = key(distance) {
         rememberCameraManipulator(
-            orbitHomePosition = Position(0f, 0.12f, distance),
+            orbitHomePosition = cameraHome,
             targetPosition = Position(0f, 0f, 0f),
         )
     }
+    val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
+    var cameraApproachComplete by remember(cameraNode, distance) { mutableStateOf(false) }
     val reveal = progress.coerceIn(0f, 1f)
-    LaunchedEffect(cameraNode, distance) {
-        cameraNode.position = Position(0f, 0.12f, distance)
+
+    LaunchedEffect(cameraNode, distance, animationsEnabled) {
+        cameraApproachComplete = false
+        cameraNode.position = cameraStart
+        cameraNode.lookAt(Position(0f, 0f, 0f))
+        if (animationsEnabled) {
+            // SceneView's smooth node transform owns the camera while no manipulator is attached.
+            cameraNode.transform(
+                position = cameraHome,
+                smooth = true,
+                smoothSpeed = 3f,
+            )
+            delay(1_100L)
+        } else {
+            cameraNode.position = cameraHome
+        }
+        cameraApproachComplete = true
     }
 
     SceneView(
@@ -60,7 +85,7 @@ fun FolioExperienceVaultPortal(
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         cameraNode = cameraNode,
-        cameraManipulator = cameraManipulator,
+        cameraManipulator = if (cameraApproachComplete) cameraManipulator else null,
         isOpaque = false,
         mainLightNode = null,
         fillLightNode = null,
