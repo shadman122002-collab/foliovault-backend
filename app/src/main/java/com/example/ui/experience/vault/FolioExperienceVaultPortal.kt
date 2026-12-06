@@ -1,6 +1,7 @@
 package com.example.ui.experience.vault
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -411,6 +412,9 @@ private fun rememberFolioPortalMaterial(
             reflectance = reflectance,
         )
     }
+    DisposableEffect(materialLoader, instance) {
+        onDispose { materialLoader.destroyMaterialInstance(instance) }
+    }
     return instance
 }
 
@@ -422,5 +426,16 @@ private fun rememberFolioPortalUnlitMaterial(
     val instance = remember(materialLoader, color) {
         materialLoader.createColorInstance(color = color, unlit = true)
     }
+    DisposableEffect(materialLoader, instance) {
+        onDispose { materialLoader.destroyMaterialInstance(instance) }
+    }
     return instance
+}
+
+/** Camera framing follows the vault viewport's aspect ratio on phone, foldable and tablet. */
+internal fun folioVaultCameraDistance(aspectRatio: Float): Float = when {
+    aspectRatio < 0.58f -> 8.4f
+    aspectRatio < 0.82f -> 7.6f
+    aspectRatio < 1.15f -> 6.9f
+    else -> 6.1f
 }
