@@ -22,7 +22,7 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 
 ### Vault entry and authorization
 - New Welcome role-selection screen with the closed procedural 3D pearl vault and blue crystalline core.
-- G0 welcome photo layer uses the direct HTTPS image endpoint recorded in the natural-photo manifest. It is decoded into bounded RAM bitmap memory only; no disk cache or persistent copy is created, and the porcelain fallback remains visible if the network request fails.
+- G0 atmosphere uses the direct HTTPS image endpoint recorded in the natural-photo manifest behind non-Reader screens at restrained opacity. It is decoded into RAM-only bitmap memory with a 12 MiB response cap; there is no disk cache or persistent image copy, and the porcelain fallback remains visible if the network request fails. The matte Reader branch intentionally omits this photo layer.
 - New procedural Filament portal with radial iris and hinged translucent shield.
 - Shared authorization reveal used separately for successful Owner authentication/session restoration and successful Recipient activation. The reveal is not an authorization mechanism; it is only presented after the corresponding ViewModel state reports server success.
 
