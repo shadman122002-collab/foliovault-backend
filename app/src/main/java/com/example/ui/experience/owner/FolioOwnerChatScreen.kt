@@ -58,6 +58,7 @@ import com.example.data.ChatConversationItemDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
@@ -79,6 +80,7 @@ fun FolioOwnerChatScreen(
     var showNewRequest by rememberSaveable { mutableStateOf(false) }
     var selectedGrantId by rememberSaveable { mutableStateOf("") }
     var openingMessage by rememberSaveable { mutableStateOf("") }
+    val hasSeparatingFold = rememberFolioExperienceFoldInfo()?.isSeparating == true
 
     val eligibleDevices = remember(documents) {
         documents
@@ -108,7 +110,7 @@ fun FolioOwnerChatScreen(
             .fillMaxSize()
             .padding(FolioExperienceSpace.CompactPageGutter),
     ) {
-        val expanded = maxWidth >= 680.dp && maxHeight >= 520.dp
+        val expanded = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 520.dp
         if (expanded) {
             Row(
                 modifier = Modifier.fillMaxSize(),
