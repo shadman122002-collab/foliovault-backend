@@ -94,10 +94,10 @@ fun FolioExperienceAdaptiveScaffold(
     items: List<FolioExperienceNavigationItem>,
     selectedItemId: String,
     onItemSelected: (String) -> Unit,
+    foldInfo: FolioExperienceFoldInfo? = null,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val foldInfo = rememberFolioExperienceFoldInfo()
     val density = LocalDensity.current
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
