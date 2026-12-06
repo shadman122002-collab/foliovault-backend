@@ -15,8 +15,8 @@ object FolioExperienceColors {
     val SurfaceIce = Color(0xFFDDEAF3)
 
     val InkPrimary = Color(0xFF203448)
-    val InkSecondary = Color(0xFF596B7B)
-    val InkTertiary = Color(0xFF718190)
+    val InkSecondary = Color(0xFF536677)
+    val InkTertiary = Color(0xFF566879)
 
     val BlueCore = Color(0xFF235FAE)
     val BlueCoreDeep = Color(0xFF1C4F95)
