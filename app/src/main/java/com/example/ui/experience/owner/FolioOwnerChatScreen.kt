@@ -240,6 +240,7 @@ private fun FolioOwnerChatInboxPane(
         )
         Button(
             onClick = onNewRequest,
+            enabled = !state.isChatBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
         ) {
             Text("New conversation")
@@ -360,7 +361,7 @@ private fun FolioOwnerChatThreadPane(
                 supportingText = selectedConversation?.recipientLabel ?: "Select an inbox conversation.",
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onBack) {
+            TextButton(onClick = onBack, enabled = !state.isChatBusy) {
                 Icon(Icons.Outlined.ArrowBack, contentDescription = null)
                 Text("Back")
             }
