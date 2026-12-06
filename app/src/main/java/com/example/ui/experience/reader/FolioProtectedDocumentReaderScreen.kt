@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -169,7 +170,6 @@ fun FolioProtectedDocumentReaderScreen(
             currentPage = viewer.currentPage,
             totalPages = viewer.totalPages,
             lampEnabled = lampEnabled,
-            lampProgress = lampPosition.value,
             closing = isClosing,
             onToggleLamp = { lampEnabled = !lampEnabled },
             onClose = ::closeAfterLampRetracts,
@@ -193,7 +193,7 @@ fun FolioProtectedDocumentReaderScreen(
                         .fillMaxSize()
                         .padding(horizontal = FolioExperienceSpace.Md),
                     contentPadding = PaddingValues(
-                        top = FolioExperienceSpace.Md,
+                        top = 112.dp,
                         bottom = FolioExperienceSpace.Xl,
                     ),
                     verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
@@ -229,6 +229,14 @@ fun FolioProtectedDocumentReaderScreen(
                     }
                 }
             }
+
+            FolioPhysicalLamp(
+                progress = lampPosition.value,
+                isOn = lampEnabled,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = FolioExperienceSpace.Lg, top = FolioExperienceSpace.Xs),
+            )
 
             if (viewer.isPrivacyVeilActive) {
                 FolioReaderPrivacyVeil(
@@ -277,7 +285,6 @@ private fun FolioReaderToolbar(
     currentPage: Int,
     totalPages: Int,
     lampEnabled: Boolean,
-    lampProgress: Float,
     closing: Boolean,
     onToggleLamp: () -> Unit,
     onClose: () -> Unit,
@@ -304,10 +311,6 @@ private fun FolioReaderToolbar(
                     color = FolioExperienceColors.InkSecondary,
                 )
             }
-            FolioPhysicalLamp(
-                progress = lampProgress,
-                isOn = lampEnabled,
-            )
             IconButton(
                 onClick = onToggleLamp,
                 enabled = !closing,
@@ -523,7 +526,12 @@ private fun FolioPhysicalLamp(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(width = 44.dp, height = 62.dp),
+        modifier = modifier
+            .size(width = 96.dp, height = 128.dp)
+            .semantics {
+                contentDescription = "Hanging reading lamp"
+                stateDescription = if (isOn) "Lowered and illuminated" else "Retracted and off"
+            },
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
