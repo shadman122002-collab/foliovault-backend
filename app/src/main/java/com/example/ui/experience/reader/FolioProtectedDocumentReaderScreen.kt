@@ -66,6 +66,8 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
@@ -409,7 +411,9 @@ private fun FolioReaderPrivacyVeil(
     onResume: () -> Unit,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription = "Protected document paused. Pages are hidden while the app is inactive. Return to the document to resume viewing."
+        },
         color = FolioExperienceColors.CanvasPearl.copy(alpha = 0.98f),
         contentColor = FolioExperienceColors.InkPrimary,
     ) {
