@@ -316,7 +316,9 @@ class FolioVaultRobolectricTest {
         val backup = File(context.filesDir, "foliovault_owner_avatar.bak")
         listOf(target, temporary, backup).forEach { if (it.exists()) assertTrue(it.delete()) }
 
-        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
+            density = Bitmap.DENSITY_NONE
+        }
         val backupBytes = ByteArrayOutputStream().use { output ->
             assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
             output.toByteArray()
