@@ -291,8 +291,18 @@ fun FolioRecipientLibraryScreen(
                 }
             }
         }
+        if (state.isBusy) {
+            FolioExperienceMessage("Updating this device's local access…", FolioExperienceMessageKind.INFO)
+        }
+        if (!state.errorBanner.isNullOrBlank()) {
+            FolioExperienceMessage(state.errorBanner, FolioExperienceMessageKind.ERROR)
+        }
+        if (!state.statusBanner.isNullOrBlank()) {
+            FolioExperienceMessage(state.statusBanner, FolioExperienceMessageKind.SUCCESS)
+        }
         OutlinedButton(
             onClick = onAddDocument,
+            enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
         ) {
             Text("Add another document")
