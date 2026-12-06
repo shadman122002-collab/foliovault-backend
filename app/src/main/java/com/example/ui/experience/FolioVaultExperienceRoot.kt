@@ -534,10 +534,12 @@ fun FolioVaultExperienceRoot(
                     state = recipientState,
                     viewModel = recipientViewModel,
                     onBack = {
+                        recipientViewModel.updateActivationCode("")
                         if (recipientState.isAddingDocument) {
                             recipientViewModel.cancelAddingDocument()
                             recipientDestination = recipientBeforeAddDestination
                         } else {
+                            recipientViewModel.clearChatState()
                             workspace = FolioExperienceWorkspace.WELCOME.name
                         }
                     },
