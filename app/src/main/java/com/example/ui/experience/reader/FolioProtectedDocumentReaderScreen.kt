@@ -557,15 +557,36 @@ private fun FolioPhysicalLamp(
                     listOf(Color(0xFFFFE9BE), Color(0xFFD7B77F), Color(0xFF9F8054)),
                 ),
             )
-            if (isOn && progress > 0.12f) {
+            val bulbCenter = end.copy(y = end.y + unit * 0.225f)
+            drawLine(
+                color = Color(0xFF9C8B79),
+                start = end.copy(y = end.y + unit * 0.16f),
+                end = bulbCenter.copy(y = bulbCenter.y - unit * 0.045f),
+                strokeWidth = unit * 0.035f,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = if (isOn && travel > 0.12f) {
+                        listOf(Color(0xFFFFFBEA), Color(0xFFFFE9B5), Color(0xFFD9C69D))
+                    } else {
+                        listOf(Color(0xFFE6EAEB), Color(0xFFC1CBD0), Color(0xFF9BA9B2))
+                    },
+                    center = bulbCenter,
+                    radius = unit * 0.105f,
+                ),
+                radius = unit * 0.082f,
+                center = bulbCenter,
+            )
+            if (isOn && travel > 0.12f) {
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color(0x99FFE7A5), Color(0x00FFE7A5)),
-                        center = end.copy(y = end.y + unit * 0.18f),
+                        center = bulbCenter,
                         radius = unit * 0.50f,
                     ),
                     radius = unit * 0.50f,
-                    center = end.copy(y = end.y + unit * 0.18f),
+                    center = bulbCenter,
                 )
             }
         }
