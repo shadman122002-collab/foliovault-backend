@@ -145,7 +145,8 @@ fun FolioVaultExperienceRoot(
     var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
 
-    val hasSeparatingFold = rememberFolioExperienceFoldInfo()?.isSeparating == true
+    val foldInfo = rememberFolioExperienceFoldInfo()
+    val hasSeparatingFold = foldInfo?.isSeparating == true
 
     val selectedWorkspace = remember(workspace) {
         FolioExperienceWorkspace.values().firstOrNull { it.name == workspace }
@@ -490,6 +491,7 @@ fun FolioVaultExperienceRoot(
             selectedWorkspace == FolioExperienceWorkspace.OWNER -> {
                 FolioExperienceAdaptiveScaffold(
                     items = ownerItems,
+                    foldInfo = foldInfo,
                     selectedItemId = ownerDestination,
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
@@ -621,6 +623,7 @@ fun FolioVaultExperienceRoot(
                                         state = ownerState,
                                         viewModel = ownerViewModel,
                                         documents = ownerState.documents,
+                                        hasSeparatingFold = hasSeparatingFold,
                                     )
 
                                     FolioOwnerDestination.SECURITY.id -> FolioOwnerSecurityScreen(
@@ -674,6 +677,7 @@ fun FolioVaultExperienceRoot(
             selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
                 FolioExperienceAdaptiveScaffold(
                     items = recipientItems,
+                    foldInfo = foldInfo,
                     selectedItemId = recipientDestination,
                     onItemSelected = { next ->
                         if (!recipientState.isBusy && !recipientState.isChatBusy) {
