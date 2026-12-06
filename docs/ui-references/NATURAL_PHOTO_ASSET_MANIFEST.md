@@ -1,6 +1,6 @@
 # FolioVault — Natural Background Photo Asset Manifest
 
-Status: **wired into the Android atmosphere through Coil Compose and the public Unsplash CDN**, with the native pearl/opal gradient as an offline/error fallback. The source photographs are not bundled as local app resources yet.
+Status: **wired into the zero-based Android experience as a bounded, RAM-only Unsplash CDN image layer**, with the native pearl/opal atmosphere as an offline/error fallback. The source photograph is not bundled as a local app resource yet.
 
 FolioVault requires authentic natural-scene photography, not AI-generated scenery. These candidate images match the existing visual research: calm mist, forest layers, lake reflections, low visual complexity, and broad text-safe regions.
 
@@ -11,7 +11,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: evergreen forest softened by fog; restrained, cool forest palette.
 - Intended use: primary atmospheric backdrop for vault welcome / onboarding, with a sufficiently opaque overlay behind controls.
 - Source page states: free to use under the Unsplash License.
-- Current UI use: loaded as the vault welcome / atmospheric scene through the Unsplash image CDN. The source page identifies Martina Nette and lists the photo under the Unsplash License. Local bundling, checksum and offline-first delivery remain optional follow-up improvements.
+- Current UI use: retained as a researched alternate asset; it is not currently loaded by the zero-based experience. The source page identifies Martina Nette and lists the photo under the Unsplash License.
 
 ## Candidate 2 — Banff lake and mountain reflection
 
@@ -20,7 +20,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: calm lake reflection, evergreen shoreline, snow-capped mountain, and soft atmospheric cloud/fog.
 - Intended use: secondary landscape variant for a restrained welcome or selected dashboard atmosphere; avoid placing dense content directly over the image.
 - Source page states: free to use under the Unsplash License.
-- Current UI use: loaded as the alternate atmospheric scene through the Unsplash image CDN. The source page identifies Sergey Pesterev and lists the photo under the Unsplash License. Local bundling, checksum and offline-first delivery remain optional follow-up improvements.
+- Current UI use: this is the single active G0 photo source. It appears behind the welcome, Owner, Recipient and authorization-reveal surfaces at restrained opacity; the protected Reader excludes the photograph. The welcome screen displays the photographer credit.
 
 ## License and provenance policy
 
@@ -32,7 +32,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 
 ## Integration gate
 
-Current implementation uses Coil Compose to request the two exact photo URLs from Unsplash's CDN. The decorative request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The UI preserves a non-photo gradient fallback when the network or image source is unavailable. If a fully offline first-launch experience is required, bundle verified local WebP derivatives in a separate asset commit and remove the CDN request.
+Current implementation uses `FolioExperienceNaturalPhoto.kt` to request one static Unsplash photo URL over HTTPS. The response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or cached by Coil. The request contains only the static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The native pearl/opal atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
 
 ## Rendering constraints
 
@@ -42,16 +42,12 @@ Current implementation uses Coil Compose to request the two exact photo URLs fro
 - Prepare compact, medium, and expanded crops with focal-point metadata.
 - Benchmark image decode/memory behavior on lower-end Android devices before approval.
 
-## Implemented use in Android (2026-12-05; current ui.v2 path)
+## Current zero-based experience implementation (2026-12-06)
 
-- The current implementation is in `app/src/main/java/com/example/ui/v2/FolioVaultAppRoot.kt`, not the superseded `FolioVaultAtmosphereScene` abstraction.
-- **Vault welcome:** Banff alpine-lake photograph, loaded from the static Unsplash CDN URL:
-  `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
-  Image alpha is 0.54 with a pearl/cream vertical veil.
-- **Owner/Recipient workspace and authorization reveal:** misty evergreen forest photograph, loaded from:
-  `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
-  Image alpha is 0.20 with a stronger pearl/cream veil.
-- **Protected PDF reader:** the nature-image layer is omitted while the reader is open; pages remain on the separate matte reading surface.
-- Coil Compose 2.7.0 is already present in the version catalog and the existing INTERNET permission is used. Only static public photo URLs are requested; no document bytes, document IDs, tokens, device IDs, recipient labels or Owner profile data are included in the image request.
-- The native pearl/cream G0 gradient and ambient opal light remain underneath as fallback if the network image fails. Images are decorative and have no accessibility announcement.
-- This is **CDN-backed**, not a bundled first-launch-offline asset implementation. CDN requests still carry normal connection metadata, including IP address and request headers. Preserve this boundary if image delivery is later changed.
+- **Active G0 source:** Banff alpine-lake photograph by Sergey Pesterev, from the Unsplash photo page listed above.
+- **CDN URL:** `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
+- **Coverage:** rendered as a low-opacity decorative layer on all non-Reader screens. The protected Reader remains on its matte G4 surface.
+- **Attribution:** the welcome surface displays “Photograph by Sergey Pesterev · Unsplash”.
+- **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
+- **Fallback:** the underlying pearl/opal gradient remains when the network, response validation or decode fails.
+- **Not yet accepted:** device-level crop, contrast, memory and network review remain pending. The source photo is not bundled, so the photo itself is unavailable offline; the native fallback remains available.
