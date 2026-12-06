@@ -1,6 +1,7 @@
 package com.example.ui.experience
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -260,11 +262,23 @@ fun FolioVaultExperienceRoot(
     }
 
     FolioVaultExperienceTheme {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            FolioExperienceColors.CanvasPearl,
+                            FolioExperienceColors.CanvasCool,
+                            FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
+                        ),
+                    ),
+                ),
+        ) {
             if (!recipientState.viewer.isOpen) {
                 FolioExperienceNaturalPhoto(
                     modifier = Modifier.fillMaxSize(),
-                    alpha = 0.16f,
+                    alpha = if (selectedWorkspace == FolioExperienceWorkspace.WELCOME) 0.28f else 0.16f,
                 )
             }
             when {
