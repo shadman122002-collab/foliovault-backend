@@ -55,6 +55,7 @@ fun FolioOwnerDevicesScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var pendingRevoke by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPolicyReset by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPolicyFeedback by rememberSaveable { mutableStateOf(false) }
     val allDevices = remember(state.documents) {
         state.documents.flatMap { document ->
             document.boundDevices.map { device -> document to device }
@@ -150,10 +151,10 @@ fun FolioOwnerDevicesScreen(
         if (!state.statusBanner.isNullOrBlank()) {
             FolioExperienceMessage(state.statusBanner, FolioExperienceMessageKind.SUCCESS)
         }
-        if (!state.chatError.isNullOrBlank()) {
+        if (showPolicyFeedback && !state.chatError.isNullOrBlank()) {
             FolioExperienceMessage(state.chatError, FolioExperienceMessageKind.ERROR)
         }
-        if (!state.chatStatus.isNullOrBlank()) {
+        if (showPolicyFeedback && !state.chatStatus.isNullOrBlank()) {
             FolioExperienceMessage(state.chatStatus, FolioExperienceMessageKind.SUCCESS)
         }
     }
@@ -185,6 +186,7 @@ fun FolioOwnerDevicesScreen(
             onConfirm = {
                 val deviceId = pendingPolicyReset
                 pendingPolicyReset = null
+                showPolicyFeedback = true
                 if (deviceId != null) viewModel.resetDeviceChatPolicy(deviceId)
             },
         )
