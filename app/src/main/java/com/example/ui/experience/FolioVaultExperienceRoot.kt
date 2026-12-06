@@ -300,6 +300,7 @@ fun FolioVaultExperienceRoot(
             append("recipient:").append(recipientDestination)
             if (recipientDestination == FolioRecipientDestination.LIBRARY.id) {
                 append(":").append(recipientDetailOpen)
+                append(":").append(selectedRecipientDeviceId.orEmpty())
             }
             if (recipientDestination == FolioRecipientDestination.MESSAGES.id) {
                 append(":").append(selectedRecipientChatDeviceId.orEmpty())
