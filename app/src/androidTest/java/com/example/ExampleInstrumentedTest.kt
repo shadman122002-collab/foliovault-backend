@@ -68,7 +68,7 @@ class FolioVaultStartupInstrumentedTest {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Owner space").assertIsDisplayed()
+        composeRule.onNodeWithText("OWNER AUTHENTICATION").assertIsDisplayed()
         composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
         composeRule.onNodeWithText("Owner Admin Passphrase").assertIsDisplayed()
         composeRule.onNodeWithTag("experience_owner_passphrase_input").assertIsDisplayed()
