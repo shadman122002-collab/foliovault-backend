@@ -764,16 +764,25 @@ class OwnerViewModel(
         if (!current.isAuthenticated || current.isChatBusy) return
         viewModelScope.launch {
             try {
-            _uiState.update { it.copy(isChatBusy = true, chatError = null) }
+            _uiState.update {
+                it.copy(isChatBusy = true, chatError = null, chatStatus = null)
+            }
             when (val result = repository.ownerResetDevicePolicy(current.serverUrl, deviceId)) {
                 is VaultResult.Failure -> _uiState.update {
                     it.copy(isChatBusy = false, chatError = result.message)
                 }
-                is VaultResult.Success -> _uiState.update {
-                    it.copy(
-                        isChatBusy = false,
-                        chatStatus = "Messaging policy reset for this device.",
-                    )
+                is VaultResult.Success -> {
+                    val affected = result.data.affectedRecords
+                    _uiState.update {
+                        it.copy(
+                            isChatBusy = false,
+                            chatStatus = if (affected > 0) {
+                                "Messaging policy reset. $affected policy record(s) were cleared for this device key."
+                            } else {
+                                "The reset was accepted. No existing messaging-policy records needed clearing for this device key."
+                            },
+                        )
+                    }
                 }
             }
         
