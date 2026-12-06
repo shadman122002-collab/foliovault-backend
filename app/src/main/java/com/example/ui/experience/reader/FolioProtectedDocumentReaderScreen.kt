@@ -328,7 +328,6 @@ private fun FolioReaderToolbar(
     }
 }
 
-@Composable
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolioReaderPage(
