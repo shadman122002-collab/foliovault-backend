@@ -130,8 +130,8 @@ fun FolioOwnerDevicesScreen(
                     FolioOwnerDeviceSummaryCard(
                         document = document,
                         device = device,
-                        busy = state.isBusy,
-                        policyBusy = state.isChatBusy,
+                        busy = state.isBusy || state.isChatBusy,
+                        policyBusy = state.isBusy || state.isChatBusy,
                         onRevoke = { pendingRevoke = device.deviceId },
                         onResetPolicy = { pendingPolicyReset = device.deviceId },
                     )
