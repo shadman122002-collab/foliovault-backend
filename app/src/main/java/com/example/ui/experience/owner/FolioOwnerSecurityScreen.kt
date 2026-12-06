@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -141,7 +142,7 @@ fun FolioOwnerSecurityScreen(
                             currentPassphrase = it.take(256)
                             viewModel.setSensitiveCredentialInputPresent(currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty())
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("experience_owner_current_passphrase"),
                         label = { Text("Current passphrase") },
                         singleLine = true,
                         enabled = !state.isBusy,
@@ -154,7 +155,7 @@ fun FolioOwnerSecurityScreen(
                             newPassphrase = it.take(256)
                             viewModel.setSensitiveCredentialInputPresent(currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty())
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("experience_owner_new_passphrase"),
                         label = { Text("New passphrase · 14 characters minimum") },
                         singleLine = true,
                         enabled = !state.isBusy,
