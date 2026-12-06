@@ -278,10 +278,12 @@ fun FolioVaultExperienceRoot(
                     authorizationDetail = "The vault server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are still fetched from the server when you open a document.",
                     continueLabel = "Open Recipient library",
                     onContinue = {
+                        recipientViewModel.updateActivationCode("")
                         recipientViewModel.consumeActivationReveal()
                         recipientDestination = FolioRecipientDestination.HOME.id
                     },
                     onBack = {
+                        recipientViewModel.updateActivationCode("")
                         recipientViewModel.consumeActivationReveal()
                         workspace = FolioExperienceWorkspace.WELCOME.name
                     },
