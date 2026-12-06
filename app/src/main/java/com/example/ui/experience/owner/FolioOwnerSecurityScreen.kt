@@ -49,7 +49,10 @@ import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
-import java.time.Instant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 fun FolioOwnerSecurityScreen(
@@ -120,7 +123,7 @@ fun FolioOwnerSecurityScreen(
                 SecurityDetail(
                     "Session expiry",
                     if (state.sessionExpiresAtEpoch > 0L) {
-                        Instant.ofEpochSecond(state.sessionExpiresAtEpoch).toString()
+                        formatSessionExpiry(state.sessionExpiresAtEpoch)
                     } else {
                         "No active session"
                     },
@@ -297,4 +300,13 @@ private fun SecurityDetail(label: String, value: String) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkPrimary)
     }
+}
+
+
+private fun formatSessionExpiry(epochSeconds: Long): String {
+    val safeSeconds = epochSeconds.coerceIn(Long.MIN_VALUE / 1_000L, Long.MAX_VALUE / 1_000L)
+    val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'", Locale.ROOT).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    return formatter.format(Date(safeSeconds * 1_000L))
 }
