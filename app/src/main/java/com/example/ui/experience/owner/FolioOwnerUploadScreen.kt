@@ -113,11 +113,12 @@ fun FolioOwnerUploadScreen(
         if (uri != null) {
             selectedFileName = "document.pdf"
             scope.launch {
-                selectedFileName = withContext(Dispatchers.IO) {
+                val resolvedName = withContext(Dispatchers.IO) {
                     readDisplayName(context, uri)
                         ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
                         ?: "document.pdf"
                 }
+                if (selectedUri == uri) selectedFileName = resolvedName
             }
         }
     }
