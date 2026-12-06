@@ -16,22 +16,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
+import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.design.FolioG1SignatureSurface
 
 /**
@@ -45,12 +44,17 @@ fun FolioExperienceAuthorizationReveal(
     modifier: Modifier = Modifier,
 ) {
     val progress = remember { Animatable(0f) }
+    val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
 
-    LaunchedEffect(Unit) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 1_650),
-        )
+    LaunchedEffect(animationsEnabled) {
+        if (animationsEnabled) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1_650),
+            )
+        } else {
+            progress.snapTo(1f)
+        }
     }
 
     Box(
@@ -114,20 +118,11 @@ fun FolioExperienceAuthorizationReveal(
                     color = FolioExperienceColors.InkSecondary,
                     textAlign = TextAlign.Start,
                 )
-                if (progress.value < 0.995f) {
-                    OutlinedButton(
-                        onClick = onContinue,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                    ) {
-                        Text("Continue")
-                    }
-                } else {
-                    Button(
-                        onClick = onContinue,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                    ) {
-                        Text("Open Recipient library")
-                    }
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                ) {
+                    Text(if (progress.value < 0.995f) "Continue" else "Open Recipient library")
                 }
                 androidx.compose.material3.TextButton(onClick = onBack) {
                     Text("Return to workspace selection")
