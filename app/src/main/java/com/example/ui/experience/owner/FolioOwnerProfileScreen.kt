@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,11 +95,15 @@ fun FolioOwnerProfileScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var sizeLimit by remember(store) { mutableStateOf(store.maxAvatarBytes.toFloat()) }
+    val latestAvatar = rememberUpdatedState(avatar)
+    val latestSelectedSource = rememberUpdatedState(selectedSource)
 
     DisposableEffect(Unit) {
         onDispose {
-            avatar?.takeIf { !it.isRecycled }?.recycle()
-            selectedSource?.takeIf { it !== avatar && !it.isRecycled }?.recycle()
+            latestAvatar.value?.takeIf { !it.isRecycled }?.recycle()
+            latestSelectedSource.value
+                ?.takeIf { it !== latestAvatar.value && !it.isRecycled }
+                ?.recycle()
         }
     }
 
