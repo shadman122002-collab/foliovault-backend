@@ -324,7 +324,7 @@ fun FolioOwnerDocumentsScreen(
                     )
                 }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 280.dp),
+                    columns = GridCells.Adaptive(minSize = 256.dp),
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
                     horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
