@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -167,7 +170,8 @@ fun FolioProtectedDocumentReaderScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(FolioExperienceColors.ReaderCanvas),
+            .background(FolioExperienceColors.ReaderCanvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         FolioReaderToolbar(
             title = viewer.documentBinding?.documentTitle ?: "Protected document",
