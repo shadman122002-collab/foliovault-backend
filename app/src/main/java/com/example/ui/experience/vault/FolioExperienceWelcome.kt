@@ -61,10 +61,6 @@ fun FolioExperienceWelcome(
             verticalArrangement = Arrangement.Center,
         ) {
             Spacer(Modifier.height(FolioExperienceSpace.Xl))
-            FolioExperienceNaturalPhoto(
-                modifier = Modifier.fillMaxWidth().height(190.dp),
-                alpha = 0.26f,
-            )
             if (FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION.isNotBlank()) {
                 Text(
                     FOLIO_NATURAL_HERO_PHOTO_ATTRIBUTION,
