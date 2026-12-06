@@ -740,7 +740,7 @@ private fun FolioReaderPage(
         onTransform(zoomChange, panChange)
     }
 
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(
