@@ -1,25 +1,29 @@
 package com.example.ui.experience.design
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
- * Reads the user's Android animator-duration preference. If the setting cannot be read,
- * default to motion-enabled and let Compose/Android system scaling continue to apply.
+ * Tracks Android's animator-duration preference while this composition is alive.
+ * If the setting cannot be read, keep the system's normal motion behavior.
  */
 @Composable
 fun rememberFolioExperienceAnimationsEnabled(): Boolean {
     val context = LocalContext.current
-    val enabled = produceState(
-        initialValue = true,
-        key1 = context,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            try {
+    var enabled by remember(context) { mutableStateOf(true) }
+
+    DisposableEffect(context) {
+        fun refreshPreference() {
+            enabled = try {
                 Settings.Global.getFloat(
                     context.contentResolver,
                     Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -29,6 +33,20 @@ fun rememberFolioExperienceAnimationsEnabled(): Boolean {
                 true
             }
         }
+
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                refreshPreference()
+            }
+        }
+        val preferenceUri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        refreshPreference()
+        context.contentResolver.registerContentObserver(preferenceUri, false, observer)
+
+        onDispose {
+            context.contentResolver.unregisterContentObserver(observer)
+        }
     }
-    return enabled.value
+
+    return enabled
 }
