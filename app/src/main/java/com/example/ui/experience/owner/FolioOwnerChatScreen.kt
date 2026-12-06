@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -355,7 +356,13 @@ private fun FolioOwnerChatThreadPane(
 ) {
     var draft by rememberSaveable(state.selectedChatConversationId) { mutableStateOf("") }
     val timeline = state.selectedChatTimeline
+    val messageListState = rememberLazyListState()
     val selectedConversation = state.chatConversations.firstOrNull { it.id == state.selectedChatConversationId }
+
+    LaunchedEffect(timeline?.messages?.size) {
+        val count = timeline?.messages?.size ?: 0
+        if (count > 0) messageListState.animateScrollToItem(count - 1)
+    }
     val conversationAccepted = timeline?.requestStatus.equals("accepted", true) ||
         timeline?.requests.orEmpty().any { it.status.equals("accepted", true) }
 
@@ -452,6 +459,7 @@ private fun FolioOwnerChatThreadPane(
 
                 if (timeline.messages.isNotEmpty()) {
                     LazyColumn(
+                        state = messageListState,
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = FolioExperienceSpace.Sm),
                         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
@@ -460,8 +468,21 @@ private fun FolioOwnerChatThreadPane(
                             FolioG3ContentSurface(Modifier.fillMaxWidth()) {
                                 Text(message.senderLabel, style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.BlueCoreDeep)
                                 Text(message.body, style = MaterialTheme.typography.bodyMedium)
+                                val receipt = if (message.moderationStatus.equals("approved", true)) {
+                                    if (message.senderRole.equals("owner", true)) {
+                                        if (message.readAt != null) "Read" else "Sent"
+                                    } else {
+                                        if (message.readAt != null) "Seen by you" else "Unread"
+                                    }
+                                } else {
+                                    null
+                                }
                                 Text(
-                                    message.createdAt + " · " + message.moderationStatus,
+                                    listOfNotNull(
+                                        message.createdAt,
+                                        message.moderationStatus,
+                                        receipt,
+                                    ).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = FolioExperienceColors.InkSecondary,
                                 )
