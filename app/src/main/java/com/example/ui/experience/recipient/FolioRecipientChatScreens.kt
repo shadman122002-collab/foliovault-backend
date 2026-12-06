@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -127,6 +128,7 @@ fun FolioRecipientConversationScreen(
     var openingMessage by rememberSaveable(binding.deviceId) { mutableStateOf("") }
     var draft by rememberSaveable(binding.deviceId) { mutableStateOf("") }
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding.deviceId }
+    val messageListState = rememberLazyListState()
     val isOpenOwnerRequest = timeline?.requests.orEmpty().any {
         it.senderRole.equals("owner", ignoreCase = true) && it.status.equals("pending", ignoreCase = true)
     }
@@ -135,6 +137,10 @@ fun FolioRecipientConversationScreen(
 
     LaunchedEffect(binding.deviceId) {
         viewModel.loadChatTimeline(binding)
+    }
+    LaunchedEffect(timeline?.messages?.size) {
+        val count = timeline?.messages?.size ?: 0
+        if (count > 0) messageListState.animateScrollToItem(count - 1)
     }
     LaunchedEffect(state.chatStatus) {
         if (state.chatStatus == "Chat request sent to the Owner.") openingMessage = ""
@@ -280,6 +286,7 @@ fun FolioRecipientConversationScreen(
                         modifier = Modifier.weight(1f),
                     ) {
                         LazyColumn(
+                            state = messageListState,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(bottom = FolioExperienceSpace.Md),
                             verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
@@ -288,8 +295,21 @@ fun FolioRecipientConversationScreen(
                                 FolioG3ContentSurface(Modifier.fillMaxWidth()) {
                                     Text(message.senderLabel, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = FolioExperienceColors.BlueCoreDeep)
                                     Text(message.body, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                                    val receipt = if (message.moderationStatus.equals("approved", true)) {
+                                        if (message.senderRole.equals("recipient", true)) {
+                                            if (message.readAt != null) "Read" else "Sent"
+                                        } else {
+                                            if (message.readAt != null) "Seen by you" else "Unread"
+                                        }
+                                    } else {
+                                        null
+                                    }
                                     Text(
-                                        message.createdAt + " · " + message.moderationStatus,
+                                        listOfNotNull(
+                                            message.createdAt,
+                                            message.moderationStatus,
+                                            receipt,
+                                        ).joinToString(" · "),
                                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                                         color = FolioExperienceColors.InkSecondary,
                                     )
