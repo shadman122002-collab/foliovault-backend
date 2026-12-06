@@ -3,7 +3,6 @@ package com.example.ui.experience.owner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,11 +40,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
-import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -150,7 +149,7 @@ fun FolioOwnerAccessScreen(
                             }
                         },
                     )
-                    Spacer(Modifier.height(FolioExperience.Sm))
+                    Spacer(Modifier.height(FolioExperienceSpace.Sm))
                     Button(
                         onClick = viewModel::signIn,
                         enabled = !state.isBusy && state.passphraseInput.length >= 8,
