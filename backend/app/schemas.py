@@ -175,6 +175,8 @@ class OwnerStorageObject(BaseModel):
     size_bytes: int
     last_modified: datetime | None = None
     document_id: str | None = None
+    folder_id: str | None = None
+    folder_name: str | None = None
     title: str
     recipient_label: str | None = None
     is_registered: bool
@@ -219,10 +221,25 @@ class OwnerAccessHistoryClearResponse(BaseModel):
 
 class FolderCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
+    expected_document_count: int | None = Field(default=None, ge=1, le=100)
 
 
 class FolderRenameRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=180)
+
+
+class FolderDeviceAssignment(BaseModel):
+    device_id: str
+    device_label: str
+    is_revoked: bool
+    access_expires_at: datetime
+
+
+class FolderGrantAssignment(BaseModel):
+    grant_id: str
+    recipient_label: str
+    is_revoked: bool
+    devices: list[FolderDeviceAssignment] = Field(default_factory=list)
 
 
 class FolderDocumentItem(BaseModel):
@@ -235,11 +252,13 @@ class FolderDocumentItem(BaseModel):
     created_at: datetime
     assigned_recipients: list[str] = Field(default_factory=list)
     assigned_devices: list[str] = Field(default_factory=list)
+    assignments: list[FolderGrantAssignment] = Field(default_factory=list)
 
 
 class OwnerFolderItem(BaseModel):
     folder_id: str
     name: str
+    expected_document_count: int | None = None
     created_at: datetime
     updated_at: datetime
     documents: list[FolderDocumentItem] = Field(default_factory=list)
@@ -263,6 +282,13 @@ class FolderAssignmentResponse(BaseModel):
     folder_name: str
     recipient_label: str
     files: list[FolderAssignmentCode]
+
+
+class FolderRevokeResponse(BaseModel):
+    status: str
+    revoked_grants: int
+    revoked_devices: int
+    invalidated_codes: int
 
 
 class RenewalRequestResponse(BaseModel):
@@ -307,8 +333,7 @@ class NotificationReadRequest(BaseModel):
     is_read: bool = True
 
 
-class OwnerChatRequestCreate(BaseModel):
-    grant_id: str = Field(..., min_length=10, max_length=64)
+class ChatRequestCreate(BaseModel):
     initial_message: str = Field(..., min_length=1, max_length=2000)
 
 
@@ -333,6 +358,32 @@ class ChatMessageDecision(BaseModel):
     approve: bool
 
 
+class ChatReportCreate(BaseModel):
+    reason: Literal["SPAM", "HARASSMENT", "INAPPROPRIATE_CONTENT", "OTHER"]
+    details: str | None = Field(default=None, max_length=500)
+    message_id: str | None = Field(default=None, min_length=10, max_length=64)
+
+
+class ChatReportDecision(BaseModel):
+    action: Literal["dismiss", "block_chat"]
+
+
+class ChatReportItem(BaseModel):
+    report_id: str
+    conversation_id: str
+    grant_id: str
+    message_id: str | None = None
+    reporter_role: str
+    recipient_label: str
+    document_title: str
+    reason: str
+    details: str | None = None
+    status: str
+    review_action: str | None = None
+    created_at: datetime
+    reviewed_at: datetime | None = None
+
+
 class ChatMessageItem(BaseModel):
     message_id: str
     sender_role: str
@@ -341,7 +392,14 @@ class ChatMessageItem(BaseModel):
     moderation_status: str
     created_at: datetime
     edited_at: datetime | None = None
+    delivered_at: datetime | None = None
     read_at: datetime | None = None
+
+
+class ChatSeenResponse(BaseModel):
+    status: str
+    updated_count: int
+    seen_at: datetime
 
 
 class ChatPresenceResponse(BaseModel):

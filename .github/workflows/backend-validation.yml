@@ -21,6 +21,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  android-unit-tests-no-apk:
+    name: Android unit tests only (no APK assembly)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout current Android source branch
+        uses: actions/checkout@v7
+        with:
+          ref: work/nonerror-batch-20261130
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: "15859902"
+          accept-android-sdk-licenses: true
+          packages: "platforms;android-36 platform-tools"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.3.1"
+          cache-provider: basic
+      - name: Run Android unit tests without assembling APK
+        run: timeout 15m gradle --no-daemon testDebugUnitTest
+
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -82,7 +112,7 @@ jobs:
           trap cleanup EXIT
           python -m alembic upgrade head
           actual_revision="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM alembic_version")"
-          test "$actual_revision" = "0015_pending_renewal_unique"
+          test "$actual_revision" = "0019_chat_message_delivery"
           fingerprint_length="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT character_maximum_length FROM information_schema.columns WHERE table_name = 'device_bindings' AND column_name = 'key_fingerprint'")"
           test "$fingerprint_length" = "64"
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.device_policy_states')" | grep -Fx "device_policy_states"
@@ -93,5 +123,5 @@ jobs:
         run: |
           rm -f migration-validation.db
           python -m alembic upgrade head
-          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0015_pending_renewal_unique', row; db.close()"
+          python -c "import sqlite3; db=sqlite3.connect('migration-validation.db'); row=db.execute('SELECT version_num FROM alembic_version').fetchone(); assert row and row[0] == '0019_chat_message_delivery', row; db.close()"
           rm -f migration-validation.db

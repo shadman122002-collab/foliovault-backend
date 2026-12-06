@@ -168,6 +168,7 @@ def test_owner_message_history_uses_canonical_owner_display_name():
         moderation_status="approved",
         created_at=created,
         edited_at=None,
+        delivered_at=None,
         read_at=None,
     )
     recipient_row = SimpleNamespace(
@@ -179,8 +180,20 @@ def test_owner_message_history_uses_canonical_owner_display_name():
         moderation_status="approved",
         created_at=created,
         edited_at=None,
+        delivered_at=None,
         read_at=None,
     )
 
     assert _chat_message_item(owner_row).sender_label == "FolioVault Owner"
     assert _chat_message_item(recipient_row).sender_label == "Recipient"
+
+
+def test_only_one_pending_chat_request_is_allowed_per_recipient_grant():
+    table = Base.metadata.tables["chat_message_requests"]
+    index = next(
+        item for item in table.indexes
+        if item.name == "uq_chat_message_requests_one_pending_per_grant"
+    )
+    assert index.unique is True
+    assert str(index.dialect_options["postgresql"]["where"]) == "status = 'pending'"
+    assert str(index.dialect_options["sqlite"]["where"]) == "status = 'pending'"

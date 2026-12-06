@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import hashlib
 import secrets
 import uuid
 
@@ -9,7 +10,7 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
@@ -32,7 +33,7 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, DevicePolicyState
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport, DevicePolicyState
 from app.chat_moderation import has_prohibited_language
 from app.models import (
     AccessEvent,
@@ -73,9 +74,12 @@ from app.schemas import (
     FolderRenameRequest,
     OwnerFolderItem,
     FolderDocumentItem,
+    FolderDeviceAssignment,
+    FolderGrantAssignment,
     FolderAssignRequest,
     FolderAssignmentCode,
     FolderAssignmentResponse,
+    FolderRevokeResponse,
     RenewalRequestResponse,
     OwnerRenewalRequestItem,
     RenewalDecisionRequest,
@@ -96,13 +100,17 @@ from app.schemas import (
     TokenExchangeRequest,
     TokenExchangeResponse,
     UpdateDocumentAccessRequest,
-    OwnerChatRequestCreate,
+    ChatRequestCreate,
     ChatRequestDecision,
     ChatRequestItem,
     ChatMessageCreate,
     ChatMessageDecision,
     ChatMessageItem,
+    ChatReportCreate,
+    ChatReportDecision,
+    ChatReportItem,
     ChatPresenceResponse,
+    ChatSeenResponse,
 )
 from app.security import (
     AuthorizedDeviceContext,
@@ -369,6 +377,8 @@ def owner_storage_inventory(
                 size_bytes=obj.size_bytes,
                 last_modified=obj.last_modified,
                 document_id=doc.id if doc else None,
+                folder_id=doc.folder_id if doc else None,
+                folder_name=doc.folder.name if doc and doc.folder else None,
                 title=doc.title if doc else obj.key.rsplit("/", 1)[-1],
                 recipient_label=doc.recipient_label if doc else None,
                 is_registered=is_registered,
@@ -503,7 +513,9 @@ def owner_login(
 
 
 @app.post("/api/v1/owner/auth/logout", response_model=OwnerActionResponse)
+@limiter.limit("10/minute")
 def owner_logout(
+    request: Request,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -513,7 +525,9 @@ def owner_logout(
 
 
 @app.post("/api/v1/owner/auth/revoke-sessions", response_model=OwnerActionResponse)
+@limiter.limit("5/hour")
 def owner_revoke_all_sessions(
+    request: Request,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -626,9 +640,50 @@ async def upload_document(
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
 
-    folder = db.get(Folder, folder_id) if folder_id else None
+    folder = (
+        db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+        if folder_id
+        else None
+    )
     if folder_id and folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+
+    if folder is not None:
+        plaintext_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        # Treat a repeated upload of the same content as an idempotent success.
+        # This safely recovers when the server committed the first request but
+        # the mobile client lost the response and retries the same PDF.
+        duplicate_document = db.scalar(
+            select(Document).where(
+                Document.folder_id == folder.id,
+                Document.plaintext_sha256 == plaintext_sha256,
+            )
+        )
+        if duplicate_document is not None:
+            return OwnerDocumentUploadResponse(
+                document_id=duplicate_document.id,
+                folder_id=duplicate_document.folder_id,
+                folder_name=folder.name,
+                title=duplicate_document.title,
+                recipient_label=duplicate_document.recipient_label,
+                file_size_bytes=duplicate_document.file_size_bytes,
+                page_count=duplicate_document.page_count,
+                is_enabled=duplicate_document.is_enabled,
+                created_at=ensure_utc(duplicate_document.created_at),
+            )
+
+        if folder.expected_document_count is not None:
+            current_count = db.scalar(
+                select(func.count(Document.id)).where(Document.folder_id == folder.id)
+            ) or 0
+            if current_count >= folder.expected_document_count:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "FOLDER_UPLOAD_COUNT_EXCEEDED",
+                        "message": "This Folder has already received its expected number of PDFs.",
+                    },
+                )
 
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
@@ -654,7 +709,10 @@ async def upload_document(
     )
     db.add(doc)
     db.flush()
-    db.add(RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label))
+    # Folder batches are not assigned to a real Recipient until the Owner
+    # assigns the completed Folder. Do not create a live placeholder grant.
+    if folder is None:
+        db.add(RecipientGrant(document_id=doc.id, recipient_label=doc.recipient_label))
     db.commit()
     db.refresh(doc)
 
@@ -729,14 +787,67 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
     return items
 
 
+def _owner_folder_document_item(db: Session, doc: Document) -> FolderDocumentItem:
+    grants = db.scalars(
+        select(RecipientGrant).where(RecipientGrant.document_id == doc.id).order_by(RecipientGrant.created_at)
+    ).all()
+    assignments = []
+    for grant in grants:
+        devices = db.scalars(
+            select(DeviceBinding).where(DeviceBinding.grant_id == grant.id).order_by(DeviceBinding.created_at.desc())
+        ).all()
+        assignments.append(FolderGrantAssignment(
+            grant_id=grant.id,
+            recipient_label=grant.recipient_label,
+            is_revoked=grant.is_revoked,
+            devices=[
+                FolderDeviceAssignment(
+                    device_id=device.id,
+                    device_label=device.device_label,
+                    is_revoked=device.is_revoked,
+                    access_expires_at=ensure_utc(device.access_expires_at),
+                )
+                for device in devices
+            ],
+        ))
+    active_devices = db.scalars(
+        select(DeviceBinding).where(
+            DeviceBinding.document_id == doc.id,
+            DeviceBinding.is_revoked.is_(False),
+        )
+    ).all()
+    return FolderDocumentItem(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+        assigned_recipients=sorted({grant.recipient_label for grant in grants if not grant.is_revoked}),
+        assigned_devices=sorted({device.device_label for device in active_devices}),
+        assignments=assignments,
+    )
+
+
 @app.post("/api/v1/owner/folders", response_model=OwnerFolderItem, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_owner_session)])
 @limiter.limit("30/hour")
 def owner_create_folder(request: Request, body: FolderCreateRequest, db: Session = Depends(get_db)):
-    folder = Folder(name=body.name.strip())
+    folder = Folder(
+        name=body.name.strip(),
+        expected_document_count=body.expected_document_count,
+    )
     db.add(folder)
     db.commit()
     db.refresh(folder)
-    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=[])
+    return OwnerFolderItem(
+        folder_id=folder.id,
+        name=folder.name,
+        expected_document_count=folder.expected_document_count,
+        created_at=ensure_utc(folder.created_at),
+        updated_at=ensure_utc(folder.updated_at),
+        documents=[],
+    )
 
 
 @app.get("/api/v1/owner/folders", response_model=list[OwnerFolderItem], dependencies=[Depends(require_owner_session)])
@@ -748,11 +859,8 @@ def owner_list_folders(request: Request, db: Session = Depends(get_db)):
         docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
         items = []
         for doc in docs:
-            grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
-            assigned = sorted({g.recipient_label for g in grants if not g.is_revoked})
-            devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
-            items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=assigned, assigned_devices=sorted({d.device_label for d in devices})))
-        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
+            items.append(_owner_folder_document_item(db, doc))
+        result.append(OwnerFolderItem(folder_id=folder.id, name=folder.name, expected_document_count=folder.expected_document_count, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items))
     return result
 
 
@@ -768,23 +876,75 @@ def owner_rename_folder(request: Request, folder_id: str, body: FolderRenameRequ
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
     items = []
     for doc in docs:
-        grants = db.scalars(select(RecipientGrant).where(RecipientGrant.document_id == doc.id)).all()
-        devices = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == doc.id, DeviceBinding.is_revoked.is_(False))).all()
-        items.append(FolderDocumentItem(document_id=doc.id, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at), assigned_recipients=sorted({g.recipient_label for g in grants if not g.is_revoked}), assigned_devices=sorted({d.device_label for d in devices})))
-    return OwnerFolderItem(folder_id=folder.id, name=folder.name, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
+        items.append(_owner_folder_document_item(db, doc))
+    return OwnerFolderItem(folder_id=folder.id, name=folder.name, expected_document_count=folder.expected_document_count, created_at=ensure_utc(folder.created_at), updated_at=ensure_utc(folder.updated_at), documents=items)
 
 
 @app.post("/api/v1/owner/folders/{folder_id}/documents/{document_id}", response_model=OwnerDocumentUploadResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("60/minute")
 def owner_add_document_to_folder(request: Request, folder_id: str, document_id: str, db: Session = Depends(get_db)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     doc = db.get(Document, document_id)
     if folder is None or doc is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_OR_DOCUMENT_NOT_FOUND", "message": "Folder or PDF not found."})
+    if doc.folder_id == folder.id:
+        return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+    if folder.expected_document_count is not None:
+        current_count = db.scalar(
+            select(func.count(Document.id)).where(Document.folder_id == folder.id)
+        ) or 0
+        if current_count >= folder.expected_document_count:
+            raise HTTPException(status_code=409, detail={"code": "FOLDER_UPLOAD_COUNT_EXCEEDED", "message": "This Folder has already received its expected number of PDFs."})
+    previous_folder = db.get(Folder, doc.folder_id) if doc.folder_id else None
+    if previous_folder is not None and previous_folder.id != folder.id:
+        if previous_folder.expected_document_count is not None:
+            remaining_count = db.scalar(
+                select(func.count(Document.id)).where(
+                    Document.folder_id == previous_folder.id,
+                    Document.id != doc.id,
+                )
+            ) or 0
+            previous_folder.expected_document_count = remaining_count if remaining_count > 0 else None
+        previous_folder.updated_at = datetime.now(timezone.utc)
     doc.folder_id = folder.id
     folder.updated_at = datetime.now(timezone.utc)
     db.commit()
     return OwnerDocumentUploadResponse(document_id=doc.id, folder_id=folder.id, folder_name=folder.name, title=doc.title, recipient_label=doc.recipient_label, file_size_bytes=doc.file_size_bytes, page_count=doc.page_count, is_enabled=doc.is_enabled, created_at=ensure_utc(doc.created_at))
+
+
+@app.delete(
+    "/api/v1/owner/folders/{folder_id}/documents/{document_id}",
+    response_model=OwnerActionResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("60/hour")
+def owner_remove_document_from_folder(
+    request: Request,
+    folder_id: str,
+    document_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    doc = db.get(Document, document_id)
+    if folder is None or doc is None or doc.folder_id != folder.id:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "FOLDER_DOCUMENT_NOT_FOUND", "message": "PDF is not part of this Folder."},
+        )
+    # Detaching changes organization only; existing Recipient grants, device bindings and encrypted blob stay intact.
+    now = datetime.now(timezone.utc)
+    if folder.expected_document_count is not None:
+        remaining_count = db.scalar(
+            select(func.count(Document.id)).where(
+                Document.folder_id == folder.id,
+                Document.id != doc.id,
+            )
+        ) or 0
+        folder.expected_document_count = remaining_count if remaining_count > 0 else None
+    doc.folder_id = None
+    folder.updated_at = now
+    db.commit()
+    return OwnerActionResponse(status="document_removed_from_folder")
 
 
 @app.delete("/api/v1/owner/folders/{folder_id}", response_model=OwnerActionResponse, dependencies=[Depends(require_owner_session)])
@@ -819,15 +979,40 @@ def _create_activation_code(db: Session, doc: Document, grant: RecipientGrant, s
 @app.post("/api/v1/owner/folders/{folder_id}/assign", response_model=FolderAssignmentResponse, dependencies=[Depends(require_owner_session)])
 @limiter.limit("20/hour")
 def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequest, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    folder = db.get(Folder, folder_id)
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
     if folder is None:
         raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
     docs = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at)).all()
     if not docs:
         raise HTTPException(status_code=409, detail={"code": "EMPTY_FOLDER", "message": "Add at least one PDF before assigning this Folder."})
+    if folder.expected_document_count is not None and len(docs) != folder.expected_document_count:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "FOLDER_UPLOAD_INCOMPLETE",
+                "message": f"This Folder expects {folder.expected_document_count} PDF(s), but {len(docs)} are currently uploaded.",
+            },
+        )
     if any(not doc.is_enabled for doc in docs):
         raise HTTPException(status_code=409, detail={"code": "FOLDER_CONTAINS_DISABLED_PDF", "message": "Enable every PDF before assigning the Folder."})
     recipient_label = body.recipient_label.strip()
+    document_ids = [doc.id for doc in docs]
+    existing_grants = db.scalars(
+        select(RecipientGrant).where(
+            RecipientGrant.document_id.in_(document_ids),
+            func.lower(RecipientGrant.recipient_label) == recipient_label.lower(),
+            RecipientGrant.is_revoked.is_(False),
+        )
+    ).all()
+    if existing_grants:
+        existing_document_ids = {grant.document_id for grant in existing_grants}
+        code = "FOLDER_ALREADY_ASSIGNED" if existing_document_ids == set(document_ids) else "FOLDER_ASSIGNMENT_CONFLICT"
+        message = (
+            "This Folder already has an active assignment for this Recipient. Refresh the Folder inventory instead of assigning it again."
+            if code == "FOLDER_ALREADY_ASSIGNED"
+            else "Some PDFs already have active grants for this Recipient. Reconcile the existing assignment before continuing."
+        )
+        raise HTTPException(status_code=409, detail={"code": code, "message": message})
     now = datetime.now(timezone.utc)
     expiry = now + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
     codes = []
@@ -846,6 +1031,79 @@ def owner_assign_folder(request: Request, folder_id: str, body: FolderAssignRequ
         db.rollback()
         raise
     return FolderAssignmentResponse(folder_id=folder.id, folder_name=folder.name, recipient_label=recipient_label, files=codes)
+
+
+@app.post(
+    "/api/v1/owner/folders/{folder_id}/revoke",
+    response_model=FolderRevokeResponse,
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("20/hour")
+def owner_revoke_folder_access(
+    request: Request,
+    folder_id: str,
+    db: Session = Depends(get_db),
+):
+    folder = db.get(Folder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+    documents = db.scalars(select(Document).where(Document.folder_id == folder.id)).all()
+    document_by_id = {document.id: document for document in documents}
+    document_ids = list(document_by_id)
+    if not document_ids:
+        return FolderRevokeResponse(
+            status="folder_access_revoked",
+            revoked_grants=0,
+            revoked_devices=0,
+            invalidated_codes=0,
+        )
+
+    grants = db.scalars(
+        select(RecipientGrant).where(
+            RecipientGrant.document_id.in_(document_ids),
+            RecipientGrant.is_revoked.is_(False),
+        )
+    ).all()
+    now = datetime.now(timezone.utc)
+    revoked_devices = 0
+    invalidated_codes = 0
+    for grant in grants:
+        document = document_by_id.get(grant.document_id)
+        devices = db.scalars(
+            select(DeviceBinding).where(
+                DeviceBinding.grant_id == grant.id,
+                DeviceBinding.is_revoked.is_(False),
+            )
+        ).all()
+        if document is not None:
+            _record_access_event(db, "folder_access_revoked", document, grant)
+        grant.is_revoked = True
+        grant.revoked_at = now
+        for device in devices:
+            device.is_revoked = True
+            device.revoked_at = now
+            revoked_devices += 1
+            if document is not None:
+                _record_access_event(db, "folder_device_revoked", document, grant, device)
+        codes = db.scalars(
+            select(ActivationCode).where(
+                ActivationCode.grant_id == grant.id,
+                ActivationCode.is_consumed.is_(False),
+                ActivationCode.is_invalidated.is_(False),
+            )
+        ).all()
+        for code in codes:
+            code.is_invalidated = True
+            invalidated_codes += 1
+        purge_watermarked_page_cache(f"{grant.document_id}:{grant.id}")
+
+    db.commit()
+    return FolderRevokeResponse(
+        status="folder_access_revoked",
+        revoked_grants=len(grants),
+        revoked_devices=revoked_devices,
+        invalidated_codes=invalidated_codes,
+    )
 
 
 @app.post("/api/v1/owner/documents/{document_id}/activation-code", response_model=GenerateActivationCodeResponse, dependencies=[Depends(require_owner_session)])
@@ -954,6 +1212,7 @@ def owner_delete_document(
 
     # Disable access and revoke every grant/device before deleting the object.
     now = datetime.now(timezone.utc)
+    parent_folder_id = doc.folder_id
     _record_access_event(db, "document_deleted", doc)
     doc.is_enabled = False
     db.execute(
@@ -987,6 +1246,17 @@ def owner_delete_document(
             },
         ) from exc
 
+    if parent_folder_id:
+        parent_folder = db.get(Folder, parent_folder_id)
+        if parent_folder is not None and parent_folder.expected_document_count is not None:
+            remaining_count = db.scalar(
+                select(func.count(Document.id)).where(
+                    Document.folder_id == parent_folder.id,
+                    Document.id != doc.id,
+                )
+            ) or 0
+            parent_folder.expected_document_count = remaining_count if remaining_count > 0 else None
+            parent_folder.updated_at = now
     db.delete(doc)
     db.commit()
     return OwnerActionResponse(status="document_deleted")
@@ -1812,25 +2082,32 @@ def _reject_chat_request_opening_message(
         opening_message.moderation_reason = "request_declined"
 
 
-@app.post("/api/v1/owner/chat/requests", response_model=ChatRequestItem)
-@limiter.limit("10/hour")
-def owner_create_chat_request(
+@app.post("/api/v1/chat/requests", response_model=ChatRequestItem, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/hour")
+def recipient_create_chat_request(
     request: Request,
-    body: OwnerChatRequestCreate,
-    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    body: ChatRequestCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
     db: Session = Depends(get_db),
 ):
-    """Owner opens a text-only chat request for one specific recipient grant."""
+    """Recipient requests a private chat from their grant-bound approved device."""
     initial_message = body.initial_message.strip()
     if not initial_message:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_MESSAGE", "message": "Message cannot be empty."})
-    grant = db.get(RecipientGrant, body.grant_id)
-    if grant is None or grant.is_revoked:
-        raise HTTPException(status_code=404, detail={"code": "GRANT_NOT_FOUND", "message": "Active recipient grant not found."})
-    document = db.get(Document, grant.document_id)
-    if document is None or not document.is_enabled:
-        raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": "The document is not active."})
-    _enforce_chat_language(db, grant.id, "owner", initial_message)
+
+    grant = auth.grant
+    document = auth.document
+    if grant.is_revoked or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "This recipient grant is not active."})
+
+    _enforce_chat_language(
+        db,
+        grant.id,
+        "recipient",
+        initial_message,
+        auth.device.key_fingerprint,
+    )
+
     conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant.id))
     if conversation is None:
         conversation = ChatConversation(grant_id=grant.id, is_closed=False)
@@ -1838,16 +2115,27 @@ def owner_create_chat_request(
         db.flush()
     elif conversation.is_closed:
         raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat has been closed."})
+
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.grant_id == grant.id,
+            ChatMessageRequest.status == "accepted",
+        ).limit(1)
+    )
+    if accepted is not None:
+        raise HTTPException(status_code=409, detail={"code": "CHAT_ALREADY_ACCEPTED", "message": "A private chat is already active for this recipient grant."})
+
     pending = db.scalar(
-        select(ChatMessageRequest).where(
+        select(ChatMessageRequest.id).where(
             ChatMessageRequest.grant_id == grant.id,
             ChatMessageRequest.status == "pending",
-        )
+        ).limit(1)
     )
     if pending is not None:
-        raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A message request is already pending."})
+        raise HTTPException(status_code=409, detail={"code": "REQUEST_PENDING", "message": "A chat request is already waiting for Owner approval."})
+
     now = datetime.now(timezone.utc)
-    _touch_chat_presence(conversation, "owner", now)
+    _touch_chat_presence(conversation, "recipient", now)
     message_request = ChatMessageRequest(
         conversation_id=conversation.id,
         grant_id=grant.id,
@@ -1856,20 +2144,36 @@ def owner_create_chat_request(
     )
     db.add(message_request)
     db.flush()
-    # Held for moderation; not delivered to the recipient until a moderation workflow approves it.
     db.add(ChatMessage(
         conversation_id=conversation.id,
         message_request_id=message_request.id,
-        sender_role="owner",
-        sender_label="FolioVault Owner",
+        sender_role="recipient",
+        sender_label=grant.recipient_label,
         body=initial_message,
         moderation_status="pending_review",
     ))
-    db.commit()
+    db.add(AppNotification(
+        recipient_role="owner",
+        recipient_id=None,
+        notification_type="CHAT_REQUEST_RECEIVED",
+        title="New private chat request",
+        body=f"{grant.recipient_label} requested a chat for {document.title}.",
+        related_id=message_request.id,
+        is_read=False,
+        created_at=now,
+    ))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "REQUEST_PENDING", "message": "A chat request is already waiting for Owner approval."},
+        )
     db.refresh(message_request)
     return ChatRequestItem(
         request_id=message_request.id,
-        conversation_id=conversation.id,
+        conversation_id=message_request.conversation_id,
         status=message_request.status,
         initial_message=message_request.initial_message,
         created_at=message_request.created_at,
@@ -1894,16 +2198,6 @@ def recipient_list_chat_requests(
     conversation_ids = {row.conversation_id for row in rows}
     if conversation_ids:
         active_at = datetime.now(timezone.utc)
-        request_ids = [row.id for row in rows]
-        opening_messages = db.scalars(
-            select(ChatMessage).where(
-                ChatMessage.message_request_id.in_(request_ids),
-                ChatMessage.read_at.is_(None),
-                ChatMessage.is_deleted.is_(False),
-            )
-        ).all()
-        for message in opening_messages:
-            message.read_at = active_at
         conversations = db.scalars(select(ChatConversation).where(ChatConversation.id.in_(conversation_ids))).all()
         for conversation in conversations:
             _touch_chat_presence(conversation, "recipient", active_at)
@@ -1921,30 +2215,64 @@ def recipient_list_chat_requests(
     ]
 
 
-@app.post("/api/v1/chat/requests/{request_id}/decision", response_model=ChatRequestItem)
+@app.post("/api/v1/owner/chat/requests/{request_id}/decision", response_model=ChatRequestItem)
 @limiter.limit("10/minute")
-def recipient_decide_chat_request(
+def owner_decide_chat_request(
     request: Request,
     request_id: str,
     body: ChatRequestDecision,
-    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    """Recipient accepts or rejects a request only from their grant-bound device."""
+    """Only the Owner can accept or reject a request created by a bound Recipient device."""
     row = db.get(ChatMessageRequest, request_id)
-    if row is None or row.grant_id != auth.grant.id:
+    if row is None:
         raise HTTPException(status_code=404, detail={"code": "CHAT_REQUEST_NOT_FOUND", "message": "Chat request not found."})
     if row.status != "pending":
         raise HTTPException(status_code=409, detail={"code": "CHAT_REQUEST_ALREADY_DECIDED", "message": "This request has already been decided."})
+
+    grant = db.get(RecipientGrant, row.grant_id)
+    document = db.get(Document, grant.document_id) if grant is not None else None
     conversation = db.get(ChatConversation, row.conversation_id)
+    if grant is None or grant.is_revoked or document is None or not document.is_enabled:
+        raise HTTPException(status_code=403, detail={"code": "GRANT_INACTIVE", "message": "The recipient grant is not active."})
     if conversation is None or conversation.is_closed:
         raise HTTPException(status_code=409, detail={"code": "CHAT_CLOSED", "message": "This chat is unavailable."})
+
+    now = datetime.now(timezone.utc)
     row.status = "accepted" if body.accept else "rejected"
-    row.decided_at = datetime.now(timezone.utc)
+    row.decided_at = now
+    conversation.updated_at = now
+    _touch_chat_presence(conversation, "owner", now)
     if not body.accept:
-        _reject_chat_request_opening_message(db, row, row.decided_at)
-    conversation.updated_at = row.decided_at
-    _touch_chat_presence(conversation, "recipient", row.decided_at)
+        _reject_chat_request_opening_message(db, row, now)
+
+    active_device = db.scalar(
+        select(DeviceBinding)
+        .where(
+            DeviceBinding.grant_id == grant.id,
+            DeviceBinding.is_revoked.is_(False),
+        )
+        .order_by(DeviceBinding.created_at.desc())
+        .limit(1)
+    )
+    if active_device is not None:
+        notification_type = "CHAT_REQUEST_APPROVED" if body.accept else "CHAT_REQUEST_REJECTED"
+        db.add(AppNotification(
+            recipient_role="recipient",
+            recipient_id=active_device.id,
+            notification_type=notification_type,
+            title="Chat request approved" if body.accept else "Chat request rejected",
+            body=(
+                "FolioVault Owner approved your private chat request."
+                if body.accept
+                else "FolioVault Owner rejected your private chat request."
+            ),
+            related_id=row.id,
+            is_read=False,
+            created_at=now,
+        ))
+
     db.commit()
     db.refresh(row)
     return ChatRequestItem(
@@ -1956,7 +2284,6 @@ def recipient_decide_chat_request(
         decided_at=row.decided_at,
     )
 
-
 def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
     return ChatMessageItem(
         message_id=row.id,
@@ -1966,8 +2293,41 @@ def _chat_message_item(row: ChatMessage) -> ChatMessageItem:
         moderation_status=row.moderation_status,
         created_at=row.created_at,
         edited_at=row.edited_at,
+        delivered_at=row.delivered_at,
         read_at=row.read_at,
     )
+
+
+def _mark_chat_messages_delivered(
+    rows: list[ChatMessage],
+    viewer_role: str,
+    now: datetime,
+) -> None:
+    other_role = "owner" if viewer_role == "recipient" else "recipient"
+    for row in rows:
+        if row.sender_role == other_role and row.delivered_at is None:
+            row.delivered_at = now
+
+
+def _mark_chat_messages_seen(
+    db: Session,
+    conversation_id: str,
+    viewer_role: str,
+    now: datetime,
+) -> int:
+    sender_role = "owner" if viewer_role == "recipient" else "recipient"
+    rows = db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.conversation_id == conversation_id,
+            ChatMessage.sender_role == sender_role,
+            ChatMessage.delivered_at.is_not(None),
+            ChatMessage.read_at.is_(None),
+            ChatMessage.is_deleted.is_(False),
+        )
+    ).all()
+    for row in rows:
+        row.read_at = now
+    return len(rows)
 
 
 def _touch_chat_presence(conversation: ChatConversation, role: str, now: datetime) -> None:
@@ -2161,12 +2521,8 @@ def recipient_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "recipient")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    changed = False
-    for row in visible_rows:
-        if row.sender_role == "owner" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
-    if changed or conversation.recipient_last_active_at == now:
+    _mark_chat_messages_delivered(visible_rows, "recipient", now)
+    if visible_rows or conversation.recipient_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
 
@@ -2188,6 +2544,19 @@ def owner_list_chat_requests(
         .order_by(ChatMessageRequest.created_at.desc())
         .limit(50)
     ).all()
+    if rows:
+        now = datetime.now(timezone.utc)
+        request_ids = [row.id for row in rows]
+        opening_messages = db.scalars(
+            select(ChatMessage).where(
+                ChatMessage.message_request_id.in_(request_ids),
+                ChatMessage.delivered_at.is_(None),
+                ChatMessage.is_deleted.is_(False),
+            )
+        ).all()
+        _mark_chat_messages_delivered(opening_messages, "owner", now)
+        _touch_chat_presence(conversation, "owner", now)
+        db.commit()
     return [
         ChatRequestItem(
             request_id=row.id,
@@ -2238,12 +2607,8 @@ def owner_list_chat_messages(
     visible_rows = [row for row in rows if _chat_message_visible_in_timeline(row, "owner")]
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    changed = False
-    for row in visible_rows:
-        if row.sender_role == "recipient" and row.moderation_status == "approved" and row.read_at is None:
-            row.read_at = now
-            changed = True
-    if changed or conversation.owner_last_active_at == now:
+    _mark_chat_messages_delivered(visible_rows, "owner", now)
+    if visible_rows or conversation.owner_last_active_at == now:
         db.commit()
     return [_chat_message_item(row) for row in visible_rows]
 
@@ -2279,9 +2644,7 @@ def recipient_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "recipient", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    _mark_chat_messages_delivered(rows, "recipient", now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
 
@@ -2311,11 +2674,51 @@ def owner_list_chat_review_queue(
     rows = list(reversed(rows))
     now = datetime.now(timezone.utc)
     _touch_chat_presence(conversation, "owner", now)
-    for row in rows:
-        if row.read_at is None:
-            row.read_at = now
+    _mark_chat_messages_delivered(rows, "owner", now)
     db.commit()
     return [_chat_message_item(row) for row in rows]
+
+
+@app.post(
+    "/api/v1/chat/conversations/{conversation_id}/seen",
+    response_model=ChatSeenResponse,
+)
+@limiter.limit("30/minute")
+def recipient_mark_chat_seen(
+    request: Request,
+    conversation_id: str,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    updated = _mark_chat_messages_seen(db, conversation.id, "recipient", now)
+    _touch_chat_presence(conversation, "recipient", now)
+    db.commit()
+    return ChatSeenResponse(status="seen", updated_count=updated, seen_at=now)
+
+
+@app.post(
+    "/api/v1/owner/chat/grants/{grant_id}/seen",
+    response_model=ChatSeenResponse,
+)
+@limiter.limit("30/minute")
+def owner_mark_chat_seen(
+    request: Request,
+    grant_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == grant_id))
+    if conversation is None or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    now = datetime.now(timezone.utc)
+    updated = _mark_chat_messages_seen(db, conversation.id, "owner", now)
+    _touch_chat_presence(conversation, "owner", now)
+    db.commit()
+    return ChatSeenResponse(status="seen", updated_count=updated, seen_at=now)
 
 
 @app.post("/api/v1/chat/messages/{message_id}/review", response_model=ChatMessageItem)
@@ -2341,6 +2744,194 @@ def recipient_review_owner_message(
     db.commit()
     db.refresh(row)
     return _chat_message_item(row)
+
+
+@app.post(
+    "/api/v1/chat/conversations/{conversation_id}/reports",
+    response_model=ChatReportItem,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("5/hour")
+def recipient_create_chat_report(
+    request: Request,
+    conversation_id: str,
+    body: ChatReportCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    """Allow the bound Recipient device to report its own active chat."""
+    conversation = db.get(ChatConversation, conversation_id)
+    if conversation is None or conversation.grant_id != auth.grant.id or conversation.is_closed:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_NOT_FOUND", "message": "Chat conversation not found."})
+    accepted = db.scalar(
+        select(ChatMessageRequest.id).where(
+            ChatMessageRequest.conversation_id == conversation.id,
+            ChatMessageRequest.status == "accepted",
+        )
+    )
+    if accepted is None:
+        raise HTTPException(status_code=403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Only an approved chat can be reported."})
+
+    message = None
+    if body.message_id:
+        message = db.get(ChatMessage, body.message_id)
+        if message is None or message.conversation_id != conversation.id:
+            raise HTTPException(status_code=404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "Reported message not found in this chat."})
+
+    grant = auth.grant
+    document = auth.document
+    now = datetime.now(timezone.utc)
+    report = ChatReport(
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=message.id if message else None,
+        reporter_role="recipient",
+        reason=body.reason,
+        details=body.details.strip() if body.details and body.details.strip() else None,
+        status="OPEN",
+        created_at=now,
+    )
+    db.add(report)
+    db.flush()  # Ensure the report UUID exists before linking its owner notification.
+    db.add(AppNotification(
+        recipient_role="owner",
+        recipient_id=None,
+        notification_type="CHAT_REPORT_RECEIVED",
+        title="Chat report received",
+        body=f"{grant.recipient_label} reported the chat for {document.title}.",
+        related_id=report.id,
+        is_read=False,
+        created_at=now,
+    ))
+    db.commit()
+    db.refresh(report)
+    return ChatReportItem(
+        report_id=report.id,
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=report.message_id,
+        reporter_role=report.reporter_role,
+        recipient_label=grant.recipient_label,
+        document_title=document.title,
+        reason=report.reason,
+        details=report.details,
+        status=report.status,
+        review_action=report.review_action,
+        created_at=ensure_utc(report.created_at),
+        reviewed_at=report.reviewed_at,
+    )
+
+
+@app.get(
+    "/api/v1/owner/chat/reports",
+    response_model=list[ChatReportItem],
+    dependencies=[Depends(require_owner_session)],
+)
+@limiter.limit("30/minute")
+def owner_list_chat_reports(request: Request, db: Session = Depends(get_db)):
+    reports = db.scalars(
+        select(ChatReport).order_by(ChatReport.created_at.desc()).limit(100)
+    ).all()
+    result = []
+    for report in reports:
+        grant = db.get(RecipientGrant, report.grant_id)
+        conversation = db.get(ChatConversation, report.conversation_id)
+        document = db.get(Document, grant.document_id) if grant else None
+        if grant is None or document is None or conversation is None:
+            continue
+        result.append(ChatReportItem(
+            report_id=report.id,
+            conversation_id=conversation.id,
+            grant_id=grant.id,
+            message_id=report.message_id,
+            reporter_role=report.reporter_role,
+            recipient_label=grant.recipient_label,
+            document_title=document.title,
+            reason=report.reason,
+            details=report.details,
+            status=report.status,
+            review_action=report.review_action,
+            created_at=ensure_utc(report.created_at),
+            reviewed_at=ensure_utc(report.reviewed_at) if report.reviewed_at else None,
+        ))
+    return result
+
+
+@app.post(
+    "/api/v1/owner/chat/reports/{report_id}/decision",
+    response_model=ChatReportItem,
+)
+@limiter.limit("20/hour")
+def owner_decide_chat_report(
+    request: Request,
+    report_id: str,
+    body: ChatReportDecision,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    report = db.get(ChatReport, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail={"code": "CHAT_REPORT_NOT_FOUND", "message": "Chat report not found."})
+    if report.status != "OPEN":
+        raise HTTPException(status_code=409, detail={"code": "CHAT_REPORT_ALREADY_REVIEWED", "message": "This report has already been reviewed."})
+
+    grant = db.get(RecipientGrant, report.grant_id)
+    document = db.get(Document, grant.document_id) if grant else None
+    conversation = db.get(ChatConversation, report.conversation_id)
+    if grant is None or document is None or conversation is None:
+        raise HTTPException(status_code=409, detail={"code": "CHAT_REPORT_CONTEXT_MISSING", "message": "The report's chat or grant is no longer available."})
+
+    now = datetime.now(timezone.utc)
+    if body.action == "block_chat":
+        # Block only this chat conversation. PDF access and the Recipient's device grant are unchanged.
+        conversation.is_closed = True
+        conversation.updated_at = now
+        report.status = "ACTIONED"
+        report.review_action = "BLOCK_CHAT"
+    else:
+        report.status = "DISMISSED"
+        report.review_action = "DISMISSED"
+    report.reviewed_at = now
+    report.reviewed_by = "FolioVault Owner"
+
+    active_device = db.scalar(
+        select(DeviceBinding).where(
+            DeviceBinding.grant_id == grant.id,
+            DeviceBinding.is_revoked.is_(False),
+        ).order_by(DeviceBinding.created_at.desc()).limit(1)
+    )
+    if active_device is not None:
+        db.add(AppNotification(
+            recipient_role="recipient",
+            recipient_id=active_device.id,
+            notification_type="CHAT_BLOCKED" if body.action == "block_chat" else "CHAT_REPORT_REVIEWED",
+            title="Chat access blocked" if body.action == "block_chat" else "Chat report reviewed",
+            body=(
+                "FolioVault Owner closed this chat for this document. Your PDF access is unchanged."
+                if body.action == "block_chat"
+                else "FolioVault Owner reviewed your chat report."
+            ),
+            related_id=report.id,
+            is_read=False,
+            created_at=now,
+        ))
+    db.commit()
+    db.refresh(report)
+    return ChatReportItem(
+        report_id=report.id,
+        conversation_id=conversation.id,
+        grant_id=grant.id,
+        message_id=report.message_id,
+        reporter_role=report.reporter_role,
+        recipient_label=grant.recipient_label,
+        document_title=document.title,
+        reason=report.reason,
+        details=report.details,
+        status=report.status,
+        review_action=report.review_action,
+        created_at=ensure_utc(report.created_at),
+        reviewed_at=ensure_utc(report.reviewed_at),
+    )
 
 
 @app.post("/api/v1/owner/chat/grants/{grant_id}/language-ban/reset", response_model=OwnerActionResponse)
