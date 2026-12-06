@@ -121,3 +121,12 @@ The user has explicitly reaffirmed the importance of nature scenes, nature backg
 ## Acceptance boundary
 
 This is a traceability record, not a completion certificate. Source mapping is not visual/runtime/device acceptance. No Gradle build, Kotlin compilation, lint, unit/UI/Android test, CI, emulator, screenshot render, APK or physical-device acceptance has been run or is authorized before the complete Owner + Recipient UI source gate. A source-only route/state completeness review must precede the pre-test report.
+
+## Current Reader fold-posture implementation update — 2026-12-06
+
+The active Reader source now supplements the earlier window-adaptive shell with coordinate-aware physical fold layouts:
+- Vertical separating fold/book posture: left Reader control pane, measured hinge gutter and right protected page viewport.
+- Horizontal separating fold/tabletop posture: upper controls, hinge gutter and lower protected page viewport.
+- Both layouts check minimum usable pane dimensions and fall back to a resize/close state rather than spanning the separating hinge.
+- Compact windows retain the normal single-pane Reader. All compositions reuse the same page-fetch, scroll, zoom/pan, Lamp and privacy state.
+- Source-only implementation is present. Real foldable posture, occlusion, keyboard/IME, screenshot, TalkBack and visual acceptance remain pending.
