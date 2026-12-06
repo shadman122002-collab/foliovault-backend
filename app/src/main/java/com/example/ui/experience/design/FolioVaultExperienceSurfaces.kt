@@ -1,7 +1,6 @@
 package com.example.ui.experience.design
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,10 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil.compose.rememberAsyncImagePainter
 
 enum class FolioAtmosphereScene {
     WELCOME,
@@ -31,9 +27,9 @@ enum class FolioAtmosphereScene {
 }
 
 /**
- * G0 atmospheric base. The photo is decorative, static and public; the native pearl
- * gradient remains underneath so the screen remains coherent when the image is offline.
- * Do not place dense information directly on the photo or use this layer in G4 reading.
+ * G0 atmosphere veil. The root owns the native gradient and the single bounded,
+ * RAM-only nature-photo layer; this surface adds only the translucent glaze.
+ * Dense information stays on G3/G4 surfaces rather than directly on the photograph.
  */
 @Composable
 fun FolioVaultAtmosphere(
@@ -41,54 +37,29 @@ fun FolioVaultAtmosphere(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val photo = when (scene) {
-        FolioAtmosphereScene.WELCOME ->
-            "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
-        FolioAtmosphereScene.WORKSPACE ->
-            "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
-        FolioAtmosphereScene.QUIET -> null
-    }
-    val photoAlpha = when (scene) {
-        FolioAtmosphereScene.WELCOME -> 0.38f
-        FolioAtmosphereScene.WORKSPACE -> 0.16f
-        FolioAtmosphereScene.QUIET -> 0f
+    val glaze = when (scene) {
+        FolioAtmosphereScene.WELCOME -> listOf(
+            FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.30f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.52f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.72f),
+        )
+        FolioAtmosphereScene.WORKSPACE -> listOf(
+            FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.40f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.66f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.82f),
+        )
+        FolioAtmosphereScene.QUIET -> listOf(
+            FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.48f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.76f),
+            FolioExperienceColors.CanvasPearl.copy(alpha = 0.90f),
+        )
     }
 
-    Box(
-        modifier = modifier
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        FolioExperienceColors.CanvasPearl,
-                        FolioExperienceColors.CanvasCool,
-                        FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
-                    ),
-                ),
-            ),
-    ) {
-        if (photo != null) {
-            Image(
-                painter = rememberAsyncImagePainter(model = photo),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = photoAlpha },
-            )
-        }
-
+    Box(modifier = modifier) {
         Box(
             Modifier
                 .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.48f),
-                            FolioExperienceColors.CanvasPearl.copy(alpha = 0.76f),
-                            FolioExperienceColors.CanvasPearl.copy(alpha = 0.90f),
-                        ),
-                    ),
-                ),
+                .background(Brush.verticalGradient(colors = glaze)),
         )
         content()
     }
