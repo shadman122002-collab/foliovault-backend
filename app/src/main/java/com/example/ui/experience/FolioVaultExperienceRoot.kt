@@ -417,7 +417,6 @@ fun FolioVaultExperienceRoot(
                                     onUploadAccepted = {
                                         ownerTransientRoute = ""
                                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                        ownerViewModel.refreshDocuments()
                                     },
                                 )
 
