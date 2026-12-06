@@ -6,7 +6,7 @@
 
 ## Connected presentation architecture
 
-`MainActivity` now renders `FolioVaultExperienceRoot`; the superseded five-file `ui/v2` presentation package has been deleted from `main`. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` from Owner credential / Recipient activation / Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
+`MainActivity` now renders `FolioVaultExperienceRoot`; the superseded five-file `ui/v2` presentation package has been deleted from `main`. The existing Owner/Recipient ViewModels and repositories remain the single source of business state and API behavior. The Activity now collects both ViewModel state flows, enforces `FLAG_SECURE` for Owner credential entry, a visible Owner one-time activation code, Recipient activation code and protected Reader state, and reconnects Recipient pause/resume handling through lifecycle and window-focus callbacks.
 
 The new presentation code is isolated under `app/src/main/java/com/example/ui/experience/`. The obsolete `ui/v2` source files are removed; the shared `ui/profile/LocalOwnerAvatarStore.kt` and both ViewModels remain because the new UI depends on them.
 
@@ -55,7 +55,7 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 
 - Owner credentials and Recipient activation code remain transient input state; the new Owner security rotation form does not save either passphrase in Compose saved state.
 - Existing ViewModels continue to own authentication, activation, token renewal, device signing, page fetching, chat APIs and remote revocation.
-- The Owner upload screen passes its bounded byte array to the existing ViewModel; before transfer, local failure/cancellation/disposal zeroes the pending array. After transfer, the ViewModel owns and zeroes it.
+- The Owner upload screen passes its bounded byte array to the existing ViewModel only after a synchronous Boolean ownership handoff. The ViewModel claims the shared busy state before launching upload work; a busy rejection is reported to the UI and the incoming buffer is zeroed. Before successful transfer, local failure/cancellation/disposal zeroes the pending array. After transfer, the ViewModel owns and zeroes it in `finally`.
 - Reader rendering uses the server-prepared page bitmaps only; the new UI does not alter bitmap pixels or persist page content.
 - Recipient local unlink is explained as local metadata/token removal, not a server-side revocation.
 
@@ -68,3 +68,14 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 - Authenticated Owner workflows, all upload outcomes, complete chat moderation edge cases, Reader scroll/cache/revocation behavior, fold postures, compact/medium/expanded screen renders, accessibility and physical-device acceptance still require dedicated verification after the full UI source is complete. No claim of compile correctness or rendered visual acceptance is made.
 - The active photo's creator, source page and Unsplash license are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`, and the welcome surface displays the photographer credit. Physical-device crop/contrast, memory and network acceptance remain pending; the source is CDN-backed rather than bundled. The alternate misty-forest photograph remains a candidate, not an active treatment.
 
+
+
+## 2026-12-06 follow-up source fixes and live-branch cleanup
+
+- Owner activation-code display now participates in the Activity's `FLAG_SECURE` policy for its entire visible lifetime, including the copy dialog.
+- The Recipient access UI's explicit Back action clears the activation-code ViewModel field before leaving the access route, matching the system Back privacy behavior.
+- The Owner upload handoff now returns an explicit acceptance result. The ViewModel claims its single-flight busy state synchronously, and the UI keeps its selected file available when another Owner action rejects the transfer. No PDF source bytes are written to app storage.
+- Reader page gestures now use Compose `transformable` with `canPan = { zoom > 1f }`, allowing the enclosing vertical page list to keep handling ordinary scroll at fit zoom. Zoom-out clamps the existing pan to the reduced range. Activation-code copy feedback resets when the server returns a new activation reference.
+- After cleanup, all 35 current GitHub branch tips (34 non-main plus `main`) were re-read. None contains the old `ui/screens`, `ui/theme`, `ui/v2`, old UI font directory, old `colors.xml`, or the enumerated legacy launcher/vault art resources. The deletion commits were added on top of each branch's tip; prior commits remain in Git history.
+- The active design authority remains the user-provided `refimg.zip`, `Pasted text(2).txt`, and the zero-based research/design spec. The first is a visual reference collection, the second is truncated and must not be extrapolated beyond its visible text, and the third records the engineering and platform research. The current implementation follows Light Mode / Premium Light Glass × Natural Atmosphere with the Milky Opalescent Vault as the exterior material reference and Blue System Core as the internal technology reference.
+- These are GitHub source-level edits/read-backs only. No Gradle compilation, lint, tests, CI, emulator, screenshot/render, APK or device acceptance has been run.
