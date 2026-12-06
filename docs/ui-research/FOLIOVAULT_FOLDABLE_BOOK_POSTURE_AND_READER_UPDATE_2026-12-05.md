@@ -105,3 +105,14 @@ This preserves the source requirement that folded devices use compact UI while u
 - The book-side Reader Lamp control exposes a state description for lowered/on versus retracted/off.
 - The latest GitHub read-back source scan checked the Owner/Recipient ViewModel call names, `@Composable` declaration markers, three book-metrics call sites, four measured right-pane widths, four vertical-fold split guards, Reader shared zoom callback, privacy veil control gating, `FLAG_SECURE`, Recipient activation-code protection, Activity focus/lifecycle privacy hooks, AndroidX WindowManager dependency, SceneView dependency, compileSdk 37, JVM 21 and SceneView 4.79.0. All inspected source checks passed.
 - This remains static source inspection; it does not establish successful Kotlin/Compose compilation or runtime rendering.
+## Current active Reader implementation addendum — 2026-12-06
+
+The active Reader is app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt.
+
+The current source adds a coordinate-aware vertical book posture: Reader controls remain in the left physical pane, the measured hinge becomes an empty gutter, and protected continuous pages remain in the right pane. It also adds a coordinate-aware horizontal tabletop posture: controls occupy the upper pane, the physical fold is respected as a gutter and the protected continuous pages remain below it.
+
+Both postures are enabled only when pane width/height minima are satisfied. An insufficient separating-fold layout gets a resize/close prompt rather than content being drawn across the hinge. Compact/folded states use the normal single-pane Reader.
+
+The same LazyListState, visible-page fetch requests, server-backed retry, zoom/pan, Lamp progress and privacy veil are retained across compact/book/tabletop compositions. Lamp illumination is a subtle Compose overlay applied to the visible page region; PDF page bitmap content remains unmodified and is not persisted.
+
+No build, screenshot, emulator or physical foldable acceptance has been performed.
