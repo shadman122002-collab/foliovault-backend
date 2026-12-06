@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 object FolioExperienceColors {
     val CanvasPearl = Color(0xFFF5F2EC)
     val CanvasCool = Color(0xFFEEF2F2)
+    val NatureMist = Color(0xFFE4ECE6)
+    val NatureCanopy = Color(0xFFDCE8E1)
     val SurfacePorcelain = Color(0xFFFFFDF9)
     val SurfaceMist = Color(0xFFEDF2F4)
     val SurfaceIce = Color(0xFFDDEAF3)
