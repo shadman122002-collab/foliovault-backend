@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -123,6 +124,7 @@ fun FolioVaultExperienceRoot(
 
     var recipientDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var recipientDetailOpen by rememberSaveable { mutableStateOf(false) }
     var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
 
@@ -179,10 +181,12 @@ fun FolioVaultExperienceRoot(
     }
 
     LaunchedEffect(recipientBindings.map { it.deviceId }) {
-        if (selectedRecipientDeviceId !in recipientBindings.map { it.deviceId }) {
+        val validDeviceIds = recipientBindings.map { it.deviceId }
+        if (selectedRecipientDeviceId == null || selectedRecipientDeviceId !in validDeviceIds) {
             selectedRecipientDeviceId = recipientBindings.firstOrNull()?.deviceId
+            recipientDetailOpen = false
         }
-        if (selectedRecipientChatDeviceId !in recipientBindings.map { it.deviceId }) {
+        if (selectedRecipientChatDeviceId != null && selectedRecipientChatDeviceId !in validDeviceIds) {
             selectedRecipientChatDeviceId = null
         }
     }
@@ -429,7 +433,7 @@ fun FolioVaultExperienceRoot(
             }
 
             selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
-                (recipientState.screenState != RecipientScreenState.BoundVault ||
+                (recipientState.screenState !is RecipientScreenState.BoundVault ||
                     recipientState.isAddingDocument) -> {
                 FolioRecipientAccessScreen(
                     state = recipientState,
@@ -452,6 +456,9 @@ fun FolioVaultExperienceRoot(
                     selectedItemId = recipientDestination,
                     onItemSelected = { next ->
                         recipientDestination = next
+                        if (next != FolioRecipientDestination.LIBRARY.id) {
+                            recipientDetailOpen = false
+                        }
                         if (next != FolioRecipientDestination.MESSAGES.id) {
                             selectedRecipientChatDeviceId = null
                             recipientViewModel.clearChatState()
@@ -481,6 +488,7 @@ fun FolioVaultExperienceRoot(
                                     state = recipientState,
                                     onSelectGrant = {
                                         selectedRecipientDeviceId = it
+                                        recipientDetailOpen = true
                                         recipientDestination = FolioRecipientDestination.LIBRARY.id
                                     },
                                     onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
@@ -497,13 +505,13 @@ fun FolioVaultExperienceRoot(
                                 )
 
                                 FolioRecipientDestination.LIBRARY.id -> {
-                                    if (selectedRecipientBinding != null) {
+                                    if (recipientDetailOpen && selectedRecipientBinding != null) {
                                         FolioRecipientGrantDetailScreen(
                                             binding = selectedRecipientBinding,
                                             state = recipientState,
                                             viewModel = recipientViewModel,
                                             onBack = {
-                                                selectedRecipientDeviceId = null
+                                                recipientDetailOpen = false
                                             },
                                             onOpenReader = {},
                                             onOpenChat = {
@@ -516,7 +524,10 @@ fun FolioVaultExperienceRoot(
                                         FolioRecipientLibraryScreen(
                                             state = recipientState,
                                             selectedDeviceId = selectedRecipientDeviceId,
-                                            onSelectGrant = { selectedRecipientDeviceId = it },
+                                            onSelectGrant = {
+                                                selectedRecipientDeviceId = it
+                                                recipientDetailOpen = true
+                                            },
                                             onAddDocument = {
                                                 recipientBeforeAddDestination = recipientDestination
                                                 recipientViewModel.addAnotherDocument()
@@ -567,6 +578,7 @@ fun FolioVaultExperienceRoot(
                                     state = recipientState,
                                     onSelectGrant = {
                                         selectedRecipientDeviceId = it
+                                        recipientDetailOpen = true
                                         recipientDestination = FolioRecipientDestination.LIBRARY.id
                                     },
                                     onOpenLibrary = { recipientDestination = FolioRecipientDestination.LIBRARY.id },
