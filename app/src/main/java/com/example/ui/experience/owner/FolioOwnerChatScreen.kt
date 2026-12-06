@@ -105,7 +105,7 @@ fun FolioOwnerChatScreen(
             .fillMaxSize()
             .padding(FolioExperienceSpace.CompactPageGutter),
     ) {
-        val expanded = maxWidth >= 840.dp && maxHeight >= 520.dp
+        val expanded = maxWidth >= 720.dp && maxHeight >= 520.dp
         if (expanded) {
             Row(
                 modifier = Modifier.fillMaxSize(),
