@@ -250,10 +250,15 @@ fun FolioVaultExperienceRoot(
                         recipientViewModel.clearChatState()
                         selectedRecipientChatDeviceId = null
                     }
+                    recipientDestination == FolioRecipientDestination.LIBRARY.id &&
+                        recipientDetailOpen -> {
+                        recipientDetailOpen = false
+                    }
                     recipientDestination != FolioRecipientDestination.HOME.id &&
                         recipientState.screenState is RecipientScreenState.BoundVault -> {
                         recipientDestination = FolioRecipientDestination.HOME.id
                         selectedRecipientDeviceId = null
+                        recipientDetailOpen = false
                     }
                     else -> {
                         recipientViewModel.updateActivationCode("")
