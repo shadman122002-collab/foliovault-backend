@@ -103,3 +103,12 @@ The new presentation code is isolated under `app/src/main/java/com/example/ui/ex
 - This is a branch-tip cleanup, not a rewrite of Git history. Old commits remain in repository history for traceability.
 - Scope note: the separately named repository `shadman122001/-foliovault-backend` is a different, older repository and is not the canonical project named by this specification. It was not modified during this audit; do not describe the entire GitHub account as globally free of old UI while that separate repository remains untouched.
 - No build, test, lint, CI, APK, emulator or physical-device verification was run. The full-UI-first verification gate remains unchanged.
+
+## 2026-12-06 scene-specific atmosphere and glass finish
+
+- Corrected the original single-photo treatment to follow the user brief's screen-specific background direction. Welcome uses the Banff lake photo; authenticated Owner Overview/Documents use the misty evergreen forest photo; Recipient routes and other Owner destinations use distinct photo-free pearl/ice/cyan/opal gradients; the protected Reader remains matte G4 and triggers no photo request.
+- The `FolioExperienceNaturalPhoto` component selects one scene URL at a time and retains the bounded HTTPS, 12 MiB encoded-response, 1600-pixel maximum-edge, RGB_565 and RAM-only lifecycle rules. The Welcome surface credits both photographers. Source page/licence and intended screen use are recorded in the natural-photo manifest.
+- Owner and Recipient destinations now have restrained role/route-specific background gradients; the visual difference is carried by scene treatment rather than repeating one wallpaper behind every route.
+- G1 signature glass now uses a static directional sheen, a multi-stop pearlescent gradient border and translucent fill. G2 transient acrylic uses a lighter top sheen and gradient edge. G3 information surfaces remain opaque; G4 Reader remains matte.
+- These are authored static material cues, not live backdrop blur or physically simulated two-dimensional refraction. The procedural 3D vault retains its separate authored glass materials.
+- This is a source-level visual correction only. No build, compilation, rendered screenshot, accessibility run, memory/network measurement or physical-device acceptance was performed.
