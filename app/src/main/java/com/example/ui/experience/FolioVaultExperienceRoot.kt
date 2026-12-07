@@ -118,7 +118,7 @@ private enum class FolioRecipientDestination(
     val icon: ImageVector,
 ) {
     HOME("home", "Home", "Home", Icons.Outlined.Dashboard),
-    LIBRARY("library", "Library", "Library", Icons.Outlined.FolderOpen),
+    LIBRARY("library", "My folder", "Folder", Icons.Outlined.FolderOpen),
     MESSAGES("messages", "Messages", "Chat", Icons.Outlined.ChatBubbleOutline),
     PROFILE("profile", "This device", "Device", Icons.Outlined.PersonOutline),
 }
