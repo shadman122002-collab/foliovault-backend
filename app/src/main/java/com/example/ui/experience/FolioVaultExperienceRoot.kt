@@ -230,6 +230,9 @@ fun FolioVaultExperienceRoot(
     LaunchedEffect(
         selectedWorkspace,
         ownerState.isAuthenticated,
+        ownerState.isBusy,
+        ownerState.hasLoadedDocuments,
+        ownerState.isLoadingDocuments,
     ) {
         if (selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerState.isAuthenticated &&
