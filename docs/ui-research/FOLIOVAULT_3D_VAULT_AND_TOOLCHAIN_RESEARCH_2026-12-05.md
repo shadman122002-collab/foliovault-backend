@@ -164,13 +164,13 @@ The uploaded master UI source (`Pasted text(2).txt`, motion note around lines 46
 
 Current source mapping:
 
-- `ProtectedReaderV2` owns `lampEnabled` and one `Animatable(0f)` named `lampTravel`.
-- One `LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive)` selects a target of 1 when the Lamp is enabled and the Reader is active, or 0 when retracted, closing or privacy-veiled. The same `lampTravel.value` is passed to `ReaderLampLightV2`.
-- `ReaderLampLightV2(progress)` derives the suspension-cable endpoint and length from `66.dp * progress`; the shade/body top position is derived from that same cable length.
-- Connector, shade/body fill and highlight, bulb centre, bulb glow and bulb opacity all derive from the same progress value.
-- The same progress drives a separate low-intensity warm radial `BlendMode.Screen` composition over each displayed page layer. This is a display-only Canvas pass: the protected source bitmap is never mutated, replaced, exported or persisted. Privacy veil forces the page-light intensity to zero; the low alpha is chosen to preserve text readability.
-- Retraction reverses the same progress toward zero; body, bulb, cable length and page illumination fade/retract together. If system animator motion is disabled, the progress snaps to its endpoint.
-- In book-fold Reader layout, Lamp controls are in the left control pane; the protected server-rendered PDF page workspace and Lamp/page-light overlay are in the right pane. Compact layout uses compact Reader controls and a full-width page area.
+- `FolioProtectedDocumentReaderScreen` owns `lampEnabled` (the on/off target), one `Animatable` named `lampPosition`, and local `lampWarmth` / `lampIntensity` settings.
+- One `LaunchedEffect(lampEnabled, viewer.isPrivacyVeilActive, animationsEnabled)` targets the same `lampPosition.value` at extended or retracted state. Closing and privacy-veiling retract the Lamp; reduced-motion mode snaps to the target.
+- `FolioPhysicalLamp(progress, warmth, intensity, isOn)` derives the suspension cable, black pendant shade, bulb state and localized bulb glow from the same travel progress and user-adjustable settings.
+- Each protected page receives the same progress, warmth and intensity. A low-alpha radial `BlendMode.Screen` pass is composed over the displayed page only; it is display-only and never mutates, replaces, exports or persists the protected bitmap.
+- The Reader surround fades to fully black as the Lamp lowers. The broad background spotlight is removed: the warm lighting effect is confined to the PDF page layer, while the black pendant and its localized bulb remain visible. When the Lamp retracts, the normal matte Reader canvas returns.
+- Warmth and Intensity are user-adjustable through an accessible G2 acrylic settings popover. The default-off switch state is an implementation choice for an optional bedtime mode, not a numeric or persistence rule recovered from the truncated master TXT.
+- In book-fold Reader layout, the switch and settings are in the left control pane; the protected PDF page workspace and page-light composition are in the right pane. Compact/tabletop layouts expose the same controls in the Reader toolbar.
 
 **Source requirement vs implementation choice:** synchronized body/cable/bulb/page illumination and descent/retraction are explicit user requirements. The 66dp cable travel, bulb/shade dimensions, glow radius/intensity, spring damping/stiffness and exact motion timing are engineering choices because the supplied master TXT does not specify numeric values before it truncates with `Context window full`. They must not be described as exact user-specified values. No rendered visual or physical-device acceptance has been performed.
 
