@@ -160,7 +160,9 @@ fun FolioExperienceErrorPanel(
     modifier: Modifier = Modifier,
 ) {
     FolioG3ContentSurface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp),
     ) {
         Column(
