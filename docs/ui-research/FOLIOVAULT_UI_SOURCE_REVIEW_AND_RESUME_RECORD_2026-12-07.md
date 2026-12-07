@@ -72,7 +72,7 @@ Additional source refinements now present:
 
 ## Current source-only verification boundary
 
-Latest source tree snapshot checked at commit `1ed6a8cdee01f9c92582f043e0a503466504a667`. The former `ui/v2`, `ui/screens` and `ui/theme` source directories are absent from `main`; the new entry point remains `MainActivity.kt` → `FolioVaultExperienceRoot`.
+Latest source tree snapshot checked at commit `9ec3377cd15adce4321428c00a0835b0dfd7eb9f`. The former `ui/v2`, `ui/screens` and `ui/theme` source directories are absent from `main`; the new entry point remains `MainActivity.kt` → `FolioVaultExperienceRoot`.
 
 No build, compile, lint, unit test, UI test, instrumentation, CI, emulator, screenshot, APK or physical-device operation was run for this update. The user's testing hold is unchanged.
 
