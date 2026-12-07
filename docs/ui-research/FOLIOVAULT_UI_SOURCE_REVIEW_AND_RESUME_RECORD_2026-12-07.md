@@ -54,3 +54,26 @@
 ## Resume rule
 
 Continue implementing the remaining source-level UI gaps in `ui/experience/`, preserve API/security/domain contracts, and do not run builds/tests/lint/CI/APK until the complete Owner + Recipient UI source gate is finished and the user authorizes the verification phase.
+
+## Source review update — latest main snapshot
+
+The current main tree contains **26 Kotlin source files** in the dedicated `ui/experience/` presentation package. A source-only scan of those 26 files found no imports from the rejected `ui.v2`, `ui.screens` or `ui.theme` presentation packages, no duplicate imports, no explicit TODO/FIXME/NotImplemented markers, and no empty `onClick = {}` callbacks. This is a textual source scan only; it does not prove compilation or runtime behavior.
+
+Additional source refinements now present:
+
+- The first-run connection screen shows a distant procedural vault. Once the saved HTTPS endpoint passes the public health check, the full-screen Welcome scene performs the camera approach before role selection.
+- The recipient authorization reveal presents the actual recipient/document label and one-time vault code outside a modal/card, waits briefly, then starts the mechanical unlock. The code is RAM-only, covered by `FLAG_SECURE`, and cleared after use or reset.
+- Owner document grouping is an expandable recipient-folder presentation derived from actual server recipient labels. It does not invent remote folder objects or CRUD operations.
+- Owner unread conversation counts are shown as accessible navigation badges and are sourced from the Owner inbox response. The Activity screen can open the corresponding conversation; it does not invent a separate notification feed.
+- Owner and Recipient chat drafts stay in memory rather than Android saved-state storage.
+- Reader opening waits for a real first-page bitmap. The continuous reader uses a single visible-page loading indicator. Lamp illumination remains in the reader environment behind the PDF; the PDF page bitmap itself is not modified.
+- Loading and error panels announce state changes as polite live regions; profile crop/size controls have explicit semantic labels; unread navigation badges expose their count to assistive technology.
+- The connection health check clears prior-host health state before starting a new request, avoiding reuse of a stale successful health response.
+
+## Current source-only verification boundary
+
+Latest source tree snapshot checked at commit `1ed6a8cdee01f9c92582f043e0a503466504a667`. The former `ui/v2`, `ui/screens` and `ui/theme` source directories are absent from `main`; the new entry point remains `MainActivity.kt` → `FolioVaultExperienceRoot`.
+
+No build, compile, lint, unit test, UI test, instrumentation, CI, emulator, screenshot, APK or physical-device operation was run for this update. The user's testing hold is unchanged.
+
+The unresolved backend and acceptance items listed above remain real blockers, not completed features. In particular, remote folder CRUD, Owner 24-hour renewal decisions, general notifications/FCM and server-side PDF page pre-preparation cannot be made functional by adding visual controls only.
