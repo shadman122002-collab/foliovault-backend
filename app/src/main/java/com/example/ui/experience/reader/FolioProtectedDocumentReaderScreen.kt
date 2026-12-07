@@ -34,7 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -334,7 +333,7 @@ fun FolioProtectedDocumentReaderScreen(
                         onLampWarmthChange = { lampWarmth = it },
                         onLampIntensityChange = { lampIntensity = it },
                         interactionEnabled = interactionEnabled,
-                        onToggleLamp = { lampEnabled = !lampEnabled },
+                        onToggleLamp = { lampEnabled = it },
                         onClose = ::closeAfterLampRetracts,
                         onPrevious = ::previousPage,
                         onNext = ::nextPage,
@@ -386,7 +385,7 @@ fun FolioProtectedDocumentReaderScreen(
                             onLampIntensityChange = { lampIntensity = it },
                             privacyVeilActive = viewer.isPrivacyVeilActive,
                             closing = isClosing,
-                            onToggleLamp = { lampEnabled = !lampEnabled },
+                            onToggleLamp = { lampEnabled = it },
                             onClose = ::closeAfterLampRetracts,
                         )
                         FolioReaderPageControls(
@@ -444,7 +443,7 @@ fun FolioProtectedDocumentReaderScreen(
                         onLampIntensityChange = { lampIntensity = it },
                         privacyVeilActive = viewer.isPrivacyVeilActive,
                         closing = isClosing,
-                        onToggleLamp = { lampEnabled = !lampEnabled },
+                        onToggleLamp = { lampEnabled = it },
                         onClose = ::closeAfterLampRetracts,
                     )
                     FolioReaderPageViewport(
@@ -687,7 +686,7 @@ private fun FolioReaderBookControls(
     onLampWarmthChange: (Float) -> Unit,
     onLampIntensityChange: (Float) -> Unit,
     interactionEnabled: Boolean,
-    onToggleLamp: () -> Unit,
+    onToggleLamp: (Boolean) -> Unit,
     onClose: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -721,7 +720,7 @@ private fun FolioReaderBookControls(
                 Text("Warm Lamp / Bedtime Mode", style = MaterialTheme.typography.labelLarge)
                 Switch(
                     checked = lampEnabled,
-                    onCheckedChange = { onToggleLamp() },
+                    onCheckedChange = onToggleLamp,
                     enabled = interactionEnabled,
                 )
             }
@@ -839,7 +838,7 @@ private fun FolioReaderToolbar(
     onLampIntensityChange: (Float) -> Unit,
     privacyVeilActive: Boolean,
     closing: Boolean,
-    onToggleLamp: () -> Unit,
+    onToggleLamp: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     FolioG1SignatureSurface(
@@ -871,7 +870,7 @@ private fun FolioReaderToolbar(
                 Text("Lamp", style = MaterialTheme.typography.labelSmall)
                 Switch(
                     checked = lampEnabled,
-                    onCheckedChange = { onToggleLamp() },
+                    onCheckedChange = onToggleLamp,
                     enabled = !closing && !privacyVeilActive,
                 )
             }
