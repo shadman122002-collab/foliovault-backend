@@ -1103,6 +1103,108 @@ private fun FolioReaderPageControls(
 }
 
 @Composable
+private fun FolioReaderLampSettingsButton(
+    warmth: Float,
+    intensity: Float,
+    onWarmthChange: (Float) -> Unit,
+    onIntensityChange: (Float) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        IconButton(
+            onClick = { expanded = !expanded },
+            enabled = enabled,
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(
+                Icons.Outlined.Tune,
+                contentDescription = "Adjust Warm Lamp warmth and intensity",
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            FolioG2TransientSurface(
+                modifier = Modifier.widthIn(min = 248.dp, max = 320.dp),
+                contentPadding = PaddingValues(FolioExperienceSpace.Md),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+                    Text(
+                        "WARM LAMP SETTINGS",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioExperienceColors.BlueCoreDeep,
+                        letterSpacing = 1.1.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Warmth", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${(warmth.coerceIn(0f, 1f) * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = FolioExperienceColors.InkSecondary,
+                        )
+                    }
+                    Slider(
+                        value = warmth.coerceIn(0f, 1f),
+                        onValueChange = onWarmthChange,
+                        valueRange = 0f..1f,
+                        enabled = enabled,
+                        modifier = Modifier.semantics {
+                            contentDescription = "Lamp warmth"
+                            stateDescription = "${(warmth.coerceIn(0f, 1f) * 100).toInt()} percent warm"
+                        },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Intensity", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${(intensity.coerceIn(0f, 1f) * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = FolioExperienceColors.InkSecondary,
+                        )
+                    }
+                    Slider(
+                        value = intensity.coerceIn(0f, 1f),
+                        onValueChange = onIntensityChange,
+                        valueRange = 0f..1f,
+                        enabled = enabled,
+                        modifier = Modifier.semantics {
+                            contentDescription = "Lamp brightness intensity"
+                            stateDescription = "${(intensity.coerceIn(0f, 1f) * 100).toInt()} percent intensity"
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun folioWarmLampColor(warmth: Float): Color {
+    val amount = warmth.coerceIn(0f, 1f)
+    val neutral = Color(0xFFFFF8EB)
+    val warm = Color(0xFFFFBE62)
+    return Color(
+        red = neutral.red + (warm.red - neutral.red) * amount,
+        green = neutral.green + (warm.green - neutral.green) * amount,
+        blue = neutral.blue + (warm.blue - neutral.blue) * amount,
+        alpha = 1f,
+    )
+}
+
+@Composable
 private fun FolioPhysicalLamp(
     progress: Float,
     warmth: Float,
@@ -1199,26 +1301,3 @@ private fun FolioPhysicalLamp(
     }
 }
 
-@Composable
-private fun FolioLampIllumination(
-    modifier: Modifier = Modifier,
-    intensity: Float,
-) {
-    androidx.compose.foundation.Canvas(modifier) {
-        if (intensity <= 0f) return@Canvas
-        val center = Offset(size.width * 0.84f, size.height * 0.13f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(
-                    Color(0x33FFE4A3).copy(alpha = intensity),
-                    Color(0x18FFE4A3).copy(alpha = intensity),
-                    Color.Transparent,
-                ),
-                center = center,
-                radius = size.minDimension * 0.68f,
-            ),
-            radius = size.minDimension * 0.68f,
-            center = center,
-        )
-    }
-}
