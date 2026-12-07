@@ -88,6 +88,35 @@ interface FolioVaultApi {
         @Path("deviceId") deviceId: String,
     ): Response<DeviceSummaryDto>
 
+    // Owner renewal approval and in-app activity
+    @GET("api/v1/owner/renewal-requests")
+    suspend fun ownerRenewalRequests(
+        @Header("Authorization") authorization: String,
+    ): Response<List<RenewalRequestDto>>
+
+    @POST("api/v1/owner/renewal-requests/{requestId}/approve")
+    suspend fun ownerApproveRenewal(
+        @Header("Authorization") authorization: String,
+        @Path("requestId") requestId: String,
+    ): Response<RenewalRequestDto>
+
+    @POST("api/v1/owner/renewal-requests/{requestId}/deny")
+    suspend fun ownerDenyRenewal(
+        @Header("Authorization") authorization: String,
+        @Path("requestId") requestId: String,
+    ): Response<RenewalRequestDto>
+
+    @GET("api/v1/owner/notifications")
+    suspend fun ownerNotifications(
+        @Header("Authorization") authorization: String,
+    ): Response<VaultNotificationInboxDto>
+
+    @POST("api/v1/owner/notifications/{notificationId}/read")
+    suspend fun ownerMarkNotificationRead(
+        @Header("Authorization") authorization: String,
+        @Path("notificationId") notificationId: String,
+    ): Response<VaultNotificationDto>
+
     // Owner chat operations
     @GET("api/v1/owner/chat/conversations")
     suspend fun ownerChatInbox(
@@ -133,6 +162,28 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
         @Path("deviceId") deviceId: String,
     ): Response<OwnerActionResponseDto>
+
+    // Recipient in-app notifications. Each call is device proof-of-possession signed.
+    @GET("api/v1/documents/{documentId}/notifications")
+    suspend fun recipientNotifications(
+        @Path("documentId") documentId: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<VaultNotificationInboxDto>
+
+    @POST("api/v1/documents/{documentId}/notifications/{notificationId}/read")
+    suspend fun recipientMarkNotificationRead(
+        @Path("documentId") documentId: String,
+        @Path("notificationId") notificationId: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<VaultNotificationDto>
 
     // Recipient chat operations. Each call is device proof-of-possession signed.
     @POST("api/v1/documents/{documentId}/chat/requests")
