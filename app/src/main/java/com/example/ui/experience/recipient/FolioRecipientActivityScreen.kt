@@ -75,6 +75,35 @@ fun FolioRecipientActivityScreen(
                 color = FolioExperienceColors.InkSecondary,
             )
         }
+        val accessIssues = grants?.accessIssues.orEmpty()
+        FolioExperienceSectionHeading(
+            title = "Access status",
+            supportingText = "Current grant issues reported by this device's local access state.",
+        )
+        if (accessIssues.isEmpty()) {
+            FolioExperienceEmptyPanel(
+                title = "No current access issues",
+                detail = "No saved grant is currently marked as disabled, revoked or unable to access its document.",
+            )
+        } else {
+            accessIssues.forEach { (deviceId, message) ->
+                val binding = grants?.bindings?.firstOrNull { it.deviceId == deviceId }
+                FolioG3ContentSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                ) {
+                    Text(
+                        binding?.documentTitle ?: "Document access issue",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioExperienceColors.Danger,
+                    )
+                }
+            }
+        }
         FolioExperienceSectionHeading(
             title = "Notifications",
             supportingText = "Important access, document and Owner messages will appear here.",
