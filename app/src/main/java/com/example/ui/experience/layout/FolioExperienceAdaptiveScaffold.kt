@@ -1,6 +1,7 @@
 package com.example.ui.experience.layout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +84,7 @@ data class FolioExperienceNavigationItem(
     val label: String,
     val compactLabel: String = label,
     val icon: ImageVector,
+    val badgeCount: Int = 0,
 )
 
 /**
@@ -324,8 +328,16 @@ private fun FolioTabletopNavigation(
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
-                                text = { Text(item.label) },
-                                leadingIcon = { Icon(item.icon, contentDescription = null) },
+                                text = {
+                                    Text(
+                                        if (item.badgeCount > 0) {
+                                            "${item.label} · ${item.badgeCount} unread"
+                                        } else {
+                                            item.label
+                                        },
+                                    )
+                                },
+                                leadingIcon = { FolioNavigationIcon(item) },
                                 onClick = {
                                     overflowOpen = false
                                     onItemSelected(item.id)
@@ -391,8 +403,16 @@ private fun FolioCompactNavigation(
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
-                                text = { Text(item.label) },
-                                leadingIcon = { Icon(item.icon, contentDescription = null) },
+                                text = {
+                                    Text(
+                                        if (item.badgeCount > 0) {
+                                            "${item.label} · ${item.badgeCount} unread"
+                                        } else {
+                                            item.label
+                                        },
+                                    )
+                                },
+                                leadingIcon = { FolioNavigationIcon(item) },
                                 onClick = {
                                     overflowOpen = false
                                     onItemSelected(item.id)
@@ -401,6 +421,29 @@ private fun FolioCompactNavigation(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioNavigationIcon(item: FolioExperienceNavigationItem) {
+    Box(contentAlignment = Alignment.TopEnd) {
+        Icon(item.icon, contentDescription = null)
+        if (item.badgeCount > 0) {
+            Surface(
+                modifier = Modifier
+                    .offset(x = 7.dp, y = (-4).dp)
+                    .clip(CircleShape),
+                shape = CircleShape,
+                color = FolioExperienceColors.Warning,
+                contentColor = FolioExperienceColors.InkPrimary,
+            ) {
+                Text(
+                    text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                )
             }
         }
     }
@@ -421,6 +464,11 @@ private fun FolioCompactNavigationTab(
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 this.selected = selected
+                contentDescription = if (item.badgeCount > 0) {
+                    "${item.label}, ${item.badgeCount} unread"
+                } else {
+                    item.label
+                }
             },
         shape = RoundedCornerShape(FolioExperienceCorners.Control),
         color = if (selected) FolioExperienceColors.SurfaceIce else Color.Transparent,
@@ -433,7 +481,7 @@ private fun FolioCompactNavigationTab(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Icon(item.icon, contentDescription = null)
+            FolioNavigationIcon(item)
             Text(item.compactLabel, style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -514,6 +562,11 @@ private fun FolioExpandedNavigation(
                         .semantics(mergeDescendants = true) {
                             role = Role.Tab
                             selected = isSelected
+                            contentDescription = if (item.badgeCount > 0) {
+                                "${item.label}, ${item.badgeCount} unread"
+                            } else {
+                                item.label
+                            }
                         },
                     shape = RoundedCornerShape(FolioExperienceCorners.Control),
                     color = if (isSelected) FolioExperienceColors.SurfaceIce else Color.Transparent,
@@ -524,7 +577,7 @@ private fun FolioExpandedNavigation(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(item.icon, contentDescription = null)
+                        FolioNavigationIcon(item)
                         Text(item.label, style = MaterialTheme.typography.labelLarge)
                     }
                 }
