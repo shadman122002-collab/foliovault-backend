@@ -2,7 +2,9 @@ package com.example.ui.experience.design
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
@@ -22,6 +24,8 @@ private val FolioExperienceLightScheme = lightColorScheme(
     onSecondaryContainer = FolioExperienceColors.InkPrimary,
     tertiary = FolioExperienceColors.OpalLilac,
     onTertiary = FolioExperienceColors.InkPrimary,
+    tertiaryContainer = Color(0xFFE3ECE5),
+    onTertiaryContainer = FolioExperienceColors.InkPrimary,
     background = FolioExperienceColors.CanvasPearl,
     onBackground = FolioExperienceColors.InkPrimary,
     surface = FolioExperienceColors.SurfacePorcelain,
@@ -35,6 +39,36 @@ private val FolioExperienceLightScheme = lightColorScheme(
     errorContainer = FolioExperienceColors.Danger.copy(alpha = 0.10f),
     onErrorContainer = FolioExperienceColors.Danger,
     scrim = FolioExperienceColors.Scrim,
+)
+
+
+
+private val FolioExperienceDarkScheme = darkColorScheme(
+    primary = Color(0xFF9CCAFF),
+    onPrimary = Color(0xFF08213B),
+    primaryContainer = Color(0xFF254A69),
+    onPrimaryContainer = Color(0xFFD8EBFF),
+    secondary = Color(0xFFB3C9DB),
+    onSecondary = Color(0xFF1C2D3B),
+    secondaryContainer = Color(0xFF294452),
+    onSecondaryContainer = Color(0xFFD6EBF0),
+    tertiary = Color(0xFFD0C2EF),
+    onTertiary = Color(0xFF302644),
+    tertiaryContainer = Color(0xFF354B43),
+    onTertiaryContainer = Color(0xFFDCEDE2),
+    background = Color(0xFF101920),
+    onBackground = Color(0xFFE5EDF3),
+    surface = Color(0xFF18242D),
+    onSurface = Color(0xFFE5EDF3),
+    surfaceVariant = Color(0xFF283741),
+    onSurfaceVariant = Color(0xFFC0CED8),
+    outline = Color(0xFF8195A3),
+    outlineVariant = Color(0xFF43535E),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    scrim = Color(0xCC000000),
 )
 
 private val FolioExperienceTypography = Typography(
@@ -140,13 +174,17 @@ private val FolioExperienceShapes = Shapes(
     extraLarge = RoundedCornerShape(FolioExperienceCorners.HeroPanel),
 )
 
-/** Light Mode only. No system-dark branch exists in the FolioVault product theme. */
+/**
+ * Follows Android's light/dark appearance by default. Both palettes are purpose-built
+ * for FolioVault rather than relying on a generic dynamic-color extraction.
+ */
 @Composable
 fun FolioVaultExperienceTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = FolioExperienceLightScheme,
+        colorScheme = if (darkTheme) FolioExperienceDarkScheme else FolioExperienceLightScheme,
         typography = FolioExperienceTypography,
         shapes = FolioExperienceShapes,
         content = content,
