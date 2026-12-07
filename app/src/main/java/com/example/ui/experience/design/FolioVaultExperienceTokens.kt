@@ -64,9 +64,11 @@ object FolioExperienceColors {
     val Danger: Color
         @Composable get() = MaterialTheme.colorScheme.error
 
-    // The PDF page remains a paper-like surface in either app appearance.
-    val ReaderCanvas = Color(0xFFE8ECEB)
-    val ReaderPageShadow = Color(0x33203348)
+    // The PDF page image stays untouched; only the surrounding reader canvas follows the theme.
+    val ReaderCanvas: Color
+        @Composable get() = if (isDark) Color(0xFF0B1116) else Color(0xFFE8ECEB)
+    val ReaderPageShadow: Color
+        @Composable get() = if (isDark) Color(0x99000000) else Color(0x33203348)
     val Scrim: Color
         @Composable get() = MaterialTheme.colorScheme.scrim
 }
