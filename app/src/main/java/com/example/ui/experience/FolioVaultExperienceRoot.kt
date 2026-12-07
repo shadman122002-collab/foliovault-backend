@@ -235,9 +235,6 @@ fun FolioVaultExperienceRoot(
             if (!ownerState.hasLoadedDocuments && !ownerState.isLoadingDocuments) {
                 ownerViewModel.refreshDocuments()
             }
-            if (ownerState.serviceHealth == null && !ownerState.isHealthBusy) {
-                ownerViewModel.checkServiceHealth()
-            }
         }
     }
 
