@@ -75,34 +75,59 @@ fun FolioRecipientActivityScreen(
                 color = FolioExperienceColors.InkSecondary,
             )
         }
-        val accessIssues = grants?.accessIssues.orEmpty()
         FolioExperienceSectionHeading(
             title = "Access status",
             supportingText = "Current grant issues reported by this device's local access state.",
         )
-        if (accessIssues.isEmpty()) {
-            FolioExperienceEmptyPanel(
-                title = "No current access issues",
-                detail = "No saved grant is currently marked as disabled, revoked or unable to access its document.",
+        when (val screen = state.screenState) {
+            RecipientScreenState.Bootstrapping -> FolioExperienceLoadingPanel(
+                title = "Checking protected grants",
+                detail = "Reading the encrypted grant records stored for this device.",
             )
-        } else {
-            accessIssues.forEach { (deviceId, message) ->
-                val binding = grants?.bindings?.firstOrNull { it.deviceId == deviceId }
-                FolioG3ContentSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(FolioExperienceSpace.Md),
-                ) {
-                    Text(
-                        binding?.documentTitle ?: "Document access issue",
-                        style = MaterialTheme.typography.titleMedium,
+            is RecipientScreenState.BootstrapFailed -> FolioExperienceEmptyPanel(
+                title = "Access status unavailable",
+                detail = screen.reason,
+                actionLabel = "Retry is available from Recipient home",
+            )
+            RecipientScreenState.NeedsActivation -> FolioExperienceEmptyPanel(
+                title = "No documents connected",
+                detail = "A protected document appears after the Owner's one-time activation code is accepted.",
+            )
+            is RecipientScreenState.BoundVault -> {
+                val accessIssues = screen.grants.accessIssues
+                if (accessIssues.isEmpty()) {
+                    FolioExperienceEmptyPanel(
+                        title = "No current access issues",
+                        detail = "No saved grant is currently marked as disabled, revoked or unable to access its document.",
                     )
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = FolioExperienceColors.Danger,
-                    )
+                } else {
+                    accessIssues.forEach { (deviceId, message) ->
+                        val binding = screen.grants.bindings.firstOrNull { it.deviceId == deviceId }
+                        FolioG3ContentSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                        ) {
+                            Text(
+                                binding?.documentTitle ?: "Document access issue",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = FolioExperienceColors.Danger,
+                            )
+                        }
+                    }
                 }
             }
+            is RecipientScreenState.Revoked -> FolioExperienceEmptyPanel(
+                title = "Document access revoked",
+                detail = screen.reason,
+            )
+            is RecipientScreenState.Disabled -> FolioExperienceEmptyPanel(
+                title = "Document access disabled",
+                detail = screen.reason,
+            )
         }
         FolioExperienceSectionHeading(
             title = "Notifications",
