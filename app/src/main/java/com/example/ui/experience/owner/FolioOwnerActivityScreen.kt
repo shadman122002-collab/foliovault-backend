@@ -17,10 +17,12 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +37,10 @@ import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
+import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
 
 private enum class FolioOwnerActivityTab {
     APPROVALS,
@@ -49,9 +54,16 @@ private enum class FolioOwnerActivityTab {
  */
 @Composable
 fun FolioOwnerActivityScreen(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
     onBack: () -> Unit,
+    onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(viewModel, state.isAuthenticated) {
+        if (state.isAuthenticated) viewModel.refreshChatInbox()
+    }
+    val unreadConversations = state.chatConversations.filter { it.unreadCount > 0 }
     var selectedTab by rememberSaveable { mutableStateOf(FolioOwnerActivityTab.APPROVALS.name) }
     val tab = runCatching { FolioOwnerActivityTab.valueOf(selectedTab) }
         .getOrDefault(FolioOwnerActivityTab.APPROVALS)
@@ -136,11 +148,77 @@ fun FolioOwnerActivityScreen(
             FolioOwnerActivityTab.NOTIFICATIONS -> {
                 FolioExperienceSectionHeading(
                     title = "Vault notifications",
-                    supportingText = "Security, document and recipient activity will be collected here.",
+                    supportingText = "Unread Recipient chat activity is loaded from the existing Owner inbox.",
                 )
-                FolioExperienceEmptyPanel(
-                    title = "Notification inbox is not connected",
-                    detail = "The current backend has no in-app notification feed or push-registration endpoint. This view is reserved for server-backed notifications; no sample events are displayed.",
+                if (state.isChatBusy && state.chatConversations.isEmpty()) {
+                    FolioExperienceLoadingPanel(
+                        title = "Loading unread activity",
+                        detail = "Refreshing the server-backed Owner conversation inbox.",
+                    )
+                } else if (unreadConversations.isEmpty()) {
+                    FolioExperienceEmptyPanel(
+                        title = "No unread chat activity",
+                        detail = "There are no unread Recipient messages. General vault notifications and push alerts are not connected to the current backend.",
+                    )
+                } else {
+                    unreadConversations.forEach { conversation ->
+                        FolioG3ContentSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                        ) {
+                            Text(
+                                conversation.documentTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                conversation.recipientLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioExperienceColors.InkSecondary,
+                            )
+                            Text(
+                                conversation.unreadCount.toString() + " unread " +
+                                    if (conversation.unreadCount == 1) "message" else "messages",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = FolioExperienceColors.BlueCoreDeep,
+                            )
+                            conversation.lastMessage?.let { message ->
+                                Text(
+                                    message.senderLabel + ": " + message.body,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = FolioExperienceColors.InkSecondary,
+                                    maxLines = 3,
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    viewModel.openChatConversation(conversation.id)
+                                    onOpenChat()
+                                },
+                                enabled = !state.isChatBusy,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                            ) {
+                                Text("Open conversation")
+                            }
+                        }
+                    }
+                }
+                if (state.isChatBusy && state.chatConversations.isNotEmpty()) {
+                    FolioExperienceMessage(
+                        "Refreshing the conversation inbox…",
+                        kind = FolioExperienceMessageKind.INFO,
+                    )
+                }
+                if (!state.chatError.isNullOrBlank()) {
+                    FolioExperienceMessage(
+                        state.chatError,
+                        kind = FolioExperienceMessageKind.ERROR,
+                    )
+                }
+                FolioExperienceMessage(
+                    "This activity view uses real unread chat counts. General security and document notifications still require a dedicated server feed.",
+                    kind = FolioExperienceMessageKind.WARNING,
                 )
             }
         }
