@@ -10,6 +10,7 @@ import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +54,11 @@ data class RecipientUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val activationCodeInput: String = "",
     val isBusy: Boolean = false,
+    val isPreparingDocument: Boolean = false,
+    val preparationPercent: Int = 0,
+    val preparationPreparedPages: Int = 0,
+    val preparationTotalPages: Int = 0,
+    val preparationError: String? = null,
     val isAddingDocument: Boolean = false,
     val statusBanner: String? = null,
     val errorBanner: String? = null,
@@ -85,6 +91,7 @@ class RecipientViewModel(
     // The cache is scoped by document ID so pages from different PDFs can never collide.
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
+    private var preparationWaitJob: Job? = null
 
     init {
         initialize()
@@ -326,19 +333,99 @@ class RecipientViewModel(
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
         if (_uiState.value.isBusy) return
+        preparationWaitJob?.cancel()
         cancelPageFetches()
         purgeMemoryPageCache()
-        viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        val job = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    isPreparingDocument = true,
+                    preparationPercent = 0,
+                    preparationPreparedPages = 0,
+                    preparationTotalPages = binding.pageCount,
+                    preparationError = null,
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
             try {
                 when (val meta = repository.refreshDocumentMeta(binding)) {
-                    is VaultResult.Failure -> handleVaultFailure(binding, meta)
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isPreparingDocument = false,
+                                preparationError = null,
+                            )
+                        }
+                        handleVaultFailure(binding, meta)
+                    }
                     is VaultResult.Success -> {
                         val updatedBinding = meta.data
+                        var ready = false
+                        while (!ready) {
+                            when (val prep = repository.getDocumentPreparationStatus(updatedBinding)) {
+                                is VaultResult.Failure -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            isBusy = false,
+                                            isPreparingDocument = true,
+                                            preparationError = prep.message,
+                                            errorBanner = null,
+                                        )
+                                    }
+                                    return@launch
+                                }
+                                is VaultResult.Success -> {
+                                    val progress = prep.data
+                                    _uiState.update {
+                                        it.copy(
+                                            preparationPercent = progress.progressPercent.coerceIn(0, 100),
+                                            preparationPreparedPages = progress.preparedPages,
+                                            preparationTotalPages = progress.totalPages,
+                                            preparationError = progress.lastError,
+                                        )
+                                    }
+                                    when (progress.status) {
+                                        "ready" -> ready = progress.preparedPages >= progress.totalPages
+                                        "failed" -> {
+                                            _uiState.update {
+                                                it.copy(
+                                                    isBusy = false,
+                                                    isPreparingDocument = true,
+                                                    preparationError = progress.lastError
+                                                        ?: "The vault server could not prepare this document.",
+                                                )
+                                            }
+                                            return@launch
+                                        }
+                                        "cancelled" -> {
+                                            _uiState.update {
+                                                it.copy(
+                                                    isBusy = false,
+                                                    isPreparingDocument = true,
+                                                    preparationError = progress.lastError
+                                                        ?: "Document preparation was stopped because access changed.",
+                                                )
+                                            }
+                                            return@launch
+                                        }
+                                    }
+                                    if (!ready) delay(1_400L)
+                                }
+                            }
+                        }
+
                         val bindings = repository.loadBindings()
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
+                                isPreparingDocument = false,
+                                preparationPercent = 100,
+                                preparationPreparedPages = updatedBinding.pageCount,
+                                preparationTotalPages = updatedBinding.pageCount,
+                                preparationError = null,
                                 isAddingDocument = false,
                                 screenState = screenStateFor(bindings, currentAccessIssues() - updatedBinding.deviceId),
                                 viewer = ViewerState(
@@ -360,7 +447,73 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        errorBanner = error.message ?: "Protected document access could not be refreshed. Check local storage and retry.",
+                        isPreparingDocument = true,
+                        preparationError = error.message
+                            ?: "Protected pages could not be prepared. Check the connection and retry.",
+                    )
+                }
+            }
+        }
+        preparationWaitJob = job
+        job.invokeOnCompletion {
+            if (preparationWaitJob === job) preparationWaitJob = null
+        }
+    }
+
+    fun cancelPreparationWait() {
+        preparationWaitJob?.cancel()
+        preparationWaitJob = null
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                isPreparingDocument = false,
+                preparationError = null,
+                statusBanner = "Page preparation continues on the vault server. Return to this document later.",
+            )
+        }
+    }
+
+    fun retryProtectedDocumentPreparation(binding: PersistedDeviceBinding) {
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                isPreparingDocument = true,
+                preparationError = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                when (val result = repository.retryDocumentPreparation(binding)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            isPreparingDocument = true,
+                            preparationError = result.message,
+                        )
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isPreparingDocument = true,
+                                preparationError = null,
+                                preparationPercent = result.data.progressPercent,
+                                preparationPreparedPages = result.data.preparedPages,
+                                preparationTotalPages = result.data.totalPages,
+                            )
+                        }
+                        openProtectedDocument(binding)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        isPreparingDocument = true,
+                        preparationError = error.message ?: "PDF preparation could not be retried.",
                     )
                 }
             }
