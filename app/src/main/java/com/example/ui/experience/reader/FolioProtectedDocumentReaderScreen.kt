@@ -291,7 +291,17 @@ fun FolioProtectedDocumentReaderScreen(
                 tabletopMetrics == null
         } == true
 
-        when {
+        if (viewer.pageBitmaps[1]?.isRecycled != false && !viewer.isPrivacyVeilActive) {
+            FolioReaderFirstPageGate(
+                title = documentTitle,
+                totalPages = viewer.totalPages,
+                isLoading = viewer.isLoadingPage || 1 in viewer.loadingPages,
+                error = viewer.pageErrors[1] ?: viewer.pageError,
+                onRetry = { viewModel.retryViewerPage(1) },
+                onClose = ::closeAfterLampRetracts,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else when {
             verticalBookMetrics != null -> {
                 Row(Modifier.fillMaxSize()) {
                     FolioReaderBookControls(
@@ -429,6 +439,77 @@ fun FolioProtectedDocumentReaderScreen(
                         onNext = ::nextPage,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioReaderFirstPageGate(
+    title: String,
+    totalPages: Int,
+    isLoading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .background(FolioExperienceColors.ReaderCanvas)
+            .padding(FolioExperienceSpace.Lg),
+        contentAlignment = Alignment.Center,
+    ) {
+        FolioG1SignatureSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp),
+            contentPadding = PaddingValues(FolioExperienceSpace.Xl),
+        ) {
+            Icon(
+                Icons.Outlined.PictureAsPdf,
+                contentDescription = null,
+                tint = FolioExperienceColors.BlueCoreDeep,
+                modifier = Modifier.size(38.dp),
+            )
+            Text("Opening protected document", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = FolioExperienceColors.InkSecondary,
+            )
+            Text(
+                "Preparing the first protected page · $totalPages pages",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FolioExperienceColors.InkSecondary,
+            )
+            if (error.isNullOrBlank()) {
+                CircularProgressIndicator(
+                    color = FolioExperienceColors.BlueCore,
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.dp,
+                )
+                Text(
+                    if (isLoading) "Loading the first page from the vault server…" else "Waiting for the first page…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioExperienceColors.InkSecondary,
+                )
+            } else {
+                FolioExperienceMessage(error, FolioExperienceMessageKind.ERROR)
+                OutlinedButton(
+                    onClick = onRetry,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                ) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null)
+                    Spacer(Modifier.size(FolioExperienceSpace.Xs))
+                    Text("Retry first page")
+                }
+            }
+            OutlinedButton(
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Close reader")
             }
         }
     }
