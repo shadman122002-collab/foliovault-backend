@@ -101,3 +101,10 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Commit: `5bdc4fee079795af7d0cb4dcb3c8ebe8482c7f24`.
 - Bounded the server connection form to a 620 dp maximum width while retaining full-width behavior on compact windows. The parent column centers the form, preventing an overly stretched URL-entry surface on tablets and desktop-sized windows.
 - No build, compile, lint, test, CI, emulator, screenshot, APK or device verification was run. This remains source-only work under the user's verification hold.
+## 2026-12-07 — User-confirmed light-only appearance correction
+
+- The user explicitly confirmed that FolioVault must have **no dark theme**. This is a product requirement, not a preference that follows Android system appearance.
+- FolioVaultExperienceTheme.kt now exposes only the fixed pearl/porcelain light color scheme. It no longer imports or reads isSystemInDarkTheme, accepts no dark-theme switch, and cannot select a dark Material palette.
+- FolioVaultExperienceTokens.kt no longer derives semantic colors from background luminance or contains dark-mode branches. The reader surround is fixed to a light matte canvas; the protected PDF page pixels remain untouched.
+- The procedural vault remains the approved milky opalescent outer vault with a blue crystalline system core. Natural atmosphere remains screen-scoped: lake at Welcome, misty forest on authenticated Owner Overview/Documents, no scene photo on connection, Recipient, secondary Owner destinations or Reader.
+- This is a source-level correction only. Build, tests, screenshots, runtime rendering and device acceptance remain intentionally frozen until the complete UI source gate is finished.
