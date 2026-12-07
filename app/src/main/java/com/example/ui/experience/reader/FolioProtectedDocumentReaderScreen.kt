@@ -863,17 +863,15 @@ private fun FolioReaderToolbar(
                     color = FolioExperienceColors.InkSecondary,
                 )
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Warm lamp", style = MaterialTheme.typography.labelSmall)
-                Switch(
-                    checked = lampEnabled,
-                    onCheckedChange = onToggleLamp,
-                    enabled = !closing && !privacyVeilActive,
-                )
-            }
+            Switch(
+                modifier = Modifier.semantics {
+                    contentDescription = "Warm Lamp / Bedtime Mode"
+                    stateDescription = if (lampEnabled) "On" else "Off"
+                },
+                checked = lampEnabled,
+                onCheckedChange = onToggleLamp,
+                enabled = !closing && !privacyVeilActive,
+            )
             FolioReaderLampSettingsButton(
                 warmth = lampWarmth,
                 intensity = lampIntensity,
