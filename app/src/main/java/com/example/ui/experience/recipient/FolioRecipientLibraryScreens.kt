@@ -1,5 +1,7 @@
 package com.example.ui.experience.recipient
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -404,7 +406,7 @@ fun FolioRecipientGrantDetailScreen(
             RecipientDetailLine("Device grant", binding.deviceId)
             RecipientDetailLine("Session token", if (activeToken) "Available in memory for this app session" else "Not currently held in memory")
             if (activeToken && expiry > 0L) {
-                RecipientDetailLine("Token expiry", Instant.ofEpochSecond(expiry).toString())
+                RecipientDetailLine("Token expiry", formatFolioTimestamp(Instant.ofEpochSecond(expiry).toString()))
             }
             if (!accessIssue.isNullOrBlank()) {
                 FolioExperienceMessage(accessIssue, FolioExperienceMessageKind.WARNING)
@@ -430,7 +432,7 @@ fun FolioRecipientGrantDetailScreen(
             Text("Renew access")
         }
         Text(
-            "This refreshes the device's server-issued access token. It is separate from the Owner-controlled 24-hour renewal-approval workflow, which is not connected to the current backend yet.",
+            "This refreshes the device's server-issued access token. When its 24-hour access window has ended, the device must request renewal and the Owner must approve the request before a new access token can be issued.",
             style = MaterialTheme.typography.bodySmall,
             color = FolioExperienceColors.InkSecondary,
         )
