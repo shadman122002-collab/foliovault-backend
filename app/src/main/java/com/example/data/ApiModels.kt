@@ -285,3 +285,15 @@ data class VaultNotificationDto(
 data class VaultNotificationInboxDto(
     val items: List<VaultNotificationDto>,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class DocumentPreparationStatusDto(
+    @Json(name = "document_id") val documentId: String,
+    val status: String,
+    @Json(name = "total_pages") val totalPages: Int,
+    @Json(name = "prepared_pages") val preparedPages: Int,
+    @Json(name = "progress_percent") val progressPercent: Int,
+    @Json(name = "last_error") val lastError: String? = null,
+    @Json(name = "updated_at") val updatedAt: String,
+)
