@@ -119,6 +119,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                     blob_key=blob_key,
                 )
             )
+            db.flush()
             job.prepared_pages = db.scalar(
                 select(func.count(PreparedPage.id)).where(
                     PreparedPage.device_id == device_id
@@ -135,17 +136,24 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             job.prepared_pages = document.page_count
             job.last_error = None
             job.updated_at = datetime.now(timezone.utc)
-            db.add(
-                VaultNotification(
-                    device_id=device_id,
-                    audience="recipient",
-                    notification_type="DOCUMENT_READY",
-                    title="Protected PDF is ready",
-                    body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
-                    related_id=document_id,
-                    created_at=datetime.now(timezone.utc),
-                )
+            existing_ready_notification = db.scalar(
+                select(VaultNotification.id).where(
+                    VaultNotification.device_id == device_id,
+                    VaultNotification.notification_type == "DOCUMENT_READY",
+                    VaultNotification.related_id == document_id,
+                ).limit(1)
             )
+            if existing_ready_notification is None:
+                db.add(
+                    VaultNotification(
+                        device_id=device_id,
+                        audience="recipient",
+                        notification_type="DOCUMENT_READY",                    title="Protected PDF is ready",
+                        body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
+                        related_id=document_id,
+                        created_at=datetime.now(timezone.utc),
+                    )
+                )
             db.commit()
 
     except Exception:
