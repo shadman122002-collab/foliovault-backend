@@ -271,6 +271,7 @@ data class RenewalRequestDto(
 @JsonClass(generateAdapter = true)
 data class VaultNotificationDto(
     val id: String,
+    @Json(name = "device_id") val deviceId: String,
     val audience: String,
     @Json(name = "notification_type") val notificationType: String,
     val title: String,
