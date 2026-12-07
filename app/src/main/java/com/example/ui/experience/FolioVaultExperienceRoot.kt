@@ -782,7 +782,10 @@ fun FolioVaultExperienceRoot(
                                     )
 
                                     FolioOwnerDestination.ACTIVITY.id -> FolioOwnerActivityScreen(
+                                        state = ownerState,
+                                        viewModel = ownerViewModel,
                                         onBack = { ownerDestination = FolioOwnerDestination.OVERVIEW.id },
+                                        onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
                                         modifier = Modifier.fillMaxSize(),
                                     )
 
