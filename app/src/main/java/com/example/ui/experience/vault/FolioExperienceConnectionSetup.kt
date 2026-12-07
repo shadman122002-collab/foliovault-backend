@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
@@ -75,7 +77,7 @@ fun FolioExperienceConnectionSetup(
             text = "FOLIOVAULT",
             style = MaterialTheme.typography.labelLarge,
             color = FolioExperienceColors.BlueCoreDeep,
-            letterSpacing = 2.2f.dp.value.sp,
+            letterSpacing = 2.2.sp,
         )
         Spacer(Modifier.height(FolioExperienceSpace.Sm))
         FolioExperienceSectionHeading(
@@ -91,7 +93,7 @@ fun FolioExperienceConnectionSetup(
                 text = "VAULT CONNECTION",
                 style = MaterialTheme.typography.labelMedium,
                 color = FolioExperienceColors.BlueCoreDeep,
-                letterSpacing = 1.3f.dp.value.sp,
+                letterSpacing = 1.3.sp,
             )
             Spacer(Modifier.height(FolioExperienceSpace.Md))
             OutlinedTextField(
@@ -124,7 +126,7 @@ fun FolioExperienceConnectionSetup(
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
-                        modifier = Modifier.height(18.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                         color = FolioExperienceColors.SurfacePorcelain,
                     )
