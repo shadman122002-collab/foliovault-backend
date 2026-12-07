@@ -139,6 +139,16 @@ jobs:
             adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1
             adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1
             adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1
+
+            if [ "$test_status" -ne 0 ]; then
+              echo "::group::Instrumented test XML reports"
+              find app/build -path '*androidTest*' -type f -name '*.xml' -print -exec sed -n '1,240p' {} \; 2>/dev/null || true
+              echo "::endgroup::"
+              echo "::group::Relevant Android runtime logcat"
+              grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process:|Instrumentation|Exception|AssertionError" app/build/outputs/connected_android_test_additional_output/logcat.txt | tail -n 160 || true
+              echo "::endgroup::"
+            fi
+
             exit "$test_status"
 
       - name: Upload instrumented Android test reports and emulator logs
