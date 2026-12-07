@@ -56,6 +56,19 @@ class FolioVaultStartupInstrumentedTest {
         if (::scenario.isInitialized) scenario.close()
     }
 
+    private fun clickVisibleWorkspace(label: String, diagnosticTag: String) {
+        try {
+            composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
+        } catch (failure: Throwable) {
+            try {
+                composeRule.onRoot(useUnmergedTree = true).printToLog(diagnosticTag)
+            } catch (_: Throwable) {
+                // Keep the original visibility/click failure.
+            }
+            throw failure
+        }
+    }
+
     private fun waitForSecureWindow(expected: Boolean) {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             var actual = false
@@ -85,7 +98,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun ownerRouteShowsPassphraseGateWithoutAuthenticating() {
-        composeRule.onNodeWithText("Owner space").assertIsDisplayed().performClick()
+        clickVisibleWorkspace("Owner space", "FOLIO_OWNER_BUTTON_NOT_VISIBLE")
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -172,7 +185,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun recipientRouteLoadsDeviceActivationFormWithoutUsingAnActivationCode() {
-        composeRule.onNodeWithText("Recipient access").assertIsDisplayed().performClick()
+        clickVisibleWorkspace("Recipient access", "FOLIO_RECIPIENT_BUTTON_NOT_VISIBLE")
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {

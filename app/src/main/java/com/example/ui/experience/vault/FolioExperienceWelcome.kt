@@ -49,9 +49,10 @@ fun FolioExperienceWelcome(
     // Keep role actions within the initial phone viewport; larger displays retain the full portal.
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val portalHeight = when {
-        screenHeightDp < 700 -> 180.dp
-        screenHeightDp < 820 -> 240.dp
-        else -> 300.dp
+        screenHeightDp < 700 -> 96.dp
+        screenHeightDp < 820 -> 128.dp
+        screenHeightDp < 900 -> 200.dp
+        else -> 260.dp
     }
 
     FolioVaultAtmosphere(
