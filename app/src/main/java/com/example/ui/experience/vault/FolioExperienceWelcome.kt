@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -48,10 +50,12 @@ fun FolioExperienceWelcome(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val portalHeight = if (maxHeight < 700.dp) {
-            (maxHeight * 0.38f).coerceIn(236.dp, 292.dp)
-        } else {
-            (maxHeight * 0.49f).coerceIn(320.dp, 560.dp)
+        val compactHeight = maxHeight < 620.dp
+        val scrollState = rememberScrollState()
+        val portalHeight = when {
+            maxHeight < 520.dp -> (maxHeight * 0.30f).coerceIn(148.dp, 188.dp)
+            maxHeight < 700.dp -> (maxHeight * 0.38f).coerceIn(208.dp, 260.dp)
+            else -> (maxHeight * 0.49f).coerceIn(320.dp, 560.dp)
         }
 
         FolioVaultAtmosphere(
@@ -62,6 +66,7 @@ fun FolioExperienceWelcome(
                 modifier = Modifier
                     .widthIn(max = 920.dp)
                     .fillMaxSize()
+                    .then(if (compactHeight) Modifier.verticalScroll(scrollState) else Modifier)
                     .align(Alignment.Center)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(
@@ -69,7 +74,11 @@ fun FolioExperienceWelcome(
                         vertical = FolioExperienceSpace.Md,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = if (compactHeight) {
+                    Arrangement.spacedBy(FolioExperienceSpace.Md)
+                } else {
+                    Arrangement.SpaceBetween
+                },
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
