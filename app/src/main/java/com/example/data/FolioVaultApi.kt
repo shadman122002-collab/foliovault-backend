@@ -26,6 +26,26 @@ interface FolioVaultApi {
     @POST("api/v1/auth/token")
     suspend fun exchangeToken(@Body body: TokenExchangeRequestDto): Response<TokenExchangeResponseDto>
 
+    @GET("api/v1/documents/{documentId}/preparation")
+    suspend fun getDocumentPreparation(
+        @Path("documentId") documentId: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<DocumentPreparationStatusDto>
+
+    @POST("api/v1/documents/{documentId}/preparation/retry")
+    suspend fun retryDocumentPreparation(
+        @Path("documentId") documentId: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<DocumentPreparationStatusDto>
+
     @GET("api/v1/documents/{documentId}")
     suspend fun getDocumentMeta(
         @Path("documentId") documentId: String,
