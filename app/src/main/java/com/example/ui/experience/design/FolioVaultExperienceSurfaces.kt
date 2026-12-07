@@ -68,6 +68,63 @@ fun FolioVaultAtmosphere(
 }
 
 /**
+ * Opalescent gradient veil composed ABOVE the natural photograph.
+ *
+ * The background gradient remains underneath the photograph; this second, restrained
+ * spectral pass makes the landscape and pearl/rose/lilac/cyan atmosphere read as one
+ * material composition. It is intentionally a static, low-cost draw pass.
+ */
+@Composable
+fun FolioVaultAtmosphereGradient(
+    modifier: Modifier = Modifier,
+    strength: Float = 1f,
+) {
+    Canvas(modifier) {
+        val alpha = strength.coerceIn(0f, 1f)
+        val far = size.maxDimension
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.07f * alpha),
+                    FolioExperienceColors.OpalRose.copy(alpha = 0.12f * alpha),
+                    FolioExperienceColors.OpalLilac.copy(alpha = 0.10f * alpha),
+                    FolioExperienceColors.OpalCyan.copy(alpha = 0.14f * alpha),
+                    Color.White.copy(alpha = 0.06f * alpha),
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            ),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    FolioExperienceColors.OpalRose.copy(alpha = 0.15f * alpha),
+                    FolioExperienceColors.OpalLilac.copy(alpha = 0.075f * alpha),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.82f, size.height * 0.18f),
+                radius = far * 0.78f,
+            ),
+            radius = far * 0.78f,
+            center = Offset(size.width * 0.82f, size.height * 0.18f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    FolioExperienceColors.OpalCyan.copy(alpha = 0.13f * alpha),
+                    FolioExperienceColors.NatureMist.copy(alpha = 0.065f * alpha),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.12f, size.height * 0.88f),
+                radius = far * 0.84f,
+            ),
+            radius = far * 0.84f,
+            center = Offset(size.width * 0.12f, size.height * 0.88f),
+        )
+    }
+}
+
+/**
  * G1 signature functional glass: a bounded porcelain/frosted-acrylic control surface.
  * A restrained static sheen and directional edge highlight create material depth without
  * claiming true backdrop blur or physically simulated 2D refraction.
