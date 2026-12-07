@@ -90,7 +90,7 @@ def get_document_preparation(
         item.updated_at = now
         db.commit()
         should_start = True
-    elif item.status == "pending" and ensure_utc(item.updated_at) < now - timedelta(seconds=15):
+    elif item.status == "pending" and ensure_utc(item.updated_at) < now - timedelta(minutes=3):
         item.updated_at = now
         db.commit()
         should_start = True
