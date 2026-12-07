@@ -488,7 +488,7 @@ private fun FolioReaderFirstPageGate(
 ) {
     Box(
         modifier = modifier
-            .background(FolioExperienceColors.ReaderCanvas)
+            .background(Color.Transparent)
             .padding(FolioExperienceSpace.Lg),
         contentAlignment = Alignment.Center,
     ) {
@@ -569,6 +569,8 @@ private fun FolioReaderPageViewport(
     viewer: com.example.ui.viewmodel.ViewerState,
     listState: androidx.compose.foundation.lazy.LazyListState,
     lampProgress: Float,
+    lampWarmth: Float,
+    lampIntensity: Float,
     pageTransforms: Map<Int, FolioReaderPageTransform>,
     onTransform: (Int, Float, Offset) -> Unit,
     onRetry: (Int) -> Unit,
@@ -576,13 +578,10 @@ private fun FolioReaderPageViewport(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        FolioG4ReadingCanvas(Modifier.fillMaxSize()) {
-            FolioLampIllumination(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                intensity = if (!viewer.isPrivacyVeilActive) lampProgress else 0f,
-            )
+        FolioG4ReadingCanvas(
+            modifier = Modifier.fillMaxSize(),
+            backgroundColor = Color.Transparent,
+        ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -611,7 +610,9 @@ private fun FolioReaderPageViewport(
                         error = pageError,
                         zoom = pageTransform.zoom,
                         pan = pageTransform.pan,
-                        lampIntensity = if (viewer.isPrivacyVeilActive) 0f else lampProgress,
+                        lampProgress = lampProgress,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = if (viewer.isPrivacyVeilActive) 0f else lampIntensity,
                         onTransform = { gestureZoom, gesturePan ->
                             onTransform(pageNumber, gestureZoom, gesturePan)
                         },
@@ -655,7 +656,9 @@ private fun FolioReaderPageViewport(
 
         FolioPhysicalLamp(
             progress = lampProgress,
-            isOn = lampProgress > 0.12f && !viewer.isPrivacyVeilActive,
+            warmth = lampWarmth,
+            intensity = if (viewer.isPrivacyVeilActive) 0f else lampIntensity,
+            isOn = lampProgress > 0.12f && lampIntensity > 0.01f && !viewer.isPrivacyVeilActive,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = FolioExperienceSpace.Lg, top = FolioExperienceSpace.Xs),
@@ -870,6 +873,8 @@ private fun FolioReaderPage(
     error: String?,
     zoom: Float,
     pan: Offset,
+    lampProgress: Float,
+    lampWarmth: Float,
     lampIntensity: Float,
     onTransform: (Float, Offset) -> Unit,
     onToggleZoom: () -> Unit,
@@ -916,13 +921,16 @@ private fun FolioReaderPage(
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (lampIntensity > 0.001f) {
+                if (lampProgress > 0.001f && lampIntensity > 0.001f) {
                     // Display-only light composition: the protected bitmap is never mutated,
                     // replaced, exported or written back to storage.
                     Canvas(Modifier.fillMaxSize()) {
+                        val warmColor = folioWarmLampColor(lampWarmth)
                         val warmLight = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFFFE6BE).copy(alpha = 0.075f * lampIntensity.coerceIn(0f, 1f)),
+                                warmColor.copy(
+                                    alpha = 0.12f * lampProgress.coerceIn(0f, 1f) * lampIntensity.coerceIn(0f, 1f),
+                                ),
                                 Color.Transparent,
                             ),
                             center = Offset(size.width * 0.86f, size.height * 0.04f),
