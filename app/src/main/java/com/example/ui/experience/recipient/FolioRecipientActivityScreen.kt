@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
-import com.example.ui.experience.design.FolioG1SignatureSurface
+import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -58,7 +58,7 @@ fun FolioRecipientActivityScreen(
             title = "Activity",
             supportingText = "Notifications and current access status for this device.",
         )
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
