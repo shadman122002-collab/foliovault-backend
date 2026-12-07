@@ -1,5 +1,7 @@
 package com.example.ui.experience.owner
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.experience.design.FolioExperienceCorners
 import com.example.ui.experience.design.FolioExperienceElevation
@@ -500,7 +502,7 @@ fun FolioOwnerDocumentDetailScreen(
             Text("Document details", style = MaterialTheme.typography.titleLarge)
             DetailLine("Pages", document.pageCount.toString())
             DetailLine("File size", formatOwnerFileSize(document.fileSizeBytes.toLong()))
-            DetailLine("Created", document.createdAt)
+            DetailLine("Created", formatFolioTimestamp(document.createdAt))
             DetailLine("Shared note", document.ownerNote.ifBlank { "No note supplied" })
             DetailLine("Access", if (document.isEnabled) "Enabled" else "Disabled")
             DetailLine("Bound devices", document.boundDevices.size.toString())
@@ -533,7 +535,7 @@ fun FolioOwnerDocumentDetailScreen(
                     DetailLine("Reference", document.latestActivation.activationRef)
                     DetailLine("Consumed", if (document.latestActivation.isConsumed) "Yes" else "No")
                     DetailLine("Invalidated", if (document.latestActivation.isInvalidated) "Yes" else "No")
-                    DetailLine("Expires", document.latestActivation.expiresAt)
+                    DetailLine("Expires", formatFolioTimestamp(document.latestActivation.expiresAt))
                 }
             }
         }
@@ -618,7 +620,7 @@ fun FolioOwnerDocumentDetailScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     DetailLine("Reference", generatedCode.activationRef)
-                    DetailLine("Expires", generatedCode.expiresAt)
+                    DetailLine("Expires", formatFolioTimestamp(generatedCode.expiresAt))
                 }
             },
             confirmButton = {
@@ -695,9 +697,9 @@ private fun FolioOwnerBoundDeviceCard(
         }
         DetailLine("Fingerprint", device.keyFingerprint)
         DetailLine("Key algorithm", device.keyAlgorithm)
-        DetailLine("Created", device.createdAt)
-        if (device.lastSeenAt != null) DetailLine("Last seen", device.lastSeenAt)
-        if (device.revokedAt != null) DetailLine("Revoked at", device.revokedAt)
+        DetailLine("Created", formatFolioTimestamp(device.createdAt))
+        if (device.lastSeenAt != null) DetailLine("Last seen", formatFolioTimestamp(device.lastSeenAt))
+        if (device.revokedAt != null) DetailLine("Revoked at", formatFolioTimestamp(device.revokedAt))
         if (!device.isRevoked) {
             OutlinedButton(
                 onClick = onRevoke,
