@@ -23,12 +23,20 @@ from app.crypto import (  # noqa: E402
     build_canonical_request_payload,
     build_challenge_signing_payload,
     decrypt_pdf_envelope,
+    decrypt_prepared_page_png,
     encrypt_pdf_envelope,
+    encrypt_prepared_page_png,
     issue_access_token,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app, limiter  # noqa: E402
-from app.models import ActivationCode, DeviceBinding, OwnerCredential  # noqa: E402
+from app.models import (  # noqa: E402
+    ActivationCode,
+    DeviceBinding,
+    DocumentPreparation,
+    OwnerCredential,
+    PreparedPage,
+)
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
@@ -459,7 +467,7 @@ def test_watermark_baked_into_rendered_page_image():
         assert activation_ref.encode("utf-8") not in res.content  # rasterized pixels, not raw metadata text
 
 
-def test_token_expiry_renewal_revocation_and_document_disable():
+def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notifications():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         doc_id, code, activation_ref, _ = _upload_and_issue_code(client, owner_token, pages=1)
@@ -474,6 +482,21 @@ def test_token_expiry_renewal_revocation_and_document_disable():
             },
         ).json()
         device_id = act["device_id"]
+        page_path = f"/api/v1/documents/{doc_id}/pages/1"
+
+        # Activation must prepare the complete encrypted, device-scoped page set before Reader access.
+        with SessionLocal() as db:
+            preparation = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            prepared_pages = db.scalars(
+                select(PreparedPage).where(PreparedPage.device_id == device_id)
+            ).all()
+            assert preparation is not None
+            assert preparation.status == "ready"
+            assert preparation.prepared_pages == 1
+            assert len(prepared_pages) == 1
+            assert prepared_pages[0].blob_key.endswith(".png.enc")
 
         settings = get_settings()
         expired_token, _ = issue_access_token(
@@ -484,52 +507,172 @@ def test_token_expiry_renewal_revocation_and_document_disable():
             ttl_seconds=1,
             now=datetime.now(timezone.utc) - timedelta(hours=25),
         )
-        page_path = f"/api/v1/documents/{doc_id}/pages/1"
         expired_headers = _sign_pop_headers(priv, device_id, expired_token, "GET", page_path)
         assert client.get(page_path, headers=expired_headers).status_code == 401
 
-        # Challenge-response renewal succeeds while authorized
-        ch = client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).json()
-        ts_iso = datetime.now(timezone.utc).isoformat()
-        ch_payload = build_challenge_signing_payload(ch["nonce_b64"], device_id, doc_id, ts_iso)
-        ch_sig = base64.b64encode(priv.sign(ch_payload, ec.ECDSA(hashes.SHA256()))).decode("ascii")
-        ex = client.post(
-            "/api/v1/auth/token",
-            json={
-                "device_id": device_id,
-                "document_id": doc_id,
-                "nonce_id": ch["nonce_id"],
-                "timestamp_iso": ts_iso,
-                "signature_b64": ch_sig,
-            },
+        # Expire the server-owned window as well; possession proof alone must not extend it.
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None
+            device.access_expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+            db.commit()
+
+        def exchange_fresh_token():
+            challenge = client.post(
+                "/api/v1/auth/challenge",
+                json={"device_id": device_id, "document_id": doc_id},
+            )
+            assert challenge.status_code == 200, challenge.text
+            challenge_data = challenge.json()
+            timestamp_iso = datetime.now(timezone.utc).isoformat()
+            payload = build_challenge_signing_payload(
+                challenge_data["nonce_b64"], device_id, doc_id, timestamp_iso
+            )
+            signature = base64.b64encode(
+                priv.sign(payload, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            return client.post(
+                "/api/v1/auth/token",
+                json={
+                    "device_id": device_id,
+                    "document_id": doc_id,
+                    "nonce_id": challenge_data["nonce_id"],
+                    "timestamp_iso": timestamp_iso,
+                    "signature_b64": signature,
+                },
+            )
+
+        pending = exchange_fresh_token()
+        assert pending.status_code == 403
+        assert pending.json()["detail"]["code"] == "OWNER_APPROVAL_REQUIRED"
+
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        requests = client.get("/api/v1/owner/renewal-requests", headers=owner_headers)
+        assert requests.status_code == 200, requests.text
+        assert len(requests.json()) == 1
+        renewal_id = requests.json()[0]["id"]
+
+        owner_activity = client.get("/api/v1/owner/notifications", headers=owner_headers)
+        assert owner_activity.status_code == 200, owner_activity.text
+        notification = next(
+            item for item in owner_activity.json()["items"]
+            if item["notification_type"] == "RENEWAL_REQUESTED"
         )
-        assert ex.status_code == 200
-        fresh_token = ex.json()["access_token"]
+        marked = client.post(
+            f"/api/v1/owner/notifications/{notification['id']}/read",
+            headers=owner_headers,
+        )
+        assert marked.status_code == 200
+        assert marked.json()["is_read"] is True
 
-        # Fresh token + PoP works
-        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 200
+        approved = client.post(
+            f"/api/v1/owner/renewal-requests/{renewal_id}/approve",
+            headers=owner_headers,
+        )
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["status"] == "approved"
 
-        # Disable document -> immediate 403 on page fetch & challenge
-        assert client.patch(
+        renewed = exchange_fresh_token()
+        assert renewed.status_code == 200, renewed.text
+        fresh_token = renewed.json()["access_token"]
+        assert client.get(
+            page_path,
+            headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path),
+        ).status_code == 200
+
+        recipient_activity_path = f"/api/v1/documents/{doc_id}/notifications"
+        recipient_activity = client.get(
+            recipient_activity_path,
+            headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", recipient_activity_path),
+        )
+        assert recipient_activity.status_code == 200, recipient_activity.text
+        assert any(
+            item["notification_type"] == "RENEWAL_APPROVED"
+            for item in recipient_activity.json()["items"]
+        )
+
+        # Disable/re-enable is immediately enforced and generates a real Recipient notification.
+        disabled = client.patch(
             f"/api/v1/owner/documents/{doc_id}",
-            headers={"Authorization": f"Bearer {owner_token}"},
+            headers=owner_headers,
             json={"is_enabled": False},
-        ).status_code == 200
-        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 403
-        assert client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).status_code == 403
-
-        # Re-enable document, then revoke device -> immediate 403 permanently
-        assert client.patch(
-            f"/api/v1/owner/documents/{doc_id}",
-            headers={"Authorization": f"Bearer {owner_token}"},
-            json={"is_enabled": True},
-        ).status_code == 200
+        )
+        assert disabled.status_code == 200
+        assert client.get(
+            page_path,
+            headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path),
+        ).status_code == 403
         assert client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        ).status_code == 403
+
+        enabled = client.patch(
+            f"/api/v1/owner/documents/{doc_id}",
+            headers=owner_headers,
+            json={"is_enabled": True},
+        )
+        assert enabled.status_code == 200
+        recipient_activity = client.get(
+            recipient_activity_path,
+            headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", recipient_activity_path),
+        )
+        assert recipient_activity.status_code == 200
+        assert any(
+            item["notification_type"] == "DOCUMENT_DISABLED"
+            for item in recipient_activity.json()["items"]
+        )
+
+        revoked = client.post(
             f"/api/v1/owner/devices/{device_id}/revoke",
-            headers={"Authorization": f"Bearer {owner_token}"},
-        ).status_code == 200
-        assert client.get(page_path, headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path)).status_code == 403
-        assert client.post("/api/v1/auth/challenge", json={"device_id": device_id, "document_id": doc_id}).status_code == 403
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200
+        assert client.get(
+            page_path,
+            headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path),
+        ).status_code == 403
+        assert client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": device_id, "document_id": doc_id},
+        ).status_code == 403
+
+
+def test_prepared_page_encryption_binds_document_device_and_page():
+    key = os.urandom(32)
+    png = b"\x89PNG\r\n\x1a\nprotected-page-payload"
+    encrypted = encrypt_prepared_page_png(
+        png_bytes=png,
+        master_key=key,
+        document_id="document-a",
+        device_id="device-a",
+        page_number=3,
+    )
+    assert encrypted != png
+    assert decrypt_prepared_page_png(
+        encrypted_page=encrypted,
+        master_key=key,
+        document_id="document-a",
+        device_id="device-a",
+        page_number=3,
+    ) == png
+
+    with pytest.raises(ValueError):
+        decrypt_prepared_page_png(
+            encrypted_page=encrypted,
+            master_key=key,
+            document_id="document-b",
+            device_id="device-a",
+            page_number=3,
+        )
+    with pytest.raises(ValueError):
+        decrypt_prepared_page_png(
+            encrypted_page=encrypted[:-1] + bytes([encrypted[-1] ^ 0x01]),
+            master_key=key,
+            document_id="document-a",
+            device_id="device-a",
+            page_number=3,
+        )
 
 
 def test_upload_validation_rejects_non_pdf_oversize_and_page_limit(monkeypatch):
