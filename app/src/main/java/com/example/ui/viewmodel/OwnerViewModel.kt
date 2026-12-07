@@ -41,6 +41,8 @@ data class OwnerUiState(
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
+    val uploadProgressPercent: Int? = null,
+    val uploadStage: String? = null,
 )
 
 class OwnerViewModel(
@@ -280,7 +282,15 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         // Claim the shared Owner busy state before launching work so another UI action
         // cannot start in the gap before the coroutine is scheduled.
-        _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                errorBanner = null,
+                statusBanner = null,
+                uploadProgressPercent = 0,
+                uploadStage = "Uploading PDF",
+            )
+        }
         viewModelScope.launch {
             try {
                 when (
@@ -291,6 +301,23 @@ class OwnerViewModel(
                         title = title,
                         recipientLabel = recipientLabel,
                         ownerNote = ownerNote,
+                        onUploadProgress = { sentBytes, totalBytes ->
+                            val percent = if (totalBytes > 0L) {
+                                ((sentBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                            } else {
+                                null
+                            }
+                            _uiState.update { current ->
+                                current.copy(
+                                    uploadProgressPercent = percent,
+                                    uploadStage = if (percent != null && percent >= 100) {
+                                        "Vault server preparing protected pages"
+                                    } else {
+                                        "Uploading PDF"
+                                    },
+                                )
+                            }
+                        },
                     )
                 ) {
                     is VaultResult.Failure -> handleOwnerFailure(res)
@@ -298,6 +325,8 @@ class OwnerViewModel(
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
+                                uploadProgressPercent = null,
+                                uploadStage = null,
                                 statusBanner = "Prepared '${res.data.title}' for protected access (${res.data.pageCount} pages).",
                             )
                         }
@@ -310,12 +339,17 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
+                        uploadProgressPercent = null,
+                        uploadStage = null,
                         errorBanner = error.message ?: "The PDF upload could not be completed.",
                     )
                 }
             } finally {
                 pdfBytes.fill(0)
                 if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
+                _uiState.update {
+                    it.copy(uploadProgressPercent = null, uploadStage = null)
+                }
             }
         }
         return true
