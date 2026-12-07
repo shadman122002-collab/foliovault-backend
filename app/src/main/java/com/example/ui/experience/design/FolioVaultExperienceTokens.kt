@@ -34,7 +34,7 @@ object FolioExperienceColors {
     val InkSecondary: Color
         @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
     val InkTertiary: Color
-        @Composable get() = MaterialTheme.colorScheme.outline
+        @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
     val BlueCore: Color
         @Composable get() = MaterialTheme.colorScheme.primary
