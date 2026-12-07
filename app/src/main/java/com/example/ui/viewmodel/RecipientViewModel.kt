@@ -58,6 +58,8 @@ data class RecipientUiState(
     val screenState: RecipientScreenState = RecipientScreenState.Bootstrapping,
     val viewer: ViewerState = ViewerState(),
     val activationRevealPending: Boolean = false,
+    /** One-time code retained in RAM only for the post-activation vault-door label. */
+    val authorizationRevealCode: String? = null,
     val chatBindingDeviceId: String? = null,
     val chatTimeline: ChatTimelineResponseDto? = null,
     val isChatBusy: Boolean = false,
@@ -65,7 +67,7 @@ data class RecipientUiState(
     val chatStatus: String? = null,
 ) {
     val shouldEnforceFlagSecure: Boolean
-        get() = viewer.isOpen || activationCodeInput.isNotBlank()
+        get() = viewer.isOpen || activationCodeInput.isNotBlank() || !authorizationRevealCode.isNullOrBlank()
 }
 
 class RecipientViewModel(
@@ -147,7 +149,7 @@ class RecipientViewModel(
 
     fun updateActivationCode(value: String) {
         val cleaned = value.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(19)
-        _uiState.update { it.copy(activationCodeInput = cleaned, errorBanner = null) }
+        _uiState.update { it.copy(activationCodeInput = cleaned, authorizationRevealCode = null, errorBanner = null) }
     }
 
     fun addAnotherDocument() {
@@ -157,6 +159,7 @@ class RecipientViewModel(
             it.copy(
                 isAddingDocument = true,
                 activationCodeInput = "",
+                authorizationRevealCode = null,
                 errorBanner = null,
                 statusBanner = null,
             )
@@ -168,6 +171,7 @@ class RecipientViewModel(
             it.copy(
                 isAddingDocument = false,
                 activationCodeInput = "",
+                authorizationRevealCode = null,
                 errorBanner = null,
                 statusBanner = null,
             )
@@ -175,7 +179,12 @@ class RecipientViewModel(
     }
 
     fun consumeActivationReveal() {
-        _uiState.update { it.copy(activationRevealPending = false) }
+        _uiState.update {
+            it.copy(
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+            )
+        }
     }
 
     fun activateDevice() {
@@ -240,6 +249,9 @@ class RecipientViewModel(
                                 activationCodeInput = "",
                                 isAddingDocument = false,
                                 activationRevealPending = current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument,
+                                authorizationRevealCode = current.activationCodeInput.takeIf {
+                                    current.screenState == RecipientScreenState.NeedsActivation && !current.isAddingDocument
+                                },
                                 statusBanner = "Document added and bound to this device (${secLevel.displayLabel}).",
                                 errorBanner = null,
                                 screenState = screenStateFor(bindings, currentAccessIssues() - res.data.deviceId),
