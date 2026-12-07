@@ -323,8 +323,6 @@ fun FolioProtectedDocumentReaderScreen(
                         interactionEnabled = interactionEnabled,
                         onToggleLamp = { lampEnabled = it },
                         onClose = ::closeAfterLampRetracts,
-                        onPrevious = ::previousPage,
-                        onNext = ::nextPage,
                         onZoomIn = ::zoomIn,
                         onZoomOut = ::zoomOut,
                         onZoomReset = ::resetZoom,
@@ -668,8 +666,6 @@ private fun FolioReaderBookControls(
     interactionEnabled: Boolean,
     onToggleLamp: (Boolean) -> Unit,
     onClose: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
@@ -1010,31 +1006,6 @@ private fun FolioReaderPageControls(
             .padding(horizontal = FolioExperienceSpace.Sm, vertical = FolioExperienceSpace.Xs),
         contentPadding = PaddingValues(horizontal = FolioExperienceSpace.Md, vertical = FolioExperienceSpace.Xs),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = onPrevious,
-                enabled = interactionEnabled && currentPage > 1,
-                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-            ) {
-                Text("Previous")
-            }
-            Text(
-                "$currentPage / $totalPages",
-                style = MaterialTheme.typography.labelLarge,
-                color = FolioExperienceColors.InkSecondary,
-            )
-            Button(
-                onClick = onNext,
-                enabled = interactionEnabled && currentPage < totalPages,
-                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-            ) {
-                Text("Next")
-            }
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
