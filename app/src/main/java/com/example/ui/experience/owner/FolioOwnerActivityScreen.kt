@@ -51,9 +51,8 @@ private enum class FolioOwnerActivityTab {
 }
 
 /**
- * Owner activity combines the existing server-backed unread chat inbox with clear
- * unavailable states for renewal approval and the general notification feed. It renders
- * no sample requests or fake actions.
+ * Owner activity combines server-backed renewal decisions, in-app vault notifications,
+ * and unread chat activity. It renders only records returned by the vault server.
  */
 @Composable
 fun FolioOwnerActivityScreen(
@@ -225,7 +224,7 @@ fun FolioOwnerActivityScreen(
             FolioOwnerActivityTab.NOTIFICATIONS -> {
                 FolioExperienceSectionHeading(
                     title = "Vault notifications",
-                    supportingText = "Unread Recipient chat activity is loaded from the existing Owner inbox.",
+                    supportingText = "Renewal decisions and access events from the vault server, alongside unread Recipient messages.",
                 )
                 if (state.isActivityBusy && state.activityNotifications.isEmpty()) {
                     FolioExperienceLoadingPanel(
@@ -276,7 +275,7 @@ fun FolioOwnerActivityScreen(
                 } else if (unreadConversations.isEmpty()) {
                     FolioExperienceEmptyPanel(
                         title = "No unread chat activity",
-                        detail = "There are no unread Recipient messages. General vault notifications and push alerts are not connected to the current backend.",
+                        detail = "There are no unread Recipient messages.",
                     )
                 } else {
                     unreadConversations.forEach { conversation ->
@@ -341,9 +340,19 @@ fun FolioOwnerActivityScreen(
                         Text("Retry inbox")
                     }
                 }
+                if (
+                    state.activityNotifications.isEmpty() &&
+                    !state.isActivityBusy &&
+                    state.activityError.isNullOrBlank()
+                ) {
+                    FolioExperienceEmptyPanel(
+                        title = "No new vault notifications",
+                        detail = "Renewal decisions and document/device access changes will appear here.",
+                    )
+                }
                 FolioExperienceMessage(
-                    "This activity view uses real unread chat counts. General security and document notifications still require a dedicated server feed.",
-                    kind = FolioExperienceMessageKind.WARNING,
+                    "In-app vault notifications are enabled. Operating-system push alerts are not configured on this build.",
+                    kind = FolioExperienceMessageKind.INFO,
                 )
             }
         }
