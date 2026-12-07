@@ -436,8 +436,8 @@ private fun FolioNavigationIcon(item: FolioExperienceNavigationItem) {
                     .offset(x = 7.dp, y = (-4).dp)
                     .clip(CircleShape),
                 shape = CircleShape,
-                color = FolioExperienceColors.Warning,
-                contentColor = FolioExperienceColors.InkPrimary,
+                color = FolioExperienceColors.SurfaceIce,
+                contentColor = FolioExperienceColors.BlueCoreDeep,
             ) {
                 Text(
                     text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
