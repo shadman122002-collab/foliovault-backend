@@ -682,6 +682,7 @@ def update_document_access(
             ).all()
             for job in jobs:
                 job.status = "cancelled"
+                job.worker_token = None
                 job.last_error = "The Owner disabled this document."
                 job.updated_at = now
         active_devices = db.scalars(
@@ -748,6 +749,7 @@ def revoke_device(
         )
         if prep is not None:
             prep.status = "cancelled"
+            prep.worker_token = None
             prep.last_error = "The Owner revoked this device."
             prep.updated_at = now
         prepared_pages = db.scalars(
