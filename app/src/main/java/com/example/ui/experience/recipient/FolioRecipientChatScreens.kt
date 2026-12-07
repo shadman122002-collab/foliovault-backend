@@ -124,8 +124,8 @@ fun FolioRecipientConversationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var openingMessage by rememberSaveable(binding.deviceId) { mutableStateOf("") }
-    var draft by rememberSaveable(binding.deviceId) { mutableStateOf("") }
+    var openingMessage by remember(binding.deviceId) { mutableStateOf("") }
+    var draft by remember(binding.deviceId) { mutableStateOf("") }
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding.deviceId }
     val messageListState = rememberLazyListState()
     val isOpenOwnerRequest = timeline?.requests.orEmpty().any {
