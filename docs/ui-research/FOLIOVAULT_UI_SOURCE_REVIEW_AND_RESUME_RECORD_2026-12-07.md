@@ -143,3 +143,8 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - The Welcome scene now switches to a vertically scrollable, top-to-bottom composition below 620dp window height, and scales its 3D vault viewport down to 148–188dp below 520dp. Taller windows retain the spacious distributed layout and larger portal.
 - This avoids compressing the role-selection card or clipping the vault in landscape, split-screen and compact-height windows. The layout remains window-size driven rather than device-model driven.
 - Re-read the updated Welcome source from GitHub. No runtime layout measurement or device rendering was performed.
+## 2026-12-07 — Foldable tabletop source-state reconciliation
+
+- The current `FolioExperienceAdaptiveScaffold.kt` and `FolioProtectedDocumentReaderScreen.kt` now both compute the horizontal separating-fold bounds relative to their actual window origin and lay out distinct top/bottom regions around the measured hinge gap when both panes meet minimum dimensions.
+- This supersedes older 2026-12-05 checkpoint notes that described horizontal tabletop placement as only a coarse fallback. The older notes remain historical snapshots; current source contains coordinate-aware top/bottom placement.
+- Actual hinge occlusion, posture changes, IME interaction, dialog positioning and physical foldable acceptance are still unverified without device/runtime testing.
