@@ -782,6 +782,7 @@ fun FolioVaultExperienceRoot(
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
                                         onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
                                         onUpload = { ownerTransientRoute = "upload" },
+                                        onOpenActivity = { ownerTransientRoute = "activity" },
                                     )
                                 }
                             }
