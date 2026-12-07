@@ -719,6 +719,10 @@ private fun FolioReaderBookControls(
             ) {
                 Text("Warm Lamp / Bedtime Mode", style = MaterialTheme.typography.labelLarge)
                 Switch(
+                    modifier = Modifier.semantics {
+                        contentDescription = "Warm Lamp / Bedtime Mode"
+                        stateDescription = if (lampEnabled) "On" else "Off"
+                    },
                     checked = lampEnabled,
                     onCheckedChange = onToggleLamp,
                     enabled = interactionEnabled,
