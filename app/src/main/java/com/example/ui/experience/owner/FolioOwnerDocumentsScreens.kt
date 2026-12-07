@@ -326,11 +326,13 @@ fun FolioOwnerDocumentsScreen(
                 selected = !groupByRecipient,
                 onClick = { groupByRecipient = false },
                 label = { Text("All documents") },
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             )
             FilterChip(
                 selected = groupByRecipient,
                 onClick = { groupByRecipient = true },
                 label = { Text("Recipient groups") },
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             )
         }
         if (groupByRecipient) {
