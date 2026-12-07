@@ -673,6 +673,17 @@ def update_document_access(
     doc.is_enabled = body.is_enabled
     if changed:
         now = datetime.now(timezone.utc)
+        if not body.is_enabled:
+            jobs = db.scalars(
+                select(DocumentPreparation).where(
+                    DocumentPreparation.document_id == doc.id,
+                    DocumentPreparation.status.in_(["pending", "processing"]),
+                )
+            ).all()
+            for job in jobs:
+                job.status = "cancelled"
+                job.last_error = "The Owner disabled this document."
+                job.updated_at = now
         active_devices = db.scalars(
             select(DeviceBinding).where(
                 DeviceBinding.document_id == doc.id,
@@ -714,7 +725,12 @@ def update_document_access(
     dependencies=[Depends(require_owner_session)],
 )
 @limiter.limit("60/minute")
-def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db)):
+def revoke_device(
+    request: Request,
+    device_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
     device = db.get(DeviceBinding, device_id)
     if device is None:
         raise HTTPException(
@@ -725,6 +741,26 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
         now = datetime.now(timezone.utc)
         device.is_revoked = True
         device.revoked_at = now
+        prep = db.scalar(
+            select(DocumentPreparation).where(
+                DocumentPreparation.device_id == device.id
+            )
+        )
+        if prep is not None:
+            prep.status = "cancelled"
+            prep.last_error = "The Owner revoked this device."
+            prep.updated_at = now
+        prepared_pages = db.scalars(
+            select(PreparedPage).where(PreparedPage.device_id == device.id)
+        ).all()
+        blob_store = get_blob_store(settings)
+        for prepared in prepared_pages:
+            try:
+                blob_store.delete_encrypted_blob(prepared.blob_key)
+            except Exception:
+                # The access check is revoked regardless; any surviving cache object is encrypted.
+                pass
+            db.delete(prepared)
         document = db.get(Document, device.document_id)
         db.add(
             VaultNotification(
