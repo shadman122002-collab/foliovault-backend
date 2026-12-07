@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -26,19 +27,28 @@ import com.example.ui.experience.shared.FolioExperienceEmptyPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
+import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+import com.example.security.PersistedDeviceBinding
 
 /** Recipient activity surface. All security status shown here is derived from local grant state. */
 @Composable
 fun FolioRecipientActivityScreen(
     state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    binding: PersistedDeviceBinding?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
     val activeCount = grants?.activeTokenDeviceIds?.size ?: 0
     val totalCount = grants?.bindings?.size ?: 0
+
+    LaunchedEffect(binding?.deviceId) {
+        binding?.let(viewModel::refreshNotifications)
+    }
 
     Column(
         modifier = modifier
@@ -140,10 +150,56 @@ fun FolioRecipientActivityScreen(
                 )
             },
         )
-        FolioExperienceEmptyPanel(
-            title = "Notification inbox is not connected",
-            detail = "The current backend does not expose an in-app notification feed or push-registration endpoint. No sample alerts are displayed.",
-        )
+        when {
+            binding == null -> FolioExperienceEmptyPanel(
+                title = "No active grant selected",
+                detail = "Open a connected protected grant to load notifications for its bound device.",
+            )
+            state.isNotificationsBusy && state.notifications.isEmpty() -> FolioExperienceLoadingPanel(
+                title = "Loading notifications",
+                detail = "Verifying this device and fetching its protected activity feed.",
+            )
+            state.notifications.isEmpty() && !state.notificationsError.isNullOrBlank() -> FolioExperienceEmptyPanel(
+                title = "Notifications could not be loaded",
+                detail = state.notificationsError,
+            )
+            state.notifications.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No new vault notifications",
+                detail = "Renewal decisions and important access updates will appear here.",
+            )
+            else -> state.notifications.forEach { notification ->
+                FolioG3ContentSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            notification.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            if (notification.isRead) "Read" else "New",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (notification.isRead) FolioExperienceColors.InkSecondary else FolioExperienceColors.BlueCoreDeep,
+                        )
+                    }
+                    Text(notification.body, style = MaterialTheme.typography.bodyMedium)
+                    Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
+                    if (!notification.isRead) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { binding?.let { viewModel.markNotificationRead(it, notification.id) } },
+                        ) { Text("Mark as read") }
+                    }
+                }
+            }
+        }
+        if (!state.notificationsError.isNullOrBlank() && state.notifications.isNotEmpty()) {
+            FolioExperienceMessage(state.notificationsError, FolioExperienceMessageKind.ERROR)
+        }
         if (state.isBusy && state.statusBanner.isNullOrBlank()) {
             FolioExperienceMessage(
                 "Recipient access is being refreshed.",
