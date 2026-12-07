@@ -141,7 +141,7 @@ fun FolioRecipientActivityScreen(
         }
         FolioExperienceSectionHeading(
             title = "Notifications",
-            supportingText = "Important access, document and Owner messages will appear here.",
+            supportingText = "Owner renewal decisions and protected document/device access updates for this grant.",
             trailing = {
                 Icon(
                     Icons.Outlined.NotificationsNone,
