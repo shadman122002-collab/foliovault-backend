@@ -56,7 +56,7 @@ fun FolioExperienceAuthorizationReveal(
     val progress = remember { Animatable(0f) }
     val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
 
-    LaunchedEffect(authorizationTitle, authorizationDetail, animationsEnabled) {
+    LaunchedEffect(authorizationTitle, authorizationDetail, vaultCode, animationsEnabled) {
         if (animationsEnabled) {
             // Let the verified recipient/document label settle before the mechanism starts moving.
             delay(720L)
