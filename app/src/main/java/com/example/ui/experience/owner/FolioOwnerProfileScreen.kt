@@ -205,7 +205,7 @@ fun FolioOwnerProfileScreen(
             }
         }
 
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
