@@ -49,9 +49,9 @@ private enum class FolioOwnerActivityTab {
 }
 
 /**
- * Owner activity information architecture for the upcoming renewal-approval and
- * notification services. It intentionally renders no sample requests or fake actions:
- * the corresponding backend endpoints are not present in the current API contract.
+ * Owner activity combines the existing server-backed unread chat inbox with clear
+ * unavailable states for renewal approval and the general notification feed. It renders
+ * no sample requests or fake actions.
  */
 @Composable
 fun FolioOwnerActivityScreen(
@@ -85,6 +85,16 @@ fun FolioOwnerActivityScreen(
         FolioExperienceSectionHeading(
             title = "Activity",
             supportingText = "Renewal decisions and important events for this vault.",
+            trailing = {
+                if (tab == FolioOwnerActivityTab.NOTIFICATIONS) {
+                    androidx.compose.material3.TextButton(
+                        onClick = viewModel::refreshChatInbox,
+                        enabled = !state.isChatBusy,
+                    ) {
+                        Text("Refresh")
+                    }
+                }
+            },
         )
 
         FolioG1SignatureSurface(
@@ -216,6 +226,13 @@ fun FolioOwnerActivityScreen(
                         state.chatError,
                         kind = FolioExperienceMessageKind.ERROR,
                     )
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = viewModel::refreshChatInbox,
+                        enabled = !state.isChatBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Retry inbox")
+                    }
                 }
                 FolioExperienceMessage(
                     "This activity view uses real unread chat counts. General security and document notifications still require a dedicated server feed.",
