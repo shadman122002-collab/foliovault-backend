@@ -132,7 +132,7 @@ jobs:
           # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest; test_status=$?; mkdir -p app/build/outputs/connected_android_test_additional_output; adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1; adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1; adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1; exit "$test_status"
 
       - name: Print instrumented Android test failures
         if: always() && inputs.run_instrumented_tests == true
@@ -218,6 +218,22 @@ jobs:
           if summary_path:
               with open(summary_path, "a", encoding="utf-8") as target:
                   target.write("\n".join(summary) + "\n")
+
+          logcat = build / "outputs/connected_android_test_additional_output/logcat.txt"
+          if logcat.exists():
+              print("ANDROID RUNTIME DIAGNOSTICS:")
+              needles = (
+                  "FOLIO_OWNER_ROUTE_TIMEOUT",
+                  "FOLIO_RECIPIENT_ROUTE_TIMEOUT",
+                  "FATAL EXCEPTION",
+                  "AndroidRuntime",
+                  "ANR in",
+                  "Choreographer",
+                  "Process:",
+              )
+              for line in logcat.read_text(encoding="utf-8", errors="replace").splitlines():
+                  if any(needle in line for needle in needles):
+                      print(line)
 
           if not xml_reports:
               print("WARNING: No instrumented XML reports were found.")

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -85,8 +86,15 @@ class FolioVaultStartupInstrumentedTest {
     fun ownerRouteShowsPassphraseGateWithoutAuthenticating() {
         composeRule.onNodeWithText("Owner space").performClick()
 
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (failure: Throwable) {
+            runCatching {
+                composeRule.onRoot(useUnmergedTree = true).printToLog("FOLIO_OWNER_ROUTE_TIMEOUT")
+            }
+            throw failure
         }
         composeRule.onNodeWithText("OWNER AUTHENTICATION").assertIsDisplayed()
         composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
@@ -163,8 +171,15 @@ class FolioVaultStartupInstrumentedTest {
     fun recipientRouteLoadsDeviceActivationFormWithoutUsingAnActivationCode() {
         composeRule.onNodeWithText("Recipient access").performClick()
 
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Bind this device").fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithText("Bind this device").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (failure: Throwable) {
+            runCatching {
+                composeRule.onRoot(useUnmergedTree = true).printToLog("FOLIO_RECIPIENT_ROUTE_TIMEOUT")
+            }
+            throw failure
         }
         composeRule.onNodeWithText("Bind this device").assertIsDisplayed()
         composeRule.onNodeWithText("One-time activation code").assertIsDisplayed()
