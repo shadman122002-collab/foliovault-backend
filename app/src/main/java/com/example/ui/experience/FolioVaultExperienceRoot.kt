@@ -231,10 +231,13 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace,
         ownerState.isAuthenticated,
     ) {
-        if (selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isAuthenticated) {
-            if (!ownerState.hasLoadedDocuments && !ownerState.isLoadingDocuments) {
-                ownerViewModel.refreshDocuments()
-            }
+        if (selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated &&
+            !ownerState.hasLoadedDocuments &&
+            !ownerState.isLoadingDocuments &&
+            !ownerState.isBusy
+        ) {
+            ownerViewModel.refreshDocuments()
         }
     }
 
