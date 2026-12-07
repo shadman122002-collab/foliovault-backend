@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
@@ -64,8 +65,11 @@ fun FolioOwnerActivityScreen(
 ) {
     LaunchedEffect(viewModel, state.isAuthenticated) {
         if (state.isAuthenticated) {
-            viewModel.refreshActivity()
-            viewModel.refreshChatInbox()
+            while (true) {
+                viewModel.refreshActivity()
+                viewModel.refreshChatInbox()
+                delay(30_000L)
+            }
         }
     }
     val unreadConversations = state.chatConversations.filter { it.unreadCount > 0 }
@@ -96,7 +100,7 @@ fun FolioOwnerActivityScreen(
                             viewModel.refreshActivity()
                             viewModel.refreshChatInbox()
                         },
-                        enabled = !state.isChatBusy,
+                        enabled = !state.isChatBusy && !state.isActivityBusy,
                     ) {
                         Text("Refresh")
                     }
