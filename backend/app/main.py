@@ -37,6 +37,7 @@ from app.models import (
     Document,
     OwnerCredential,
     OwnerSession,
+    VaultNotification,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
@@ -662,7 +663,32 @@ def update_document_access(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
+    changed = doc.is_enabled != body.is_enabled
     doc.is_enabled = body.is_enabled
+    if changed:
+        now = datetime.now(timezone.utc)
+        active_devices = db.scalars(
+            select(DeviceBinding).where(
+                DeviceBinding.document_id == doc.id,
+                DeviceBinding.is_revoked.is_(False),
+            )
+        ).all()
+        for device in active_devices:
+            db.add(
+                VaultNotification(
+                    device_id=device.id,
+                    audience="recipient",
+                    notification_type="DOCUMENT_ENABLED" if body.is_enabled else "DOCUMENT_DISABLED",
+                    title="Document access enabled" if body.is_enabled else "Document access disabled",
+                    body=(
+                        f"The Owner enabled access to {doc.title}."
+                        if body.is_enabled
+                        else f"The Owner disabled access to {doc.title}. Contact the Owner if you need help."
+                    ),
+                    related_id=doc.id,
+                    created_at=now,
+                )
+            )
     db.commit()
     db.refresh(doc)
     return OwnerDocumentUploadResponse(
@@ -690,8 +716,25 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
         )
     if not device.is_revoked:
+        now = datetime.now(timezone.utc)
         device.is_revoked = True
-        device.revoked_at = datetime.now(timezone.utc)
+        device.revoked_at = now
+        document = db.get(Document, device.document_id)
+        db.add(
+            VaultNotification(
+                device_id=device.id,
+                audience="recipient",
+                notification_type="DEVICE_REVOKED",
+                title="Device access revoked",
+                body=(
+                    f"The Owner revoked this device's access to {document.title}."
+                    if document is not None
+                    else "The Owner revoked this device's protected document access."
+                ),
+                related_id=device.document_id,
+                created_at=now,
+            )
+        )
         db.commit()
         db.refresh(device)
 
