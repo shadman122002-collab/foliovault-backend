@@ -224,7 +224,12 @@ fun FolioProtectedDocumentReaderScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = (lampPosition.value / FOLIO_READER_LAMP_EXTENDED).coerceIn(0f, 1f)))
+            .background(
+                folioReaderBackdropColor(
+                    progress = lampPosition.value / FOLIO_READER_LAMP_EXTENDED,
+                    intensity = if (viewer.isPrivacyVeilActive) 0f else lampIntensity,
+                ),
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .onGloballyPositioned { containerOrigin = it.positionInWindow() },
     ) {
@@ -1137,6 +1142,19 @@ private fun FolioReaderLampSettingsButton(
             }
         }
     }
+}
+
+
+private fun folioReaderBackdropColor(progress: Float, intensity: Float): Color {
+    val amount = progress.coerceIn(0f, 1f) * intensity.coerceIn(0f, 1f) * 0.44f
+    val porcelain = Color(0xFFE8ECEB)
+    val warmParchment = Color(0xFFFFE9C8)
+    return Color(
+        red = porcelain.red + (warmParchment.red - porcelain.red) * amount,
+        green = porcelain.green + (warmParchment.green - porcelain.green) * amount,
+        blue = porcelain.blue + (warmParchment.blue - porcelain.blue) * amount,
+        alpha = 1f,
+    )
 }
 
 private fun folioWarmLampColor(warmth: Float): Color {
