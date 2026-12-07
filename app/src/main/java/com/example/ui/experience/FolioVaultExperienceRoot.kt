@@ -486,7 +486,7 @@ fun FolioVaultExperienceRoot(
                     alpha = if (variant == FolioNaturalPhotoVariant.WELCOME_LAKE) {
                         0.28f
                     } else {
-                        0.13f
+                        0.21f
                     },
                 )
                 FolioVaultAtmosphereDetails(Modifier.fillMaxSize())
