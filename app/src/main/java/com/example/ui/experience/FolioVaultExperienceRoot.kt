@@ -780,6 +780,7 @@ fun FolioVaultExperienceRoot(
                                     FolioOwnerDestination.DEVICES.id -> FolioOwnerDevicesScreen(
                                         state = ownerState,
                                         viewModel = ownerViewModel,
+                                        hasSeparatingFold = hasSeparatingFold,
                                     )
 
                                     FolioOwnerDestination.MESSAGES.id -> FolioOwnerChatScreen(
