@@ -157,7 +157,7 @@ fun FolioRecipientHomeScreen(
                             )
                         }
                         TextButton(onClick = onOpenLibrary) {
-                            Text("Open full library")
+                            Text("Open My folder")
                         }
                     }
                 }
@@ -297,7 +297,7 @@ fun FolioRecipientLibraryScreen(
                 onRetry = onRetryLocalAccess,
             )
             grants.bindings.isEmpty() -> FolioExperienceEmptyPanel(
-                title = "Your library is empty",
+                title = "Your folder is empty",
                 detail = "A document appears after a valid one-time activation is accepted.",
                 actionLabel = "Add document",
                 onAction = onAddDocument,
@@ -373,7 +373,7 @@ fun FolioRecipientGrantDetailScreen(
             .padding(horizontal = FolioExperienceSpace.CompactPageGutter, vertical = FolioExperienceSpace.Lg),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Lg),
     ) {
-        TextButton(onClick = onBack) { Text("Back to library") }
+        TextButton(onClick = onBack) { Text("Back to My folder") }
         FolioExperienceSectionHeading(
             title = binding.documentTitle,
             supportingText = binding.recipientLabel,
