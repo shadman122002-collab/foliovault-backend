@@ -38,7 +38,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
-import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceConfirmDialog
 import com.example.ui.experience.shared.FolioExperienceMessage
@@ -108,13 +107,13 @@ fun FolioOwnerSecurityScreen(
             supportingText = "Owner credentials and session-level controls for this vault.",
         )
 
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
             Icon(Icons.Outlined.Shield, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
             Text("Owner identity", style = MaterialTheme.typography.titleLarge)
-            FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
                 SecurityDetail("Authentication", "Owner Admin Passphrase")
                 SecurityDetail("Credential version", state.credentialVersion.toString())
                 SecurityDetail(
@@ -129,7 +128,7 @@ fun FolioOwnerSecurityScreen(
             }
         }
 
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
@@ -209,7 +208,7 @@ fun FolioOwnerSecurityScreen(
             }
         }
 
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
@@ -229,7 +228,7 @@ fun FolioOwnerSecurityScreen(
             }
         }
 
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
