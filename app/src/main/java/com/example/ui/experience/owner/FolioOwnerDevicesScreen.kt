@@ -1,10 +1,14 @@
 package com.example.ui.experience.owner
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,9 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,6 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.data.DeviceSummaryDto
 import com.example.data.OwnerDocumentItemDto
@@ -45,48 +57,71 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 import java.util.Locale
 
+private data class FolioOwnerDeviceBinding(
+    val document: OwnerDocumentItemDto,
+    val device: DeviceSummaryDto,
+) {
+    val key: String get() = document.documentId + ":" + device.deviceId
+}
+
 @Composable
 fun FolioOwnerDevicesScreen(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
+    hasSeparatingFold: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var selectedBindingKey by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRevoke by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPolicyReset by rememberSaveable { mutableStateOf<String?>(null) }
     var showPolicyFeedback by rememberSaveable { mutableStateOf(false) }
+
     val allDevices = remember(state.documents) {
         state.documents.flatMap { document ->
-            document.boundDevices.map { device -> document to device }
+            document.boundDevices.map { device ->
+                FolioOwnerDeviceBinding(document = document, device = device)
+            }
         }
     }
     val filtered = remember(allDevices, query) {
         val term = query.trim().lowercase(Locale.ROOT)
         if (term.isEmpty()) allDevices
-        else allDevices.filter { (document, device) ->
-            document.title.lowercase(Locale.ROOT).contains(term) ||
-                device.deviceLabel.lowercase(Locale.ROOT).contains(term) ||
-                device.keyFingerprint.lowercase(Locale.ROOT).contains(term) ||
-                device.deviceId.lowercase(Locale.ROOT).contains(term)
+        else allDevices.filter { binding ->
+            binding.document.title.lowercase(Locale.ROOT).contains(term) ||
+                binding.document.recipientLabel.lowercase(Locale.ROOT).contains(term) ||
+                binding.device.deviceLabel.lowercase(Locale.ROOT).contains(term) ||
+                binding.device.keyFingerprint.lowercase(Locale.ROOT).contains(term) ||
+                binding.device.deviceId.lowercase(Locale.ROOT).contains(term)
         }
     }
+    val selectedBinding = allDevices.firstOrNull { it.key == selectedBindingKey }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(
-            horizontal = FolioExperienceSpace.CompactPageGutter,
-            vertical = FolioExperienceSpace.Lg,
-        ),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(
+                horizontal = FolioExperienceSpace.CompactPageGutter,
+                vertical = FolioExperienceSpace.Lg,
+            ),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
     ) {
         FolioExperienceSectionHeading(
             title = "Devices",
             supportingText = "Device bindings returned by the Owner document records.",
             trailing = {
-                androidx.compose.material3.IconButton(
+                IconButton(
                     onClick = viewModel::refreshDocuments,
                     enabled = !state.isLoadingDocuments && !state.isBusy,
                 ) {
-                    androidx.compose.material3.Icon(Icons.Outlined.Refresh, contentDescription = "Refresh devices")
+                    if (state.isLoadingDocuments) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh devices")
+                    }
                 }
             },
         )
@@ -94,51 +129,102 @@ fun FolioOwnerDevicesScreen(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Search devices") },
-            leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Search, contentDescription = null) },
+            label = { Text("Search devices and documents") },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             singleLine = true,
         )
 
         when {
-            state.isLoadingDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel("Loading bound devices")
-            !state.hasLoadedDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
-                "Preparing device list",
-                "Waiting for the Owner document records.",
-            )
-            allDevices.isEmpty() && !state.documentsLoadError.isNullOrBlank() ->
+            state.isLoadingDocuments && state.documents.isEmpty() -> {
+                FolioExperienceLoadingPanel("Loading bound devices")
+            }
+            !state.hasLoadedDocuments && state.documents.isEmpty() -> {
+                FolioExperienceLoadingPanel(
+                    "Preparing device list",
+                    "Waiting for the Owner document records.",
+                )
+            }
+            allDevices.isEmpty() && !state.documentsLoadError.isNullOrBlank() -> {
                 FolioExperienceErrorPanel(
                     title = "Bound devices could not be loaded",
                     detail = state.documentsLoadError ?: "The vault did not return its device records.",
                     retryLabel = "Retry",
                     onRetry = viewModel::refreshDocuments,
                 )
-            allDevices.isEmpty() -> FolioExperienceEmptyPanel(
-                title = "No devices bound",
-                detail = "A device appears after its one-time activation code is accepted by the server.",
-            )
-            filtered.isEmpty() -> FolioExperienceEmptyPanel(
-                title = "No matching devices",
-                detail = "Try a device label, fingerprint or document title.",
-            )
-            else -> LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
-                verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
-            ) {
-                items(filtered, key = { (_, device) -> device.deviceId }) { (document, device) ->
-                    FolioOwnerDeviceSummaryCard(
-                        document = document,
-                        device = device,
-                        busy = state.isBusy || state.isChatBusy,
-                        policyBusy = state.isBusy || state.isChatBusy,
-                        onRevoke = { pendingRevoke = device.deviceId },
-                        onResetPolicy = { pendingPolicyReset = device.deviceId },
-                    )
+            }
+            allDevices.isEmpty() -> {
+                FolioExperienceEmptyPanel(
+                    title = "No devices bound",
+                    detail = "A device appears after its one-time activation code is accepted by the server.",
+                )
+            }
+            filtered.isEmpty() -> {
+                FolioExperienceEmptyPanel(
+                    title = "No matching devices",
+                    detail = "Try a device label, recipient name, fingerprint or document title.",
+                )
+            }
+            else -> {
+                BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    val expanded = !hasSeparatingFold && maxWidth >= 720.dp && maxHeight >= 520.dp
+                    if (expanded) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                        ) {
+                            FolioOwnerDeviceListPane(
+                                bindings = filtered,
+                                selectedKey = selectedBindingKey,
+                                onSelect = { selectedBindingKey = it.key },
+                                modifier = Modifier.weight(0.92f).fillMaxHeight(),
+                            )
+                            if (selectedBinding != null) {
+                                FolioOwnerDeviceDetailPane(
+                                    binding = selectedBinding,
+                                    busy = state.isBusy,
+                                    policyBusy = state.isChatBusy,
+                                    onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
+                                    onResetPolicy = {
+                                        pendingPolicyReset = selectedBinding.device.deviceId
+                                    },
+                                    modifier = Modifier.weight(1.08f).fillMaxHeight(),
+                                )
+                            } else {
+                                FolioG3ContentSurface(
+                                    modifier = Modifier.weight(1.08f).fillMaxHeight(),
+                                ) {
+                                    FolioExperienceEmptyPanel(
+                                        title = "Select a device",
+                                        detail = "Choose a binding to inspect its key, activity timestamps and access controls.",
+                                    )
+                                }
+                            }
+                        }
+                    } else if (selectedBinding != null) {
+                        FolioOwnerDeviceDetailPane(
+                            binding = selectedBinding,
+                            busy = state.isBusy,
+                            policyBusy = state.isChatBusy,
+                            onBack = { selectedBindingKey = null },
+                            onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
+                            onResetPolicy = {
+                                pendingPolicyReset = selectedBinding.device.deviceId
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        FolioOwnerDeviceListPane(
+                            bindings = filtered,
+                            selectedKey = selectedBindingKey,
+                            onSelect = { selectedBindingKey = it.key },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
 
-        if (!state.documentsLoadError.isNullOrBlank()) {
+        if (!state.documentsLoadError.isNullOrBlank() && state.documents.isNotEmpty()) {
             FolioExperienceMessage(
                 "Showing the last successfully loaded device records. " + state.documentsLoadError,
                 FolioExperienceMessageKind.WARNING,
@@ -193,53 +279,152 @@ fun FolioOwnerDevicesScreen(
 }
 
 @Composable
-private fun FolioOwnerDeviceSummaryCard(
-    document: OwnerDocumentItemDto,
-    device: DeviceSummaryDto,
+private fun FolioOwnerDeviceListPane(
+    bindings: List<FolioOwnerDeviceBinding>,
+    selectedKey: String?,
+    onSelect: (FolioOwnerDeviceBinding) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
+    ) {
+        items(bindings, key = { it.key }) { binding ->
+            val device = binding.device
+            FolioG3ContentSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        role = Role.Button,
+                        onClick = { onSelect(binding) },
+                    )
+                    .semantics { selected = binding.key == selectedKey },
+                contentPadding = PaddingValues(FolioExperienceSpace.Md),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                ) {
+                    Icon(
+                        Icons.Outlined.Devices,
+                        contentDescription = null,
+                        tint = FolioExperienceColors.BlueCoreDeep,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(device.deviceLabel, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            binding.document.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioExperienceColors.InkSecondary,
+                            maxLines = 2,
+                        )
+                        Text(
+                            binding.document.recipientLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FolioExperienceColors.InkTertiary,
+                        )
+                    }
+                    Text(
+                        if (device.isRevoked) "Revoked" else "Active",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (device.isRevoked) {
+                            FolioExperienceColors.Warning
+                        } else {
+                            FolioExperienceColors.Success
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolioOwnerDeviceDetailPane(
+    binding: FolioOwnerDeviceBinding,
     busy: Boolean,
     policyBusy: Boolean,
+    onBack: (() -> Unit)? = null,
     onRevoke: () -> Unit,
     onResetPolicy: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val device = binding.device
     val securityLevel = KeySecurityLevel.fromApi(device.keySecurityLevel)
-    FolioG3ContentSurface(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Icon(
-                Icons.Outlined.Devices,
-                contentDescription = null,
-                tint = FolioExperienceColors.BlueCoreDeep,
-            )
-            Spacer(Modifier.size(FolioExperienceSpace.Sm))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(device.deviceLabel, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                Text(document.title, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
-            }
-            Text(
-                if (device.isRevoked) "Revoked" else "Active",
-                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                color = if (device.isRevoked) FolioExperienceColors.Warning else FolioExperienceColors.Success,
-            )
-        }
-        DeviceDetailLine("Key security", securityLevel.displayLabel)
-        DeviceDetailLine("Key algorithm", device.keyAlgorithm)
-        DeviceDetailLine("Fingerprint", device.keyFingerprint)
-        DeviceDetailLine("Created", device.createdAt)
-        if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
-        if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
-        OutlinedButton(
-            onClick = onResetPolicy,
-            enabled = !policyBusy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-        ) {
-            Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
-        }
-        if (!device.isRevoked) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+    ) {
+        if (onBack != null) {
             OutlinedButton(
-                onClick = onRevoke,
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                onClick = onBack,
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
-                Text("Revoke device")
+                Icon(Icons.Outlined.ArrowBack, contentDescription = null)
+                Text("Back to devices")
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+        ) {
+            FolioG3ContentSurface(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                ) {
+                    Icon(
+                        Icons.Outlined.Devices,
+                        contentDescription = null,
+                        tint = FolioExperienceColors.BlueCoreDeep,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(device.deviceLabel, style = MaterialTheme.typography.titleLarge)
+                        Text(binding.document.title, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        if (device.isRevoked) "Revoked" else "Active",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (device.isRevoked) {
+                            FolioExperienceColors.Warning
+                        } else {
+                            FolioExperienceColors.Success
+                        },
+                    )
+                }
+                DeviceDetailLine("Recipient", binding.document.recipientLabel)
+                DeviceDetailLine("Activation reference", device.activationRef)
+                DeviceDetailLine("Key security", securityLevel.displayLabel)
+                DeviceDetailLine("Key algorithm", device.keyAlgorithm)
+                DeviceDetailLine("Key fingerprint", device.keyFingerprint)
+                DeviceDetailLine("Created", device.createdAt)
+                if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
+                if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
+            }
+            FolioG3ContentSurface(modifier = Modifier.fillMaxWidth()) {
+                Text("Access controls", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(
+                    onClick = onResetPolicy,
+                    enabled = !policyBusy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                ) {
+                    Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
+                }
+                if (!device.isRevoked) {
+                    Button(
+                        onClick = onRevoke,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text("Revoke device access")
+                    }
+                }
             }
         }
     }
@@ -248,7 +433,15 @@ private fun FolioOwnerDeviceSummaryCard(
 @Composable
 private fun DeviceDetailLine(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
-        Text(value, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkPrimary)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = FolioExperienceColors.InkSecondary,
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = FolioExperienceColors.InkPrimary,
+        )
     }
 }
