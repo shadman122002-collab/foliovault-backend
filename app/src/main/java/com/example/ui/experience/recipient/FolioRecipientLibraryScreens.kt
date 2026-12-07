@@ -352,12 +352,18 @@ fun FolioRecipientLibraryScreen(
         if (!state.statusBanner.isNullOrBlank()) {
             FolioExperienceMessage(state.statusBanner, FolioExperienceMessageKind.SUCCESS)
         }
-        OutlinedButton(
-            onClick = onAddDocument,
-            enabled = !state.isBusy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+        if (
+            grants?.bindings?.isNotEmpty() == true ||
+            state.screenState is RecipientScreenState.Revoked ||
+            state.screenState is RecipientScreenState.Disabled
         ) {
-            Text("Add another document")
+            OutlinedButton(
+                onClick = onAddDocument,
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Add another document")
+            }
         }
     }
 }
