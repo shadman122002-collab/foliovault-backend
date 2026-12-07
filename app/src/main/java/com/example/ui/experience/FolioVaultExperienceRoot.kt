@@ -258,6 +258,15 @@ fun FolioVaultExperienceRoot(
     LaunchedEffect(ownerState.isAuthenticated) {
         if (ownerState.isAuthenticated) {
             ownerAuthorizationRevealPending = true
+        }
+    }
+
+    LaunchedEffect(selectedWorkspace, ownerState.isAuthenticated, ownerState.serviceHealth) {
+        if (
+            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated &&
+            ownerState.serviceHealth?.status == "ok"
+        ) {
             ownerViewModel.refreshChatInbox()
         }
     }
