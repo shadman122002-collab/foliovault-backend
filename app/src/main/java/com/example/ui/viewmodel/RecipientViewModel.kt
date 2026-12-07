@@ -67,7 +67,7 @@ data class RecipientUiState(
     val chatError: String? = null,
     val chatStatus: String? = null,
     val notifications: List<VaultNotificationDto> = emptyList(),
-    val notificationDeviceId: String? = null,
+    val notificationBindingKey: String? = null,
     val isNotificationsBusy: Boolean = false,
     val notificationsError: String? = null,
 ) {
@@ -626,34 +626,49 @@ class RecipientViewModel(
     }
 
 
-    fun refreshNotifications(binding: PersistedDeviceBinding) {
+    fun refreshNotifications(bindings: List<PersistedDeviceBinding>) {
+        val uniqueBindings = bindings.distinctBy { it.deviceId }
+        if (uniqueBindings.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    isNotificationsBusy = false,
+                    notificationBindingKey = null,
+                    notifications = emptyList(),
+                    notificationsError = null,
+                )
+            }
+            return
+        }
+        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
         val current = _uiState.value
-        if (current.isNotificationsBusy && current.notificationDeviceId == binding.deviceId) return
+        if (current.isNotificationsBusy && current.notificationBindingKey == bindingKey) return
         _uiState.update {
             it.copy(
                 isNotificationsBusy = true,
                 notificationsError = null,
-                notificationDeviceId = binding.deviceId,
-                notifications = if (it.notificationDeviceId == binding.deviceId) it.notifications else emptyList(),
+                notificationBindingKey = bindingKey,
+                notifications = if (it.notificationBindingKey == bindingKey) it.notifications else emptyList(),
             )
         }
         viewModelScope.launch {
             try {
-                when (val result = repository.recipientNotifications(binding)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(
-                            isNotificationsBusy = false,
-                            notificationsError = result.message,
-                        )
-                    }
-                    is VaultResult.Success -> _uiState.update {
-                        it.copy(
-                            isNotificationsBusy = false,
-                            notificationDeviceId = binding.deviceId,
-                            notifications = result.data,
-                            notificationsError = null,
-                        )
-                    }
+                val results = uniqueBindings.map { binding ->
+                    binding to repository.recipientNotifications(binding)
+                }
+                val available = results.flatMap { (_, result) ->
+                    (result as? VaultResult.Success)?.data.orEmpty()
+                }.distinctBy { it.id }.sortedByDescending { it.createdAt }
+                val failures = results.mapNotNull { (_, result) ->
+                    (result as? VaultResult.Failure)?.message
+                }.distinct()
+                _uiState.update {
+                    it.copy(
+                        isNotificationsBusy = false,
+                        notificationBindingKey = bindingKey,
+                        notifications = available,
+                        notificationsError = failures.takeIf { errors -> errors.isNotEmpty() }
+                            ?.joinToString(" "),
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -668,16 +683,17 @@ class RecipientViewModel(
         }
     }
 
-    fun markNotificationRead(binding: PersistedDeviceBinding, notificationId: String) {
+    fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
         val current = _uiState.value
-        if (current.notificationDeviceId != binding.deviceId) return
+        val binding = bindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
+        if (current.notificationBindingKey == null) return
         viewModelScope.launch {
-            when (val result = repository.recipientMarkNotificationRead(binding, notificationId)) {
+            when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
                 is VaultResult.Failure -> _uiState.update { it.copy(notificationsError = result.message) }
                 is VaultResult.Success -> _uiState.update { state ->
                     state.copy(
                         notifications = state.notifications.map {
-                            if (it.id == notificationId) it.copy(isRead = true) else it
+                            if (it.id == notification.id) it.copy(isRead = true) else it
                         },
                     )
                 }
