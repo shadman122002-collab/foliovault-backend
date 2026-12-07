@@ -236,6 +236,7 @@ class RenewalRequestItem(BaseModel):
 
 class VaultNotificationItem(BaseModel):
     id: str
+    device_id: str
     audience: Literal["owner", "recipient"]
     notification_type: str
     title: str
