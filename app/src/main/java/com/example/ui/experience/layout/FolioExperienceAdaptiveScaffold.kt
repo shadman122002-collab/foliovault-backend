@@ -1,6 +1,7 @@
 package com.example.ui.experience.layout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -323,8 +325,19 @@ private fun FolioTabletopNavigation(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
                         shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
-                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
-                        tonalElevation = FolioExperienceElevation.Transient,
+                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.92f),
+                        tonalElevation = 0.dp,
+                        shadowElevation = FolioExperienceElevation.Transient,
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.98f),
+                                    FolioExperienceColors.OpalCyan.copy(alpha = 0.66f),
+                                    Color.White.copy(alpha = 0.90f),
+                                ),
+                            ),
+                        ),
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
@@ -398,8 +411,19 @@ private fun FolioCompactNavigation(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
                         shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
-                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.96f),
-                        tonalElevation = FolioExperienceElevation.Transient,
+                        containerColor = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.92f),
+                        tonalElevation = 0.dp,
+                        shadowElevation = FolioExperienceElevation.Transient,
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.98f),
+                                    FolioExperienceColors.OpalCyan.copy(alpha = 0.66f),
+                                    Color.White.copy(alpha = 0.90f),
+                                ),
+                            ),
+                        ),
                     ) {
                         overflowItems.forEach { item ->
                             DropdownMenuItem(
