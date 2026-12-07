@@ -1,6 +1,7 @@
 """Resumable, encrypted page preparation for one authorized device grant."""
 
 from datetime import datetime, timezone
+import uuid
 
 from sqlalchemy import func, select, update
 
@@ -37,6 +38,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             return
 
         claimed_at = datetime.now(timezone.utc)
+        worker_token = str(uuid.uuid4())
         claim = db.execute(
             update(DocumentPreparation)
             .where(
@@ -47,6 +49,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 status="processing",
                 total_pages=document.page_count,
                 attempt_count=DocumentPreparation.attempt_count + 1,
+                worker_token=worker_token,
                 last_error=None,
                 updated_at=claimed_at,
             )
@@ -78,8 +81,11 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
             if device is None or document is None or job is None:
                 return
+            if job.status != "processing" or job.worker_token != worker_token:
+                return
             if device.is_revoked or not document.is_enabled:
                 job.status = "cancelled"
+                job.worker_token = None
                 job.last_error = "The grant is no longer active."
                 job.updated_at = datetime.now(timezone.utc)
                 db.commit()
@@ -101,6 +107,22 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 activation_ref=device.activation_ref,
                 settings=settings,
             )
+            db.expire_all()
+            device = db.get(DeviceBinding, device_id)
+            document = db.get(Document, document_id)
+            job = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            if (
+                device is None
+                or document is None
+                or job is None
+                or job.status != "processing"
+                or job.worker_token != worker_token
+                or device.is_revoked
+                or not document.is_enabled
+            ):
+                return
             blob_key = f"prepared-pages/{document_id}/{device_id}/{page_number}.png.enc"
             encrypted_png = encrypt_prepared_page_png(
                 png_bytes=png_bytes,
@@ -131,8 +153,9 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         job = db.scalar(
             select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
         )
-        if job is not None:
+        if job is not None and job.status == "processing" and job.worker_token == worker_token:
             job.status = "ready"
+            job.worker_token = None
             job.prepared_pages = document.page_count
             job.last_error = None
             job.updated_at = datetime.now(timezone.utc)
@@ -162,8 +185,9 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         job = db.scalar(
             select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
         )
-        if job is not None and job.status != "cancelled":
+        if job is not None and job.status == "processing" and job.worker_token == worker_token:
             job.status = "failed"
+            job.worker_token = None
             job.last_error = "The server could not prepare all protected pages. Retry preparation from the Recipient app."
             job.updated_at = datetime.now(timezone.utc)
             db.commit()
