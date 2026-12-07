@@ -122,6 +122,7 @@ fun FolioOwnerActivityScreen(
                     selected = tab == FolioOwnerActivityTab.APPROVALS,
                     onClick = { selectedTab = FolioOwnerActivityTab.APPROVALS.name },
                     label = { Text("Approvals") },
+                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     leadingIcon = {
                         Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
@@ -130,6 +131,7 @@ fun FolioOwnerActivityScreen(
                     selected = tab == FolioOwnerActivityTab.NOTIFICATIONS,
                     onClick = { selectedTab = FolioOwnerActivityTab.NOTIFICATIONS.name },
                     label = { Text("Notifications") },
+                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     leadingIcon = {
                         Icon(Icons.Outlined.NotificationsNone, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
