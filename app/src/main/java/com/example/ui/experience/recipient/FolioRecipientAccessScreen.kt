@@ -133,15 +133,6 @@ fun FolioRecipientAccessScreen(
                         contentPadding = PaddingValues(FolioExperienceSpace.Md),
                     ) {
                         OutlinedTextField(
-                            value = state.serverUrl,
-                            onValueChange = viewModel::updateServerUrl,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Vault server URL") },
-                            singleLine = true,
-                            enabled = !state.isBusy,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                        OutlinedTextField(
                             value = state.activationCodeInput,
                             onValueChange = viewModel::updateActivationCode,
                             modifier = Modifier
