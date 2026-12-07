@@ -1,5 +1,7 @@
 package com.example.ui.experience.owner
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.experience.design.FolioExperienceCorners
 import com.example.ui.experience.design.FolioExperienceElevation
@@ -339,7 +341,7 @@ private fun FolioOwnerConversationRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(conversation.updatedAt, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkTertiary)
+            Text(formatFolioTimestamp(conversation.updatedAt), style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkTertiary)
             if (conversation.unreadCount > 0) {
                 Text(
                     conversation.unreadCount.toString() + " unread",
@@ -438,10 +440,10 @@ private fun FolioOwnerChatThreadPane(
                         color = FolioExperienceColors.InkSecondary,
                     )
                     if (timeline.presence.ownerLastActiveAt != null) {
-                        Text("Owner last active: " + timeline.presence.ownerLastActiveAt, style = MaterialTheme.typography.bodySmall)
+                        Text("Owner last active: " + formatFolioTimestamp(timeline.presence.ownerLastActiveAt), style = MaterialTheme.typography.bodySmall)
                     }
                     if (timeline.presence.recipientLastActiveAt != null) {
-                        Text("Recipient last active: " + timeline.presence.recipientLastActiveAt, style = MaterialTheme.typography.bodySmall)
+                        Text("Recipient last active: " + formatFolioTimestamp(timeline.presence.recipientLastActiveAt), style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
@@ -495,7 +497,7 @@ private fun FolioOwnerChatThreadPane(
                                 }
                                 Text(
                                     listOfNotNull(
-                                        message.createdAt,
+                                        formatFolioTimestamp(message.createdAt),
                                         message.moderationStatus,
                                         receipt,
                                     ).joinToString(" · "),
