@@ -1,0 +1,138 @@
+"""Resumable, encrypted page preparation for one authorized device grant."""
+
+from datetime import datetime, timezone
+
+from sqlalchemy import select, func
+
+from app.config import get_settings
+from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
+from app.database import SessionLocal
+from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage
+from app.renderer import render_watermarked_page_png
+from app.storage import get_blob_store
+
+
+async def prepare_document_pages(device_id: str, document_id: str) -> None:
+    """Render and encrypt every page, persisting progress after each completed page."""
+    settings = get_settings()
+    db = SessionLocal()
+    plaintext_pdf: bytearray | None = None
+    try:
+        device = db.get(DeviceBinding, device_id)
+        document = db.get(Document, document_id)
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if device is None or document is None or device.document_id != document_id or job is None:
+            return
+        if device.is_revoked or not document.is_enabled:
+            job.status = "cancelled"
+            job.last_error = "The grant is no longer active."
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            return
+        if job.status == "ready":
+            return
+
+        job.status = "processing"
+        job.total_pages = document.page_count
+        job.attempt_count += 1
+        job.last_error = None
+        job.updated_at = datetime.now(timezone.utc)
+        db.commit()
+
+        store = get_blob_store(settings)
+        ciphertext = store.get_encrypted_blob(document.blob_key)
+        plaintext_pdf = bytearray(
+            decrypt_pdf_envelope(
+                ciphertext=ciphertext,
+                wrapped_dek_b64=document.wrapped_dek_b64,
+                dek_nonce_b64=document.dek_nonce_b64,
+                pdf_nonce_b64=document.pdf_nonce_b64,
+                master_key=settings.master_key_bytes,
+                document_id=document.id,
+            )
+        )
+
+        for page_number in range(1, document.page_count + 1):
+            db.expire_all()
+            device = db.get(DeviceBinding, device_id)
+            document = db.get(Document, document_id)
+            job = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            if device is None or document is None or job is None:
+                return
+            if device.is_revoked or not document.is_enabled:
+                job.status = "cancelled"
+                job.last_error = "The grant is no longer active."
+                job.updated_at = datetime.now(timezone.utc)
+                db.commit()
+                return
+
+            existing = db.scalar(
+                select(PreparedPage).where(
+                    PreparedPage.device_id == device_id,
+                    PreparedPage.page_number == page_number,
+                )
+            )
+            if existing is not None:
+                continue
+
+            png_bytes = await render_watermarked_page_png(
+                pdf_bytes=bytes(plaintext_pdf),
+                page_number=page_number,
+                recipient_label=document.recipient_label,
+                activation_ref=device.activation_ref,
+                settings=settings,
+            )
+            blob_key = f"prepared-pages/{document_id}/{device_id}/{page_number}.png.enc"
+            encrypted_png = encrypt_prepared_page_png(
+                png_bytes=png_bytes,
+                master_key=settings.master_key_bytes,
+                document_id=document_id,
+                device_id=device_id,
+                page_number=page_number,
+            )
+            store.put_encrypted_blob(blob_key, encrypted_png)
+
+            db.add(
+                PreparedPage(
+                    device_id=device_id,
+                    document_id=document_id,
+                    page_number=page_number,
+                    blob_key=blob_key,
+                )
+            )
+            job.prepared_pages = db.scalar(
+                select(func.count(PreparedPage.id)).where(
+                    PreparedPage.device_id == device_id
+                )
+            ) or 0
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if job is not None:
+            job.status = "ready"
+            job.prepared_pages = document.page_count
+            job.last_error = None
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+
+    except Exception:
+        db.rollback()
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if job is not None and job.status != "cancelled":
+            job.status = "failed"
+            job.last_error = "The server could not prepare all protected pages. Retry preparation from the Recipient app."
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+    finally:
+        if plaintext_pdf is not None:
+            plaintext_pdf[:] = b"\x00" * len(plaintext_pdf)
+        db.close()
