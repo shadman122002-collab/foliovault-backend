@@ -594,6 +594,33 @@ private fun FolioReaderPageViewport(
                     )
                 }
             }
+            val pendingVisiblePages = listState.layoutInfo.visibleItemsInfo.count {
+                (it.index + 1) in viewer.loadingPages
+            }
+            if (pendingVisiblePages > 0) {
+                FolioG1SignatureSurface(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 72.dp)
+                        .widthIn(max = 250.dp),
+                    contentPadding = PaddingValues(horizontal = FolioExperienceSpace.Md, vertical = 10.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            "Preparing $pendingVisiblePages visible " +
+                                if (pendingVisiblePages == 1) "page" else "pages",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
         }
 
         FolioPhysicalLamp(
@@ -889,13 +916,11 @@ private fun FolioReaderPage(
                         OutlinedButton(onClick = onRetry) { Text("Retry page") }
                     }
                     loading -> {
-                        CircularProgressIndicator(color = FolioExperienceColors.BlueCore)
-                        Spacer(Modifier.height(FolioExperienceSpace.Sm))
-                        Text("Preparing page $pageNumber…", color = FolioExperienceColors.InkSecondary)
+                        // The viewport owns one shared loading indicator for all visible pages.
+                        // Individual page slots remain clean paper surfaces rather than stacked loaders.
                     }
                     else -> {
-                        Text("Page $pageNumber", style = MaterialTheme.typography.titleMedium)
-                        Text("Scroll to load this protected page.", color = FolioExperienceColors.InkSecondary)
+                        Text("Page $pageNumber", style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkTertiary)
                     }
                 }
             }
