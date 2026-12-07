@@ -86,8 +86,7 @@ fun FolioRecipientActivityScreen(
             )
             is RecipientScreenState.BootstrapFailed -> FolioExperienceEmptyPanel(
                 title = "Access status unavailable",
-                detail = screen.reason,
-                actionLabel = "Retry is available from Recipient home",
+                detail = screen.reason + " Return to Recipient home to retry local access.",
             )
             RecipientScreenState.NeedsActivation -> FolioExperienceEmptyPanel(
                 title = "No documents connected",
