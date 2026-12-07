@@ -219,6 +219,7 @@ fun FolioOwnerProfileScreen(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Slider(
+                    modifier = Modifier.semantics { contentDescription = "Maximum portrait image size" },
                     value = sizeLimit,
                     onValueChange = { sizeLimit = it },
                     onValueChangeFinished = {
@@ -394,11 +395,27 @@ private fun FolioOwnerPortraitCropDialog(
                     )
                 }
                 Text("Zoom", style = MaterialTheme.typography.labelLarge)
-                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..3f, enabled = !busy)
+                Slider(
+                    modifier = Modifier.semantics { contentDescription = "Portrait crop zoom" },
+                    value = zoom,
+                    onValueChange = { zoom = it },
+                    valueRange = 1f..3f,
+                    enabled = !busy,
+                )
                 Text("Horizontal position", style = MaterialTheme.typography.labelLarge)
-                Slider(value = horizontalPosition, onValueChange = { horizontalPosition = it }, enabled = !busy)
+                Slider(
+                    modifier = Modifier.semantics { contentDescription = "Portrait crop horizontal position" },
+                    value = horizontalPosition,
+                    onValueChange = { horizontalPosition = it },
+                    enabled = !busy,
+                )
                 Text("Vertical position", style = MaterialTheme.typography.labelLarge)
-                Slider(value = verticalPosition, onValueChange = { verticalPosition = it }, enabled = !busy)
+                Slider(
+                    modifier = Modifier.semantics { contentDescription = "Portrait crop vertical position" },
+                    value = verticalPosition,
+                    onValueChange = { verticalPosition = it },
+                    enabled = !busy,
+                )
                 Text(
                     "Move the image within the square preview, then save the crop.",
                     style = MaterialTheme.typography.bodySmall,
