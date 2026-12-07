@@ -110,6 +110,7 @@ private enum class FolioOwnerDestination(
     DOCUMENTS("documents", "Documents", "Files", Icons.Outlined.FolderOpen),
     DEVICES("devices", "Devices", "Devices", Icons.Outlined.Devices),
     MESSAGES("messages", "Messages", "Chat", Icons.Outlined.ChatBubbleOutline),
+    ACTIVITY("activity", "Activity", "Activity", Icons.Outlined.NotificationsNone),
     SECURITY("security", "Security", "Security", Icons.Outlined.Security),
     PROFILE("profile", "Profile", "Profile", Icons.Outlined.PersonOutline),
 }
@@ -737,7 +738,7 @@ fun FolioVaultExperienceRoot(
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
                                         onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
                                         onUpload = { ownerTransientRoute = "upload" },
-                                        onOpenActivity = { ownerTransientRoute = "activity" },
+                                        onOpenActivity = { ownerDestination = FolioOwnerDestination.ACTIVITY.id },
                                     )
 
                                     FolioOwnerDestination.DOCUMENTS.id -> FolioOwnerDocumentsScreen(
@@ -760,6 +761,11 @@ fun FolioVaultExperienceRoot(
                                         viewModel = ownerViewModel,
                                         documents = ownerState.documents,
                                         hasSeparatingFold = hasSeparatingFold,
+                                    )
+
+                                    FolioOwnerDestination.ACTIVITY.id -> FolioOwnerActivityScreen(
+                                        onBack = { ownerDestination = FolioOwnerDestination.OVERVIEW.id },
+                                        modifier = Modifier.fillMaxSize(),
                                     )
 
                                     FolioOwnerDestination.SECURITY.id -> FolioOwnerSecurityScreen(
