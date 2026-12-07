@@ -217,3 +217,33 @@ class ChatTimelineResponse(BaseModel):
 
 class ChatMessageSendResponse(BaseModel):
     message: ChatMessageItem
+
+
+class RenewalRequestItem(BaseModel):
+    id: str
+    document_id: str
+    document_title: str
+    recipient_label: str
+    device_id: str
+    device_label: str
+    key_fingerprint: str
+    status: Literal["pending", "approved", "denied", "expired"]
+    requested_at: datetime
+    decision_deadline: datetime
+    decided_at: datetime | None = None
+    approved_until: datetime | None = None
+
+
+class VaultNotificationItem(BaseModel):
+    id: str
+    audience: Literal["owner", "recipient"]
+    notification_type: str
+    title: str
+    body: str
+    related_id: str | None = None
+    is_read: bool
+    created_at: datetime
+
+
+class VaultNotificationInbox(BaseModel):
+    items: list[VaultNotificationItem]
