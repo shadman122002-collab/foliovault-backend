@@ -47,6 +47,7 @@ import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 fun FolioExperienceAuthorizationReveal(
     authorizationTitle: String,
     authorizationDetail: String,
+    vaultCode: String? = null,
     continueLabel: String,
     onContinue: () -> Unit,
     onBack: () -> Unit,
@@ -117,6 +118,20 @@ fun FolioExperienceAuthorizationReveal(
                         style = MaterialTheme.typography.headlineSmall,
                         color = FolioExperienceColors.InkPrimary,
                     )
+                    if (!vaultCode.isNullOrBlank()) {
+                        Text(
+                            "VAULT CODE",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = FolioExperienceColors.BlueCoreDeep,
+                            letterSpacing = 1.5.sp,
+                        )
+                        Text(
+                            vaultCode,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = FolioExperienceColors.BlueCoreDeep,
+                            letterSpacing = 2.1.sp,
+                        )
+                    }
                     Text(
                         authorizationDetail,
                         style = MaterialTheme.typography.bodyMedium,
