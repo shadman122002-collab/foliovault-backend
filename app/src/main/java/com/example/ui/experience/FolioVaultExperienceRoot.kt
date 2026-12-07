@@ -64,6 +64,7 @@ import com.example.ui.experience.owner.FolioOwnerProfileScreen
 import com.example.ui.experience.owner.FolioOwnerSecurityScreen
 import com.example.ui.experience.owner.FolioOwnerUploadScreen
 import com.example.ui.experience.reader.FolioProtectedDocumentReaderScreen
+import com.example.ui.experience.reader.FolioDocumentPreparationScreen
 import com.example.ui.experience.recipient.FolioRecipientAccessScreen
 import com.example.ui.experience.recipient.FolioRecipientActivityScreen
 import com.example.ui.experience.recipient.FolioRecipientChatPicker
@@ -931,6 +932,18 @@ fun FolioVaultExperienceRoot(
                                 .fillMaxWidth()
                                 .align(Alignment.CenterHorizontally),
                         ) {
+                            if (recipientState.isPreparingDocument) {
+                                FolioDocumentPreparationScreen(
+                                    state = recipientState,
+                                    onRetry = {
+                                        selectedRecipientBinding?.let(
+                                            recipientViewModel::retryProtectedDocumentPreparation,
+                                        )
+                                    },
+                                    onContinueLater = recipientViewModel::cancelPreparationWait,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
                             when (recipientDestination) {
                                 FolioRecipientDestination.HOME.id -> FolioRecipientHomeScreen(
                                     state = recipientState,
@@ -1123,6 +1136,7 @@ fun FolioVaultExperienceRoot(
                                         recipientViewModel.addAnotherDocument()
                                     },
                                 )
+                            }
                             }
                         }
                     }
