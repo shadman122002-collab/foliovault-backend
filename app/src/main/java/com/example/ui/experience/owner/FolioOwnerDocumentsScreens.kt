@@ -25,12 +25,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -121,47 +119,6 @@ fun FolioOwnerOverviewScreen(
                 },
                 icon = Icons.Outlined.Devices,
                 modifier = Modifier.weight(1f),
-            )
-        }
-
-        when {
-            state.serviceHealth != null -> {
-                FolioG3ContentSurface(Modifier.fillMaxWidth()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
-                    ) {
-                        Icon(Icons.Outlined.HealthAndSafety, contentDescription = null, tint = FolioExperienceColors.Success)
-                        Column(Modifier.weight(1f)) {
-                            Text("Service health", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                state.serviceHealth.status,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = FolioExperienceColors.Success,
-                            )
-                            Text(
-                                "Storage: " + state.serviceHealth.storageBackend + " · " + state.serviceHealth.serverTime,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = FolioExperienceColors.InkSecondary,
-                            )
-                        }
-                        if (state.isHealthBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    }
-                    if (!state.healthError.isNullOrBlank()) {
-                        FolioExperienceMessage(
-                            state.healthError,
-                            kind = FolioExperienceMessageKind.WARNING,
-                        )
-                    }
-                }
-            }
-            state.isHealthBusy -> FolioExperienceLoadingPanel(
-                title = "Checking service health",
-                detail = "Status comes from the configured vault server.",
-            )
-            !state.healthError.isNullOrBlank() -> FolioExperienceMessage(
-                state.healthError,
-                kind = FolioExperienceMessageKind.WARNING,
             )
         }
 
