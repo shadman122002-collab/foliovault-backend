@@ -176,7 +176,7 @@ fun FolioOwnerUploadScreen(
 
             FolioExperienceSectionHeading(
                 title = "2. Document details",
-                supportingText = "These fields become the real metadata shared with the intended recipient.",
+                supportingText = "Each upload creates one separate protected grant for one recipient. Upload a separate PDF for every recipient.",
             )
             FolioG3ContentSurface(
                 modifier = Modifier.fillMaxWidth(),
