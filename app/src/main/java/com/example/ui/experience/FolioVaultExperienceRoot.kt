@@ -291,9 +291,9 @@ fun FolioVaultExperienceRoot(
         }
     }
 
-    LaunchedEffect(selectedWorkspace, selectedRecipientBinding?.deviceId) {
+    LaunchedEffect(selectedWorkspace, recipientBindings.map { it.deviceId }) {
         if (selectedWorkspace == FolioExperienceWorkspace.RECIPIENT) {
-            selectedRecipientBinding?.let(recipientViewModel::refreshNotifications)
+            recipientViewModel.refreshNotifications(recipientBindings)
         }
     }
 
