@@ -117,6 +117,7 @@ class DeviceBinding(Base):
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    access_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     document: Mapped["Document"] = relationship(back_populates="device_bindings")
@@ -161,3 +162,53 @@ class UsedRequestNonce(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     device: Mapped["DeviceBinding"] = relationship(back_populates="used_nonces")
+
+
+class RenewalRequest(Base):
+    __tablename__ = "renewal_requests"
+    __table_args__ = (
+        Index(
+            "uq_renewal_one_pending_per_device",
+            "device_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+            sqlite_where=text("status = 'pending'"),
+        ),
+        Index("ix_renewal_requests_status_deadline", "status", "decision_deadline"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    decision_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by_owner_session_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class VaultNotification(Base):
+    __tablename__ = "vault_notifications"
+    __table_args__ = (
+        Index("ix_vault_notifications_audience_created", "audience", "created_at"),
+        Index("ix_vault_notifications_device_created", "device_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    audience: Mapped[str] = mapped_column(String(12), nullable=False)
+    notification_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    body: Mapped[str] = mapped_column(String(500), nullable=False)
+    related_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
