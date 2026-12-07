@@ -1,5 +1,7 @@
 package com.example.ui.experience.recipient
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -200,7 +202,7 @@ fun FolioRecipientActivityScreen(
                         )
                     }
                     Text(notification.body, style = MaterialTheme.typography.bodyMedium)
-                    Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
+                    Text(formatFolioTimestamp(notification.createdAt), style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
                     if (!notification.isRead) {
                         androidx.compose.material3.TextButton(
                             onClick = { viewModel.markNotificationRead(bindings, notification) },
