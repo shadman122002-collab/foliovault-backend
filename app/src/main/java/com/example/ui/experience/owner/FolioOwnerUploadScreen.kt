@@ -207,15 +207,63 @@ fun FolioOwnerUploadScreen(
                 )
             }
 
-            if (preparing || state.isBusy) {
-                FolioExperienceMessage(
-                    message = if (preparing) {
-                        "Reading and validating the selected PDF in memory…"
-                    } else {
-                        "The vault service is preparing the protected document…"
-                    },
-                    kind = FolioExperienceMessageKind.INFO,
-                )
+            when {
+                preparing -> {
+                    FolioExperienceMessage(
+                        message = "Reading and validating the selected PDF in memory…",
+                        kind = FolioExperienceMessageKind.INFO,
+                    )
+                }
+                state.uploadStage == "Uploading PDF" -> {
+                    val percent = state.uploadProgressPercent?.coerceIn(0, 100) ?: 0
+                    FolioG3ContentSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Uploading PDF", style = MaterialTheme.typography.titleMedium)
+                            Text("$percent%", style = MaterialTheme.typography.titleMedium)
+                        }
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = percent / 100f,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "Transfer progress is measured from bytes written to the network request.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioExperienceColors.InkSecondary,
+                        )
+                    }
+                }
+                state.uploadStage == "Vault server preparing protected pages" -> {
+                    FolioG3ContentSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text("Vault server preparing protected pages", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(
+                            "The upload is complete. The server is preparing the document; no estimated percentage is reported until the server exposes preparation telemetry.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FolioExperienceColors.InkSecondary,
+                        )
+                    }
+                }
+                state.isBusy -> {
+                    FolioExperienceMessage(
+                        message = "The vault service is processing this request…",
+                        kind = FolioExperienceMessageKind.INFO,
+                    )
+                }
             }
             if (!fileError.isNullOrBlank()) {
                 FolioExperienceMessage(fileError ?: "", FolioExperienceMessageKind.ERROR)
