@@ -145,7 +145,7 @@ fun FolioExperienceConnectionSetup(
         }
         Spacer(Modifier.height(FolioExperienceSpace.Md))
         Text(
-            text = "This step does not sign you in or activate a document. Server authorization is checked after you choose Owner or Recipient.",
+            text = "The server is checked before workspace selection. This step does not sign you in or activate a document; Owner or Recipient authorization is verified only after you choose that role.",
             style = MaterialTheme.typography.bodySmall,
             color = FolioExperienceColors.InkSecondary,
         )
