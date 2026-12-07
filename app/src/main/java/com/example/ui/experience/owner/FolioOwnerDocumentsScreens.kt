@@ -146,6 +146,16 @@ fun FolioOwnerOverviewScreen(
                 modifier = Modifier.weight(1f),
             )
         }
+        OwnerMetricSurface(
+            label = "Stored PDF data",
+            value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
+                "—"
+            } else {
+                formatOwnerFileSize(state.documents.sumOf { it.fileSizeBytes.toLong() })
+            },
+            icon = Icons.Outlined.Description,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         FolioExperienceContentGroup(
             title = "Recent documents",
