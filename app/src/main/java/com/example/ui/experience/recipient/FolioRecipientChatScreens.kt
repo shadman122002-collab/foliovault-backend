@@ -1,5 +1,7 @@
 package com.example.ui.experience.recipient
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -211,7 +213,7 @@ fun FolioRecipientConversationScreen(
                     )
                     if (!timeline.presence.ownerOnline && timeline.presence.ownerLastActiveAt != null) {
                         Text(
-                            "Last active: " + timeline.presence.ownerLastActiveAt,
+                            "Last active: " + formatFolioTimestamp(timeline.presence.ownerLastActiveAt),
                             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                             color = FolioExperienceColors.InkSecondary,
                         )
@@ -343,7 +345,7 @@ fun FolioRecipientConversationScreen(
                                     }
                                     Text(
                                         listOfNotNull(
-                                            message.createdAt,
+                                            formatFolioTimestamp(message.createdAt),
                                             message.moderationStatus,
                                             receipt,
                                         ).joinToString(" · "),
