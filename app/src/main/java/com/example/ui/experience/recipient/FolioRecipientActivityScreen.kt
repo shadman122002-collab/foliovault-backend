@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -34,7 +33,6 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import com.example.security.PersistedDeviceBinding
-import kotlinx.coroutines.delay
 
 /** Recipient activity surface. All security status shown here is derived from local grant state. */
 @Composable
@@ -48,13 +46,6 @@ fun FolioRecipientActivityScreen(
     val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants
     val activeCount = grants?.activeTokenDeviceIds?.size ?: 0
     val totalCount = grants?.bindings?.size ?: 0
-
-    LaunchedEffect(viewModel, bindings.map { it.deviceId }) {
-        while (true) {
-            viewModel.refreshNotifications(bindings)
-            delay(30_000L)
-        }
-    }
 
     Column(
         modifier = modifier
