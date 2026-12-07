@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ChatTimelineResponseDto
+import com.example.data.VaultNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
@@ -65,6 +66,10 @@ data class RecipientUiState(
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
+    val notifications: List<VaultNotificationDto> = emptyList(),
+    val notificationDeviceId: String? = null,
+    val isNotificationsBusy: Boolean = false,
+    val notificationsError: String? = null,
 ) {
     val shouldEnforceFlagSecure: Boolean
         get() = viewer.isOpen || activationCodeInput.isNotBlank() || !authorizationRevealCode.isNullOrBlank()
@@ -620,6 +625,65 @@ class RecipientViewModel(
         }
     }
 
+
+    fun refreshNotifications(binding: PersistedDeviceBinding) {
+        val current = _uiState.value
+        if (current.isNotificationsBusy && current.notificationDeviceId == binding.deviceId) return
+        _uiState.update {
+            it.copy(
+                isNotificationsBusy = true,
+                notificationsError = null,
+                notificationDeviceId = binding.deviceId,
+                notifications = if (it.notificationDeviceId == binding.deviceId) it.notifications else emptyList(),
+            )
+        }
+        viewModelScope.launch {
+            try {
+                when (val result = repository.recipientNotifications(binding)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(
+                            isNotificationsBusy = false,
+                            notificationsError = result.message,
+                        )
+                    }
+                    is VaultResult.Success -> _uiState.update {
+                        it.copy(
+                            isNotificationsBusy = false,
+                            notificationDeviceId = binding.deviceId,
+                            notifications = result.data,
+                            notificationsError = null,
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isNotificationsBusy = false,
+                        notificationsError = error.message ?: "Recipient notifications could not be loaded.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun markNotificationRead(binding: PersistedDeviceBinding, notificationId: String) {
+        val current = _uiState.value
+        if (current.notificationDeviceId != binding.deviceId) return
+        viewModelScope.launch {
+            when (val result = repository.recipientMarkNotificationRead(binding, notificationId)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(notificationsError = result.message) }
+                is VaultResult.Success -> _uiState.update { state ->
+                    state.copy(
+                        notifications = state.notifications.map {
+                            if (it.id == notificationId) it.copy(isRead = true) else it
+                        },
+                    )
+                }
+            }
+        }
+    }
 
     fun loadChatTimeline(binding: PersistedDeviceBinding) {
         val current = _uiState.value
