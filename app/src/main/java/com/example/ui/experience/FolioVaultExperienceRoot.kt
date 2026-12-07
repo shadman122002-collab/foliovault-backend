@@ -521,7 +521,9 @@ fun FolioVaultExperienceRoot(
                     }
                     else -> {
                         FolioExperienceConnectionSetup(
-                            serverUrl = ownerState.serverUrl,
+                            serverUrl = ownerState.serverUrl.takeUnless {
+                                it.isBlank() || it == VaultRepository.DEFAULT_PLACEHOLDER_URL
+                            }.orEmpty(),
                             isSaving = isSavingConnection,
                             errorMessage = connectionSetupError,
                             onServerUrlChange = { value ->
