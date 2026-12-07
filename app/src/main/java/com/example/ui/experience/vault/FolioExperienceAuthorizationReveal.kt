@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -54,8 +55,10 @@ fun FolioExperienceAuthorizationReveal(
     val progress = remember { Animatable(0f) }
     val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
 
-    LaunchedEffect(animationsEnabled) {
+    LaunchedEffect(authorizationTitle, authorizationDetail, animationsEnabled) {
         if (animationsEnabled) {
+            // Let the verified recipient/document label settle before the mechanism starts moving.
+            delay(720L)
             progress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 1_650),
@@ -86,21 +89,6 @@ fun FolioExperienceAuthorizationReveal(
                 letterSpacing = 1.8.sp,
             )
             Spacer(Modifier.height(FolioExperienceSpace.Md))
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 280.dp, max = 420.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
-                FolioExperienceVaultPortal(
-                    progress = progress.value,
-                    modifier = Modifier.fillMaxSize(),
-                    cameraDistance = folioVaultCameraDistance(viewportAspect),
-                    animateCameraApproach = false,
-                )
-            }
-            Spacer(Modifier.height(FolioExperienceSpace.Xl))
             FolioG1SignatureSurface(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(FolioExperienceSpace.Lg),
@@ -122,17 +110,34 @@ fun FolioExperienceAuthorizationReveal(
                     color = FolioExperienceColors.InkSecondary,
                     textAlign = TextAlign.Start,
                 )
-                Button(
-                    onClick = onContinue,
-                    enabled = progress.value >= 0.995f,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                ) {
-                    Text(if (progress.value < 0.995f) "Opening vault…" else continueLabel)
-                }
-                androidx.compose.material3.TextButton(onClick = onBack) {
-                    Text("Return to workspace selection")
-                }
             }
+            Spacer(Modifier.height(FolioExperienceSpace.Md))
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 280.dp, max = 420.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+                FolioExperienceVaultPortal(
+                    progress = progress.value,
+                    modifier = Modifier.fillMaxSize(),
+                    cameraDistance = folioVaultCameraDistance(viewportAspect),
+                    animateCameraApproach = false,
+                )
+            }
+            Spacer(Modifier.height(FolioExperienceSpace.Md))
+            Button(
+                onClick = onContinue,
+                enabled = progress.value >= 0.995f,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (progress.value < 0.995f) "Opening vault…" else continueLabel)
+            }
+            androidx.compose.material3.TextButton(onClick = onBack) {
+                Text("Return to workspace selection")
+            }
+        }
         }
     }
 }
