@@ -291,7 +291,9 @@ fun FolioProtectedDocumentReaderScreen(
                 tabletopMetrics == null
         } == true
 
-        if (viewer.pageBitmaps[1]?.isRecycled != false && !viewer.isPrivacyVeilActive) {
+        val firstPageBitmap = viewer.pageBitmaps[1]
+            ?: viewer.currentBitmap.takeIf { viewer.currentPage == 1 }
+        if (firstPageBitmap?.isRecycled != false && !viewer.isPrivacyVeilActive) {
             FolioReaderFirstPageGate(
                 title = documentTitle,
                 totalPages = viewer.totalPages,
