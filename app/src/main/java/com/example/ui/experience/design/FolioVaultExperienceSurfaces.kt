@@ -81,7 +81,7 @@ fun FolioG1SignatureSurface(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
-        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.80f),
+        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.74f),
         contentColor = FolioExperienceColors.InkPrimary,
         border = BorderStroke(
             1.dp,
