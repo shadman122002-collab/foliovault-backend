@@ -483,6 +483,17 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
         ).json()
         device_id = act["device_id"]
         page_path = f"/api/v1/documents/{doc_id}/pages/1"
+        preparation_path = f"/api/v1/documents/{doc_id}/preparation"
+        preparation_response = client.get(
+            preparation_path,
+            headers=_sign_pop_headers(
+                priv, device_id, act["access_token"], "GET", preparation_path
+            ),
+        )
+        assert preparation_response.status_code == 200, preparation_response.text
+        assert preparation_response.json()["status"] == "ready"
+        assert preparation_response.json()["progress_percent"] == 100
+        assert preparation_response.json()["prepared_pages"] == 1
 
         # Activation must prepare the complete encrypted, device-scoped page set before Reader access.
         with SessionLocal() as db:
