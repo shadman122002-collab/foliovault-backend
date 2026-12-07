@@ -48,6 +48,7 @@ import com.example.ui.experience.design.FolioExperienceMotion
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.design.FolioVaultAtmosphereDetails
+import com.example.ui.experience.design.FolioVaultAtmosphereGradient
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
@@ -497,6 +498,12 @@ fun FolioVaultExperienceRoot(
                     } else {
                         0.21f
                     },
+                )
+            }
+            if (naturalPhotoVariant != null) {
+                FolioVaultAtmosphereGradient(
+                    modifier = Modifier.fillMaxSize(),
+                    strength = if (naturalPhotoVariant == FolioNaturalPhotoVariant.WELCOME_LAKE) 0.82f else 0.62f,
                 )
             }
             if (!recipientState.viewer.isOpen) {
