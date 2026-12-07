@@ -205,9 +205,9 @@ fun FolioOwnerProfileScreen(
             }
         }
 
-        FolioG3ContentSurface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+            verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
         ) {
             FolioExperienceSectionHeading(
                 title = "Portrait storage limit",
