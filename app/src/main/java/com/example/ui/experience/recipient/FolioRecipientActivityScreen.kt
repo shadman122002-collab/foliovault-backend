@@ -58,22 +58,24 @@ fun FolioRecipientActivityScreen(
             title = "Activity",
             supportingText = "Notifications and current access status for this device.",
         )
-        FolioG3ContentSurface(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
-        ) {
-            Icon(
-                Icons.Outlined.Shield,
-                contentDescription = null,
-                tint = FolioExperienceColors.BlueCoreDeep,
-                modifier = Modifier.size(30.dp),
-            )
-            Text("Current access", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "RAM access tokens are currently present for $activeCount of $totalCount document grants. The vault server remains authoritative for expiry and revocation when access is renewed or a document is opened.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = FolioExperienceColors.InkSecondary,
-            )
+        if (grants != null) {
+            FolioG3ContentSurface(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+            ) {
+                Icon(
+                    Icons.Outlined.Shield,
+                    contentDescription = null,
+                    tint = FolioExperienceColors.BlueCoreDeep,
+                    modifier = Modifier.size(30.dp),
+                )
+                Text("Current access", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "RAM access tokens are currently present for $activeCount of $totalCount document grants. The vault server remains authoritative for expiry and revocation when access is renewed or a document is opened.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FolioExperienceColors.InkSecondary,
+                )
+            }
         }
         FolioExperienceSectionHeading(
             title = "Access status",
