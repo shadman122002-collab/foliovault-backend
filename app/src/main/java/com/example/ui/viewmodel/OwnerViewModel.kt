@@ -84,7 +84,14 @@ class OwnerViewModel(
     }
 
     fun updateServerUrl(value: String) {
-        _uiState.update { it.copy(serverUrl = value, errorBanner = null) }
+        _uiState.update {
+            it.copy(
+                serverUrl = value,
+                errorBanner = null,
+                serviceHealth = null,
+                healthError = null,
+            )
+        }
     }
 
     /**
@@ -236,7 +243,13 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             try {
-            _uiState.update { it.copy(isHealthBusy = true, healthError = null) }
+            _uiState.update {
+                it.copy(
+                    isHealthBusy = true,
+                    serviceHealth = null,
+                    healthError = null,
+                )
+            }
             when (val result = repository.checkServiceHealth(serverUrl)) {
                 is VaultResult.Failure -> {
                     _uiState.update {
