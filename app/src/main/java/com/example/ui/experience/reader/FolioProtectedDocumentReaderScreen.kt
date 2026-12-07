@@ -1118,6 +1118,9 @@ private fun FolioReaderLampSettingsButton(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        if (!enabled) expanded = false
+    }
     Box(modifier = modifier) {
         IconButton(
             onClick = { expanded = !expanded },
