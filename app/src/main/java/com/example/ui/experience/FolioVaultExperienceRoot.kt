@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -38,14 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.VaultRepository
-import com.example.security.PersistedDeviceBinding
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioExperienceMotion
@@ -76,8 +72,6 @@ import com.example.ui.experience.recipient.FolioRecipientHomeScreen
 import com.example.ui.experience.recipient.FolioRecipientLibraryScreen
 import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
-import com.example.ui.experience.shared.FolioExperienceMessage
-import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.vault.FolioExperienceAuthorizationReveal
 import com.example.ui.experience.vault.FolioExperienceConnectionSetup
 import com.example.ui.experience.vault.FolioExperienceWelcome
