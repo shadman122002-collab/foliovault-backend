@@ -8,6 +8,8 @@ import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.RenewalRequestDto
+import com.example.data.VaultNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,10 @@ data class OwnerUiState(
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
+    val renewalRequests: List<RenewalRequestDto> = emptyList(),
+    val activityNotifications: List<VaultNotificationDto> = emptyList(),
+    val isActivityBusy: Boolean = false,
+    val activityError: String? = null,
     val uploadProgressPercent: Int? = null,
     val uploadStage: String? = null,
 )
@@ -639,6 +645,108 @@ class OwnerViewModel(
         }
     }
 
+
+    fun refreshActivity() {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isActivityBusy) return
+        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
+        viewModelScope.launch {
+            try {
+                val requests = repository.ownerListRenewalRequests(current.serverUrl)
+                val notifications = repository.ownerNotifications(current.serverUrl)
+                val failure = listOfNotNull(
+                    (requests as? VaultResult.Failure),
+                    (notifications as? VaultResult.Failure),
+                )
+                val sessionFailure = failure.firstOrNull { it.code in OWNER_SESSION_FAILURE_CODES }
+                if (sessionFailure != null) {
+                    _uiState.update { it.copy(isActivityBusy = false) }
+                    handleOwnerFailure(sessionFailure)
+                    return@launch
+                }
+                _uiState.update { state ->
+                    state.copy(
+                        isActivityBusy = false,
+                        renewalRequests = (requests as? VaultResult.Success)?.data ?: state.renewalRequests,
+                        activityNotifications = (notifications as? VaultResult.Success)?.data ?: state.activityNotifications,
+                        activityError = failure.firstOrNull()?.message,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isActivityBusy = false,
+                        activityError = error.message ?: "Owner activity could not be refreshed.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun decideRenewal(requestId: String, approve: Boolean) {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isActivityBusy) return
+        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
+        viewModelScope.launch {
+            try {
+                when (val result = repository.ownerDecideRenewal(current.serverUrl, requestId, approve)) {
+                    is VaultResult.Failure -> {
+                        if (result.code in OWNER_SESSION_FAILURE_CODES) {
+                            _uiState.update { it.copy(isActivityBusy = false) }
+                            handleOwnerFailure(result)
+                        } else {
+                            _uiState.update {
+                                it.copy(isActivityBusy = false, activityError = result.message)
+                            }
+                        }
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isActivityBusy = false,
+                                activityError = null,
+                                statusBanner = if (approve) {
+                                    "A new 24-hour access period was approved."
+                                } else {
+                                    "The renewal request was declined.",
+                                },
+                            )
+                        }
+                        refreshActivity()
+                        refreshDocuments()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isActivityBusy = false,
+                        activityError = error.message ?: "The renewal decision could not be completed.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun markActivityNotificationRead(notificationId: String) {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isActivityBusy) return
+        viewModelScope.launch {
+            when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
+                is VaultResult.Failure -> _uiState.update { it.copy(activityError = result.message) }
+                is VaultResult.Success -> _uiState.update { state ->
+                    state.copy(
+                        activityNotifications = state.activityNotifications.map {
+                            if (it.id == notificationId) it.copy(isRead = true) else it
+                        },
+                    )
+                }
+            }
+        }
+    }
 
     fun refreshChatInbox() {
         val current = _uiState.value
