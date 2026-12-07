@@ -134,6 +134,26 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
             store.put_encrypted_blob(blob_key, encrypted_png)
 
+            # Fence the final row write against a concurrent Owner disable/revoke or
+            # a newer retry worker claiming this same device/document preparation.
+            progress_at = datetime.now(timezone.utc)
+            lease = db.execute(
+                update(DocumentPreparation)
+                .where(
+                    DocumentPreparation.device_id == device_id,
+                    DocumentPreparation.status == "processing",
+                    DocumentPreparation.worker_token == worker_token,
+                )
+                .values(updated_at=progress_at)
+            )
+            if lease.rowcount != 1:
+                db.rollback()
+                try:
+                    store.delete_encrypted_blob(blob_key)
+                except Exception:
+                    pass
+                return
+
             db.add(
                 PreparedPage(
                     device_id=device_id,
@@ -143,12 +163,24 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 )
             )
             db.flush()
+            job = db.scalar(
+                select(DocumentPreparation).where(
+                    DocumentPreparation.device_id == device_id
+                )
+            )
+            if job is None or job.worker_token != worker_token or job.status != "processing":
+                db.rollback()
+                try:
+                    store.delete_encrypted_blob(blob_key)
+                except Exception:
+                    pass
+                return
             job.prepared_pages = db.scalar(
                 select(func.count(PreparedPage.id)).where(
                     PreparedPage.device_id == device_id
                 )
             ) or 0
-            job.updated_at = datetime.now(timezone.utc)
+            job.updated_at = progress_at
             db.commit()
 
         job = db.scalar(
