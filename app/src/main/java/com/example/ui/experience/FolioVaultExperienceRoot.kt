@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.VaultRepository
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -70,9 +71,12 @@ import com.example.ui.experience.recipient.FolioRecipientDeviceProfileScreen
 import com.example.ui.experience.recipient.FolioRecipientGrantDetailScreen
 import com.example.ui.experience.recipient.FolioRecipientHomeScreen
 import com.example.ui.experience.recipient.FolioRecipientLibraryScreen
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
+import com.example.ui.experience.shared.FolioExperienceLoadingPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.vault.FolioExperienceAuthorizationReveal
+import com.example.ui.experience.vault.FolioExperienceConnectionSetup
 import com.example.ui.experience.vault.FolioExperienceWelcome
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
@@ -87,6 +91,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 private enum class FolioExperienceWorkspace {
+    CONNECTION,
     WELCOME,
     OWNER,
     RECIPIENT,
@@ -134,7 +139,7 @@ fun FolioVaultExperienceRoot(
     renderHeavyVisuals: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.WELCOME.name) }
+    var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.CONNECTION.name) }
     var ownerDestination by rememberSaveable { mutableStateOf(FolioOwnerDestination.OVERVIEW.id) }
     var ownerAuthorizationRevealPending by rememberSaveable { mutableStateOf(false) }
     var ownerTransientRoute by rememberSaveable { mutableStateOf("") }
@@ -145,13 +150,42 @@ fun FolioVaultExperienceRoot(
     var recipientDetailOpen by rememberSaveable { mutableStateOf(false) }
     var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
+    var connectionSetupResolved by rememberSaveable { mutableStateOf(false) }
+    var isSavingConnection by rememberSaveable { mutableStateOf(false) }
+    var connectionSetupError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val foldInfo = rememberFolioExperienceFoldInfo()
     val hasSeparatingFold = foldInfo?.isSeparating == true
 
     val selectedWorkspace = remember(workspace) {
         FolioExperienceWorkspace.values().firstOrNull { it.name == workspace }
-            ?: FolioExperienceWorkspace.WELCOME
+            ?: FolioExperienceWorkspace.CONNECTION
+    }
+
+    val initialConnectionLoadComplete =
+        !ownerState.isCheckingSession &&
+            !recipientState.isBusy &&
+            recipientState.screenState !is RecipientScreenState.Bootstrapping
+
+    LaunchedEffect(
+        initialConnectionLoadComplete,
+        ownerState.serverUrl,
+        recipientState.serverUrl,
+    ) {
+        if (!connectionSetupResolved && initialConnectionLoadComplete) {
+            val savedServerUrl = ownerState.serverUrl.takeIf {
+                it.isNotBlank() && it != VaultRepository.DEFAULT_PLACEHOLDER_URL
+            } ?: recipientState.serverUrl.takeIf {
+                it.isNotBlank() && it != VaultRepository.DEFAULT_PLACEHOLDER_URL
+            }
+
+            if (savedServerUrl != null) {
+                ownerViewModel.updateServerUrl(savedServerUrl)
+                recipientViewModel.updateServerUrl(savedServerUrl)
+                workspace = FolioExperienceWorkspace.WELCOME.name
+            }
+            connectionSetupResolved = true
+        }
     }
     val boundGrants = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants
     val recipientBindings = boundGrants?.bindings.orEmpty()
@@ -220,6 +254,7 @@ fun FolioVaultExperienceRoot(
 
     BackHandler(
         enabled = selectedWorkspace != FolioExperienceWorkspace.WELCOME &&
+            selectedWorkspace != FolioExperienceWorkspace.CONNECTION &&
             !recipientState.viewer.isOpen &&
             !recipientState.activationRevealPending &&
             !(selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isBusy) &&
@@ -227,6 +262,7 @@ fun FolioVaultExperienceRoot(
                 (recipientState.isBusy || recipientState.isChatBusy)),
     ) {
         when (selectedWorkspace) {
+            FolioExperienceWorkspace.CONNECTION,
             FolioExperienceWorkspace.WELCOME -> Unit
             FolioExperienceWorkspace.OWNER -> {
                 when {
@@ -290,6 +326,7 @@ fun FolioVaultExperienceRoot(
             recipientState.activationRevealPending -> "recipient:authorization"
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerState.isAuthenticated && ownerAuthorizationRevealPending -> "owner:authorization"
+        selectedWorkspace == FolioExperienceWorkspace.CONNECTION -> "connection"
         selectedWorkspace == FolioExperienceWorkspace.WELCOME -> "welcome"
         selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated -> "owner:access"
         selectedWorkspace == FolioExperienceWorkspace.OWNER -> buildString {
@@ -320,7 +357,8 @@ fun FolioVaultExperienceRoot(
     val naturalPhotoVariant = when {
         !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
-        selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
+        selectedWorkspace == FolioExperienceWorkspace.CONNECTION ||
+            selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
         selectedWorkspace == FolioExperienceWorkspace.OWNER ||
             selectedWorkspace == FolioExperienceWorkspace.RECIPIENT ->
@@ -332,7 +370,8 @@ fun FolioVaultExperienceRoot(
             FolioExperienceColors.ReaderCanvas,
             FolioExperienceColors.ReaderCanvas,
         )
-        selectedWorkspace == FolioExperienceWorkspace.WELCOME -> listOf(
+        selectedWorkspace == FolioExperienceWorkspace.CONNECTION ||
+            selectedWorkspace == FolioExperienceWorkspace.WELCOME -> listOf(
             FolioExperienceColors.CanvasPearl,
             FolioExperienceColors.CanvasCool,
             FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
@@ -426,11 +465,62 @@ fun FolioVaultExperienceRoot(
                 )
             }
 
+            selectedWorkspace == FolioExperienceWorkspace.CONNECTION -> {
+                when {
+                    !connectionSetupResolved || ownerState.isCheckingSession ||
+                        recipientState.isBusy ||
+                        recipientState.screenState is RecipientScreenState.Bootstrapping -> {
+                        FolioExperienceLoadingPanel(
+                            title = "Preparing vault connection",
+                            detail = "Saved connection settings are being loaded from this device.",
+                        )
+                    }
+                    else -> {
+                        FolioExperienceConnectionSetup(
+                            serverUrl = ownerState.serverUrl,
+                            isSaving = isSavingConnection,
+                            errorMessage = connectionSetupError,
+                            onServerUrlChange = { value ->
+                                connectionSetupError = null
+                                ownerViewModel.updateServerUrl(value)
+                                recipientViewModel.updateServerUrl(value)
+                            },
+                            onContinue = {
+                                if (!isSavingConnection) {
+                                    isSavingConnection = true
+                                    connectionSetupError = null
+                                    ownerViewModel.persistConnectionServerUrl { error ->
+                                        isSavingConnection = false
+                                        if (error == null) {
+                                            connectionSetupResolved = true
+                                            workspace = FolioExperienceWorkspace.WELCOME.name
+                                        } else {
+                                            connectionSetupError = error
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = modifier,
+                        )
+                    }
+                }
+            }
+
             recipientState.activationRevealPending &&
                 selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
                 FolioExperienceAuthorizationReveal(
-                    authorizationTitle = "This device is authorized",
-                    authorizationDetail = "The vault server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are still fetched from the server when you open a document.",
+                    authorizationTitle = selectedRecipientBinding?.recipientLabel
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "This device is authorized",
+                    authorizationDetail = buildString {
+                        selectedRecipientBinding?.documentTitle
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { append("Document: ").append(it).append(". ") }
+                        selectedRecipientBinding?.activationRef
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { append("Activation reference: ").append(it).append(". ") }
+                        append("The server accepted the one-time activation and the encrypted grant was saved on this device. Protected pages are fetched from the server when you open the document.")
+                    },
                     continueLabel = "Open Recipient library",
                     onContinue = {
                         recipientViewModel.updateActivationCode("")
@@ -449,20 +539,36 @@ fun FolioVaultExperienceRoot(
             selectedWorkspace == FolioExperienceWorkspace.OWNER &&
                 ownerState.isAuthenticated &&
                 ownerAuthorizationRevealPending -> {
-                FolioExperienceAuthorizationReveal(
-                    authorizationTitle = "Owner access verified",
-                    authorizationDetail = "The vault server verified the Owner passphrase or restored session for this device. You can now manage the documents and device grants authorized for this Owner session.",
-                    continueLabel = "Open Owner workspace",
-                    onContinue = {
-                        ownerAuthorizationRevealPending = false
-                        ownerDestination = FolioOwnerDestination.OVERVIEW.id
-                    },
-                    onBack = {
-                        ownerAuthorizationRevealPending = false
-                        workspace = FolioExperienceWorkspace.WELCOME.name
-                    },
-                    modifier = modifier,
-                )
+                when {
+                    ownerState.isLoadingDocuments || !ownerState.hasLoadedDocuments -> {
+                        FolioExperienceLoadingPanel(
+                            title = "Verifying Owner workspace",
+                            detail = "The server session is valid. Document access is being loaded before the vault opens.",
+                        )
+                    }
+                    !ownerState.documentsLoadError.isNullOrBlank() -> {
+                        FolioExperienceErrorPanel(
+                            title = "Owner documents could not be loaded",
+                            detail = ownerState.documentsLoadError.orEmpty(),
+                            retryLabel = "Retry document verification",
+                            onRetry = ownerViewModel::refreshDocuments,
+                        )
+                    }
+                    else -> FolioExperienceAuthorizationReveal(
+                        authorizationTitle = "Owner access verified",
+                        authorizationDetail = "The vault server verified the Owner passphrase or restored session, and the Owner document list was loaded. You can now manage the documents and device grants authorized for this Owner session.",
+                        continueLabel = "Open Owner workspace",
+                        onContinue = {
+                            ownerAuthorizationRevealPending = false
+                            ownerDestination = FolioOwnerDestination.OVERVIEW.id
+                        },
+                        onBack = {
+                            ownerAuthorizationRevealPending = false
+                            workspace = FolioExperienceWorkspace.WELCOME.name
+                        },
+                        modifier = modifier,
+                    )
+                }
             }
 
             selectedWorkspace == FolioExperienceWorkspace.WELCOME -> {
