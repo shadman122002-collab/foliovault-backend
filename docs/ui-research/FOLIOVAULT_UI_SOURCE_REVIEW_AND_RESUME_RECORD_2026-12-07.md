@@ -95,3 +95,9 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Corrected the G0 natural-photo routing in `FolioVaultExperienceRoot.kt` to match the approved material/asset specification: the alpine lake appears only on Welcome/role selection; the misty forest appears only on authenticated Owner Overview and Documents; the connection form, Recipient workspace, secondary Owner destinations and protected Reader remain photo-free.
 - Removed now-unreachable per-destination photo-alpha branches. The remaining photo opacity is selected only by the two permitted scene variants.
 - This is a source-level presentation correction. No build, compile, lint, test, CI, emulator, screenshot, APK or device verification was run; the user's verification gate remains unchanged.
+
+## Source continuation update — 2026-12-07 (large-window connection layout)
+
+- Commit: `5bdc4fee079795af7d0cb4dcb3c8ebe8482c7f24`.
+- Bounded the server connection form to a 620 dp maximum width while retaining full-width behavior on compact windows. The parent column centers the form, preventing an overly stretched URL-entry surface on tablets and desktop-sized windows.
+- No build, compile, lint, test, CI, emulator, screenshot, APK or device verification was run. This remains source-only work under the user's verification hold.
