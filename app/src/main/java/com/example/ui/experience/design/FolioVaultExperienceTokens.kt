@@ -1,44 +1,74 @@
 package com.example.ui.experience.design
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /**
- * First-principles semantic tokens for the zero-based FolioVault presentation.
- * These values belong to the new experience package; they do not import the prior UI theme.
+ * Semantic experience tokens resolve against the active FolioVault Material palette.
+ * Keeping color semantics here lets every screen share the same light/dark treatment.
  */
 object FolioExperienceColors {
-    val CanvasPearl = Color(0xFFF5F2EC)
-    val CanvasCool = Color(0xFFEEF2F2)
-    val NatureMist = Color(0xFFE4ECE6)
-    val NatureCanopy = Color(0xFFDCE8E1)
-    val SurfacePorcelain = Color(0xFFFFFDF9)
-    val SurfaceMist = Color(0xFFEDF2F4)
-    val SurfaceIce = Color(0xFFDDEAF3)
+    private val isDark: Boolean
+        @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    val InkPrimary = Color(0xFF203448)
-    val InkSecondary = Color(0xFF536677)
-    val InkTertiary = Color(0xFF566879)
+    val CanvasPearl: Color
+        @Composable get() = MaterialTheme.colorScheme.background
+    val CanvasCool: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceVariant
+    val NatureMist: Color
+        @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+    val NatureCanopy: Color
+        @Composable get() = MaterialTheme.colorScheme.tertiaryContainer
+    val SurfacePorcelain: Color
+        @Composable get() = MaterialTheme.colorScheme.surface
+    val SurfaceMist: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceVariant
+    val SurfaceIce: Color
+        @Composable get() = MaterialTheme.colorScheme.primaryContainer
 
-    val BlueCore = Color(0xFF235FAE)
-    val BlueCoreDeep = Color(0xFF1C4F95)
-    val BlueLuminous = Color(0xFF61C8E3)
+    val InkPrimary: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurface
+    val InkSecondary: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val InkTertiary: Color
+        @Composable get() = MaterialTheme.colorScheme.outline
 
-    val OpalRose = Color(0xFFEAD5DE)
-    val OpalLilac = Color(0xFFE1DDF0)
-    val OpalCyan = Color(0xFFD5EAEC)
+    val BlueCore: Color
+        @Composable get() = MaterialTheme.colorScheme.primary
+    val BlueCoreDeep: Color
+        @Composable get() = MaterialTheme.colorScheme.secondary
+    val BlueLuminous: Color
+        @Composable get() = if (isDark) Color(0xFF75CDE2) else Color(0xFF61C8E3)
 
-    val LineSoft = Color(0xFFD9E0E2)
-    val GlassEdge = Color(0xF2FFFFFF)
-    val FocusRing = BlueCore
+    val OpalRose: Color
+        @Composable get() = if (isDark) Color(0xFF684E61) else Color(0xFFEAD5DE)
+    val OpalLilac: Color
+        @Composable get() = MaterialTheme.colorScheme.tertiary
+    val OpalCyan: Color
+        @Composable get() = MaterialTheme.colorScheme.secondaryContainer
 
-    val Success = Color(0xFF24664D)
-    val Warning = Color(0xFF805418)
-    val Danger = Color(0xFFA23843)
+    val LineSoft: Color
+        @Composable get() = MaterialTheme.colorScheme.outlineVariant
+    val GlassEdge: Color
+        @Composable get() = Color.White.copy(alpha = if (isDark) 0.22f else 0.94f)
+    val FocusRing: Color
+        @Composable get() = MaterialTheme.colorScheme.primary
 
+    val Success: Color
+        @Composable get() = if (isDark) Color(0xFF87D5AA) else Color(0xFF24664D)
+    val Warning: Color
+        @Composable get() = if (isDark) Color(0xFFE7BD77) else Color(0xFF805418)
+    val Danger: Color
+        @Composable get() = MaterialTheme.colorScheme.error
+
+    // The PDF page remains a paper-like surface in either app appearance.
     val ReaderCanvas = Color(0xFFE8ECEB)
     val ReaderPageShadow = Color(0x33203348)
-    val Scrim = Color(0xA6172B3D)
+    val Scrim: Color
+        @Composable get() = MaterialTheme.colorScheme.scrim
 }
 
 object FolioExperienceSpace {
