@@ -17,6 +17,7 @@ from app.config import Settings, get_settings
 from app.crypto import (
     build_challenge_signing_payload,
     decrypt_pdf_envelope,
+    decrypt_prepared_page_png,
     encrypt_pdf_envelope,
     ensure_utc,
     generate_activation_code,
@@ -38,11 +39,15 @@ from app.models import (
     OwnerCredential,
     OwnerSession,
     VaultNotification,
+    DocumentPreparation,
+    PreparedPage,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
 from app.chat_routes import router as chat_router
 from app.renewal import router as renewal_router, renewal_access_window_or_raise
+from app.preparation import prepare_document_pages
+from app.preparation_routes import router as preparation_router
 from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
     ActivateRequest,
@@ -223,6 +228,7 @@ app = FastAPI(
 
 app.include_router(chat_router)
 app.include_router(renewal_router)
+app.include_router(preparation_router)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -757,6 +763,7 @@ def revoke_device(request: Request, device_id: str, db: Session = Depends(get_db
 def activate_device(
     request: Request,
     body: ActivateRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -865,7 +872,20 @@ def activate_device(
         now=now,
     )
     device.access_expires_at = token_expires_at
+    db.add(
+        DocumentPreparation(
+            device_id=device.id,
+            document_id=doc.id,
+            status="pending",
+            total_pages=doc.page_count,
+            prepared_pages=0,
+            attempt_count=0,
+            created_at=now,
+            updated_at=now,
+        )
+    )
     db.commit()
+    background_tasks.add_task(prepare_document_pages, device.id, doc.id)
 
     return ActivateResponse(
         device_id=device.id,
@@ -1124,34 +1144,76 @@ async def get_watermarked_page_image(
         )
 
     blob_store = get_blob_store(settings)
-    try:
-        ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
-        plaintext_pdf = decrypt_pdf_envelope(
-            ciphertext=ciphertext,
-            wrapped_dek_b64=doc.wrapped_dek_b64,
-            dek_nonce_b64=doc.dek_nonce_b64,
-            pdf_nonce_b64=doc.pdf_nonce_b64,
-            master_key=settings.master_key_bytes,
-            document_id=doc.id,
+    prepared_page = db.scalar(
+        select(PreparedPage).where(
+            PreparedPage.device_id == auth.device.id,
+            PreparedPage.document_id == doc.id,
+            PreparedPage.page_number == page_number,
         )
-    except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
-        ) from exc
-
-    png_bytes = await render_watermarked_page_png(
-        pdf_bytes=plaintext_pdf,
-        page_number=page_number,
-        recipient_label=doc.recipient_label,
-        activation_ref=auth.device.activation_ref,
-        settings=settings,
     )
+    if prepared_page is not None:
+        try:
+            encrypted_png = blob_store.get_encrypted_blob(prepared_page.blob_key)
+            png_bytes = decrypt_prepared_page_png(
+                encrypted_page=encrypted_png,
+                master_key=settings.master_key_bytes,
+                document_id=doc.id,
+                device_id=auth.device.id,
+                page_number=page_number,
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "PREPARED_PAGE_MISSING", "message": "A prepared protected page is unavailable. Refresh preparation status and retry."},
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"code": "PREPARED_PAGE_INTEGRITY_FAILED", "message": "Prepared page integrity verification failed."},
+            ) from exc
+    else:
+        prep = db.scalar(
+            select(DocumentPreparation).where(
+                DocumentPreparation.device_id == auth.device.id
+            )
+        )
+        if prep is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "DOCUMENT_PREPARING",
+                    "message": f"Protected pages are still being prepared ({prep.prepared_pages}/{prep.total_pages}).",
+                },
+            )
+        # Backwards-compatible path for a pre-migration grant that has no preparation record.
+        try:
+            ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
+            plaintext_pdf = decrypt_pdf_envelope(
+                ciphertext=ciphertext,
+                wrapped_dek_b64=doc.wrapped_dek_b64,
+                dek_nonce_b64=doc.dek_nonce_b64,
+                pdf_nonce_b64=doc.pdf_nonce_b64,
+                master_key=settings.master_key_bytes,
+                document_id=doc.id,
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "BLOB_MISSING", "message": "Encrypted PDF payload was not found in storage."},
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
+            ) from exc
+
+        png_bytes = await render_watermarked_page_png(
+            pdf_bytes=plaintext_pdf,
+            page_number=page_number,
+            recipient_label=doc.recipient_label,
+            activation_ref=auth.device.activation_ref,
+            settings=settings,
+        )
 
     return Response(
         content=png_bytes,
