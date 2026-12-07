@@ -111,7 +111,7 @@ fun FolioOwnerOverviewScreen(
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricSurface(
-                label = "Bound devices",
+                label = "Device bindings",
                 value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
                     "—"
                 } else {
