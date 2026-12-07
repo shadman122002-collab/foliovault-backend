@@ -55,6 +55,7 @@ import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
 import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.experience.owner.FolioOwnerAccessScreen
+import com.example.ui.experience.owner.FolioOwnerActivityScreen
 import com.example.ui.experience.owner.FolioOwnerChatScreen
 import com.example.ui.experience.owner.FolioOwnerDevicesScreen
 import com.example.ui.experience.owner.FolioOwnerDocumentDetailScreen
@@ -282,9 +283,14 @@ fun FolioVaultExperienceRoot(
                     }
                     ownerTransientRoute.isNotBlank() -> {
                         ownerViewModel.dismissGeneratedCode()
+                        val returnToOverview = ownerTransientRoute == "activity"
                         ownerTransientRoute = ""
                         selectedOwnerDocumentId = null
-                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                        ownerDestination = if (returnToOverview) {
+                            FolioOwnerDestination.OVERVIEW.id
+                        } else {
+                            FolioOwnerDestination.DOCUMENTS.id
+                        }
                     }
                     ownerDestination != FolioOwnerDestination.OVERVIEW.id -> {
                         ownerDestination = FolioOwnerDestination.OVERVIEW.id
@@ -625,8 +631,12 @@ fun FolioVaultExperienceRoot(
                     Column(Modifier.fillMaxSize()) {
                         FolioExperienceWorkspaceHeader(
                             workspace = "OWNER",
-                            destination = FolioOwnerDestination.values()
-                                .firstOrNull { it.id == ownerDestination }?.title ?: "Workspace",
+                            destination = if (ownerTransientRoute == "activity") {
+                                "Activity"
+                            } else {
+                                FolioOwnerDestination.values()
+                                    .firstOrNull { it.id == ownerDestination }?.title ?: "Workspace"
+                            },
                             enabled = !ownerState.isBusy,
                             onSwitchWorkspace = {
                                 ownerViewModel.updatePassphrase("")
@@ -646,6 +656,11 @@ fun FolioVaultExperienceRoot(
                                 .align(Alignment.CenterHorizontally),
                         ) {
                             when (ownerTransientRoute) {
+                                "activity" -> FolioOwnerActivityScreen(
+                                    onBack = { ownerTransientRoute = "" },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+
                                 "upload" -> FolioOwnerUploadScreen(
                                     state = ownerState,
                                     viewModel = ownerViewModel,
@@ -719,6 +734,7 @@ fun FolioVaultExperienceRoot(
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
                                         onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
                                         onUpload = { ownerTransientRoute = "upload" },
+                                        onOpenActivity = { ownerTransientRoute = "activity" },
                                     )
 
                                     FolioOwnerDestination.DOCUMENTS.id -> FolioOwnerDocumentsScreen(
