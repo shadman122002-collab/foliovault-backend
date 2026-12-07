@@ -557,7 +557,7 @@ private fun FolioReaderPageViewport(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                intensity = if (lampEnabled && !viewer.isPrivacyVeilActive) lampProgress else 0f,
+                intensity = if (!viewer.isPrivacyVeilActive) lampProgress else 0f,
             )
             LazyColumn(
                 state = listState,
@@ -625,7 +625,7 @@ private fun FolioReaderPageViewport(
 
         FolioPhysicalLamp(
             progress = lampProgress,
-            isOn = lampEnabled && !viewer.isPrivacyVeilActive,
+            isOn = lampProgress > 0.12f && !viewer.isPrivacyVeilActive,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = FolioExperienceSpace.Lg, top = FolioExperienceSpace.Xs),
