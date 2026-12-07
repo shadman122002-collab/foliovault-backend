@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,7 +56,6 @@ import com.example.data.OwnerDocumentItemDto
 import com.example.security.KeySecurityLevel
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
-import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceConfirmDialog
 import com.example.ui.experience.shared.FolioExperienceContentGroup
