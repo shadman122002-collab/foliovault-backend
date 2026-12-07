@@ -544,6 +544,7 @@ fun FolioVaultExperienceRoot(
                                     }
                                 }
                             },
+                            renderVaultPortal = renderHeavyVisuals,
                             modifier = modifier,
                         )
                     }
