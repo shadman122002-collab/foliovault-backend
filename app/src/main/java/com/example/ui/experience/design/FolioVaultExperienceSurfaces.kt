@@ -184,10 +184,11 @@ fun FolioG3ContentSurface(
 @Composable
 fun FolioG4ReadingCanvas(
     modifier: Modifier = Modifier,
+    backgroundColor: Color = FolioExperienceColors.ReaderCanvas,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
-        modifier = modifier.background(FolioExperienceColors.ReaderCanvas),
+        modifier = modifier.background(backgroundColor),
         content = content,
     )
 }
