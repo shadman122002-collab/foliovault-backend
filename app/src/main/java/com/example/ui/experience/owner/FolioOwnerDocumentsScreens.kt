@@ -326,6 +326,13 @@ fun FolioOwnerDocumentsScreen(
                 label = { Text("Recipient groups") },
             )
         }
+        if (groupByRecipient) {
+            Text(
+                "Groups are derived from each PDF's assigned recipient label; no separate server folder records are created.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioExperienceColors.InkSecondary,
+            )
+        }
         when {
             state.isLoadingDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel("Loading documents")
             !state.hasLoadedDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
