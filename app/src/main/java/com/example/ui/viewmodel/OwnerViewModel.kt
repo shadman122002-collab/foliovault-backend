@@ -69,7 +69,8 @@ class OwnerViewModel(
                         isCheckingSession = false,
                     )
                 }
-                if (hasActiveOwnerSession) refreshDocuments()
+                // The new UI verifies the saved host health before making Owner API requests.
+                // Document hydration begins only after the Owner workspace is explicitly opened.
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
