@@ -138,3 +138,8 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Removed the black ambient backdrop that previously appeared as the Reader Warm Lamp extended. The Reader surround now interpolates from its light matte porcelain canvas toward a soft warm parchment tint, scaled by the actual lamp progress and intensity.
 - The physical lamp animation, warmth/intensity controls and display-only warm light over the page remain intact. The source PDF page bitmap is not modified. The Reader no longer changes to a black/dark canvas when Warm Lamp is enabled.
 - The 3D lamp shade itself remains a dark physical object for visual contrast; this is not an application theme or dark surface.
+## 2026-12-07 — Compact-height Welcome adaptation
+
+- The Welcome scene now switches to a vertically scrollable, top-to-bottom composition below 620dp window height, and scales its 3D vault viewport down to 148–188dp below 520dp. Taller windows retain the spacious distributed layout and larger portal.
+- This avoids compressing the role-selection card or clipping the vault in landscape, split-screen and compact-height windows. The layout remains window-size driven rather than device-model driven.
+- Re-read the updated Welcome source from GitHub. No runtime layout measurement or device rendering was performed.
