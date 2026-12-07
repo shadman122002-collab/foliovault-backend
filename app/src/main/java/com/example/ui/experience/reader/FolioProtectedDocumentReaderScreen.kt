@@ -42,13 +42,16 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +90,7 @@ import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.design.FolioG1SignatureSurface
+import com.example.ui.experience.design.FolioG2TransientSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.design.FolioG4ReadingCanvas
 import com.example.ui.experience.shared.FolioExperienceMessage
@@ -123,7 +127,9 @@ fun FolioProtectedDocumentReaderScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val lampPosition = remember { Animatable(FOLIO_READER_LAMP_RETRACTED) }
-    var lampEnabled by rememberSaveable { mutableStateOf(true) }
+    var lampEnabled by rememberSaveable { mutableStateOf(false) }
+    var lampWarmth by rememberSaveable { mutableStateOf(0.78f) }
+    var lampIntensity by rememberSaveable { mutableStateOf(0.72f) }
     var pageTransforms by remember { mutableStateOf(emptyMap<Int, FolioReaderPageTransform>()) }
     var isClosing by remember { mutableStateOf(false) }
 
@@ -229,7 +235,7 @@ fun FolioProtectedDocumentReaderScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(FolioExperienceColors.ReaderCanvas)
+            .background(Color.Black.copy(alpha = (lampPosition.value / FOLIO_READER_LAMP_EXTENDED).coerceIn(0f, 1f)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .onGloballyPositioned { containerOrigin = it.positionInWindow() },
     ) {
@@ -321,6 +327,10 @@ fun FolioProtectedDocumentReaderScreen(
                         totalPages = viewer.totalPages,
                         zoom = currentPageZoom,
                         lampEnabled = lampEnabled && !viewer.isPrivacyVeilActive,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = lampIntensity,
+                        onLampWarmthChange = { lampWarmth = it },
+                        onLampIntensityChange = { lampIntensity = it },
                         interactionEnabled = interactionEnabled,
                         onToggleLamp = { lampEnabled = !lampEnabled },
                         onClose = ::closeAfterLampRetracts,
@@ -343,6 +353,8 @@ fun FolioProtectedDocumentReaderScreen(
                         viewer = viewer,
                         listState = listState,
                         lampProgress = lampPosition.value,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = lampIntensity,
                         pageTransforms = pageTransforms,
                         onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
@@ -366,6 +378,10 @@ fun FolioProtectedDocumentReaderScreen(
                             currentPage = viewer.currentPage,
                             totalPages = viewer.totalPages,
                             lampEnabled = lampEnabled && !viewer.isPrivacyVeilActive,
+                            lampWarmth = lampWarmth,
+                            lampIntensity = lampIntensity,
+                            onLampWarmthChange = { lampWarmth = it },
+                            onLampIntensityChange = { lampIntensity = it },
                             privacyVeilActive = viewer.isPrivacyVeilActive,
                             closing = isClosing,
                             onToggleLamp = { lampEnabled = !lampEnabled },
@@ -393,6 +409,8 @@ fun FolioProtectedDocumentReaderScreen(
                         viewer = viewer,
                         listState = listState,
                         lampProgress = lampPosition.value,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = lampIntensity,
                         pageTransforms = pageTransforms,
                         onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
@@ -418,6 +436,10 @@ fun FolioProtectedDocumentReaderScreen(
                         currentPage = viewer.currentPage,
                         totalPages = viewer.totalPages,
                         lampEnabled = lampEnabled && !viewer.isPrivacyVeilActive,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = lampIntensity,
+                        onLampWarmthChange = { lampWarmth = it },
+                        onLampIntensityChange = { lampIntensity = it },
                         privacyVeilActive = viewer.isPrivacyVeilActive,
                         closing = isClosing,
                         onToggleLamp = { lampEnabled = !lampEnabled },
@@ -427,6 +449,8 @@ fun FolioProtectedDocumentReaderScreen(
                         viewer = viewer,
                         listState = listState,
                         lampProgress = lampPosition.value,
+                        lampWarmth = lampWarmth,
+                        lampIntensity = lampIntensity,
                         pageTransforms = pageTransforms,
                         onTransform = ::updatePageTransform,
                         onRetry = viewModel::retryViewerPage,
