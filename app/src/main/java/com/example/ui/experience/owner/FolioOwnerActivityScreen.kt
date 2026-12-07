@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
@@ -65,15 +63,6 @@ fun FolioOwnerActivityScreen(
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(viewModel, state.isAuthenticated) {
-        if (state.isAuthenticated) {
-            while (true) {
-                viewModel.refreshActivity()
-                viewModel.refreshChatInbox()
-                delay(30_000L)
-            }
-        }
-    }
     val unreadConversations = state.chatConversations.filter { it.unreadCount > 0 }
     var selectedTab by rememberSaveable { mutableStateOf(FolioOwnerActivityTab.APPROVALS.name) }
     val tab = runCatching { FolioOwnerActivityTab.valueOf(selectedTab) }
