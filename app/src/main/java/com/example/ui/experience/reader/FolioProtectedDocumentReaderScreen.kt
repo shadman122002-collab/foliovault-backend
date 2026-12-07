@@ -296,7 +296,6 @@ fun FolioProtectedDocumentReaderScreen(
         if (
             firstPageBitmap?.isRecycled != false &&
             viewer.currentPage == 1 &&
-            viewer.pageBitmaps.isEmpty() &&
             !viewer.isPrivacyVeilActive
         ) {
             FolioReaderFirstPageGate(
