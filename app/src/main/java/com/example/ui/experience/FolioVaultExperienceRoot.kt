@@ -87,6 +87,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.experience.design.FolioExperienceNaturalPhoto
 import com.example.ui.experience.design.FolioNaturalPhotoVariant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -272,29 +273,28 @@ fun FolioVaultExperienceRoot(
         }
     }
 
+    // Keep navigation badges fresh across every screen in the active workspace.
+    // The Owner Activity and Recipient Activity pages do not own background polling.
     LaunchedEffect(selectedWorkspace, ownerState.isAuthenticated, ownerState.serviceHealth) {
         if (
             selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerState.isAuthenticated &&
             ownerState.serviceHealth?.status == "ok"
         ) {
-            ownerViewModel.refreshChatInbox()
-        }
-    }
-
-    LaunchedEffect(selectedWorkspace, ownerState.isAuthenticated, ownerState.serviceHealth) {
-        if (
-            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
-            ownerState.isAuthenticated &&
-            ownerState.serviceHealth?.status == "ok"
-        ) {
-            ownerViewModel.refreshActivity()
+            while (true) {
+                ownerViewModel.refreshChatInbox()
+                ownerViewModel.refreshActivity()
+                delay(30_000L)
+            }
         }
     }
 
     LaunchedEffect(selectedWorkspace, recipientBindings.map { it.deviceId }) {
         if (selectedWorkspace == FolioExperienceWorkspace.RECIPIENT) {
-            recipientViewModel.refreshNotifications(recipientBindings)
+            while (true) {
+                recipientViewModel.refreshNotifications(recipientBindings)
+                delay(30_000L)
+            }
         }
     }
 
