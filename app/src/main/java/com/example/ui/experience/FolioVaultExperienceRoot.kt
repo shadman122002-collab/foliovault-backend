@@ -281,6 +281,22 @@ fun FolioVaultExperienceRoot(
         }
     }
 
+    LaunchedEffect(selectedWorkspace, ownerState.isAuthenticated, ownerState.serviceHealth) {
+        if (
+            selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated &&
+            ownerState.serviceHealth?.status == "ok"
+        ) {
+            ownerViewModel.refreshActivity()
+        }
+    }
+
+    LaunchedEffect(selectedWorkspace, selectedRecipientBinding?.deviceId) {
+        if (selectedWorkspace == FolioExperienceWorkspace.RECIPIENT) {
+            selectedRecipientBinding?.let(recipientViewModel::refreshNotifications)
+        }
+    }
+
     LaunchedEffect(
         selectedWorkspace,
         ownerState.isAuthenticated,
