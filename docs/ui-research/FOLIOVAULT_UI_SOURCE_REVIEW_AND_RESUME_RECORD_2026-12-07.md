@@ -121,3 +121,9 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Lowered the G1 signature surface fill to 74% porcelain opacity while retaining the white/cyan/lilac edge treatment and directional sheen, increasing the milky opalescent material impression without applying glass to dense G3 content.
 - Re-read the updated MainActivity, AndroidManifest, platform theme, connection screen, experience root and surface source from GitHub. The light-only theme/tokens contain no system-dark selector, dark palette or luminance-driven dark branch.
 - These are source-level changes only. Gradle, compile, lint, test, CI, screenshots, emulator and APK were not run; the user's UI-completion gate remains in force.
+## 2026-12-07 — Natural-atmosphere continuity across workspaces
+
+- Extended the soft sage/canopy color stop into the connection, Owner secondary destinations, Recipient workspace and remaining light atmosphere gradients. This gives the full experience one natural mist/foliage language without repeating a scenic photograph beneath every dense screen.
+- The static opalescent droplet/lens detail layer now appears across all non-Reader routes, including photo-free connection and Recipient scenes. Protected Reader remains excluded from both the photo layer and droplet decoration; G4 stays matte and document pixels remain untouched.
+- Photo routing remains deliberately distinct: alpine lake for Welcome, misty forest for authenticated Owner Overview/Documents, no photo wallpaper on chat/security/profile and Recipient views. This is paired with G3 opaque content surfaces so natural atmosphere does not reduce information readability.
+- Re-read the current experience root after the change. No build or runtime verification was performed.
