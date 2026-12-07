@@ -406,11 +406,11 @@ fun FolioVaultExperienceRoot(
     val naturalPhotoVariant = when {
         !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
-        selectedWorkspace == FolioExperienceWorkspace.CONNECTION ||
-            selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
-        selectedWorkspace == FolioExperienceWorkspace.OWNER ||
-            selectedWorkspace == FolioExperienceWorkspace.RECIPIENT ->
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            (ownerDestination == FolioOwnerDestination.OVERVIEW.id ||
+                ownerDestination == FolioOwnerDestination.DOCUMENTS.id) ->
             FolioNaturalPhotoVariant.MISTY_FOREST
         else -> null
     }
@@ -482,18 +482,10 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceNaturalPhoto(
                     variant = variant,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = when {
-                        variant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
-                        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
-                            ownerDestination == FolioOwnerDestination.MESSAGES.id -> 0.08f
-                        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
-                            recipientDestination == FolioRecipientDestination.MESSAGES.id -> 0.07f
-                        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
-                            (ownerDestination == FolioOwnerDestination.DEVICES.id ||
-                                ownerDestination == FolioOwnerDestination.SECURITY.id) -> 0.10f
-                        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
-                            recipientDestination == FolioRecipientDestination.PROFILE.id -> 0.09f
-                        else -> 0.13f
+                    alpha = if (variant == FolioNaturalPhotoVariant.WELCOME_LAKE) {
+                        0.28f
+                    } else {
+                        0.13f
                     },
                 )
             }
