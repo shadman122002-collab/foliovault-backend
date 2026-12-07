@@ -180,7 +180,17 @@ fun FolioProtectedDocumentReaderScreen(
                 .distinct()
         }.distinctUntilChanged().collect { visiblePages ->
             if (!viewer.isPrivacyVeilActive && viewer.isOpen) {
-                visiblePages.forEach(viewModel::requestViewerPage)
+                val nextPage = visiblePages.maxOrNull()?.plus(1)
+                val pagesToFetch = if (
+                    visiblePages.size in 1..2 &&
+                    nextPage != null &&
+                    nextPage <= viewer.totalPages
+                ) {
+                    visiblePages + nextPage
+                } else {
+                    visiblePages
+                }
+                pagesToFetch.distinct().forEach(viewModel::requestViewerPage)
                 visiblePages.firstOrNull()?.let(viewModel::markViewerPageVisible)
             }
         }
