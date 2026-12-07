@@ -424,6 +424,7 @@ fun FolioVaultExperienceRoot(
             selectedWorkspace == FolioExperienceWorkspace.WELCOME -> listOf(
             FolioExperienceColors.CanvasPearl,
             FolioExperienceColors.CanvasCool,
+            FolioExperienceColors.NatureCanopy,
             FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
         )
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
@@ -431,11 +432,13 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceColors.CanvasPearl,
                 FolioExperienceColors.OpalLilac.copy(alpha = 0.38f),
                 FolioExperienceColors.NatureMist,
+                FolioExperienceColors.NatureCanopy,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerDestination == FolioOwnerDestination.DEVICES.id -> listOf(
                 FolioExperienceColors.CanvasCool,
                 FolioExperienceColors.SurfaceIce,
+                FolioExperienceColors.NatureCanopy,
                 FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
@@ -443,10 +446,12 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceColors.CanvasPearl,
                 FolioExperienceColors.OpalRose.copy(alpha = 0.28f),
                 FolioExperienceColors.NatureMist,
+                FolioExperienceColors.NatureCanopy,
             )
         selectedWorkspace == FolioExperienceWorkspace.OWNER -> listOf(
             FolioExperienceColors.CanvasPearl,
             FolioExperienceColors.SurfacePorcelain,
+            FolioExperienceColors.NatureCanopy,
             FolioExperienceColors.OpalRose.copy(alpha = 0.22f),
         )
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
@@ -454,21 +459,25 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceColors.CanvasCool,
                 FolioExperienceColors.OpalLilac.copy(alpha = 0.34f),
                 FolioExperienceColors.NatureMist,
+                FolioExperienceColors.NatureCanopy,
             )
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
             recipientDestination == FolioRecipientDestination.PROFILE.id -> listOf(
                 FolioExperienceColors.CanvasPearl,
                 FolioExperienceColors.SurfaceIce,
+                FolioExperienceColors.NatureCanopy,
                 FolioExperienceColors.NatureMist,
             )
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> listOf(
             FolioExperienceColors.CanvasCool,
             FolioExperienceColors.SurfaceIce,
+            FolioExperienceColors.NatureCanopy,
             FolioExperienceColors.OpalCyan.copy(alpha = 0.48f),
         )
         else -> listOf(
             FolioExperienceColors.CanvasPearl,
             FolioExperienceColors.CanvasCool,
+            FolioExperienceColors.NatureCanopy,
             FolioExperienceColors.OpalCyan.copy(alpha = 0.45f),
         )
     }
@@ -489,6 +498,8 @@ fun FolioVaultExperienceRoot(
                         0.21f
                     },
                 )
+            }
+            if (!recipientState.viewer.isOpen) {
                 FolioVaultAtmosphereDetails(Modifier.fillMaxSize())
             }
             FolioExperienceRouteTransition(
