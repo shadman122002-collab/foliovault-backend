@@ -7,7 +7,7 @@ from sqlalchemy import select, func
 from app.config import get_settings
 from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
 from app.database import SessionLocal
-from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage
+from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, VaultNotification
 from app.renderer import render_watermarked_page_png
 from app.storage import get_blob_store
 
@@ -120,6 +120,17 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             job.prepared_pages = document.page_count
             job.last_error = None
             job.updated_at = datetime.now(timezone.utc)
+            db.add(
+                VaultNotification(
+                    device_id=device_id,
+                    audience="recipient",
+                    notification_type="DOCUMENT_READY",
+                    title="Protected PDF is ready",
+                    body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
+                    related_id=document_id,
+                    created_at=datetime.now(timezone.utc),
+                )
+            )
             db.commit()
 
     except Exception:
