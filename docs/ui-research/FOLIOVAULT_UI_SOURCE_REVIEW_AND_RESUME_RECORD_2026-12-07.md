@@ -148,3 +148,35 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - The current `FolioExperienceAdaptiveScaffold.kt` and `FolioProtectedDocumentReaderScreen.kt` now both compute the horizontal separating-fold bounds relative to their actual window origin and lay out distinct top/bottom regions around the measured hinge gap when both panes meet minimum dimensions.
 - This supersedes older 2026-12-05 checkpoint notes that described horizontal tabletop placement as only a coarse fallback. The older notes remain historical snapshots; current source contains coordinate-aware top/bottom placement.
 - Actual hinge occlusion, posture changes, IME interaction, dialog positioning and physical foldable acceptance are still unverified without device/runtime testing.
+
+
+## Source continuation — 2026-12-07 (renewal, notifications and prepared PDF integration)
+
+This section supersedes the earlier "Explicitly blocked or unresolved" statements for 24-hour renewal approval, in-app notifications and server-side PDF pre-preparation. Earlier text is retained as a historical snapshot of the state before these changes.
+
+### Implemented in source
+
+- Server-owned access expiry is persisted on each device binding. A device-key challenge refresh can issue only the remaining approved time; it cannot silently extend the grant.
+- Once the 24-hour window expires, a valid device-key proof creates a persistent pending renewal request and an Owner inbox notification. Owner endpoints list, approve and deny requests. Approval sets the next 24-hour expiry; denial is persisted and rate-limited by a cooldown.
+- Owner and Recipient in-app notification feeds support retrieval and mark-as-read. Events include renewal requests/decisions, prepared-document readiness, document enable/disable, and device revocation. Owner Activity shows approval cards and notifications; Recipient Activity aggregates notifications across its bound grants. Both screens refresh while open and support manual refresh.
+- OS push notifications are **not** configured. FCM credentials and Android Firebase project configuration are not present in the repository; in-app notifications do not imply OS push delivery.
+- Activation creates a per-device PDF preparation record and starts server rendering. Each watermarked page is encrypted with AES-256-GCM using document/device/page-bound associated data before it is stored as an independent private object. Progress is persisted after every page; the Android Recipient screen polls the authenticated status endpoint and opens the protected continuous reader only after all pages report ready.
+- Preparation supports retry, continue-later, server-side cancellation on Owner disable/revoke, recovery of stale jobs and a database fencing token that prevents stale workers from committing after a newer claim or access revocation. Prepared-page object deletion on device revoke is best-effort; any residual object remains encrypted and inaccessible through authorization.
+- Added migration chain: `0004_renewal_approval_notifications` (parent corrected to the actual `0003_chat` revision), `0005_document_preparation`, and `0006_preparation_worker_lease`.
+- Added backend tests for Owner-approved expiry renewal, real preparation status, notifications, access disable/revoke and prepared-page AES-GCM binding/tamper rejection. These tests have **not** been run yet.
+- Added an opalescent spectral gradient pass above the approved Welcome lake and Owner misty-forest photos, composing the natural scenery with rose/lilac/cyan reflections. No gradient or scenery layer is placed over the protected PDF page.
+
+### Current remaining blockers
+
+- No build, Kotlin compilation, lint, backend pytest, CI, emulator/screenshot or physical-device verification has yet been run for this continuation.
+- Production Alembic migrations `0004`–`0006` have not been applied and the live backend has not been deployed.
+- Render/Neon throughput, 1–100 page preparation times, object-storage growth/egress, worker restart recovery and stale cache cleanup need measured deployment verification.
+- Android OS push alerts require a Firebase project and app configuration not present in this repository.
+- The inspected backend contract still does not provide remote folder CRUD; Owner recipient grouping and Recipient My folder remain views over actual grants, not fabricated remote folders.
+- AI writing assistance remains disabled; no third-party provider has been selected or sent chat text.
+- Device-key fingerprints are not equivalent to hardware-backed immutable handset identity; Key Attestation and managed-device policy remain unverified.
+- UI appearance/accessibility acceptance still requires rendered compact/medium/expanded screenshots, text scaling, TalkBack/focus traversal, measured contrast, reduced-motion checks and physical foldable/device review.
+
+### Verification state
+
+This continuation is a source-only implementation record, not a release certificate. The app must not be described as built, tested, deployed or APK-ready until the corresponding verification artifacts exist.
