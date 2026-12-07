@@ -280,3 +280,15 @@ No build, compile, performance profile, emulator, TalkBack or physical-device/fo
 - Confirmed the adaptive launcher artwork is a new FolioVault pearl-glass enclosure around the blue crystalline/circuit core; no retired legacy launcher image is referenced by the adaptive icon XML.
 - Corrected the round adaptive icon's monochrome layer to reference the dedicated monochrome vector rather than the full-colour foreground artwork.
 - This is a resource/source correction only; launcher rendering on Android 13+ themed icons has not been visually/device tested.
+
+## Continuation update — 2026-12-07 (source-only; verification hold remains)
+
+- Recipient navigation now names the collection **My folder** and presents a separate folder surface with the current device's protected grant count. Recipient Activity exposes current access state and an explicit unconnected-notification state; no sample alerts are fabricated.
+- Owner Activity now has separate Renewal approvals and Notifications views. The UI explicitly states that the 24-hour Owner approval inbox and general notification feed are not backed by the current API. Recipient manual token refresh is explicitly distinguished from Owner approval.
+- Owner unread chat counts are surfaced on the Messages navigation item. Navigation overflow menus use the bounded opalescent acrylic treatment; unread badge contrast was corrected.
+- Reader now gates the continuous page list on the first protected page, uses one viewport-level visible-page loading indicator, and supports per-page tap-to-toggle 2× zoom while retaining pinch/drag and continuous vertical scrolling.
+- Warm Lamp / Bedtime Mode is a Reader-only optional switch (default off). One animated travel state drives the black pendant/cable, bulb, fully black reading surround and page-light transition. Warmth and Intensity sliders are exposed in a G2 settings popover. The low-alpha warm BlendMode.Screen pass is display-only and never mutates or exports the protected bitmap; the broad background spotlight is removed so the lighting effect stays on PDF pages. Privacy veil retracts/dims the lamp.
+- Reader status surfaces, error/loading live regions, Owner portrait/crop sliders, and Lamp controls received accessibility labels/state descriptions. Upload and security forms were moved away from oversized G1 hero glass to durable content surfaces.
+- Source-only fixes included missing Compose imports and route/parameter wiring. MainActivity still hosts FolioVaultExperienceRoot; the rejected legacy UI package/layout tree remains absent from the current Android source tree.
+- No Gradle build, lint, unit/UI test, CI dispatch, emulator run or APK build was started. The repository workflows are callable/manual rather than push-triggered, preserving the agreed verification hold.
+- Backend-dependent follow-ups remain intentionally unimplemented in this UI phase: Owner 24-hour renewal-approval API, general notification feed/push registration, remote folder CRUD, and server-side full-document preparation/progress. The UI labels these boundaries instead of presenting fake functionality.
