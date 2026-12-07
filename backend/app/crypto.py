@@ -225,3 +225,38 @@ def verify_access_token(token: str, signing_secret: str) -> dict:
         algorithms=["HS256"],
         options={"require": ["sub", "doc", "ref", "iat", "exp", "jti"]},
     )
+
+
+def encrypt_prepared_page_png(
+    png_bytes: bytes,
+    master_key: bytes,
+    document_id: str,
+    device_id: str,
+    page_number: int,
+) -> bytes:
+    """Encrypt one rendered page at rest with document/device/page-bound AAD."""
+    if len(master_key) != 32:
+        raise ValueError("Master key must be 32 bytes for AES-256-GCM.")
+    nonce = os.urandom(12)
+    aad = f"prepared-page:{document_id}:{device_id}:{page_number}".encode("utf-8")
+    return nonce + AESGCM(master_key).encrypt(nonce, png_bytes, aad)
+
+
+def decrypt_prepared_page_png(
+    encrypted_page: bytes,
+    master_key: bytes,
+    document_id: str,
+    device_id: str,
+    page_number: int,
+) -> bytes:
+    """Authenticate and decrypt one server-prepared page image."""
+    if len(master_key) != 32:
+        raise ValueError("Master key must be 32 bytes for AES-256-GCM.")
+    if len(encrypted_page) <= 12:
+        raise ValueError("Prepared page payload is incomplete.")
+    nonce, ciphertext = encrypted_page[:12], encrypted_page[12:]
+    aad = f"prepared-page:{document_id}:{device_id}:{page_number}".encode("utf-8")
+    try:
+        return AESGCM(master_key).decrypt(nonce, ciphertext, aad)
+    except Exception as exc:
+        raise ValueError("Prepared page integrity check failed.") from exc
