@@ -680,6 +680,10 @@ private fun FolioReaderBookControls(
     totalPages: Int,
     zoom: Float,
     lampEnabled: Boolean,
+    lampWarmth: Float,
+    lampIntensity: Float,
+    onLampWarmthChange: (Float) -> Unit,
+    onLampIntensityChange: (Float) -> Unit,
     interactionEnabled: Boolean,
     onToggleLamp: () -> Unit,
     onClose: () -> Unit,
@@ -712,8 +716,15 @@ private fun FolioReaderBookControls(
                 enabled = interactionEnabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
-                Text(if (lampEnabled) "Retract lamp" else "Lower lamp")
+                Text(if (lampEnabled) "Turn Warm Lamp off" else "Turn Warm Lamp on")
             }
+            FolioReaderLampSettingsButton(
+                warmth = lampWarmth,
+                intensity = lampIntensity,
+                onWarmthChange = onLampWarmthChange,
+                onIntensityChange = onLampIntensityChange,
+                enabled = interactionEnabled,
+            )
             OutlinedButton(
                 onClick = onClose,
                 enabled = true,
@@ -815,6 +826,10 @@ private fun FolioReaderToolbar(
     currentPage: Int,
     totalPages: Int,
     lampEnabled: Boolean,
+    lampWarmth: Float,
+    lampIntensity: Float,
+    onLampWarmthChange: (Float) -> Unit,
+    onLampIntensityChange: (Float) -> Unit,
     privacyVeilActive: Boolean,
     closing: Boolean,
     onToggleLamp: () -> Unit,
@@ -849,10 +864,17 @@ private fun FolioReaderToolbar(
             ) {
                 Icon(
                     Icons.Outlined.Brightness6,
-                    contentDescription = if (lampEnabled) "Retract lamp and dim page surroundings" else "Extend lamp and illuminate page surroundings",
+                    contentDescription = if (lampEnabled) "Turn Warm Lamp and Bedtime Mode off" else "Turn Warm Lamp and Bedtime Mode on",
                     tint = if (lampEnabled) FolioExperienceColors.Warning else FolioExperienceColors.InkSecondary,
                 )
             }
+            FolioReaderLampSettingsButton(
+                warmth = lampWarmth,
+                intensity = lampIntensity,
+                onWarmthChange = onLampWarmthChange,
+                onIntensityChange = onLampIntensityChange,
+                enabled = !closing && !privacyVeilActive,
+            )
             IconButton(
                 onClick = onClose,
                 enabled = !closing,
@@ -1083,6 +1105,8 @@ private fun FolioReaderPageControls(
 @Composable
 private fun FolioPhysicalLamp(
     progress: Float,
+    warmth: Float,
+    intensity: Float,
     isOn: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1127,8 +1151,13 @@ private fun FolioPhysicalLamp(
             drawPath(
                 path = shade,
                 brush = Brush.verticalGradient(
-                    listOf(Color(0xFFFFE9BE), Color(0xFFD7B77F), Color(0xFF9F8054)),
+                    listOf(Color(0xFF58636B), Color(0xFF252D34), Color(0xFF0D1319)),
                 ),
+            )
+            drawPath(
+                path = shade,
+                color = Color(0xFF9AA7AE).copy(alpha = 0.34f),
+                style = Stroke(width = 1.dp.toPx()),
             )
             val bulbCenter = end.copy(y = end.y + unit * 0.225f)
             drawLine(
@@ -1138,10 +1167,11 @@ private fun FolioPhysicalLamp(
                 strokeWidth = unit * 0.035f,
                 cap = androidx.compose.ui.graphics.StrokeCap.Round,
             )
+            val warmColor = folioWarmLampColor(warmth)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = if (isOn && travel > 0.12f) {
-                        listOf(Color(0xFFFFFBEA), Color(0xFFFFE9B5), Color(0xFFD9C69D))
+                    colors = if (isOn && travel > 0.12f && intensity > 0.01f) {
+                        listOf(Color.White, warmColor, warmColor.copy(alpha = 0.86f))
                     } else {
                         listOf(Color(0xFFE6EAEB), Color(0xFFC1CBD0), Color(0xFF9BA9B2))
                     },
@@ -1151,10 +1181,13 @@ private fun FolioPhysicalLamp(
                 radius = unit * 0.082f,
                 center = bulbCenter,
             )
-            if (isOn && travel > 0.12f) {
+            if (isOn && travel > 0.12f && intensity > 0.01f) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(Color(0x99FFE7A5), Color(0x00FFE7A5)),
+                        listOf(
+                            warmColor.copy(alpha = 0.60f * intensity.coerceIn(0f, 1f)),
+                            Color.Transparent,
+                        ),
                         center = bulbCenter,
                         radius = unit * 0.50f,
                     ),
