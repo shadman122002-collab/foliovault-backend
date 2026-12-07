@@ -150,6 +150,7 @@ fun FolioVaultExperienceRoot(
     var selectedRecipientChatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var recipientBeforeAddDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
     var connectionSetupResolved by rememberSaveable { mutableStateOf(false) }
+    var awaitingConnectionHealth by rememberSaveable { mutableStateOf(false) }
     var isSavingConnection by rememberSaveable { mutableStateOf(false) }
     var connectionSetupError by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -181,9 +182,39 @@ fun FolioVaultExperienceRoot(
             if (savedServerUrl != null) {
                 ownerViewModel.updateServerUrl(savedServerUrl)
                 recipientViewModel.updateServerUrl(savedServerUrl)
-                workspace = FolioExperienceWorkspace.WELCOME.name
+                isSavingConnection = true
+                awaitingConnectionHealth = true
+                ownerViewModel.checkServiceHealth()
             }
             connectionSetupResolved = true
+        }
+    }
+
+    LaunchedEffect(
+        awaitingConnectionHealth,
+        ownerState.isHealthBusy,
+        ownerState.serviceHealth,
+        ownerState.healthError,
+    ) {
+        if (awaitingConnectionHealth && !ownerState.isHealthBusy) {
+            when {
+                ownerState.serviceHealth?.status == "ok" -> {
+                    awaitingConnectionHealth = false
+                    isSavingConnection = false
+                    connectionSetupError = null
+                    workspace = FolioExperienceWorkspace.WELCOME.name
+                }
+                !ownerState.healthError.isNullOrBlank() -> {
+                    awaitingConnectionHealth = false
+                    isSavingConnection = false
+                    connectionSetupError = ownerState.healthError
+                }
+                ownerState.serviceHealth != null -> {
+                    awaitingConnectionHealth = false
+                    isSavingConnection = false
+                    connectionSetupError = "The server responded but did not report a healthy vault status."
+                }
+            }
         }
     }
     val boundGrants = (recipientState.screenState as? RecipientScreenState.BoundVault)?.grants
@@ -469,6 +500,12 @@ fun FolioVaultExperienceRoot(
 
             selectedWorkspace == FolioExperienceWorkspace.CONNECTION -> {
                 when {
+                    awaitingConnectionHealth || ownerState.isHealthBusy -> {
+                        FolioExperienceLoadingPanel(
+                            title = "Verifying vault connection",
+                            detail = "Checking that the configured server is reachable and reports a healthy service before opening the vault.",
+                        )
+                    }
                     !connectionSetupResolved || ownerState.isCheckingSession ||
                         recipientState.isBusy ||
                         recipientState.screenState is RecipientScreenState.Bootstrapping -> {
@@ -492,11 +529,11 @@ fun FolioVaultExperienceRoot(
                                     isSavingConnection = true
                                     connectionSetupError = null
                                     ownerViewModel.persistConnectionServerUrl { error ->
-                                        isSavingConnection = false
                                         if (error == null) {
-                                            connectionSetupResolved = true
-                                            workspace = FolioExperienceWorkspace.WELCOME.name
+                                            awaitingConnectionHealth = true
+                                            ownerViewModel.checkServiceHealth()
                                         } else {
+                                            isSavingConnection = false
                                             connectionSetupError = error
                                         }
                                     }
