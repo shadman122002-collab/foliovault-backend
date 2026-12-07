@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -14,31 +15,31 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 private val FolioExperienceLightScheme = lightColorScheme(
-    primary = FolioExperienceColors.BlueCore,
-    onPrimary = FolioExperienceColors.SurfacePorcelain,
-    primaryContainer = FolioExperienceColors.SurfaceIce,
-    onPrimaryContainer = FolioExperienceColors.BlueCoreDeep,
-    secondary = FolioExperienceColors.BlueCoreDeep,
-    onSecondary = FolioExperienceColors.SurfacePorcelain,
-    secondaryContainer = FolioExperienceColors.OpalCyan,
-    onSecondaryContainer = FolioExperienceColors.InkPrimary,
-    tertiary = FolioExperienceColors.OpalLilac,
-    onTertiary = FolioExperienceColors.InkPrimary,
+    primary = Color(0xFF235FAE),
+    onPrimary = Color(0xFFFFFDF9),
+    primaryContainer = Color(0xFFDDEAF3),
+    onPrimaryContainer = Color(0xFF1C4F95),
+    secondary = Color(0xFF1C4F95),
+    onSecondary = Color(0xFFFFFDF9),
+    secondaryContainer = Color(0xFFD5EAEC),
+    onSecondaryContainer = Color(0xFF203448),
+    tertiary = Color(0xFFE1DDF0),
+    onTertiary = Color(0xFF203448),
     tertiaryContainer = Color(0xFFE3ECE5),
-    onTertiaryContainer = FolioExperienceColors.InkPrimary,
-    background = FolioExperienceColors.CanvasPearl,
-    onBackground = FolioExperienceColors.InkPrimary,
-    surface = FolioExperienceColors.SurfacePorcelain,
-    onSurface = FolioExperienceColors.InkPrimary,
-    surfaceVariant = FolioExperienceColors.SurfaceMist,
-    onSurfaceVariant = FolioExperienceColors.InkSecondary,
-    outline = FolioExperienceColors.LineSoft,
-    outlineVariant = FolioExperienceColors.SurfaceMist,
-    error = FolioExperienceColors.Danger,
-    onError = FolioExperienceColors.SurfacePorcelain,
-    errorContainer = FolioExperienceColors.Danger.copy(alpha = 0.10f),
-    onErrorContainer = FolioExperienceColors.Danger,
-    scrim = FolioExperienceColors.Scrim,
+    onTertiaryContainer = Color(0xFF203448),
+    background = Color(0xFFF5F2EC),
+    onBackground = Color(0xFF203448),
+    surface = Color(0xFFFFFDF9),
+    onSurface = Color(0xFF203448),
+    surfaceVariant = Color(0xFFEDF2F4),
+    onSurfaceVariant = Color(0xFF536677),
+    outline = Color(0xFFD9E0E2),
+    outlineVariant = Color(0xFFEDF2F4),
+    error = Color(0xFFA23843),
+    onError = Color(0xFFFFFDF9),
+    errorContainer = Color(0x1AA23843),
+    onErrorContainer = Color(0xFFA23843),
+    scrim = Color(0xA6172B3D),
 )
 
 
