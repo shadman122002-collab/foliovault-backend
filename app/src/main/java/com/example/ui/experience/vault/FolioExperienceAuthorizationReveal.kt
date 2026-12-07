@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
-import com.example.ui.experience.design.FolioG1SignatureSurface
 
 /**
  * Shown only after RecipientViewModel reports activationRevealPending from a successful
@@ -89,27 +88,41 @@ fun FolioExperienceAuthorizationReveal(
                 letterSpacing = 1.8.sp,
             )
             Spacer(Modifier.height(FolioExperienceSpace.Md))
-            FolioG1SignatureSurface(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(FolioExperienceSpace.Lg),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = FolioExperienceSpace.Sm),
+                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Outlined.VerifiedUser,
-                    contentDescription = null,
+                    contentDescription = "Server authorization confirmed",
                     tint = FolioExperienceColors.Success,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(30.dp),
                 )
-                Text(
-                    authorizationTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = FolioExperienceColors.InkPrimary,
-                )
-                Text(
-                    authorizationDetail,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = FolioExperienceColors.InkSecondary,
-                    textAlign = TextAlign.Start,
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
+                ) {
+                    Text(
+                        "VAULT ACCESS LABEL",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioExperienceColors.BlueCoreDeep,
+                        letterSpacing = 1.4.sp,
+                    )
+                    Text(
+                        authorizationTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = FolioExperienceColors.InkPrimary,
+                    )
+                    Text(
+                        authorizationDetail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FolioExperienceColors.InkSecondary,
+                        textAlign = TextAlign.Start,
+                    )
+                }
             }
             Spacer(Modifier.height(FolioExperienceSpace.Md))
             BoxWithConstraints(
