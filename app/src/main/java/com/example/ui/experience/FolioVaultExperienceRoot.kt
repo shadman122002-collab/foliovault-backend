@@ -235,24 +235,32 @@ fun FolioVaultExperienceRoot(
     val ownerUnreadCount = ownerState.chatConversations.sumOf {
         it.unreadCount.coerceAtLeast(0)
     }
-    val ownerItems = remember(ownerUnreadCount) {
+    val ownerActivityBadgeCount = ownerState.renewalRequests.size +
+        ownerState.activityNotifications.count { !it.isRead }
+    val ownerItems = remember(ownerUnreadCount, ownerActivityBadgeCount) {
         FolioOwnerDestination.values().map {
             FolioExperienceNavigationItem(
                 id = it.id,
                 label = it.title,
                 compactLabel = it.compact,
                 icon = it.icon,
-                badgeCount = if (it.id == FolioOwnerDestination.MESSAGES.id) ownerUnreadCount else 0,
+                badgeCount = when (it) {
+                    FolioOwnerDestination.MESSAGES -> ownerUnreadCount
+                    FolioOwnerDestination.ACTIVITY -> ownerActivityBadgeCount
+                    else -> 0
+                },
             )
         }
     }
-    val recipientItems = remember {
+    val recipientUnreadNotifications = recipientState.notifications.count { !it.isRead }
+    val recipientItems = remember(recipientUnreadNotifications) {
         FolioRecipientDestination.values().map {
             FolioExperienceNavigationItem(
                 id = it.id,
                 label = it.title,
                 compactLabel = it.compact,
                 icon = it.icon,
+                badgeCount = if (it == FolioRecipientDestination.ACTIVITY) recipientUnreadNotifications else 0,
             )
         }
     }
