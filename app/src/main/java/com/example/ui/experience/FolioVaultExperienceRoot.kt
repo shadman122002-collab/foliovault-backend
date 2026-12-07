@@ -1088,7 +1088,7 @@ fun FolioVaultExperienceRoot(
                                 FolioRecipientDestination.ACTIVITY.id -> FolioRecipientActivityScreen(
                                     state = recipientState,
                                     viewModel = recipientViewModel,
-                                    binding = selectedRecipientBinding,
+                                    bindings = recipientBindings,
                                     onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
                                     modifier = Modifier.fillMaxSize(),
                                 )
