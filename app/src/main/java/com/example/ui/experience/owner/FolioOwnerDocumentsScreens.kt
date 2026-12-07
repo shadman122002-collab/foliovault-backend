@@ -83,6 +83,8 @@ fun FolioOwnerOverviewScreen(
     onOpenActivity: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val metricsPending = state.documents.isEmpty() && !state.hasLoadedDocuments
+    val metricsFailed = state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -127,20 +129,20 @@ fun FolioOwnerOverviewScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
             OwnerMetricSurface(
                 label = "Documents",
-                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
-                    "—"
-                } else {
-                    state.documents.size.toString()
+                value = when {
+                    metricsPending -> "…"
+                    metricsFailed -> "—"
+                    else -> state.documents.size.toString()
                 },
                 icon = Icons.Outlined.Description,
                 modifier = Modifier.weight(1f),
             )
             OwnerMetricSurface(
                 label = "Device bindings",
-                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
-                    "—"
-                } else {
-                    state.documents.sumOf { it.boundDevices.size }.toString()
+                value = when {
+                    metricsPending -> "…"
+                    metricsFailed -> "—"
+                    else -> state.documents.sumOf { it.boundDevices.size }.toString()
                 },
                 icon = Icons.Outlined.Devices,
                 modifier = Modifier.weight(1f),
@@ -149,10 +151,10 @@ fun FolioOwnerOverviewScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
             OwnerMetricSurface(
                 label = "Recipients",
-                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
-                    "—"
-                } else {
-                    state.documents.map { it.recipientLabel.trim() }
+                value = when {
+                    metricsPending -> "…"
+                    metricsFailed -> "—"
+                    else -> state.documents.map { it.recipientLabel.trim() }
                         .filter { it.isNotBlank() }
                         .distinct()
                         .size
@@ -163,10 +165,10 @@ fun FolioOwnerOverviewScreen(
             )
             OwnerMetricSurface(
                 label = "Stored PDF data",
-                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
-                    "—"
-                } else {
-                    formatOwnerFileSize(state.documents.sumOf { it.fileSizeBytes.toLong() })
+                value = when {
+                    metricsPending -> "…"
+                    metricsFailed -> "—"
+                    else -> formatOwnerFileSize(state.documents.sumOf { it.fileSizeBytes.toLong() })
                 },
                 icon = Icons.Outlined.Description,
                 modifier = Modifier.weight(1f),
