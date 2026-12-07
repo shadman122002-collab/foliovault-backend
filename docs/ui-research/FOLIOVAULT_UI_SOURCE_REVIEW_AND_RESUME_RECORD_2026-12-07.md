@@ -77,3 +77,14 @@ Latest source tree snapshot checked at commit `1ed6a8cdee01f9c92582f043e0a503466
 No build, compile, lint, unit test, UI test, instrumentation, CI, emulator, screenshot, APK or physical-device operation was run for this update. The user's testing hold is unchanged.
 
 The unresolved backend and acceptance items listed above remain real blockers, not completed features. In particular, remote folder CRUD, Owner 24-hour renewal decisions, general notifications/FCM and server-side PDF page pre-preparation cannot be made functional by adding visual controls only.
+
+## Source continuation update — 2026-12-07 (latest main snapshot)
+
+- Recipient collection naming is consistently **My folder**. Recipient Activity reports assigned protected PDF grants separately from distinct device IDs with in-memory access tokens, avoiding an incorrect grant-to-token ratio.
+- Owner Activity is wired as a normal Owner navigation destination, with explicit non-connected states for the 24-hour renewal-approval API and notification feed. Recipient Activity likewise avoids fabricated notification events.
+- Reader preserves a continuous vertical page list and deliberately has no Previous/Next or page-jump controls. Each page supports tap-to-toggle 2× zoom; pinch/drag and the ordinary zoom controls remain available.
+- Warm Lamp / Bedtime Mode is Reader-only and default-off. Its switch animates a black hanging pendant and cable; the surrounding Reader canvas fades fully black while a low-alpha warm radial display-only composition illuminates PDF page layers. The source bitmap is never mutated or exported. A G2 settings popover exposes accessible Warmth and Intensity sliders. Privacy veil disables page light and retracts the lamp.
+- The wide ambient spotlight behind the PDF was removed so the lamp effect is confined to page layers. The physical lamp body is black; bulb color and glow respond to Warmth and Intensity. The default values and animation timing remain engineering choices because the saved master text does not provide exact values.
+- Navigation overflow menus use bounded opalescent acrylic styling. Owner unread-message badges are accessible and source-backed. Upload/security settings surfaces were refined to avoid nested or oversized glass-card stacks.
+- This remains source-only work. No Gradle build, compile, lint, unit/UI/instrumentation test, CI dispatch, emulator render, screenshot, APK or physical-device check was run. The test gate remains closed pending completion of the UI source and explicit user authorization.
+- The backend-dependent blockers remain unchanged: full server-side PDF pre-preparation/progress, remote folder CRUD, Owner 24-hour approval decisions, and general notification feed/push registration. UI states are explicit and do not fake these capabilities.
