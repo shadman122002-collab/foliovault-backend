@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
-import com.example.ui.experience.design.FolioG1SignatureSurface
+import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
@@ -100,7 +100,7 @@ fun FolioExperienceConnectionSetup(
             supportingText = "Enter the private server address assigned to this vault. The connection is saved on this device before you enter the vault.",
         )
         Spacer(Modifier.height(FolioExperienceSpace.Lg))
-        FolioG1SignatureSurface(
+        FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth().widthIn(max = 620.dp),
             contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
