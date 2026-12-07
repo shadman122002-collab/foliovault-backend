@@ -90,8 +90,8 @@ fun FolioRecipientHomeScreen(
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Lg),
     ) {
         FolioExperienceSectionHeading(
-            title = "Recipient space",
-            supportingText = "Protected documents shared with this device.",
+            title = "My folder",
+            supportingText = "Protected PDFs assigned to this device, each with its own server-authorized grant.",
             trailing = {
                 OutlinedButton(
                     onClick = onOpenProfile,
@@ -136,8 +136,8 @@ fun FolioRecipientHomeScreen(
                 }
 
                 FolioExperienceContentGroup(
-                    title = "Your documents",
-                    supportingText = "Each grant is bound to this device's Keystore key.",
+                    title = "Protected files",
+                    supportingText = "Each PDF stays separate and is bound to this device's Keystore key.",
                 ) {
                     if (grants.bindings.isEmpty()) {
                         FolioExperienceEmptyPanel(
@@ -243,9 +243,43 @@ fun FolioRecipientLibraryScreen(
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
     ) {
         FolioExperienceSectionHeading(
-            title = "Library",
-            supportingText = "Search only the encrypted grants stored for this device.",
+            title = "My folder",
+            supportingText = "Search the protected PDFs assigned to this device. Each file is a separate grant.",
         )
+        FolioG1SignatureSurface(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(FolioExperienceSpace.Md),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.FolderOpen,
+                    contentDescription = null,
+                    tint = FolioExperienceColors.BlueCoreDeep,
+                    modifier = Modifier.size(34.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "RECIPIENT FOLDER",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FolioExperienceColors.BlueCoreDeep,
+                        letterSpacing = 1.2.sp,
+                    )
+                    Text(
+                        (grants?.bindings?.size?.toString() ?: "—") + " protected documents",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = FolioExperienceColors.InkPrimary,
+                    )
+                    Text(
+                        "Encrypted local grant records; protected source PDFs are not exposed to the device.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioExperienceColors.InkSecondary,
+                    )
+                }
+            }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
