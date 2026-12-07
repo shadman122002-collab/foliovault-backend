@@ -1038,6 +1038,11 @@ private fun FolioReaderPageControls(
                 color = FolioExperienceColors.InkSecondary,
             )
         }
+        Text(
+            "Tap a page to toggle 2× zoom.",
+            style = MaterialTheme.typography.bodySmall,
+            color = FolioExperienceColors.InkSecondary,
+        )
     }
 }
 
