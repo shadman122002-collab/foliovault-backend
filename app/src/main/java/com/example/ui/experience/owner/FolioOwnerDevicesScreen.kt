@@ -1,5 +1,7 @@
 package com.example.ui.experience.owner
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -403,9 +405,9 @@ private fun FolioOwnerDeviceDetailPane(
             DeviceDetailLine("Key security", securityLevel.displayLabel)
             DeviceDetailLine("Key algorithm", device.keyAlgorithm)
             DeviceDetailLine("Key fingerprint", device.keyFingerprint)
-            DeviceDetailLine("Created", device.createdAt)
-            if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
-            if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
+            DeviceDetailLine("Created", formatFolioTimestamp(device.createdAt))
+            if (device.lastSeenAt != null) DeviceDetailLine("Last seen", formatFolioTimestamp(device.lastSeenAt))
+            if (device.revokedAt != null) DeviceDetailLine("Revoked at", formatFolioTimestamp(device.revokedAt))
         }
         FolioG3ContentSurface(
             modifier = Modifier.fillMaxWidth(),
