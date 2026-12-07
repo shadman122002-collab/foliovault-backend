@@ -133,3 +133,8 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - The rejected `ui/v2`, `ui/screens`, `ui/theme`, `ui/designsystem` and `ui/settings` presentation directories are absent from the current Android source tree. The canonical active route remains `MainActivity.kt` → `FolioVaultExperienceRoot`.
 - GitHub code-search spot checks for old UI package imports, `TODO`, `FIXME`, `NotImplemented`, empty `onClick = {}` and `coming soon` returned no matches. These search checks supplement but do not replace fetching every source file or compiler verification.
 - This confirms the legacy Android presentation directories are not part of current `main`; it does not make any statement about separate older repositories.
+## 2026-12-07 — Reader also remains light-only with Warm Lamp enabled
+
+- Removed the black ambient backdrop that previously appeared as the Reader Warm Lamp extended. The Reader surround now interpolates from its light matte porcelain canvas toward a soft warm parchment tint, scaled by the actual lamp progress and intensity.
+- The physical lamp animation, warmth/intensity controls and display-only warm light over the page remain intact. The source PDF page bitmap is not modified. The Reader no longer changes to a black/dark canvas when Warm Lamp is enabled.
+- The 3D lamp shade itself remains a dark physical object for visual contrast; this is not an application theme or dark surface.
