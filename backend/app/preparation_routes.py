@@ -82,6 +82,12 @@ def get_document_preparation(
         item.updated_at = now
         db.commit()
         should_start = True
+    elif item.status == "cancelled" and not auth.device.is_revoked and auth.document.is_enabled:
+        item.status = "pending"
+        item.last_error = None
+        item.updated_at = now
+        db.commit()
+        should_start = True
 
     if should_start:
         background_tasks.add_task(prepare_document_pages, auth.device.id, document_id)
