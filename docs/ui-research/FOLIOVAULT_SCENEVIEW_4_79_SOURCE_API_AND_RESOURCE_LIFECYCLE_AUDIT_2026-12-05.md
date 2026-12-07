@@ -108,12 +108,13 @@ The master source explicitly requires the Lamp body, suspension cable, bulb stat
 
 | User-source concept | Current source implementation |
 |---|---|
-| Lamp descent/retraction | `ProtectedReaderV2.lampEnabled` selects a target for one `Animatable(0f)` named `lampTravel`; the target is 1 when active and 0 when retracted, closing or privacy-veiled. |
-| Suspension cable | `ReaderLampLightV2` derives cable endpoint and length from the same `progress` (`66dp * progress`). |
-| Lamp body/shade | Shade/body position and opacity use the same `progress` and cable endpoint. |
-| Bulb state | Bulb centre, glow radius and opacity are derived from that same `progress`. |
-| PDF page illumination | The same `progress` drives a low-intensity warm radial `BlendMode.Screen` composition over the displayed page layer. The source bitmap is never mutated, replaced, exported or persisted; privacy veil forces intensity to zero. |
-| Reduced motion | If system animator motion is disabled, `lampTravel` snaps to the selected endpoint rather than forcing a travel animation. |
+| Lamp descent/retraction | `FolioProtectedDocumentReaderScreen.lampEnabled` selects a target for `lampPosition: Animatable`; it extends when enabled and retracts on disable, close or privacy veil. |
+| Suspension cable and black pendant | `FolioPhysicalLamp(progress, warmth, intensity, isOn)` derives cable endpoint, travel and black shade position from the same animated progress. |
+| Bulb state | Bulb appearance and localized glow use the same travel progress plus the selected warmth and intensity. |
+| PDF page illumination | A low-alpha warm radial `BlendMode.Screen` composition is drawn over each displayed page. It is a display-only Canvas pass; the protected source bitmap is never mutated, replaced, exported or persisted. Privacy veil forces the page-light intensity to zero. |
+| Bedtime surround | The Reader canvas fades to fully black as the Lamp lowers; the wide background spotlight is removed so the warm effect is confined to the PDF page layer. The normal matte canvas returns as the Lamp retracts. |
+| Warmth and intensity | Accessible Warmth and Intensity sliders live in a G2 acrylic settings popover. The default-off mode is an implementation choice; the user specified the on/off switch and adjustable lighting controls, but did not specify a persistence policy. |
+| Reduced motion | If system animator motion is disabled, `lampPosition` snaps to the selected endpoint rather than forcing a travel animation. |
 
 The current Lamp is a Compose Canvas rendering layered over the protected page workspace; it is not a SceneView/Filament 3D lamp model. The user asked for synchronized physical parts and page illumination, not specifically that the Reader Lamp be rendered in 3D. This rendering distinction must remain explicit in design notes.
 
