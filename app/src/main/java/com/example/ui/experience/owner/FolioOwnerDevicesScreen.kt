@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Devices
@@ -355,7 +356,9 @@ private fun FolioOwnerDeviceDetailPane(
     val device = binding.device
     val securityLevel = KeySecurityLevel.fromApi(device.keySecurityLevel)
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
     ) {
         if (onBack != null) {
@@ -367,63 +370,62 @@ private fun FolioOwnerDeviceDetailPane(
                 Text("Back to devices")
             }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+        FolioG3ContentSurface(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
         ) {
-            FolioG3ContentSurface(
-                modifier = Modifier.fillMaxWidth(),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
-                ) {
-                    Icon(
-                        Icons.Outlined.Devices,
-                        contentDescription = null,
-                        tint = FolioExperienceColors.BlueCoreDeep,
-                        modifier = Modifier.size(34.dp),
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(device.deviceLabel, style = MaterialTheme.typography.titleLarge)
-                        Text(binding.document.title, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text(
-                        if (device.isRevoked) "Revoked" else "Active",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (device.isRevoked) {
-                            FolioExperienceColors.Warning
-                        } else {
-                            FolioExperienceColors.Success
-                        },
-                    )
+                Icon(
+                    Icons.Outlined.Devices,
+                    contentDescription = null,
+                    tint = FolioExperienceColors.BlueCoreDeep,
+                    modifier = Modifier.size(34.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(device.deviceLabel, style = MaterialTheme.typography.titleLarge)
+                    Text(binding.document.title, style = MaterialTheme.typography.bodyMedium)
                 }
-                DeviceDetailLine("Recipient", binding.document.recipientLabel)
-                DeviceDetailLine("Activation reference", device.activationRef)
-                DeviceDetailLine("Key security", securityLevel.displayLabel)
-                DeviceDetailLine("Key algorithm", device.keyAlgorithm)
-                DeviceDetailLine("Key fingerprint", device.keyFingerprint)
-                DeviceDetailLine("Created", device.createdAt)
-                if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
-                if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
+                Text(
+                    if (device.isRevoked) "Revoked" else "Active",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (device.isRevoked) {
+                        FolioExperienceColors.Warning
+                    } else {
+                        FolioExperienceColors.Success
+                    },
+                )
             }
-            FolioG3ContentSurface(modifier = Modifier.fillMaxWidth()) {
-                Text("Access controls", style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(
-                    onClick = onResetPolicy,
-                    enabled = !policyBusy,
+            DeviceDetailLine("Recipient", binding.document.recipientLabel)
+            DeviceDetailLine("Activation reference", device.activationRef)
+            DeviceDetailLine("Key security", securityLevel.displayLabel)
+            DeviceDetailLine("Key algorithm", device.keyAlgorithm)
+            DeviceDetailLine("Key fingerprint", device.keyFingerprint)
+            DeviceDetailLine("Created", device.createdAt)
+            if (device.lastSeenAt != null) DeviceDetailLine("Last seen", device.lastSeenAt)
+            if (device.revokedAt != null) DeviceDetailLine("Revoked at", device.revokedAt)
+        }
+        FolioG3ContentSurface(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+        ) {
+            Text("Access controls", style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = onResetPolicy,
+                enabled = !policyBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
+            }
+            if (!device.isRevoked) {
+                Button(
+                    onClick = onRevoke,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
-                    Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
-                }
-                if (!device.isRevoked) {
-                    Button(
-                        onClick = onRevoke,
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                    ) {
-                        Text("Revoke device access")
-                    }
+                    Text("Revoke device access")
                 }
             }
         }
