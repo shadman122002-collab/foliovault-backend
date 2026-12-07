@@ -86,7 +86,7 @@ fun FolioOwnerActivityScreen(
                 FilterChip(
                     selected = tab == FolioOwnerActivityTab.APPROVALS,
                     onClick = { selectedTab = FolioOwnerActivityTab.APPROVALS.name },
-                    label = { Text("Renewal approvals") },
+                    label = { Text("Approvals") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
                     },
