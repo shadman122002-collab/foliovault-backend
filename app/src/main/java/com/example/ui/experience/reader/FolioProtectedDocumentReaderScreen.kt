@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.ui.experience.design.FolioExperienceColors
@@ -589,6 +591,11 @@ private fun FolioReaderPageViewport(
                         onTransform = { gestureZoom, gesturePan ->
                             onTransform(pageNumber, gestureZoom, gesturePan)
                         },
+                        onToggleZoom = {
+                            val currentZoom = pageTransform.zoom
+                            val factor = if (currentZoom > 1.05f) 1f / currentZoom else 2f / currentZoom
+                            onTransform(pageNumber, factor, Offset.Zero)
+                        },
                         onRetry = { onRetry(pageNumber) },
                     )
                 }
@@ -841,6 +848,7 @@ private fun FolioReaderPage(
     pan: Offset,
     lampIntensity: Float,
     onTransform: (Float, Offset) -> Unit,
+    onToggleZoom: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
@@ -850,6 +858,11 @@ private fun FolioReaderPage(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Toggle zoom for page $pageNumber",
+                onClick = onToggleZoom,
+            )
             .aspectRatio(
                 bitmap?.let { (it.width.toFloat() / it.height.toFloat()).coerceIn(0.50f, 1.80f) }
                     ?: 0.707f,
