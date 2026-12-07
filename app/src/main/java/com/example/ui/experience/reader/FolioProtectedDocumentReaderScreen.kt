@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -712,12 +713,17 @@ private fun FolioReaderBookControls(
                 style = MaterialTheme.typography.bodySmall,
                 color = FolioExperienceColors.InkSecondary,
             )
-            OutlinedButton(
-                onClick = onToggleLamp,
-                enabled = interactionEnabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (lampEnabled) "Turn Warm Lamp off" else "Turn Warm Lamp on")
+                Text("Warm Lamp / Bedtime Mode", style = MaterialTheme.typography.labelLarge)
+                Switch(
+                    checked = lampEnabled,
+                    onCheckedChange = { onToggleLamp() },
+                    enabled = interactionEnabled,
+                )
             }
             FolioReaderLampSettingsButton(
                 warmth = lampWarmth,
@@ -858,15 +864,15 @@ private fun FolioReaderToolbar(
                     color = FolioExperienceColors.InkSecondary,
                 )
             }
-            IconButton(
-                onClick = onToggleLamp,
-                enabled = !closing && !privacyVeilActive,
-                modifier = Modifier.size(48.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Outlined.Brightness6,
-                    contentDescription = if (lampEnabled) "Turn Warm Lamp and Bedtime Mode off" else "Turn Warm Lamp and Bedtime Mode on",
-                    tint = if (lampEnabled) FolioExperienceColors.Warning else FolioExperienceColors.InkSecondary,
+                Text("Lamp", style = MaterialTheme.typography.labelSmall)
+                Switch(
+                    checked = lampEnabled,
+                    onCheckedChange = { onToggleLamp() },
+                    enabled = !closing && !privacyVeilActive,
                 )
             }
             FolioReaderLampSettingsButton(
