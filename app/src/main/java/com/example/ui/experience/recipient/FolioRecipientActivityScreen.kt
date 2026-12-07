@@ -32,6 +32,7 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import com.example.security.PersistedDeviceBinding
+import kotlinx.coroutines.delay
 
 /** Recipient activity surface. All security status shown here is derived from local grant state. */
 @Composable
@@ -46,8 +47,11 @@ fun FolioRecipientActivityScreen(
     val activeCount = grants?.activeTokenDeviceIds?.size ?: 0
     val totalCount = grants?.bindings?.size ?: 0
 
-    LaunchedEffect(bindings.map { it.deviceId }) {
-        viewModel.refreshNotifications(bindings)
+    LaunchedEffect(viewModel, bindings.map { it.deviceId }) {
+        while (true) {
+            viewModel.refreshNotifications(bindings)
+            delay(30_000L)
+        }
     }
 
     Column(
@@ -66,6 +70,14 @@ fun FolioRecipientActivityScreen(
         FolioExperienceSectionHeading(
             title = "Activity",
             supportingText = "Notifications and current access status for this device.",
+            trailing = {
+                androidx.compose.material3.TextButton(
+                    onClick = { viewModel.refreshNotifications(bindings) },
+                    enabled = !state.isNotificationsBusy,
+                ) {
+                    Text("Refresh")
+                }
+            },
         )
         if (grants != null) {
             FolioG3ContentSurface(
