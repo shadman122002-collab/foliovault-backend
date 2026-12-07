@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select, update
 
 from app.config import get_settings
 from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
@@ -33,12 +33,27 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             return
         if job.status == "ready":
             return
+        if job.status != "pending":
+            return
 
-        job.status = "processing"
-        job.total_pages = document.page_count
-        job.attempt_count += 1
-        job.last_error = None
-        job.updated_at = datetime.now(timezone.utc)
+        claimed_at = datetime.now(timezone.utc)
+        claim = db.execute(
+            update(DocumentPreparation)
+            .where(
+                DocumentPreparation.device_id == device_id,
+                DocumentPreparation.status == "pending",
+            )
+            .values(
+                status="processing",
+                total_pages=document.page_count,
+                attempt_count=DocumentPreparation.attempt_count + 1,
+                last_error=None,
+                updated_at=claimed_at,
+            )
+        )
+        if claim.rowcount != 1:
+            db.rollback()
+            return
         db.commit()
 
         store = get_blob_store(settings)
