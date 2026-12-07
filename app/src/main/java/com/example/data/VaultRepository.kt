@@ -22,6 +22,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
+import okio.Buffer
+import okio.BufferedSink
+import okio.ForwardingSink
+import okio.Okio
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -558,6 +563,7 @@ class VaultRepository(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        onUploadProgress: (Long, Long) -> Unit = { _, _ -> },
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
@@ -567,7 +573,10 @@ class VaultRepository(
         val filePart = MultipartBody.Part.createFormData(
             name = "file",
             filename = fileName.ifBlank { "document.pdf" },
-            body = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+            body = ProgressRequestBody(
+                delegate = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+                onProgress = onUploadProgress,
+            ),
         )
         val textType = "text/plain".toMediaType()
         try {
@@ -582,6 +591,30 @@ class VaultRepository(
             }
         } finally {
             pdfBytes.fill(0)
+        }
+    }
+
+    private class ProgressRequestBody(
+        private val delegate: RequestBody,
+        private val onProgress: (Long, Long) -> Unit,
+    ) : RequestBody() {
+        override fun contentType() = delegate.contentType()
+
+        override fun contentLength(): Long = delegate.contentLength()
+
+        override fun writeTo(sink: BufferedSink) {
+            val totalBytes = contentLength()
+            var writtenBytes = 0L
+            val countingSink = object : ForwardingSink(sink) {
+                override fun write(source: Buffer, byteCount: Long) {
+                    super.write(source, byteCount)
+                    writtenBytes += byteCount
+                    onProgress(writtenBytes, totalBytes)
+                }
+            }
+            val bufferedSink = Okio.buffer(countingSink)
+            delegate.writeTo(bufferedSink)
+            bufferedSink.flush()
         }
     }
 
