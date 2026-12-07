@@ -108,3 +108,8 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - FolioVaultExperienceTokens.kt no longer derives semantic colors from background luminance or contains dark-mode branches. The reader surround is fixed to a light matte canvas; the protected PDF page pixels remain untouched.
 - The procedural vault remains the approved milky opalescent outer vault with a blue crystalline system core. Natural atmosphere remains screen-scoped: lake at Welcome, misty forest on authenticated Owner Overview/Documents, no scene photo on connection, Recipient, secondary Owner destinations or Reader.
 - This is a source-level correction only. Build, tests, screenshots, runtime rendering and device acceptance remain intentionally frozen until the complete UI source gate is finished.
+## 2026-12-07 — Nature-scene liquid-glass finish
+
+- Added a static, low-opacity water-drop/lens highlight layer using Compose Canvas. Three restrained radial lens bodies and curved opal edge glints are placed over the nature atmosphere; no animation, blur claim, pointer interception or content-layer decoration is introduced.
+- The detail layer is composed only when the approved natural photo variant is active: Welcome lake and authenticated Owner Overview/Documents. Connection, Recipient, secondary Owner routes and protected Reader remain free of photo/lens overlays.
+- Re-read the updated root and surface files from GitHub after both commits. This remains source-only; no build or rendered visual acceptance was run.
