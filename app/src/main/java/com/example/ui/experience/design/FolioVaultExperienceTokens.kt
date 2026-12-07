@@ -3,17 +3,13 @@ package com.example.ui.experience.design
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /**
- * Semantic experience tokens resolve against the active FolioVault Material palette.
- * Keeping color semantics here lets every screen share the same light/dark treatment.
+ * Semantic tokens for FolioVault's fixed pearl/porcelain light appearance.
+ * These values deliberately do not inspect or follow the Android system theme.
  */
 object FolioExperienceColors {
-    private val isDark: Boolean
-        @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
-
     val CanvasPearl: Color
         @Composable get() = MaterialTheme.colorScheme.background
     val CanvasCool: Color
@@ -41,10 +37,10 @@ object FolioExperienceColors {
     val BlueCoreDeep: Color
         @Composable get() = MaterialTheme.colorScheme.secondary
     val BlueLuminous: Color
-        @Composable get() = if (isDark) Color(0xFF75CDE2) else Color(0xFF61C8E3)
+        @Composable get() = Color(0xFF61C8E3)
 
     val OpalRose: Color
-        @Composable get() = if (isDark) Color(0xFF684E61) else Color(0xFFEAD5DE)
+        @Composable get() = Color(0xFFEAD5DE)
     val OpalLilac: Color
         @Composable get() = MaterialTheme.colorScheme.tertiary
     val OpalCyan: Color
@@ -53,22 +49,22 @@ object FolioExperienceColors {
     val LineSoft: Color
         @Composable get() = MaterialTheme.colorScheme.outlineVariant
     val GlassEdge: Color
-        @Composable get() = Color.White.copy(alpha = if (isDark) 0.22f else 0.94f)
+        @Composable get() = Color.White.copy(alpha = 0.94f)
     val FocusRing: Color
         @Composable get() = MaterialTheme.colorScheme.primary
 
     val Success: Color
-        @Composable get() = if (isDark) Color(0xFF87D5AA) else Color(0xFF24664D)
+        @Composable get() = Color(0xFF24664D)
     val Warning: Color
-        @Composable get() = if (isDark) Color(0xFFE7BD77) else Color(0xFF805418)
+        @Composable get() = Color(0xFF805418)
     val Danger: Color
         @Composable get() = MaterialTheme.colorScheme.error
 
-    // The PDF page image stays untouched; only the surrounding reader canvas follows the theme.
+    // The PDF page image stays untouched; the surrounding canvas is always light matte.
     val ReaderCanvas: Color
-        @Composable get() = if (isDark) Color(0xFF0B1116) else Color(0xFFE8ECEB)
+        @Composable get() = Color(0xFFE8ECEB)
     val ReaderPageShadow: Color
-        @Composable get() = if (isDark) Color(0x99000000) else Color(0x33203348)
+        @Composable get() = Color(0x33203348)
     val Scrim: Color
         @Composable get() = MaterialTheme.colorScheme.scrim
 }
