@@ -4,7 +4,7 @@ import android.content.Intent
 import android.util.Base64
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.security.AndroidKeystoreAesGcmCipher
@@ -20,6 +20,8 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,19 +37,27 @@ import java.util.UUID
 class FolioVaultStartupInstrumentedTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule(
-        ActivityScenarioRule<MainActivity>(
-            Intent(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                MainActivity::class.java,
-            ).putExtra(MainActivity.EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, true),
-        ),
-    )
+    val composeRule = createEmptyComposeRule()
+
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
+    @Before
+    fun launchActivityWithoutHeavyVisuals() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, true)
+        scenario = ActivityScenario.launch(intent)
+    }
+
+    @After
+    fun closeActivity() {
+        if (::scenario.isInitialized) scenario.close()
+    }
 
     private fun waitForSecureWindow(expected: Boolean) {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             var actual = false
-            composeRule.activityRule.scenario.onActivity { activity ->
+            scenario.onActivity { activity ->
                 actual = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
             }
             actual == expected
@@ -55,7 +65,7 @@ class FolioVaultStartupInstrumentedTest {
     }
 
     private fun assertSecureWindow(expected: Boolean) {
-        composeRule.activityRule.scenario.onActivity { activity ->
+        scenario.onActivity { activity ->
             val actual = (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
             assertEquals("FLAG_SECURE state mismatch", expected, actual)
         }
@@ -65,7 +75,7 @@ class FolioVaultStartupInstrumentedTest {
     fun welcomeWorkspaceRendersAndSensitiveWindowFlagStartsCleared() {
         composeRule.onNodeWithText("Choose your workspace").assertIsDisplayed()
 
-        composeRule.activityRule.scenario.onActivity { activity ->
+        scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
             assertEquals("Welcome screen must not start with stale protected-content state", 0, secureFlag)
         }
