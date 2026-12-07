@@ -152,7 +152,7 @@ fun FolioOwnerUploadScreen(
         ) {
             FolioExperienceSectionHeading(
                 title = "1. Choose the source file",
-                supportingText = "PDF only · maximum 20 MiB",
+                supportingText = "PDF only · maximum 20 MiB · 100 pages",
             )
             FolioG3ContentSurface(
                 modifier = Modifier.fillMaxWidth(),
