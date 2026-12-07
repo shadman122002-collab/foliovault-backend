@@ -112,7 +112,7 @@ The master source explicitly requires the Lamp body, suspension cable, bulb stat
 | Suspension cable | `ReaderLampLightV2` derives cable endpoint and length from the same `progress` (`66dp * progress`). |
 | Lamp body/shade | Shade/body position and opacity use the same `progress` and cable endpoint. |
 | Bulb state | Bulb centre, glow radius and opacity are derived from that same `progress`. |
-| PDF page illumination | A low-intensity radial page-light gradient is drawn by the same renderer and its alpha is multiplied by the same `progress`. |
+| PDF page illumination | The same `progress` drives a low-intensity warm radial `BlendMode.Screen` composition over the displayed page layer. The source bitmap is never mutated, replaced, exported or persisted; privacy veil forces intensity to zero. |
 | Reduced motion | If system animator motion is disabled, `lampTravel` snaps to the selected endpoint rather than forcing a travel animation. |
 
 The current Lamp is a Compose Canvas rendering layered over the protected page workspace; it is not a SceneView/Filament 3D lamp model. The user asked for synchronized physical parts and page illumination, not specifically that the Reader Lamp be rendered in 3D. This rendering distinction must remain explicit in design notes.
