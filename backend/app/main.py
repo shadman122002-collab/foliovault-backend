@@ -1219,6 +1219,11 @@ async def get_watermarked_page_image(
             )
         )
         if prep is not None:
+            if prep.status == "ready":
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail={"code": "PREPARED_PAGE_MISSING", "message": "The prepared page cache is incomplete. Retry document preparation."},
+                )
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
