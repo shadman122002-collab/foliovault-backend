@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -276,6 +279,7 @@ fun FolioOwnerDocumentsScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var groupByRecipient by rememberSaveable { mutableStateOf(true) }
+    var collapsedRecipientGroups by remember { mutableStateOf(emptySet<String>()) }
     val filtered = remember(state.documents, query) {
         val term = query.trim().lowercase(Locale.ROOT)
         if (term.isEmpty()) state.documents
@@ -376,17 +380,60 @@ fun FolioOwnerDocumentsScreen(
                     ) {
                         recipientGroups.forEach { (recipientLabel, documents) ->
                             item(key = "recipient:$recipientLabel") {
-                                FolioExperienceSectionHeading(
-                                    title = recipientLabel,
-                                    supportingText = documents.size.toString() + " protected " +
-                                        if (documents.size == 1) "document" else "documents",
-                                )
+                                val collapsed = recipientLabel in collapsedRecipientGroups
+                                FolioG3ContentSurface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = {
+                                                collapsedRecipientGroups = if (collapsed) {
+                                                    collapsedRecipientGroups - recipientLabel
+                                                } else {
+                                                    collapsedRecipientGroups + recipientLabel
+                                                }
+                                            },
+                                        ),
+                                    contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.FolderOpen,
+                                            contentDescription = null,
+                                            tint = FolioExperienceColors.BlueCoreDeep,
+                                            modifier = Modifier.size(30.dp),
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                recipientLabel,
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                            Text(
+                                                documents.size.toString() + " protected " +
+                                                    if (documents.size == 1) "document" else "documents",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = FolioExperienceColors.InkSecondary,
+                                            )
+                                        }
+                                        Icon(
+                                            if (collapsed) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+                                            contentDescription = if (collapsed) "Expand recipient folder" else "Collapse recipient folder",
+                                            tint = FolioExperienceColors.BlueCoreDeep,
+                                        )
+                                    }
+                                }
                             }
-                            listItems(documents, key = { it.documentId }) { document ->
-                                FolioOwnerDocumentRow(
-                                    document = document,
-                                    onClick = { onOpenDocument(document.documentId) },
-                                )
+                            if (recipientLabel !in collapsedRecipientGroups) {
+                                listItems(documents, key = { it.documentId }) { document ->
+                                    FolioOwnerDocumentRow(
+                                        document = document,
+                                        onClick = { onOpenDocument(document.documentId) },
+                                    )
+                                }
                             }
                         }
                     }
