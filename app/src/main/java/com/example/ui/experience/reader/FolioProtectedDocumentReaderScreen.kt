@@ -559,9 +559,6 @@ private fun FolioReaderPageViewport(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 intensity = if (lampEnabled && !viewer.isPrivacyVeilActive) lampProgress else 0f,
             )
-            val lampVisiblePages = remember(listState.layoutInfo.visibleItemsInfo) {
-                listState.layoutInfo.visibleItemsInfo.map { it.index + 1 }.toSet()
-            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
