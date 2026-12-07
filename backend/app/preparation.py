@@ -124,7 +124,10 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 or not document.is_enabled
             ):
                 return
-            blob_key = f"prepared-pages/{document_id}/{device_id}/{page_number}.png.enc"
+            blob_key = (
+                f"prepared-pages/{document_id}/{device_id}/"
+                f"{page_number}.{worker_token}.png.enc"
+            )
             encrypted_png = encrypt_prepared_page_png(
                 png_bytes=png_bytes,
                 master_key=settings.master_key_bytes,
