@@ -125,6 +125,12 @@ fun FolioRecipientActivityScreen(
                 kind = FolioExperienceMessageKind.INFO,
             )
         }
+        if (!state.statusBanner.isNullOrBlank()) {
+            FolioExperienceMessage(
+                state.statusBanner,
+                kind = FolioExperienceMessageKind.SUCCESS,
+            )
+        }
         if (!state.errorBanner.isNullOrBlank()) {
             FolioExperienceMessage(state.errorBanner, FolioExperienceMessageKind.ERROR)
         }
