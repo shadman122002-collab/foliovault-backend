@@ -3,13 +3,13 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, DocumentPreparation
+from app.models import DeviceBinding, DocumentPreparation, PreparedPage
 from app.preparation import prepare_document_pages
 from app.rate_limit import limiter
 from app.schemas import DocumentPreparationStatus
@@ -58,6 +58,18 @@ def get_document_preparation(
         )
     )
     should_start = False
+    if item is not None and item.status == "ready":
+        actual_pages = db.scalar(
+            select(func.count(PreparedPage.id)).where(
+                PreparedPage.device_id == auth.device.id
+            )
+        ) or 0
+        if actual_pages < item.total_pages:
+            item.status = "failed"
+            item.prepared_pages = actual_pages
+            item.last_error = "Some encrypted prepared pages are missing. Retry server preparation."
+            item.updated_at = now
+            db.commit()
     if item is None:
         item = DocumentPreparation(
             device_id=auth.device.id,
