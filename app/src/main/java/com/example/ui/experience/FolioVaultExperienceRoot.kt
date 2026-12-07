@@ -47,6 +47,7 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioExperienceMotion
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioVaultExperienceTheme
+import com.example.ui.experience.design.FolioVaultAtmosphereDetails
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.rememberFolioExperienceFoldInfo
@@ -488,6 +489,7 @@ fun FolioVaultExperienceRoot(
                         0.13f
                     },
                 )
+                FolioVaultAtmosphereDetails(Modifier.fillMaxSize())
             }
             FolioExperienceRouteTransition(
                 routeKey = experienceRouteKey,
