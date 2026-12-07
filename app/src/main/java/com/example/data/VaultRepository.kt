@@ -870,6 +870,44 @@ class VaultRepository(
         }
     }
 
+    suspend fun getDocumentPreparationStatus(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<DocumentPreparationStatusDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/${binding.documentId}/preparation"
+        val proof = recipientChatProof(binding, "GET", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).getDocumentPreparation(
+                binding.documentId,
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun retryDocumentPreparation(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<DocumentPreparationStatusDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/${binding.documentId}/preparation/retry"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).retryDocumentPreparation(
+                binding.documentId,
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
+            )
+        }
+    }
+
     suspend fun recipientNotifications(
         binding: PersistedDeviceBinding,
     ): VaultResult<List<VaultNotificationDto>> = withContext(Dispatchers.IO) {
