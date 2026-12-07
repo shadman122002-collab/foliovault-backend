@@ -148,7 +148,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                     VaultNotification(
                         device_id=device_id,
                         audience="recipient",
-                        notification_type="DOCUMENT_READY",                    title="Protected PDF is ready",
+                        notification_type="DOCUMENT_READY",
+                        title="Protected PDF is ready",
                         body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
                         related_id=document_id,
                         created_at=datetime.now(timezone.utc),
