@@ -1,6 +1,6 @@
 # FolioVault — Best-Effort Private PDF Protection System
 
-FolioVault lets one owner assign separate PDFs to separate recipients. Each uploaded document has its own independent, single-use activation grant and may have **only one active bound Android device at a time**. One recipient/device may hold multiple separate document grants; the same PDF is not simultaneously shareable to multiple devices. The original PDF stays encrypted at rest in a private object store (Cloudflare R2 or Neon Object Storage), is decrypted and rendered into watermarked PNG page images inside a bounded server worker, and is viewed in a `FLAG_SECURE`-protected Jetpack Compose reader with memory-only page handling and zero disk cache.
+FolioVault lets one owner assign separate PDFs to separate recipients. Each uploaded document has its own independent, single-use activation grant and may have **only one active bound Android device at a time**. One recipient/device may hold multiple separate document grants; the same PDF is not simultaneously shareable to multiple devices. The original PDF stays encrypted at rest in a private object store (Cloudflare R2 or Neon Object Storage). After activation, a bounded server worker prepares the recipient/device-specific watermarked PNG pages, encrypts every prepared image with AES-256-GCM at rest, and records real page-by-page preparation progress before the Android reader opens. The protected Jetpack Compose reader receives only the authorized prepared image, uses memory-only page handling and zero disk cache, and is protected by `FLAG_SECURE`.
 
 ---
 
@@ -9,14 +9,14 @@ FolioVault lets one owner assign separate PDFs to separate recipients. Each uplo
 1. **Android Client (`app/`)**:
    - **Dual-Role UI**: **Recipient Mode** (default) and **Owner Console** (server-authenticated admin session).
    - **Android Keystore EC P-256**: Generates a non-exportable signing keypair (`StrongBox` -> `TEE` -> `SOFTWARE` fallback, reported honestly via `KeyInfo`).
-   - **Per-Request Proof-of-Possession (PoP)**: Every document/page fetch pairs a memory-only 24-hour JWT with `X-Device-Id`, `X-Request-Timestamp`, `X-Request-Nonce`, and `X-Request-Signature` (`SHA256withECDSA` over the 7-field length-prefixed UTF-8 canonical payload).
-   - **Zero Client PDF Handling**: No PDF bytes, decryption keys, `PdfRenderer`, or temp PDF files exist on Android. Page PNGs bypass OkHttp disk caching, decode directly in memory, veil on background/focus loss, and recycle on close.
+   - **Per-Request Proof-of-Possession (PoP)**: Every protected API request pairs a memory-only JWT with `X-Device-Id`, `X-Request-Timestamp`, `X-Request-Nonce`, and `X-Request-Signature` (`SHA256withECDSA` over the 7-field length-prefixed UTF-8 canonical payload). The server owns the 24-hour access window; a device-key proof can refresh only the remaining approved time. After expiry, a fresh Owner approval is required before the next 24-hour window is issued.
+   - **Zero Client PDF Handling**: No PDF bytes, decryption keys, `PdfRenderer`, or temp PDF files exist on Android. The Recipient sees a real server preparation percentage and can retry or continue later; the continuous reader opens only when all prepared pages are ready. Page PNGs bypass OkHttp disk caching, decode directly in memory, veil on background/focus loss, and recycle on close.
    - **Multiple Encrypted Local Grants**: A recipient can keep multiple independent document bindings on one device. The encrypted DataStore list is protected by an Android Keystore AES-256-GCM key (v1 single-binding records migrate to v2); access tokens are held in RAM only and keyed by each server `device_id` so one PDF's token is never reused for another PDF.
 
 2. **Cloud API (`backend/`)**:
    - **FastAPI + Alembic + PostgreSQL (Neon-supported)**: Stores document metadata, wrapped DEKs, salted HMAC-SHA256 activation-code hashes, bound device public keys (`key_security_level`), atomic single-use request nonces (`UNIQUE(device_id, nonce)`), owner credentials (Argon2id), and revocable owner sessions. A partial unique database index enforces one active device binding per document, including concurrent activation races.
    - **Envelope Encryption + Private Object Storage**: Each uploaded PDF gets a fresh 256-bit DEK (`AES-256-GCM`), wrapped by `MASTER_ENCRYPTION_KEY`, with ciphertext stored in configured private Cloudflare R2 or Neon Object Storage (or local encrypted directory for offline dev/tests).
-   - **Bounded Rendering Worker (`app/pdf_worker.py`)**: Per-request child process with sanitized environment, closed inherited file descriptors, and a stdin-only PDF pipe. The current defaults are `RLIMIT_AS=512MB`, `RLIMIT_CPU=15s`, a `25s` parent timeout, and one concurrent worker. `pypdfium2` + `Pillow` rasterize each page and bake a diagonal watermark (`recipient_label • activation_ref • Page X/Y`) directly into the PNG image. This is process/resource isolation, not a kernel network namespace or a full sandbox.
+   - **Bounded Rendering Worker (`app/pdf_worker.py`)**: Per-page child process with sanitized environment, closed inherited file descriptors, and a stdin-only PDF pipe. The current defaults are `RLIMIT_AS=512MB`, `RLIMIT_CPU=15s`, a `25s` parent timeout, and one concurrent worker. `pypdfium2` + `Pillow` rasterize each page and bake a diagonal watermark (`recipient_label • activation_ref • Page X/Y`) directly into the PNG. The resulting PNG is encrypted with AES-256-GCM using document/device/page-bound associated data before private object storage. A database-backed preparation lease records status, per-page progress, retries and cancellation; the lease token fences stale workers after Owner revoke/disable. This is process/resource isolation, not a kernel network namespace or a full sandbox.
 
 ---
 
@@ -40,9 +40,13 @@ FolioVault lets one owner assign separate PDFs to separate recipients. Each uplo
 ## Local Setup & Running Tests
 
 ### 1. Android Build & Robolectric Tests
-The Android source uses Gradle 9.3.1 and the versions declared in `gradle/libs.versions.toml`. Open the project root in Android Studio or the intended AI Studio build environment, allow Gradle sync, and run the `FolioVault` configuration or `:app:testDebugUnitTest` task.
+The Android source uses the versions declared in `gradle/libs.versions.toml` and the checked-in Gradle wrapper. From the repository root, run:
 
-**Archive note:** this source archive currently contains `gradle/wrapper/gradle-wrapper.properties` but not the `gradlew` / `gradlew.bat` scripts or `gradle-wrapper.jar`. The standard Gradle wrapper CLI therefore cannot be used from this archive until those wrapper files are restored. No APK build is part of the current backend-completion phase.
+```bash
+./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+```
+
+For full emulator coverage, use the repository's Android validation workflow after the source/UI gate is complete. A successful debug APK build is not a substitute for physical-device acceptance.
 
 For local emulator testing, point the server URL to `http://10.0.2.2:8000`; for a deployed backend, use its actual HTTPS URL.
 
@@ -74,6 +78,8 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 - A document can have only one active `DeviceBinding` at once. The owner must revoke that binding before a replacement device can activate the same PDF.
 - Different documents are independent: one recipient may receive several PDFs, and one physical Android device may hold a separate grant for each of them.
 - The Android client keeps an encrypted list of local grants and separates their short-lived RAM tokens by server `device_id`. Removing a grant from the local app does **not** revoke it on the server; the owner must use the Owner Console to revoke server authorization.
+- The server stores each grant's approved access expiry. After 24 hours, device-key challenge-response creates an Owner renewal request; the Owner must approve or deny it in Owner Activity. In-app activity notifications are available to both roles. OS push alerts are not enabled until a Firebase project and Android push configuration are supplied.
+- Prepared page images are separate encrypted objects per document/device/page, in addition to the encrypted source PDF. Storage usage therefore grows with the number and resolution of prepared pages; monitor the actual provider quota and egress before scaling.
 - Migration `0002_one_active_device_per_document` creates the partial unique index. If an existing database already contains multiple active bindings for one document, migration intentionally stops and identifies the affected document IDs; revoke all but the intended binding before retrying.
 
 ## Cloud Deployment (Render or Fly.io + Neon Postgres + Neon Object Storage)
