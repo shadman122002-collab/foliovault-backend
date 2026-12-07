@@ -248,3 +248,13 @@ class VaultNotificationItem(BaseModel):
 
 class VaultNotificationInbox(BaseModel):
     items: list[VaultNotificationItem]
+
+
+class DocumentPreparationStatus(BaseModel):
+    document_id: str
+    status: Literal["pending", "processing", "ready", "failed", "cancelled"]
+    total_pages: int
+    prepared_pages: int
+    progress_percent: int
+    last_error: str | None = None
+    updated_at: datetime
