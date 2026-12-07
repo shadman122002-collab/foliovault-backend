@@ -245,14 +245,16 @@ fun FolioOwnerOverviewScreen(
                 Text("Messages")
             }
         }
-        Button(
-            onClick = onUpload,
-            enabled = !state.isBusy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-        ) {
-            Icon(Icons.Outlined.UploadFile, contentDescription = null)
-            Spacer(Modifier.size(FolioExperienceSpace.Xs))
-            Text("Upload protected PDF")
+        if (state.documents.isNotEmpty()) {
+            Button(
+                onClick = onUpload,
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.UploadFile, contentDescription = null)
+                Spacer(Modifier.size(FolioExperienceSpace.Xs))
+                Text("Upload protected PDF")
+            }
         }
     }
 }
@@ -459,14 +461,16 @@ fun FolioOwnerDocumentsScreen(
                 }
             }
         }
-        Button(
-            onClick = onUpload,
-            enabled = !state.isBusy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-        ) {
-            Icon(Icons.Outlined.UploadFile, contentDescription = null)
-            Spacer(Modifier.size(FolioExperienceSpace.Xs))
-            Text("Upload PDF")
+        if (state.documents.isNotEmpty()) {
+            Button(
+                onClick = onUpload,
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Icon(Icons.Outlined.UploadFile, contentDescription = null)
+                Spacer(Modifier.size(FolioExperienceSpace.Xs))
+                Text("Upload PDF")
+            }
         }
     }
 }
