@@ -230,13 +230,17 @@ fun FolioVaultExperienceRoot(
         it.deviceId == recipientChatDeviceId
     }
 
-    val ownerItems = remember {
+    val ownerUnreadCount = ownerState.chatConversations.sumOf {
+        it.unreadCount.coerceAtLeast(0)
+    }
+    val ownerItems = remember(ownerUnreadCount) {
         FolioOwnerDestination.values().map {
             FolioExperienceNavigationItem(
                 id = it.id,
                 label = it.title,
                 compactLabel = it.compact,
                 icon = it.icon,
+                badgeCount = if (it.id == FolioOwnerDestination.MESSAGES.id) ownerUnreadCount else 0,
             )
         }
     }
@@ -254,6 +258,7 @@ fun FolioVaultExperienceRoot(
     LaunchedEffect(ownerState.isAuthenticated) {
         if (ownerState.isAuthenticated) {
             ownerAuthorizationRevealPending = true
+            ownerViewModel.refreshChatInbox()
         }
     }
 
