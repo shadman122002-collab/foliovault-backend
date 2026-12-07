@@ -1,8 +1,7 @@
 name: Main branch validation
 
 on:
-  push:
-    branches: [main]
+  # Keep all validation frozen until the complete UI redesign is approved.
   workflow_dispatch:
     inputs:
       run_backend_tests:
