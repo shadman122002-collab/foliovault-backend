@@ -867,7 +867,7 @@ private fun FolioReaderToolbar(
                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Lamp", style = MaterialTheme.typography.labelSmall)
+                Text("Warm lamp", style = MaterialTheme.typography.labelSmall)
                 Switch(
                     checked = lampEnabled,
                     onCheckedChange = onToggleLamp,
