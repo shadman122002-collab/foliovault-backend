@@ -18,6 +18,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
     settings = get_settings()
     db = SessionLocal()
     plaintext_pdf: bytearray | None = None
+    worker_token: str | None = None
     try:
         device = db.get(DeviceBinding, device_id)
         document = db.get(Document, document_id)
@@ -153,7 +154,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         job = db.scalar(
             select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
         )
-        if job is not None and job.status == "processing" and job.worker_token == worker_token:
+        if job is not None and worker_token is not None and job.status == "processing" and job.worker_token == worker_token:
             job.status = "ready"
             job.worker_token = None
             job.prepared_pages = document.page_count
