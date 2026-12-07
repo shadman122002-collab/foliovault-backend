@@ -64,7 +64,6 @@ fun FolioOwnerAccessScreen(
     modifier: Modifier = Modifier,
 ) {
     var revealPassphrase by rememberSaveable { mutableStateOf(false) }
-    var showConnectionSettings by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(viewModel) {
         onDispose {
@@ -176,34 +175,6 @@ fun FolioOwnerAccessScreen(
                     }
                 }
 
-                TextButton(
-                    onClick = { showConnectionSettings = !showConnectionSettings },
-                    enabled = !state.isBusy,
-                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                ) {
-                    Text(if (showConnectionSettings) "Hide connection details" else "Connection details")
-                }
-                if (showConnectionSettings) {
-                    FolioG3ContentSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(FolioExperienceSpace.Md),
-                    ) {
-                        OutlinedTextField(
-                            value = state.serverUrl,
-                            onValueChange = viewModel::updateServerUrl,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Vault server URL") },
-                            singleLine = true,
-                            enabled = !state.isBusy,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                        Text(
-                            "Use the HTTPS server address configured for this vault.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = FolioExperienceColors.InkSecondary,
-                        )
-                    }
-                }
                 if (!state.errorBanner.isNullOrBlank()) {
                     FolioExperienceMessage(
                         message = state.errorBanner,
