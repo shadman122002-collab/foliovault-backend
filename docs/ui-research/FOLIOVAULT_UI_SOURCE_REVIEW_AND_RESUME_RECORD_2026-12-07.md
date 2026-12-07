@@ -127,3 +127,9 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - The static opalescent droplet/lens detail layer now appears across all non-Reader routes, including photo-free connection and Recipient scenes. Protected Reader remains excluded from both the photo layer and droplet decoration; G4 stays matte and document pixels remain untouched.
 - Photo routing remains deliberately distinct: alpine lake for Welcome, misty forest for authenticated Owner Overview/Documents, no photo wallpaper on chat/security/profile and Recipient views. This is paired with G3 opaque content surfaces so natural atmosphere does not reduce information readability.
 - Re-read the current experience root after the change. No build or runtime verification was performed.
+## 2026-12-07 — Active presentation tree re-audit
+
+- Re-read the canonical `main` Git tree after the current design changes. Under `app/src/main/java/com/example/ui/`, the active presentation package is `experience/` (26 Kotlin source files); the only adjacent retained UI-support code is `profile/LocalOwnerAvatarStore.kt` plus `viewmodel/OwnerViewModel.kt` and `RecipientViewModel.kt`.
+- The rejected `ui/v2`, `ui/screens`, `ui/theme`, `ui/designsystem` and `ui/settings` presentation directories are absent from the current Android source tree. The canonical active route remains `MainActivity.kt` → `FolioVaultExperienceRoot`.
+- GitHub code-search spot checks for old UI package imports, `TODO`, `FIXME`, `NotImplemented`, empty `onClick = {}` and `coming soon` returned no matches. These search checks supplement but do not replace fetching every source file or compiler verification.
+- This confirms the legacy Android presentation directories are not part of current `main`; it does not make any statement about separate older repositories.
