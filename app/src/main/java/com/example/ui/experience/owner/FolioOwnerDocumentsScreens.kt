@@ -245,7 +245,7 @@ fun FolioOwnerOverviewScreen(
                 Text("Messages")
             }
         }
-        if (state.documents.isNotEmpty()) {
+        if (state.documents.isNotEmpty() || !state.documentsLoadError.isNullOrBlank()) {
             Button(
                 onClick = onUpload,
                 enabled = !state.isBusy,
@@ -461,7 +461,7 @@ fun FolioOwnerDocumentsScreen(
                 }
             }
         }
-        if (state.documents.isNotEmpty()) {
+        if (state.documents.isNotEmpty() || !state.documentsLoadError.isNullOrBlank()) {
             Button(
                 onClick = onUpload,
                 enabled = !state.isBusy,
