@@ -110,17 +110,17 @@ class OwnerViewModel(
             try {
                 val previousUrl = repository.loadSavedServerUrl()
                 val previousNormalized = repository.currentServerUrlOrDefault(previousUrl).getOrNull()
+                val serverChanged = previousNormalized != normalizedUrl
                 var previousLogoutWarning: String? = null
 
                 // Owner tokens are vault-host scoped. Never carry a token from a previous
                 // endpoint to a newly entered host; local clearing happens before the
                 // best-effort logout request is sent only to the previous HTTPS host.
                 if (
-                    previousNormalized != null &&
-                    previousNormalized != normalizedUrl &&
+                    serverChanged &&
                     repository.ownerSessionToken() != null
                 ) {
-                    val logoutResult = repository.ownerLogout(previousNormalized)
+                    val logoutResult = repository.ownerLogout(previousNormalized ?: previousUrl)
                     previousLogoutWarning = (logoutResult as? VaultResult.Failure)?.message
                 }
 
@@ -128,28 +128,24 @@ class OwnerViewModel(
                 _uiState.update { state ->
                     state.copy(
                         serverUrl = normalizedUrl,
-                        isAuthenticated = if (previousNormalized != null && previousNormalized != normalizedUrl) {
-                            false
-                        } else {
-                            state.isAuthenticated
-                        },
+                        isAuthenticated = if (serverChanged) false else state.isAuthenticated,
                         passphraseInput = "",
                         hasSensitiveCredentialInput = false,
-                        credentialVersion = if (previousNormalized != null && previousNormalized != normalizedUrl) 0 else state.credentialVersion,
-                        sessionExpiresAtEpoch = if (previousNormalized != null && previousNormalized != normalizedUrl) 0L else state.sessionExpiresAtEpoch,
-                        documents = if (previousNormalized != null && previousNormalized != normalizedUrl) emptyList() else state.documents,
-                        hasLoadedDocuments = if (previousNormalized != null && previousNormalized != normalizedUrl) false else state.hasLoadedDocuments,
+                        credentialVersion = if (serverChanged) 0 else state.credentialVersion,
+                        sessionExpiresAtEpoch = if (serverChanged) 0L else state.sessionExpiresAtEpoch,
+                        documents = if (serverChanged) emptyList() else state.documents,
+                        hasLoadedDocuments = if (serverChanged) false else state.hasLoadedDocuments,
                         isLoadingDocuments = false,
                         documentsLoadError = null,
                         latestGeneratedCode = null,
-                        chatConversations = if (previousNormalized != null && previousNormalized != normalizedUrl) emptyList() else state.chatConversations,
+                        chatConversations = if (serverChanged) emptyList() else state.chatConversations,
                         selectedChatTimeline = null,
                         selectedChatConversationId = null,
                         isChatBusy = false,
                         chatError = null,
                         statusBanner = if (previousLogoutWarning != null) {
                             "Previous Owner session was cleared locally. The previous server did not confirm remote logout."
-                        } else if (previousNormalized != null && previousNormalized != normalizedUrl) {
+                        } else if (serverChanged) {
                             "Previous Owner session cleared before connecting to the new vault server."
                         } else {
                             state.statusBanner
