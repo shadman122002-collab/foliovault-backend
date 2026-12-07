@@ -36,6 +36,7 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceLoadingPanel
@@ -166,6 +167,13 @@ fun FolioOwnerActivityScreen(
                         title = "Loading unread activity",
                         detail = "Refreshing the server-backed Owner conversation inbox.",
                     )
+                } else if (unreadConversations.isEmpty() && !state.chatError.isNullOrBlank()) {
+                    FolioExperienceErrorPanel(
+                        title = "Unread activity could not be loaded",
+                        detail = state.chatError,
+                        retryLabel = "Retry inbox",
+                        onRetry = viewModel::refreshChatInbox,
+                    )
                 } else if (unreadConversations.isEmpty()) {
                     FolioExperienceEmptyPanel(
                         title = "No unread chat activity",
@@ -221,10 +229,10 @@ fun FolioOwnerActivityScreen(
                         kind = FolioExperienceMessageKind.INFO,
                     )
                 }
-                if (!state.chatError.isNullOrBlank()) {
+                if (!state.chatError.isNullOrBlank() && unreadConversations.isNotEmpty()) {
                     FolioExperienceMessage(
-                        state.chatError,
-                        kind = FolioExperienceMessageKind.ERROR,
+                        "Showing the last available unread conversation data. " + state.chatError,
+                        kind = FolioExperienceMessageKind.WARNING,
                     )
                     androidx.compose.material3.OutlinedButton(
                         onClick = viewModel::refreshChatInbox,
