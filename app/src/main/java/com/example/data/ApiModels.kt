@@ -250,3 +250,37 @@ data class ChatTimelineResponseDto(
     val requests: List<ChatRequestItemDto>,
     val presence: ChatPresenceDto,
 )
+
+
+@JsonClass(generateAdapter = true)
+data class RenewalRequestDto(
+    val id: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "device_id") val deviceId: String,
+    @Json(name = "device_label") val deviceLabel: String,
+    @Json(name = "key_fingerprint") val keyFingerprint: String,
+    val status: String,
+    @Json(name = "requested_at") val requestedAt: String,
+    @Json(name = "decision_deadline") val decisionDeadline: String,
+    @Json(name = "decided_at") val decidedAt: String? = null,
+    @Json(name = "approved_until") val approvedUntil: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class VaultNotificationDto(
+    val id: String,
+    val audience: String,
+    @Json(name = "notification_type") val notificationType: String,
+    val title: String,
+    val body: String,
+    @Json(name = "related_id") val relatedId: String? = null,
+    @Json(name = "is_read") val isRead: Boolean,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class VaultNotificationInboxDto(
+    val items: List<VaultNotificationDto>,
+)
