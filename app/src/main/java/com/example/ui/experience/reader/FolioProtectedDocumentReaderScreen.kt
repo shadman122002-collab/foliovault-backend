@@ -590,11 +590,6 @@ private fun FolioReaderPageViewport(
                         error = pageError,
                         zoom = pageTransform.zoom,
                         pan = pageTransform.pan,
-                        lampIntensity = if (
-                            pageNumber in lampVisiblePages &&
-                            lampEnabled &&
-                            !viewer.isPrivacyVeilActive
-                        ) lampProgress else 0f,
                         onTransform = { gestureZoom, gesturePan ->
                             onTransform(pageNumber, gestureZoom, gesturePan)
                         },
@@ -848,7 +843,6 @@ private fun FolioReaderPage(
     error: String?,
     zoom: Float,
     pan: Offset,
-    lampIntensity: Float,
     onTransform: (Float, Offset) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -888,25 +882,6 @@ private fun FolioReaderPage(
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (lampIntensity > 0.001f) {
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        val strength = (lampIntensity * 0.055f).coerceIn(0f, 0.05f)
-                        val center = Offset(size.width * 0.94f, size.height * 0.03f)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFFFFE5A9).copy(alpha = strength),
-                                    Color(0xFFFFE5A9).copy(alpha = strength * 0.24f),
-                                    Color.Transparent,
-                                ),
-                                center = center,
-                                radius = size.minDimension * 0.48f,
-                            ),
-                            radius = size.minDimension * 0.48f,
-                            center = center,
-                        )
-                    }
-                }
             }
         } else {
             Column(
