@@ -113,3 +113,11 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Added a static, low-opacity water-drop/lens highlight layer using Compose Canvas. Three restrained radial lens bodies and curved opal edge glints are placed over the nature atmosphere; no animation, blur claim, pointer interception or content-layer decoration is introduced.
 - The detail layer is composed only when the approved natural photo variant is active: Welcome lake and authenticated Owner Overview/Documents. Connection, Recipient, secondary Owner routes and protected Reader remain free of photo/lens overlays.
 - Re-read the updated root and surface files from GitHub after both commits. This remains source-only; no build or rendered visual acceptance was run.
+## 2026-12-07 — Continued light-only and material-hierarchy pass
+
+- Android edge-to-edge status and navigation bars now explicitly use light-system-bar styling with transparent scrims. The platform theme sets light status/navigation icon appearance and matches the pearl canvas. Android forced-dark rendering is disabled at application level so device dark mode cannot recolor the app.
+- The connection form now uses the stable G3 porcelain information surface rather than the G1 navigation/functional-glass surface. This follows the cross-OS material hierarchy: selected controls/navigation may be translucent; forms and dense information remain stable and readable.
+- Increased the authenticated Owner Overview/Documents misty-forest layer from 13% to 21% opacity, remaining under the bounded 28% photo-loader ceiling and the authored opal lens highlights. Welcome retains the alpine-lake treatment. The Reader remains scenery-free and matte.
+- Lowered the G1 signature surface fill to 74% porcelain opacity while retaining the white/cyan/lilac edge treatment and directional sheen, increasing the milky opalescent material impression without applying glass to dense G3 content.
+- Re-read the updated MainActivity, AndroidManifest, platform theme, connection screen, experience root and surface source from GitHub. The light-only theme/tokens contain no system-dark selector, dark palette or luminance-driven dark branch.
+- These are source-level changes only. Gradle, compile, lint, test, CI, screenshots, emulator and APK were not run; the user's UI-completion gate remains in force.
