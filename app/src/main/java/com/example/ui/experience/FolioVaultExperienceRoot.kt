@@ -576,6 +576,10 @@ fun FolioVaultExperienceRoot(
                     onRecipientSelected = {
                         workspace = FolioExperienceWorkspace.RECIPIENT.name
                     },
+                    onChangeServer = {
+                        connectionSetupError = null
+                        workspace = FolioExperienceWorkspace.CONNECTION.name
+                    },
                     renderVaultPortal = renderHeavyVisuals,
                     modifier = modifier,
                 )
