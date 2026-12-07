@@ -138,6 +138,5 @@ fun FolioExperienceAuthorizationReveal(
                 Text("Return to workspace selection")
             }
         }
-        }
     }
 }
