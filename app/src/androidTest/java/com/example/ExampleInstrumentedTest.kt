@@ -91,8 +91,10 @@ class FolioVaultStartupInstrumentedTest {
                 composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
-            runCatching {
+            try {
                 composeRule.onRoot(useUnmergedTree = true).printToLog("FOLIO_OWNER_ROUTE_TIMEOUT")
+            } catch (_: Throwable) {
+                // Preserve the original route timeout if diagnostic printing also fails.
             }
             throw failure
         }
@@ -176,8 +178,10 @@ class FolioVaultStartupInstrumentedTest {
                 composeRule.onAllNodesWithText("Bind this device").fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
-            runCatching {
+            try {
                 composeRule.onRoot(useUnmergedTree = true).printToLog("FOLIO_RECIPIENT_ROUTE_TIMEOUT")
+            } catch (_: Throwable) {
+                // Preserve the original route timeout if diagnostic printing also fails.
             }
             throw failure
         }
