@@ -957,7 +957,7 @@ private fun FolioReaderPage(
                         val warmLight = Brush.radialGradient(
                             colors = listOf(
                                 warmColor.copy(
-                                    alpha = 0.12f * lampProgress.coerceIn(0f, 1f) * lampIntensity.coerceIn(0f, 1f),
+                                    alpha = 0.18f * lampProgress.coerceIn(0f, 1f) * lampIntensity.coerceIn(0f, 1f),
                                 ),
                                 Color.Transparent,
                             ),
@@ -1223,7 +1223,12 @@ private fun FolioPhysicalLamp(
             .size(width = 96.dp, height = 128.dp)
             .semantics {
                 contentDescription = "Hanging reading lamp"
-                stateDescription = if (isOn) "Lowered and illuminated" else "Retracted and off"
+                stateDescription = when {
+                    progress <= 0.12f -> "Retracted"
+                    intensity <= 0.01f -> "Lowered with illumination off"
+                    isOn -> "Lowered and illuminated"
+                    else -> "Moving"
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
