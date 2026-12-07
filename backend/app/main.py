@@ -41,6 +41,7 @@ from app.models import (
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
 from app.chat_routes import router as chat_router
+from app.renewal import router as renewal_router, renewal_access_window_or_raise
 from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
     ActivateRequest,
@@ -220,6 +221,7 @@ app = FastAPI(
 )
 
 app.include_router(chat_router)
+app.include_router(renewal_router)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -819,6 +821,7 @@ def activate_device(
         ttl_seconds=settings.TOKEN_TTL_SECONDS,
         now=now,
     )
+    device.access_expires_at = token_expires_at
     db.commit()
 
     return ActivateResponse(
@@ -988,13 +991,23 @@ def exchange_signed_challenge_for_token(
             detail={"code": "INVALID_SIGNATURE", "message": "Device private key proof-of-possession failed."},
         )
 
+    # Device-key proof is valid. Refreshing a lost in-memory token cannot extend
+    # the server-owned 24-hour access window.
+    approved_until = renewal_access_window_or_raise(
+        db=db,
+        device=device,
+        document=doc,
+        now=now,
+        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+    )
+    remaining_ttl = max(1, int(approved_until.timestamp()) - int(now.timestamp()))
     device.last_seen_at = now
     token, token_expires_at = issue_access_token(
         device_id=device.id,
         document_id=doc.id,
         activation_ref=device.activation_ref,
         signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        ttl_seconds=remaining_ttl,
         now=now,
     )
     db.commit()
