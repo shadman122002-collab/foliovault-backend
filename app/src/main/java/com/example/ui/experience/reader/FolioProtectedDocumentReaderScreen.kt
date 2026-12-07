@@ -1165,7 +1165,8 @@ private fun FolioPhysicalLamp(
             .semantics {
                 contentDescription = "Hanging reading lamp"
                 stateDescription = when {
-                    progress <= 0.12f -> "Retracted"
+                    progress <= 0.001f -> "Retracted"
+                    progress < FOLIO_READER_LAMP_EXTENDED - 0.01f -> "Moving"
                     intensity <= 0.01f -> "Lowered with illumination off"
                     isOn -> "Lowered and illuminated"
                     else -> "Moving"
