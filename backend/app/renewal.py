@@ -126,6 +126,7 @@ def _renewal_item(db: Session, item: RenewalRequest) -> RenewalRequestItem | Non
 def _notification_item(item: VaultNotification) -> VaultNotificationItem:
     return VaultNotificationItem(
         id=item.id,
+        device_id=item.device_id,
         audience=item.audience,  # type: ignore[arg-type]
         notification_type=item.notification_type,
         title=item.title,
