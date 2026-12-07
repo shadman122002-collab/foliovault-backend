@@ -790,6 +790,11 @@ private fun FolioReaderBookControls(
                 Spacer(Modifier.size(FolioExperienceSpace.Xs))
                 Text("Reset zoom")
             }
+            Text(
+                "Tap any page to toggle 2× zoom; tap again to reset that page.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioExperienceColors.InkSecondary,
+            )
         }
     }
 }
