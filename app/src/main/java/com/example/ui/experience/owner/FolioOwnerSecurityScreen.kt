@@ -148,7 +148,10 @@ fun FolioOwnerSecurityScreen(
                     Text("Change Owner passphrase")
                 }
             } else {
-                FolioG3ContentSurface(Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
+                ) {
                     OutlinedTextField(
                         value = currentPassphrase,
                         onValueChange = {
