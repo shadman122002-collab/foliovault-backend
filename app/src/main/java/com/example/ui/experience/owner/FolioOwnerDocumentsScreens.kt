@@ -146,16 +146,32 @@ fun FolioOwnerOverviewScreen(
                 modifier = Modifier.weight(1f),
             )
         }
-        OwnerMetricSurface(
-            label = "Stored PDF data",
-            value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
-                "—"
-            } else {
-                formatOwnerFileSize(state.documents.sumOf { it.fileSizeBytes.toLong() })
-            },
-            icon = Icons.Outlined.Description,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+            OwnerMetricSurface(
+                label = "Recipients",
+                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
+                    "—"
+                } else {
+                    state.documents.map { it.recipientLabel.trim() }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .size
+                        .toString()
+                },
+                icon = Icons.Outlined.PersonOutline,
+                modifier = Modifier.weight(1f),
+            )
+            OwnerMetricSurface(
+                label = "Stored PDF data",
+                value = if (state.documents.isEmpty() && !state.documentsLoadError.isNullOrBlank()) {
+                    "—"
+                } else {
+                    formatOwnerFileSize(state.documents.sumOf { it.fileSizeBytes.toLong() })
+                },
+                icon = Icons.Outlined.Description,
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         FolioExperienceContentGroup(
             title = "Recent documents",
