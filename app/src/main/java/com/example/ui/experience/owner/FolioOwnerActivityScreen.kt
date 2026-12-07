@@ -276,12 +276,12 @@ fun FolioOwnerActivityScreen(
                         retryLabel = "Retry inbox",
                         onRetry = viewModel::refreshChatInbox,
                     )
-                } else if (unreadConversations.isEmpty()) {
+                } else if (unreadConversations.isEmpty() && state.activityNotifications.isNotEmpty()) {
                     FolioExperienceEmptyPanel(
                         title = "No unread chat activity",
                         detail = "There are no unread Recipient messages.",
                     )
-                } else {
+                } else if (unreadConversations.isNotEmpty()) {
                     unreadConversations.forEach { conversation ->
                         FolioG3ContentSurface(
                             modifier = Modifier.fillMaxWidth(),
@@ -346,6 +346,19 @@ fun FolioOwnerActivityScreen(
                 }
                 if (
                     state.activityNotifications.isEmpty() &&
+                    unreadConversations.isEmpty() &&
+                    !state.isActivityBusy &&
+                    !state.isChatBusy &&
+                    state.activityError.isNullOrBlank() &&
+                    state.chatError.isNullOrBlank()
+                ) {
+                    FolioExperienceEmptyPanel(
+                        title = "You're all caught up",
+                        detail = "There are no unread Recipient messages or new vault notifications.",
+                    )
+                } else if (
+                    state.activityNotifications.isEmpty() &&
+                    unreadConversations.isNotEmpty() &&
                     !state.isActivityBusy &&
                     state.activityError.isNullOrBlank()
                 ) {
