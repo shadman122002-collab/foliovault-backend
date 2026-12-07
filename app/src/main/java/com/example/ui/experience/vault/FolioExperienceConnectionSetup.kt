@@ -1,6 +1,7 @@
 package com.example.ui.experience.vault
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -53,19 +54,21 @@ fun FolioExperienceConnectionSetup(
     renderVaultPortal: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = FolioExperienceSpace.Lg,
-                vertical = FolioExperienceSpace.Xl,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val portalHeight = (maxHeight * 0.42f).coerceIn(190.dp, 420.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = FolioExperienceSpace.Lg,
+                    vertical = FolioExperienceSpace.Xl,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
         if (renderVaultPortal) {
             FolioExperienceVaultPortal(
                 progress = 0f,
@@ -73,7 +76,7 @@ fun FolioExperienceConnectionSetup(
                 animateCameraApproach = false,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 150.dp, max = 190.dp),
+                    .height(portalHeight),
             )
         } else {
             Icon(
@@ -160,5 +163,6 @@ fun FolioExperienceConnectionSetup(
             style = MaterialTheme.typography.bodySmall,
             color = FolioExperienceColors.InkSecondary,
         )
+        }
     }
 }
