@@ -39,6 +39,7 @@
 - Owner upload copy explicitly states that each upload creates one separate protected grant for one recipient.
 - The reader's first-page gate is limited to initial opening; it no longer blocks the continuous reader if page 1 is later evicted while other pages remain cached.
 - Initial and manually entered server URLs are health-checked before workspace selection. A failed health check returns the user to the connection form with an error rather than entering an unreachable vault.
+- The Recipient authorization reveal displays the consumed one-time vault code alongside the verified recipient/document label before the 3D mechanism completes. The code remains covered by the existing `FLAG_SECURE` policy and is cleared when the reveal is consumed or dismissed.
 
 ## Explicitly blocked or unresolved
 
