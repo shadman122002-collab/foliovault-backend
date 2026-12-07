@@ -1,5 +1,7 @@
 package com.example.ui.experience.owner
 
+import com.example.ui.experience.shared.formatFolioTimestamp
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -184,12 +186,12 @@ fun FolioOwnerActivityScreen(
                                 }
                             }
                             Text(
-                                "Requested: " + renewal.requestedAt,
+                                "Requested: " + formatFolioTimestamp(renewal.requestedAt),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = FolioExperienceColors.InkSecondary,
                             )
                             Text(
-                                "Decision deadline: " + renewal.decisionDeadline,
+                                "Decision deadline: " + formatFolioTimestamp(renewal.decisionDeadline),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = FolioExperienceColors.Warning,
                             )
@@ -256,7 +258,7 @@ fun FolioOwnerActivityScreen(
                             )
                         }
                         Text(notification.body, style = MaterialTheme.typography.bodyMedium)
-                        Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
+                        Text(formatFolioTimestamp(notification.createdAt), style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
                         if (!notification.isRead) {
                             androidx.compose.material3.TextButton(
                                 onClick = { viewModel.markActivityNotificationRead(notification.id) },
