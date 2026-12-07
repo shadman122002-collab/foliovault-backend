@@ -241,45 +241,47 @@ class OwnerViewModel(
     fun checkServiceHealth() {
         if (_uiState.value.isHealthBusy) return
         val serverUrl = _uiState.value.serverUrl
+
+        // Claim synchronously so connection setup cannot consume a stale health result.
+        _uiState.update {
+            it.copy(
+                isHealthBusy = true,
+                serviceHealth = null,
+                healthError = null,
+            )
+        }
+
         viewModelScope.launch {
             try {
-            _uiState.update {
-                it.copy(
-                    isHealthBusy = true,
-                    serviceHealth = null,
-                    healthError = null,
-                )
-            }
-            when (val result = repository.checkServiceHealth(serverUrl)) {
-                is VaultResult.Failure -> {
-                    _uiState.update {
-                        it.copy(isHealthBusy = false, healthError = result.message)
+                when (val result = repository.checkServiceHealth(serverUrl)) {
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(isHealthBusy = false, healthError = result.message)
+                        }
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isHealthBusy = false,
+                                serviceHealth = result.data,
+                                healthError = null,
+                            )
+                        }
                     }
                 }
-                is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isHealthBusy = false,
-                            serviceHealth = result.data,
-                            healthError = null,
-                        )
-                    }
-                }
-            }
-        
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 _uiState.update {
                     it.copy(
                         isHealthBusy = false,
+                        serviceHealth = null,
                         healthError = error.message ?: "Service health could not be checked.",
                     )
                 }
             }
         }
     }
-
     fun uploadPdf(
         pdfBytes: ByteArray,
         fileName: String,
