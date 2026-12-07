@@ -484,7 +484,7 @@ fun FolioRecipientDeviceProfileScreen(
         } else {
             FolioG3ContentSurface(Modifier.fillMaxWidth()) {
                 RecipientDetailLine("Bound documents", grants.bindings.size.toString())
-                RecipientDetailLine("Active in-memory tokens", grants.activeTokenDeviceIds.size.toString())
+                RecipientDetailLine("RAM token entries", grants.activeTokenDeviceIds.size.toString())
                 RecipientDetailLine("Access issues", grants.accessIssues.size.toString())
             }
             grants.bindings.forEach { binding ->
