@@ -88,3 +88,10 @@ The unresolved backend and acceptance items listed above remain real blockers, n
 - Navigation overflow menus use bounded opalescent acrylic styling. Owner unread-message badges are accessible and source-backed. Upload/security settings surfaces were refined to avoid nested or oversized glass-card stacks.
 - This remains source-only work. No Gradle build, compile, lint, unit/UI/instrumentation test, CI dispatch, emulator render, screenshot, APK or physical-device check was run. The test gate remains closed pending completion of the UI source and explicit user authorization.
 - The backend-dependent blockers remain unchanged: full server-side PDF pre-preparation/progress, remote folder CRUD, Owner 24-hour approval decisions, and general notification feed/push registration. UI states are explicit and do not fake these capabilities.
+
+## Source continuation update — 2026-12-07 (scene-atmosphere boundary)
+
+- Commit: `553e8356ccb51094cf84e92fcd850dc5fad3717d`.
+- Corrected the G0 natural-photo routing in `FolioVaultExperienceRoot.kt` to match the approved material/asset specification: the alpine lake appears only on Welcome/role selection; the misty forest appears only on authenticated Owner Overview and Documents; the connection form, Recipient workspace, secondary Owner destinations and protected Reader remain photo-free.
+- Removed now-unreachable per-destination photo-alpha branches. The remaining photo opacity is selected only by the two permitted scene variants.
+- This is a source-level presentation correction. No build, compile, lint, test, CI, emulator, screenshot, APK or device verification was run; the user's verification gate remains unchanged.
