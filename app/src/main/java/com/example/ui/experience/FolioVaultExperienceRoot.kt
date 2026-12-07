@@ -548,6 +548,7 @@ fun FolioVaultExperienceRoot(
             recipientState.activationRevealPending &&
                 selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> {
                 FolioExperienceAuthorizationReveal(
+                    vaultCode = recipientState.authorizationRevealCode,
                     authorizationTitle = selectedRecipientBinding?.recipientLabel
                         ?.takeIf { it.isNotBlank() }
                         ?: "This device is authorized",
