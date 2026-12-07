@@ -326,7 +326,7 @@ class OwnerViewModel(
                                 current.copy(
                                     uploadProgressPercent = percent,
                                     uploadStage = if (percent != null && percent >= 100) {
-                                        "Vault server preparing protected pages"
+                                        "Vault server finalizing protected document"
                                     } else {
                                         "Uploading PDF"
                                     },
