@@ -753,13 +753,17 @@ def revoke_device(
         prepared_pages = db.scalars(
             select(PreparedPage).where(PreparedPage.device_id == device.id)
         ).all()
-        blob_store = get_blob_store(settings)
+        try:
+            blob_store = get_blob_store(settings)
+        except Exception:
+            blob_store = None
         for prepared in prepared_pages:
-            try:
-                blob_store.delete_encrypted_blob(prepared.blob_key)
-            except Exception:
-                # The access check is revoked regardless; any surviving cache object is encrypted.
-                pass
+            if blob_store is not None:
+                try:
+                    blob_store.delete_encrypted_blob(prepared.blob_key)
+                except Exception:
+                    # The access check is revoked regardless; any surviving cache object is encrypted.
+                    pass
             db.delete(prepared)
         document = db.get(Document, device.document_id)
         db.add(
@@ -1165,6 +1169,7 @@ async def get_watermarked_page_image(
     document_id: str,
     page_number: int,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
     if auth.document.id != document_id:
