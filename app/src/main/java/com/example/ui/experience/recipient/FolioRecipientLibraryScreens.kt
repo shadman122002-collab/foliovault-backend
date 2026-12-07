@@ -429,6 +429,11 @@ fun FolioRecipientGrantDetailScreen(
             Spacer(Modifier.size(FolioExperienceSpace.Xs))
             Text("Renew access")
         }
+        Text(
+            "This refreshes the device's server-issued access token. It is separate from the Owner-controlled 24-hour renewal-approval workflow, which is not connected to the current backend yet.",
+            style = MaterialTheme.typography.bodySmall,
+            color = FolioExperienceColors.InkSecondary,
+        )
         OutlinedButton(
             onClick = onOpenChat,
             enabled = !state.isChatBusy,
