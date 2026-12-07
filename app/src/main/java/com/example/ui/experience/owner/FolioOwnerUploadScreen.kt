@@ -251,7 +251,7 @@ fun FolioOwnerUploadScreen(
                             Text("Finalizing encrypted document", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            "The server is validating the PDF, encrypting the source and storing the protected document. This API exposes no separate preparation percentage; protected page images are currently rendered securely on demand when a Recipient reads.",
+                            "The server validates and encrypts the uploaded PDF. After a Recipient activates this grant, the server prepares and encrypts its protected page images; that preparation progress appears in the Recipient app before the reader opens.",
                             style = MaterialTheme.typography.bodySmall,
                             color = FolioExperienceColors.InkSecondary,
                         )
