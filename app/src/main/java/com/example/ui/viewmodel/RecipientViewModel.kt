@@ -94,6 +94,9 @@ class RecipientViewModel(
                 statusBanner = null,
                 screenState = RecipientScreenState.Bootstrapping,
                 isAddingDocument = false,
+                activationCodeInput = "",
+                activationRevealPending = false,
+                authorizationRevealCode = null,
             )
         }
         viewModelScope.launch {
@@ -144,7 +147,15 @@ class RecipientViewModel(
     }
 
     fun updateServerUrl(value: String) {
-        _uiState.update { it.copy(serverUrl = value, errorBanner = null) }
+        _uiState.update {
+            it.copy(
+                serverUrl = value,
+                activationCodeInput = "",
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+                errorBanner = null,
+            )
+        }
     }
 
     fun updateActivationCode(value: String) {
