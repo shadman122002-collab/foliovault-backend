@@ -38,7 +38,7 @@ import com.example.security.PersistedDeviceBinding
 fun FolioRecipientActivityScreen(
     state: RecipientUiState,
     viewModel: RecipientViewModel,
-    binding: PersistedDeviceBinding?,
+    bindings: List<PersistedDeviceBinding>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,8 +46,8 @@ fun FolioRecipientActivityScreen(
     val activeCount = grants?.activeTokenDeviceIds?.size ?: 0
     val totalCount = grants?.bindings?.size ?: 0
 
-    LaunchedEffect(binding?.deviceId) {
-        binding?.let(viewModel::refreshNotifications)
+    LaunchedEffect(bindings.map { it.deviceId }) {
+        viewModel.refreshNotifications(bindings)
     }
 
     Column(
@@ -151,9 +151,9 @@ fun FolioRecipientActivityScreen(
             },
         )
         when {
-            binding == null -> FolioExperienceEmptyPanel(
-                title = "No active grant selected",
-                detail = "Open a connected protected grant to load notifications for its bound device.",
+            bindings.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No active grants",
+                detail = "Notifications will appear after a protected PDF is connected to this device.",
             )
             state.isNotificationsBusy && state.notifications.isEmpty() -> FolioExperienceLoadingPanel(
                 title = "Loading notifications",
@@ -191,7 +191,7 @@ fun FolioRecipientActivityScreen(
                     Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
                     if (!notification.isRead) {
                         androidx.compose.material3.TextButton(
-                            onClick = { binding?.let { viewModel.markNotificationRead(it, notification.id) } },
+                            onClick = { viewModel.markNotificationRead(bindings, notification) },
                         ) { Text("Mark as read") }
                     }
                 }
