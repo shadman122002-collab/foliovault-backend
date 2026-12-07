@@ -277,9 +277,11 @@ fun FolioVaultExperienceRoot(
         ownerState.isBusy,
         ownerState.hasLoadedDocuments,
         ownerState.isLoadingDocuments,
+        ownerState.serviceHealth,
     ) {
         if (selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             ownerState.isAuthenticated &&
+            ownerState.serviceHealth?.status == "ok" &&
             !ownerState.hasLoadedDocuments &&
             !ownerState.isLoadingDocuments &&
             !ownerState.isBusy
