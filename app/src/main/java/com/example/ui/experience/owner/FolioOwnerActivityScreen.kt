@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +64,10 @@ fun FolioOwnerActivityScreen(
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(viewModel, state.isAuthenticated) {
-        if (state.isAuthenticated) viewModel.refreshChatInbox()
+        if (state.isAuthenticated) {
+            viewModel.refreshActivity()
+            viewModel.refreshChatInbox()
+        }
     }
     val unreadConversations = state.chatConversations.filter { it.unreadCount > 0 }
     var selectedTab by rememberSaveable { mutableStateOf(FolioOwnerActivityTab.APPROVALS.name) }
@@ -89,7 +93,10 @@ fun FolioOwnerActivityScreen(
             trailing = {
                 if (tab == FolioOwnerActivityTab.NOTIFICATIONS) {
                     androidx.compose.material3.TextButton(
-                        onClick = viewModel::refreshChatInbox,
+                        onClick = {
+                            viewModel.refreshActivity()
+                            viewModel.refreshChatInbox()
+                        },
                         enabled = !state.isChatBusy,
                     ) {
                         Text("Refresh")
@@ -129,32 +136,90 @@ fun FolioOwnerActivityScreen(
             FolioOwnerActivityTab.APPROVALS -> {
                 FolioExperienceSectionHeading(
                     title = "24-hour renewal approvals",
-                    supportingText = "Review a recipient's renewal request before a renewed access period is granted.",
+                    supportingText = "Review a signed request before a new 24-hour access period is granted.",
                 )
-                FolioG3ContentSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(FolioExperienceSpace.Lg),
-                ) {
-                    Icon(
-                        Icons.Outlined.VerifiedUser,
-                        contentDescription = null,
-                        tint = FolioExperienceColors.BlueCoreDeep,
-                        modifier = Modifier.size(30.dp),
+                if (state.isActivityBusy && state.renewalRequests.isEmpty()) {
+                    FolioExperienceLoadingPanel(
+                        title = "Loading renewal requests",
+                        detail = "Checking the vault server for pending Recipient approvals.",
                     )
-                    Text("Owner-controlled access renewal", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "A future request will identify the recipient grant, current access state, request time and 24-hour decision window. Approval or denial must be verified by the vault server.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = FolioExperienceColors.InkSecondary,
+                } else if (state.renewalRequests.isEmpty() && !state.activityError.isNullOrBlank()) {
+                    FolioExperienceErrorPanel(
+                        title = "Approval inbox could not be loaded",
+                        detail = state.activityError,
+                        retryLabel = "Retry approvals",
+                        onRetry = viewModel::refreshActivity,
                     )
+                } else if (state.renewalRequests.isEmpty()) {
+                    FolioExperienceEmptyPanel(
+                        title = "No pending renewal requests",
+                        detail = "When a Recipient's 24-hour access period ends, their device-key signed request will appear here.",
+                    )
+                } else {
+                    state.renewalRequests.forEach { renewal ->
+                        FolioG3ContentSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.VerifiedUser,
+                                    contentDescription = null,
+                                    tint = FolioExperienceColors.BlueCoreDeep,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                                Column {
+                                    Text(renewal.documentTitle, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        renewal.recipientLabel + " · " + renewal.deviceLabel,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = FolioExperienceColors.InkSecondary,
+                                    )
+                                }
+                            }
+                            Text(
+                                "Requested: " + renewal.requestedAt,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioExperienceColors.InkSecondary,
+                            )
+                            Text(
+                                "Decision deadline: " + renewal.decisionDeadline,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FolioExperienceColors.Warning,
+                            )
+                            Text(
+                                "Device key: " + renewal.keyFingerprint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = FolioExperienceColors.InkSecondary,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
+                                Button(
+                                    onClick = { viewModel.decideRenewal(renewal.id, true) },
+                                    enabled = !state.isActivityBusy,
+                                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                                ) {
+                                    Text("Approve 24h")
+                                }
+                                OutlinedButton(
+                                    onClick = { viewModel.decideRenewal(renewal.id, false) },
+                                    enabled = !state.isActivityBusy,
+                                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                                ) {
+                                    Text("Deny")
+                                }
+                            }
+                        }
+                    }
                 }
-                FolioExperienceEmptyPanel(
-                    title = "Approval inbox is not connected",
-                    detail = "The current backend does not expose the 24-hour renewal-approval workflow yet. No requests are being hidden, and this screen cannot approve or deny access until that API is implemented.",
-                )
+                if (!state.activityError.isNullOrBlank() && state.renewalRequests.isNotEmpty()) {
+                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.ERROR)
+                }
                 FolioExperienceMessage(
-                    "The existing device-token renewal endpoint is separate from Owner approval. This screen does not simulate an approval.",
-                    kind = FolioExperienceMessageKind.WARNING,
+                    "Approval is enforced by the server. A decision grants or denies the next 24-hour access window.",
+                    kind = FolioExperienceMessageKind.INFO,
                 )
             }
             FolioOwnerActivityTab.NOTIFICATIONS -> {
@@ -162,6 +227,40 @@ fun FolioOwnerActivityScreen(
                     title = "Vault notifications",
                     supportingText = "Unread Recipient chat activity is loaded from the existing Owner inbox.",
                 )
+                if (state.isActivityBusy && state.activityNotifications.isEmpty()) {
+                    FolioExperienceLoadingPanel(
+                        title = "Loading vault notifications",
+                        detail = "Fetching server-backed renewal and access activity.",
+                    )
+                }
+                if (!state.activityError.isNullOrBlank()) {
+                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.ERROR)
+                }
+                state.activityNotifications.forEach { notification ->
+                    FolioG3ContentSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(FolioExperienceSpace.Md),
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(notification.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(
+                                if (notification.isRead) "Read" else "New",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (notification.isRead) FolioExperienceColors.InkSecondary else FolioExperienceColors.BlueCoreDeep,
+                            )
+                        }
+                        Text(notification.body, style = MaterialTheme.typography.bodyMedium)
+                        Text(notification.createdAt, style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.InkSecondary)
+                        if (!notification.isRead) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { viewModel.markActivityNotificationRead(notification.id) },
+                            ) { Text("Mark as read") }
+                        }
+                    }
+                }
                 if (state.isChatBusy && state.chatConversations.isEmpty()) {
                     FolioExperienceLoadingPanel(
                         title = "Loading unread activity",
