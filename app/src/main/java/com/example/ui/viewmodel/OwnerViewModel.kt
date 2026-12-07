@@ -85,6 +85,34 @@ class OwnerViewModel(
         _uiState.update { it.copy(serverUrl = value, errorBanner = null) }
     }
 
+    /**
+     * Persist the initial server choice before the user enters the vault.
+     * URL validation remains centralized in VaultRepository; this stores no credentials.
+     */
+    fun persistConnectionServerUrl(onComplete: (String?) -> Unit) {
+        val normalizedUrl = repository.currentServerUrlOrDefault(_uiState.value.serverUrl).getOrElse {
+            val message = it.message ?: "Enter a valid HTTPS vault server URL."
+            _uiState.update { state -> state.copy(errorBanner = message) }
+            onComplete(message)
+            return
+        }
+        viewModelScope.launch {
+            try {
+                repository.saveServerUrl(normalizedUrl)
+                _uiState.update { state ->
+                    state.copy(serverUrl = normalizedUrl, errorBanner = null)
+                }
+                onComplete(null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                val message = "The vault server address could not be saved on this device. Check local storage and retry."
+                _uiState.update { state -> state.copy(errorBanner = message) }
+                onComplete(message)
+            }
+        }
+    }
+
     fun updatePassphrase(value: String) {
         _uiState.update { it.copy(passphraseInput = value.take(256), errorBanner = null) }
     }
