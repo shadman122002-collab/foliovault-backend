@@ -88,16 +88,6 @@ fun FolioRecipientHomeScreen(
         FolioExperienceSectionHeading(
             title = "My folder",
             supportingText = "Protected PDFs assigned to this device, each with its own server-authorized grant.",
-            trailing = {
-                OutlinedButton(
-                    onClick = onOpenProfile,
-                    enabled = !state.isBusy,
-                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                ) {
-                    Icon(Icons.Outlined.PersonOutline, contentDescription = null)
-                    Text("Profile")
-                }
-            },
         )
 
         when {
