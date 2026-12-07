@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -263,6 +266,7 @@ fun FolioOwnerDocumentsScreen(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var groupByRecipient by rememberSaveable { mutableStateOf(true) }
     val filtered = remember(state.documents, query) {
         val term = query.trim().lowercase(Locale.ROOT)
         if (term.isEmpty()) state.documents
@@ -271,6 +275,11 @@ fun FolioOwnerDocumentsScreen(
                 document.recipientLabel.lowercase(Locale.ROOT).contains(term) ||
                 document.ownerNote.lowercase(Locale.ROOT).contains(term)
         }
+    }
+    val recipientGroups = remember(filtered) {
+        filtered.groupBy { document ->
+            document.recipientLabel.trim().ifBlank { "No recipient label" }
+        }.toSortedMap()
     }
 
     Column(
@@ -281,7 +290,7 @@ fun FolioOwnerDocumentsScreen(
     ) {
         FolioExperienceSectionHeading(
             title = "Documents",
-            supportingText = "Searches the records already loaded for this Owner session.",
+            supportingText = "Search the Owner records or browse them as recipient collections.",
             trailing = {
                 TextButton(onClick = onRefresh, enabled = !state.isBusy) { Text("Refresh") }
             },
@@ -294,6 +303,21 @@ fun FolioOwnerDocumentsScreen(
             label = { Text("Search documents") },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
+        ) {
+            FilterChip(
+                selected = !groupByRecipient,
+                onClick = { groupByRecipient = false },
+                label = { Text("All documents") },
+            )
+            FilterChip(
+                selected = groupByRecipient,
+                onClick = { groupByRecipient = true },
+                label = { Text("Recipient groups") },
+            )
+        }
         when {
             state.isLoadingDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel("Loading documents")
             !state.hasLoadedDocuments && state.documents.isEmpty() -> FolioExperienceLoadingPanel(
@@ -328,18 +352,42 @@ fun FolioOwnerDocumentsScreen(
                         FolioExperienceMessageKind.WARNING,
                     )
                 }
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 256.dp),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
-                    horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
-                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
-                ) {
-                    items(filtered, key = { it.documentId }) { document ->
-                        FolioOwnerDocumentRow(
-                            document = document,
-                            onClick = { onOpenDocument(document.documentId) },
-                        )
+                if (groupByRecipient) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+                        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                    ) {
+                        recipientGroups.forEach { (recipientLabel, documents) ->
+                            item(key = "recipient:$recipientLabel") {
+                                FolioExperienceSectionHeading(
+                                    title = recipientLabel,
+                                    supportingText = documents.size.toString() + " protected " +
+                                        if (documents.size == 1) "document" else "documents",
+                                )
+                            }
+                            listItems(documents, key = { it.documentId }) { document ->
+                                FolioOwnerDocumentRow(
+                                    document = document,
+                                    onClick = { onOpenDocument(document.documentId) },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 256.dp),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
+                        horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                        verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
+                    ) {
+                        items(filtered, key = { it.documentId }) { document ->
+                            FolioOwnerDocumentRow(
+                                document = document,
+                                onClick = { onOpenDocument(document.documentId) },
+                            )
+                        }
                     }
                 }
             }
