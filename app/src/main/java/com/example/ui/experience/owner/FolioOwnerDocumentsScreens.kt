@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
@@ -77,6 +78,7 @@ fun FolioOwnerOverviewScreen(
     onOpenDevices: () -> Unit,
     onOpenChat: () -> Unit,
     onUpload: () -> Unit,
+    onOpenActivity: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -93,8 +95,22 @@ fun FolioOwnerOverviewScreen(
             title = "Your vault",
             supportingText = "Documents and devices managed by this Owner session.",
             trailing = {
-                OutlinedButton(onClick = viewModel::refreshDocuments, enabled = !state.isBusy) {
-                    Text(if (state.isLoadingDocuments) "Refreshing…" else "Refresh")
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs)) {
+                    OutlinedButton(
+                        onClick = onOpenActivity,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Icon(Icons.Outlined.NotificationsNone, contentDescription = null)
+                        Text("Activity")
+                    }
+                    OutlinedButton(
+                        onClick = viewModel::refreshDocuments,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text(if (state.isLoadingDocuments) "Refreshing…" else "Refresh")
+                    }
                 }
             },
         )
