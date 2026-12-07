@@ -275,9 +275,34 @@ fun FolioRecipientLibraryScreen(
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         )
         when {
+            state.screenState == RecipientScreenState.Bootstrapping -> FolioExperienceLoadingPanel(
+                title = "Loading your folder",
+                detail = "Reading encrypted grant records stored for this device.",
+            )
+            state.screenState is RecipientScreenState.BootstrapFailed -> FolioExperienceErrorPanel(
+                title = "Recipient grants are unavailable",
+                detail = state.screenState.reason,
+                retryLabel = "Retry local access",
+                onRetry = onRetryLocalAccess,
+            )
+            state.screenState == RecipientScreenState.NeedsActivation -> FolioExperienceEmptyPanel(
+                title = "Your folder is empty",
+                detail = "A protected PDF appears after a valid one-time activation is accepted.",
+                actionLabel = "Add document",
+                onAction = onAddDocument,
+                actionEnabled = !state.isBusy,
+            )
+            state.screenState is RecipientScreenState.Revoked -> FolioExperienceEmptyPanel(
+                title = "Document access revoked",
+                detail = state.screenState.reason,
+            )
+            state.screenState is RecipientScreenState.Disabled -> FolioExperienceEmptyPanel(
+                title = "Document access disabled",
+                detail = state.screenState.reason,
+            )
             grants == null -> FolioExperienceErrorPanel(
                 title = "Recipient grants are unavailable",
-                detail = state.errorBanner ?: "Retry local bootstrap to read the encrypted grant list.",
+                detail = state.errorBanner ?: "The encrypted grant list could not be read.",
                 retryLabel = "Retry local access",
                 onRetry = onRetryLocalAccess,
             )
