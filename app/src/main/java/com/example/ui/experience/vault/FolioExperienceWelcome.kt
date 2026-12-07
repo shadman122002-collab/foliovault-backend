@@ -88,7 +88,7 @@ fun FolioExperienceWelcome(
                         color = FolioExperienceColors.InkPrimary,
                         textAlign = TextAlign.Center,
                     )
-                    if (FOLIO_NATURAL_PHOTO_CREDITS.isNotBlank()) {
+                    if (renderVaultPortal && FOLIO_NATURAL_PHOTO_CREDITS.isNotBlank()) {
                         Spacer(Modifier.height(FolioExperienceSpace.Xxs))
                         Text(
                             FOLIO_NATURAL_PHOTO_CREDITS,
