@@ -85,7 +85,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun ownerRouteShowsPassphraseGateWithoutAuthenticating() {
-        composeRule.onNodeWithText("Owner space").performClick()
+        composeRule.onNodeWithText("Owner space").assertIsDisplayed().performClick()
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -172,7 +172,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun recipientRouteLoadsDeviceActivationFormWithoutUsingAnActivationCode() {
-        composeRule.onNodeWithText("Recipient access").performClick()
+        composeRule.onNodeWithText("Recipient access").assertIsDisplayed().performClick()
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {

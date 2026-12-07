@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,14 @@ fun FolioExperienceWelcome(
     renderVaultPortal: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    // Keep role actions within the initial phone viewport; larger displays retain the full portal.
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val portalHeight = when {
+        screenHeightDp < 700 -> 180.dp
+        screenHeightDp < 820 -> 240.dp
+        else -> 300.dp
+    }
+
     FolioVaultAtmosphere(
         scene = FolioAtmosphereScene.WELCOME,
         modifier = modifier.fillMaxSize(),
@@ -71,7 +80,7 @@ fun FolioExperienceWelcome(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp),
+                    .height(portalHeight),
             ) {
                 if (renderVaultPortal) {
                     val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
