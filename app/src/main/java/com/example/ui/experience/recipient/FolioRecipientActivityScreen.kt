@@ -70,7 +70,7 @@ fun FolioRecipientActivityScreen(
             )
             Text("Current access", style = MaterialTheme.typography.titleLarge)
             Text(
-                "$activeCount of $totalCount document grants have a valid in-memory token in this app session.",
+                "RAM access tokens are currently present for $activeCount of $totalCount document grants. The vault server remains authoritative for expiry and revocation when access is renewed or a document is opened.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = FolioExperienceColors.InkSecondary,
             )
