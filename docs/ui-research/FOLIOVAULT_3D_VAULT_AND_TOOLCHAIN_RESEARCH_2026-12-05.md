@@ -168,7 +168,7 @@ Current source mapping:
 - One `LaunchedEffect(lampEnabled, closeRequested, viewer.isPrivacyVeilActive)` selects a target of 1 when the Lamp is enabled and the Reader is active, or 0 when retracted, closing or privacy-veiled. The same `lampTravel.value` is passed to `ReaderLampLightV2`.
 - `ReaderLampLightV2(progress)` derives the suspension-cable endpoint and length from `66.dp * progress`; the shade/body top position is derived from that same cable length.
 - Connector, shade/body fill and highlight, bulb centre, bulb glow and bulb opacity all derive from the same progress value.
-- The PDF page-light radial gradient is drawn by the same Lamp renderer and its intensity is also multiplied by the same progress. Its alpha is deliberately low to preserve protected PDF text readability.
+- The same progress drives a separate low-intensity warm radial `BlendMode.Screen` composition over each displayed page layer. This is a display-only Canvas pass: the protected source bitmap is never mutated, replaced, exported or persisted. Privacy veil forces the page-light intensity to zero; the low alpha is chosen to preserve text readability.
 - Retraction reverses the same progress toward zero; body, bulb, cable length and page illumination fade/retract together. If system animator motion is disabled, the progress snaps to its endpoint.
 - In book-fold Reader layout, Lamp controls are in the left control pane; the protected server-rendered PDF page workspace and Lamp/page-light overlay are in the right pane. Compact layout uses compact Reader controls and a full-width page area.
 
