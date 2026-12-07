@@ -232,7 +232,7 @@ private fun OwnerMetricSurface(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
 ) {
-    FolioG1SignatureSurface(modifier = modifier, contentPadding = PaddingValues(FolioExperienceSpace.Md)) {
+    FolioG3ContentSurface(modifier = modifier, contentPadding = PaddingValues(FolioExperienceSpace.Md)) {
         Icon(icon, contentDescription = null, tint = FolioExperienceColors.BlueCoreDeep)
         Text(value, style = MaterialTheme.typography.headlineMedium, color = FolioExperienceColors.InkPrimary)
         Text(label, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary)
