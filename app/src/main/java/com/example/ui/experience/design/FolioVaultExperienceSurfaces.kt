@@ -1,6 +1,7 @@
 package com.example.ui.experience.design
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 
 enum class FolioAtmosphereScene {
@@ -209,4 +213,57 @@ fun FolioExperienceScrollableContent(
             .padding(contentPadding),
         content = content,
     )
+}
+
+
+/**
+ * A restrained water-drop/lens finish for nature-atmosphere scenes only.
+ * It is a static highlight layer: no blur is faked, no content is intercepted,
+ * and dense information surfaces remain responsible for their own contrast.
+ */
+@Composable
+fun FolioVaultAtmosphereDetails(
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val span = size.minDimension
+        val droplets = listOf(
+            Triple(Offset(size.width * 0.14f, size.height * 0.24f), span * 0.105f, 0.72f),
+            Triple(Offset(size.width * 0.84f, size.height * 0.18f), span * 0.072f, 0.52f),
+            Triple(Offset(size.width * 0.78f, size.height * 0.78f), span * 0.12f, 0.42f),
+        )
+        droplets.forEach { (center, radius, strength) ->
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.16f * strength),
+                        Color.White.copy(alpha = 0.055f * strength),
+                        Color.Transparent,
+                    ),
+                    center = center,
+                    radius = radius,
+                ),
+                radius = radius,
+                center = center,
+            )
+            drawArc(
+                color = Color.White.copy(alpha = 0.24f * strength),
+                startAngle = 205f,
+                sweepAngle = 92f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius * 0.82f, center.y - radius * 0.82f),
+                size = Size(radius * 1.64f, radius * 1.64f),
+                style = Stroke(width = (span * 0.0018f).coerceAtLeast(0.7f)),
+            )
+            drawArc(
+                color = FolioExperienceColors.OpalCyan.copy(alpha = 0.11f * strength),
+                startAngle = 24f,
+                sweepAngle = 76f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius * 0.82f, center.y - radius * 0.82f),
+                size = Size(radius * 1.64f, radius * 1.64f),
+                style = Stroke(width = (span * 0.0014f).coerceAtLeast(0.6f)),
+            )
+        }
+    }
 }
