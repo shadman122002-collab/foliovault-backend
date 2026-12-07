@@ -46,6 +46,7 @@
 - The current Android API and backend route sources do not expose an Owner 24-hour renewal-approval inbox/decision endpoint. The Owner Activity screen explains this and does not fake approval actions.
 - No in-app notification feed or push-registration endpoint is exposed. Owner and Recipient notification surfaces remain honest empty states.
 - No remote folder CRUD contract was confirmed. Owner documents are grouped by recipient label; Recipient My folder represents separate encrypted grants. Do not add fake remote folder creation.
+- **Server-side page pre-preparation remains a backend gap:** the current upload route validates page count, encrypts and stores the source PDF; the page endpoint renders each watermarked image on demand. The upload UI now describes this accurately instead of claiming that every protected page has already been prepared. The requested prepare-before-reader pipeline must be implemented after the UI phase.
 - Owner portrait is local device storage only; no server profile-image sync is confirmed.
 - Exact later Lamp timings/dimensions and optional break-time behavior remain unresolved because the saved master text is truncated. Current values are engineering defaults, not claimed exact source requirements.
 - CDN photo availability, final composite contrast, font scaling, TalkBack, reduced-motion behavior, SceneView performance, foldable posture and all rendered visual acceptance still require the post-UI verification stage.
