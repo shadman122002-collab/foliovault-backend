@@ -239,7 +239,7 @@ fun FolioOwnerUploadScreen(
                         )
                     }
                 }
-                state.uploadStage == "Vault server preparing protected pages" -> {
+                state.uploadStage == "Vault server finalizing protected document" -> {
                     FolioG3ContentSurface(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(FolioExperienceSpace.Md),
@@ -249,10 +249,10 @@ fun FolioOwnerUploadScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text("Vault server preparing protected pages", style = MaterialTheme.typography.titleMedium)
+                            Text("Finalizing encrypted document", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            "The upload is complete. The server is preparing the document; no estimated percentage is reported until the server exposes preparation telemetry.",
+                            "The server is validating the PDF, encrypting the source and storing the protected document. This API exposes no separate preparation percentage; protected page images are currently rendered securely on demand when a Recipient reads.",
                             style = MaterialTheme.typography.bodySmall,
                             color = FolioExperienceColors.InkSecondary,
                         )
