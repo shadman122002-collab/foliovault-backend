@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
-import com.example.ui.experience.design.FolioG1SignatureSurface
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
@@ -146,9 +145,9 @@ fun FolioOwnerUploadScreen(
             supportingText = "The original file is sent to the vault service for protected processing. It is not retained in the app's document cache.",
         )
 
-        FolioG1SignatureSurface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(FolioExperienceSpace.Lg),
+            verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
         ) {
             FolioExperienceSectionHeading(
                 title = "1. Choose the source file",
