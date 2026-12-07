@@ -87,6 +87,7 @@ def get_document_preparation(
         should_start = True
     elif item.status == "processing" and ensure_utc(item.updated_at) < now - timedelta(minutes=3):
         item.status = "pending"
+        item.worker_token = None
         item.updated_at = now
         db.commit()
         should_start = True
@@ -96,6 +97,7 @@ def get_document_preparation(
         should_start = True
     elif item.status == "cancelled" and not auth.device.is_revoked and auth.document.is_enabled:
         item.status = "pending"
+        item.worker_token = None
         item.last_error = None
         item.updated_at = now
         db.commit()
