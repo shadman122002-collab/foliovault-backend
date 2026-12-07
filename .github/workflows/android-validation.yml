@@ -132,24 +132,103 @@ jobs:
           # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set +e
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
-            test_status=$?
-            mkdir -p app/build/outputs/connected_android_test_additional_output
-            adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1
-            adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1
-            adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1
 
-            if [ "$test_status" -ne 0 ]; then
-              echo "::group::Instrumented test XML reports"
-              find app/build -path '*androidTest*' -type f -name '*.xml' -print -exec sed -n '1,240p' {} \; 2>/dev/null || true
-              echo "::endgroup::"
-              echo "::group::Relevant Android runtime logcat"
-              grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process:|Instrumentation|Exception|AssertionError" app/build/outputs/connected_android_test_additional_output/logcat.txt | tail -n 160 || true
-              echo "::endgroup::"
-            fi
+      - name: Print instrumented Android test failures
+        if: always() && inputs.run_instrumented_tests == true
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
 
-            exit "$test_status"
+          build = Path("app/build")
+          xml_reports = sorted(
+              path for path in build.rglob("*.xml")
+              if "androidTest" in str(path).lower()
+              or "connected" in str(path).lower()
+          )
+          html_reports = sorted(
+              path for path in build.rglob("index.html")
+              if "androidtests" in str(path).lower()
+          )
+
+          print("INSTRUMENTED XML REPORT FILES:")
+          for path in xml_reports:
+              print(f" - {path}")
+          print("INSTRUMENTED HTML REPORT FILES:")
+          for path in html_reports:
+              print(f" - {path}")
+
+          total = failures = errors = skipped = 0
+          details = []
+          for path in xml_reports:
+              try:
+                  root = ET.parse(path).getroot()
+              except (ET.ParseError, OSError) as exc:
+                  print(f"Could not parse {path}: {exc}")
+                  continue
+
+              for case in (node for node in root.iter()
+                           if node.tag.split("}")[-1] == "testcase"):
+                  total += 1
+                  classname = case.attrib.get("classname", "unknown class")
+                  name = case.attrib.get("name", "unknown test")
+                  children = list(case)
+                  problems = [
+                      node for node in children
+                      if node.tag.split("}")[-1] in ("failure", "error")
+                  ]
+                  if any(node.tag.split("}")[-1] == "skipped" for node in children):
+                      skipped += 1
+                  for problem in problems:
+                      kind = problem.tag.split("}")[-1]
+                      if kind == "failure":
+                          failures += 1
+                      else:
+                          errors += 1
+                      message = problem.attrib.get("message", "")
+                      stack = (problem.text or "").strip()
+                      detail = (
+                          f"{kind.upper()}: {classname}.{name}\n"
+                          f"Message: {message}\n{stack[:12000]}"
+                      )
+                      details.append(detail)
+                      print("\n" + "=" * 80)
+                      print(detail)
+                      print("=" * 80)
+
+          print(
+              f"INSTRUMENTED TEST TOTALS: tests={total}, "
+              f"failures={failures}, errors={errors}, skipped={skipped}"
+          )
+          summary = [
+              "## Instrumented Android test results",
+              "",
+              f"- Tests: {total}",
+              f"- Failures: {failures}",
+              f"- Errors: {errors}",
+              f"- Skipped: {skipped}",
+              "",
+          ]
+          for detail in details:
+              summary.extend([detail[:12000], ""])
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as target:
+                  target.write("\n".join(summary) + "\n")
+
+          if not xml_reports:
+              print("WARNING: No instrumented XML reports were found.")
+              for path in html_reports:
+                  try:
+                      content = path.read_text(encoding="utf-8", errors="replace")
+                      print(f"HTML report excerpt from {path}:")
+                      print(content[:16000])
+                  except OSError as exc:
+                      print(f"Could not read {path}: {exc}")
+          PY
 
       - name: Upload instrumented Android test reports and emulator logs
         if: always() && inputs.run_instrumented_tests == true
