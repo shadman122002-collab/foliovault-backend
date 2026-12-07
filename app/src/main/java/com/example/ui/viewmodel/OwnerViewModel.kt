@@ -169,18 +169,21 @@ class OwnerViewModel(
 
     fun refreshDocuments() {
         if (_uiState.value.isBusy) return
-        checkServiceHealth()
         val serverUrl = _uiState.value.serverUrl
+
+        // Claim the shared busy state before launching work so authentication and the
+        // workspace entry effect cannot start duplicate document-list requests.
+        _uiState.update {
+            it.copy(
+                isBusy = true,
+                isLoadingDocuments = true,
+                errorBanner = null,
+                documentsLoadError = null,
+            )
+        }
+
         viewModelScope.launch {
             try {
-            _uiState.update {
-                it.copy(
-                    isBusy = true,
-                    isLoadingDocuments = true,
-                    errorBanner = null,
-                    documentsLoadError = null,
-                )
-            }
             when (val res = repository.ownerListDocuments(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (res.code in OWNER_SESSION_FAILURE_CODES) {
