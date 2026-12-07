@@ -662,6 +662,58 @@ class VaultRepository(
     }
 
 
+    suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<RenewalRequestDto>> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid URL.")
+            }
+            safeApiCall { buildApi(normalized).ownerRenewalRequests("Bearer $token") }
+        }
+
+    suspend fun ownerDecideRenewal(
+        serverUrl: String,
+        requestId: String,
+        approve: Boolean,
+    ): VaultResult<RenewalRequestDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid URL.")
+        }
+        safeApiCall {
+            val api = buildApi(normalized)
+            if (approve) api.ownerApproveRenewal("Bearer $token", requestId)
+            else api.ownerDenyRenewal("Bearer $token", requestId)
+        }
+    }
+
+    suspend fun ownerNotifications(serverUrl: String): VaultResult<List<VaultNotificationDto>> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid URL.")
+            }
+            when (val result = safeApiCall { buildApi(normalized).ownerNotifications("Bearer $token") }) {
+                is VaultResult.Failure -> result
+                is VaultResult.Success -> VaultResult.Success(result.data.items)
+            }
+        }
+
+    suspend fun ownerMarkNotificationRead(
+        serverUrl: String,
+        notificationId: String,
+    ): VaultResult<VaultNotificationDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid URL.")
+        }
+        safeApiCall { buildApi(normalized).ownerMarkNotificationRead("Bearer $token", notificationId) }
+    }
+
     // --- Owner / Recipient text chat ---
     suspend fun ownerChatInbox(serverUrl: String): VaultResult<ChatInboxResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
@@ -814,6 +866,49 @@ class VaultRepository(
                 binding.documentId, ChatMessageCreateDto(body.trim()),
                 proof.data.authorization, proof.data.deviceId, proof.data.timestamp,
                 proof.data.nonce, proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientNotifications(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<List<VaultNotificationDto>> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/${binding.documentId}/notifications"
+        val proof = recipientChatProof(binding, "GET", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        when (val result = safeApiCall {
+            buildApi(binding.serverUrl).recipientNotifications(
+                binding.documentId,
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
+            )
+        }) {
+            is VaultResult.Failure -> result
+            is VaultResult.Success -> VaultResult.Success(result.data.items)
+        }
+    }
+
+    suspend fun recipientMarkNotificationRead(
+        binding: PersistedDeviceBinding,
+        notificationId: String,
+    ): VaultResult<VaultNotificationDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/${binding.documentId}/notifications/$notificationId/read"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientMarkNotificationRead(
+                binding.documentId,
+                notificationId,
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
             )
         }
     }
