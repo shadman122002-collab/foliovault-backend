@@ -215,18 +215,6 @@ fun FolioProtectedDocumentReaderScreen(
         pageTransforms = pageTransforms + (viewer.currentPage to FolioReaderPageTransform())
     }
 
-    fun previousPage() {
-        val page = (viewer.currentPage - 1).coerceAtLeast(1)
-        viewModel.navigateToPage(page)
-        scope.launch { listState.animateScrollToItem(page - 1) }
-    }
-
-    fun nextPage() {
-        val page = (viewer.currentPage + 1).coerceAtMost(viewer.totalPages)
-        viewModel.navigateToPage(page)
-        scope.launch { listState.animateScrollToItem(page - 1) }
-    }
-
     BackHandler(enabled = viewer.isOpen && !isClosing) {
         closeAfterLampRetracts()
     }
@@ -389,15 +377,11 @@ fun FolioProtectedDocumentReaderScreen(
                             onClose = ::closeAfterLampRetracts,
                         )
                         FolioReaderPageControls(
-                            currentPage = viewer.currentPage,
-                            totalPages = viewer.totalPages,
                             zoom = currentPageZoom,
                             interactionEnabled = interactionEnabled,
                             onZoomIn = ::zoomIn,
                             onZoomOut = ::zoomOut,
                             onZoomReset = ::resetZoom,
-                            onPrevious = ::previousPage,
-                            onNext = ::nextPage,
                         )
                     }
                     Spacer(
@@ -461,15 +445,11 @@ fun FolioProtectedDocumentReaderScreen(
                             .fillMaxWidth(),
                     )
                     FolioReaderPageControls(
-                        currentPage = viewer.currentPage,
-                        totalPages = viewer.totalPages,
                         zoom = currentPageZoom,
                         interactionEnabled = interactionEnabled,
                         onZoomIn = ::zoomIn,
                         onZoomOut = ::zoomOut,
                         onZoomReset = ::resetZoom,
-                        onPrevious = ::previousPage,
-                        onNext = ::nextPage,
                     )
                 }
             }
@@ -750,27 +730,6 @@ private fun FolioReaderBookControls(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(FolioExperienceSpace.Sm),
         ) {
-            Text("PAGE", style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs)) {
-                OutlinedButton(
-                    onClick = onPrevious,
-                    enabled = interactionEnabled && currentPage > 1,
-                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                ) { Text("Previous", style = MaterialTheme.typography.labelSmall) }
-                Button(
-                    onClick = onNext,
-                    enabled = interactionEnabled && currentPage < totalPages,
-                    modifier = Modifier.weight(1f).heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                ) { Text("Next", style = MaterialTheme.typography.labelSmall) }
-            }
-        }
-
-        FolioG3ContentSurface(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(FolioExperienceSpace.Sm),
-        ) {
             Text("ZOOM", style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1039,15 +998,11 @@ private fun FolioReaderPrivacyVeil(
 
 @Composable
 private fun FolioReaderPageControls(
-    currentPage: Int,
-    totalPages: Int,
     zoom: Float,
     interactionEnabled: Boolean,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
 ) {
     FolioG1SignatureSurface(
         modifier = Modifier
