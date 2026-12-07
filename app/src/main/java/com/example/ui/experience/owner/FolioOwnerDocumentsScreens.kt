@@ -26,12 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -95,21 +97,28 @@ fun FolioOwnerOverviewScreen(
             title = "Your vault",
             supportingText = "Documents and devices managed by this Owner session.",
             trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs)) {
-                    OutlinedButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xxs)) {
+                    IconButton(
                         onClick = onOpenActivity,
                         enabled = !state.isBusy,
-                        modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     ) {
-                        Icon(Icons.Outlined.NotificationsNone, contentDescription = null)
-                        Text("Activity")
+                        Icon(
+                            Icons.Outlined.NotificationsNone,
+                            contentDescription = "Open Owner activity and approvals",
+                        )
                     }
-                    OutlinedButton(
+                    IconButton(
                         onClick = viewModel::refreshDocuments,
                         enabled = !state.isBusy,
-                        modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                     ) {
-                        Text(if (state.isLoadingDocuments) "Refreshing…" else "Refresh")
+                        if (state.isLoadingDocuments) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh documents")
+                        }
                     }
                 }
             },
