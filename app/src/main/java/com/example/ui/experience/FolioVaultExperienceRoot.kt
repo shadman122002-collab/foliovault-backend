@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import com.example.ui.experience.owner.FolioOwnerSecurityScreen
 import com.example.ui.experience.owner.FolioOwnerUploadScreen
 import com.example.ui.experience.reader.FolioProtectedDocumentReaderScreen
 import com.example.ui.experience.recipient.FolioRecipientAccessScreen
+import com.example.ui.experience.recipient.FolioRecipientActivityScreen
 import com.example.ui.experience.recipient.FolioRecipientChatPicker
 import com.example.ui.experience.recipient.FolioRecipientConversationScreen
 import com.example.ui.experience.recipient.FolioRecipientDeviceProfileScreen
@@ -121,6 +123,7 @@ private enum class FolioRecipientDestination(
     HOME("home", "Home", "Home", Icons.Outlined.Dashboard),
     LIBRARY("library", "My folder", "Folder", Icons.Outlined.FolderOpen),
     MESSAGES("messages", "Messages", "Chat", Icons.Outlined.ChatBubbleOutline),
+    ACTIVITY("activity", "Activity", "Activity", Icons.Outlined.NotificationsNone),
     PROFILE("profile", "This device", "Device", Icons.Outlined.PersonOutline),
 }
 
@@ -997,6 +1000,12 @@ fun FolioVaultExperienceRoot(
                                         }
                                     }
                                 }
+
+                                FolioRecipientDestination.ACTIVITY.id -> FolioRecipientActivityScreen(
+                                    state = recipientState,
+                                    onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
 
                                 FolioRecipientDestination.PROFILE.id -> FolioRecipientDeviceProfileScreen(
                                     state = recipientState,
