@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +50,7 @@ fun FolioExperienceConnectionSetup(
     errorMessage: String?,
     onServerUrlChange: (String) -> Unit,
     onContinue: () -> Unit,
+    renderVaultPortal: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -66,12 +66,23 @@ fun FolioExperienceConnectionSetup(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Cloud,
-            contentDescription = null,
-            tint = FolioExperienceColors.BlueCore,
-            modifier = Modifier.height(38.dp),
-        )
+        if (renderVaultPortal) {
+            FolioExperienceVaultPortal(
+                progress = 0f,
+                cameraDistance = 9.2f,
+                animateCameraApproach = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 150.dp, max = 190.dp),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = "Closed FolioVault",
+                tint = FolioExperienceColors.BlueCore,
+                modifier = Modifier.height(38.dp),
+            )
+        }
         Spacer(Modifier.height(FolioExperienceSpace.Lg))
         Text(
             text = "FOLIOVAULT",
