@@ -10,7 +10,7 @@
 
 | Area | Current source | Coverage notes |
 |---|---|---|
-| Android entry and platform security | `app/src/main/java/com/example/MainActivity.kt` | Root wiring, ViewModel collection, `FLAG_SECURE`, lifecycle/window-focus privacy veil remain in platform activity. |
+| Android entry and platform security | `app/src/main/java/com/example/MainActivity.kt` | Root wiring, ViewModel collection, `FLAG_SECURE` covers Owner login/rotation credentials, one-time activation reveal and Recipient sensitive states; lifecycle/window-focus privacy veil remains in platform activity. |
 | Product root and role isolation | `ui/experience/FolioVaultExperienceRoot.kt` | Connection, Welcome, Owner and Recipient workspaces are routed separately. Owner and Recipient are not rendered as concurrent role workspaces. |
 | Design tokens/theme | `ui/experience/design/FolioVaultExperienceTokens.kt`, `FolioVaultExperienceTheme.kt` | New semantic light identity and design tokens. |
 | Material system | `ui/experience/design/FolioVaultExperienceSurfaces.kt` | G0 atmosphere, G1 signature glass, G2 transient acrylic, G3 stable content, G4 matte reading canvas. |
@@ -115,6 +115,8 @@ Still required before Gate 2 can be declared complete:
 
 
 ## 9. 9 December continuation deltas
+- `MainActivity.kt`: `FLAG_SECURE` now also covers non-empty current/new Owner passphrase-rotation fields; authentication and session logic are unchanged. Latest source blob: `d5161a587d3d11611cc45e59bd6721744de6ce6d` (code commit `2eef9497154ffe6aec66611725d0a05110f2fd16`). Runtime screenshot/recents behavior remains for Gate 3.
+
 - `reader/FolioProtectedDocumentReaderScreen.kt`: removed the page-level Warm Lamp color overlay so protected server-rendered PDF bitmaps remain visually untouched. Warmth/intensity continue to affect the physical lamp and the surrounding matte Reader canvas. Latest source blob: `c63ba4dd25e76a586abefd1981abf2b55e51165f` (commit `05efc03363673f576029ad9c694ea12ba3b2480c`).
 
 - `vault/FolioExperienceAuthorizationReveal.kt` now honors the debug-only heavy-visual renderer switch already exposed by MainActivity. Normal release mode keeps the 3D vault; a debug test launch with heavy visuals disabled uses a static lock icon and skips the reveal animation wait. The Root passes the same flag consistently to Connection, Welcome and both Owner/Recipient reveal branches. This does not bypass authentication or alter any security state.
@@ -129,11 +131,12 @@ Still required before Gate 2 can be declared complete:
 ### Latest reviewed blob identifiers
 | Source | Blob SHA |
 |---|---|
+| `MainActivity.kt` | `d5161a587d3d11611cc45e59bd6721744de6ce6d` |
 | `FolioVaultExperienceRoot.kt` | `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd` |
 | `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
 | `vault/FolioExperienceAuthorizationReveal.kt` | `177a26a87aad01fba0c9700b991fd2a3f911dd89` |
 | `vault/FolioExperienceVaultPortal.kt` | `ae2eb34831f34efdb436dfccc237a4e366541718` |
 | `vault/FolioExperienceConnectionSetup.kt` | `2a57a0be675644a7542722c5b4bdfbf06aafb4b0` |
-| `reader/FolioProtectedDocumentReaderScreen.kt` | `c68a74bfd88d35c13f7f76c61d6cf259a101905a` |
+| `reader/FolioProtectedDocumentReaderScreen.kt` | `c63ba4dd25e76a586abefd1981abf2b55e51165f` |
 
 The open draft review checkpoint is PR #8: https://github.com/shadman122001/foliovault-backend/pull/8. It is unmerged; its base is `main` at `0a725c339863fe0894871da14d546380b64aba87`.
