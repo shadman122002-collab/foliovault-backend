@@ -69,9 +69,17 @@ fun FolioExperienceAuthorizationReveal(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
     ) {
+        val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+        FolioExperienceVaultPortal(
+            progress = progress.value,
+            cameraDistance = folioVaultCameraDistance(viewportAspect),
+            modifier = Modifier.fillMaxSize(),
+            animateCameraApproach = false,
+        )
+
         Column(
             modifier = Modifier
                 .widthIn(max = 720.dp)
@@ -141,20 +149,6 @@ fun FolioExperienceAuthorizationReveal(
                 }
             }
             Spacer(Modifier.height(FolioExperienceSpace.Md))
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 280.dp, max = 420.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
-                FolioExperienceVaultPortal(
-                    progress = progress.value,
-                    modifier = Modifier.fillMaxSize(),
-                    cameraDistance = folioVaultCameraDistance(viewportAspect),
-                    animateCameraApproach = false,
-                )
-            }
             Spacer(Modifier.height(FolioExperienceSpace.Md))
             Button(
                 onClick = onContinue,
