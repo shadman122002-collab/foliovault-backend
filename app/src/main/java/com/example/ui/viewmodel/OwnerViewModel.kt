@@ -51,7 +51,8 @@ data class OwnerUiState(
     val renewalRequests: List<RenewalRequestDto> = emptyList(),
     val activityNotifications: List<VaultNotificationDto> = emptyList(),
     val isActivityBusy: Boolean = false,
-    val activityError: String? = null,
+    val renewalRequestsError: String? = null,
+    val activityNotificationsError: String? = null,
     val uploadProgressPercent: Int? = null,
     val uploadStage: String? = null,
 )
@@ -755,18 +756,29 @@ class OwnerViewModel(
     fun refreshActivity() {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
-        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
+        _uiState.update {
+            it.copy(
+                isActivityBusy = true,
+                renewalRequestsError = null,
+                activityNotificationsError = null,
+            )
+        }
         viewModelScope.launch {
             try {
                 val requests = repository.ownerListRenewalRequests(current.serverUrl)
                 val notifications = repository.ownerNotifications(current.serverUrl)
-                val failure = listOfNotNull(
-                    (requests as? VaultResult.Failure),
-                    (notifications as? VaultResult.Failure),
-                )
-                val sessionFailure = failure.firstOrNull { it.code in OWNER_SESSION_FAILURE_CODES }
+                val requestsFailure = requests as? VaultResult.Failure
+                val notificationsFailure = notifications as? VaultResult.Failure
+                val sessionFailure = listOfNotNull(requestsFailure, notificationsFailure)
+                    .firstOrNull { it.code in OWNER_SESSION_FAILURE_CODES }
                 if (sessionFailure != null) {
-                    _uiState.update { it.copy(isActivityBusy = false) }
+                    _uiState.update {
+                        it.copy(
+                            isActivityBusy = false,
+                            renewalRequestsError = requestsFailure?.message,
+                            activityNotificationsError = notificationsFailure?.message,
+                        )
+                    }
                     handleOwnerFailure(sessionFailure)
                     return@launch
                 }
@@ -775,16 +787,19 @@ class OwnerViewModel(
                         isActivityBusy = false,
                         renewalRequests = (requests as? VaultResult.Success)?.data ?: state.renewalRequests,
                         activityNotifications = (notifications as? VaultResult.Success)?.data ?: state.activityNotifications,
-                        activityError = failure.firstOrNull()?.message,
+                        renewalRequestsError = requestsFailure?.message,
+                        activityNotificationsError = notificationsFailure?.message,
                     )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                val message = error.message ?: "Owner activity could not be refreshed."
                 _uiState.update {
                     it.copy(
                         isActivityBusy = false,
-                        activityError = error.message ?: "Owner activity could not be refreshed.",
+                        renewalRequestsError = message,
+                        activityNotificationsError = message,
                     )
                 }
             }
@@ -794,7 +809,7 @@ class OwnerViewModel(
     fun decideRenewal(requestId: String, approve: Boolean) {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
-        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
+        _uiState.update { it.copy(isActivityBusy = true, renewalRequestsError = null) }
         viewModelScope.launch {
             try {
                 when (val result = repository.ownerDecideRenewal(current.serverUrl, requestId, approve)) {
@@ -804,7 +819,7 @@ class OwnerViewModel(
                             handleOwnerFailure(result)
                         } else {
                             _uiState.update {
-                                it.copy(isActivityBusy = false, activityError = result.message)
+                                it.copy(isActivityBusy = false, renewalRequestsError = result.message)
                             }
                         }
                     }
@@ -812,7 +827,7 @@ class OwnerViewModel(
                         _uiState.update {
                             it.copy(
                                 isActivityBusy = false,
-                                activityError = null,
+                                renewalRequestsError = null,
                                 statusBanner = if (approve) {
                                     "A new 24-hour access period was approved."
                                 } else {
@@ -830,7 +845,7 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isActivityBusy = false,
-                        activityError = error.message ?: "The renewal decision could not be completed.",
+                        renewalRequestsError = error.message ?: "The renewal decision could not be completed.",
                     )
                 }
             }
@@ -840,16 +855,17 @@ class OwnerViewModel(
     fun markActivityNotificationRead(notificationId: String) {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
-        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
+        _uiState.update { it.copy(isActivityBusy = true, activityNotificationsError = null) }
         viewModelScope.launch {
             try {
                 when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
                     is VaultResult.Failure -> _uiState.update {
-                        it.copy(isActivityBusy = false, activityError = result.message)
+                        it.copy(isActivityBusy = false, activityNotificationsError = result.message)
                     }
                     is VaultResult.Success -> _uiState.update { state ->
                         state.copy(
                             isActivityBusy = false,
+                            activityNotificationsError = null,
                             activityNotifications = state.activityNotifications.map {
                                 if (it.id == notificationId) it.copy(isRead = true) else it
                             },
@@ -862,7 +878,7 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isActivityBusy = false,
-                        activityError = error.message ?: "The notification could not be marked as read.",
+                        activityNotificationsError = error.message ?: "The notification could not be marked as read.",
                     )
                 }
             }
