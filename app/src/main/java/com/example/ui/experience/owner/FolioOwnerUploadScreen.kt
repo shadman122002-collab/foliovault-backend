@@ -138,6 +138,9 @@ fun FolioOwnerUploadScreen(
                 false
             }
             if (!permissionTaken) {
+                selectedUri?.let(::releasePersistedSourcePermission)
+                selectedUri = null
+                selectedFileName = ""
                 fileError = "The selected file provider did not grant persistent read access. Choose a PDF from a supported document provider."
             } else {
                 val previousUri = selectedUri
