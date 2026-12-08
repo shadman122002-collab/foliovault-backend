@@ -939,13 +939,14 @@ class OwnerViewModel(
     }
 
     fun clearSelectedChat() {
+        val hadActiveChatOperation = activeChatOperation != null
         activeChatOperation?.cancel()
         activeChatOperation = null
         _uiState.update {
             it.copy(
                 selectedChatConversationId = null,
                 selectedChatTimeline = null,
-                isChatBusy = false,
+                isChatBusy = if (hadActiveChatOperation) false else it.isChatBusy,
                 chatError = null,
                 chatStatus = null,
             )
