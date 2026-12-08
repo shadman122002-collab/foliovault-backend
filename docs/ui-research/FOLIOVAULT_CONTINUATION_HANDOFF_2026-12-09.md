@@ -149,25 +149,25 @@ The following source changes were added on the working branch after the first Re
 
 2. **Verified authorization reveal is now a full-screen vault scene.** The verified label, optional vault code and authorization details are readable overlay text before the mechanical sequence begins. A short label-settle delay precedes the radial iris rotation and hinged shield opening. The Continue action stays disabled until the reveal reaches its true completed state. There is no separate popup/card containing the vault; the 3D scene fills the screen.
    - File: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceAuthorizationReveal.kt`
-   - Latest reviewed blob: `57aea34939c4faa25861b64e6d4d3c9a669f63e1`
+   - Latest reviewed blob: `177a26a87aad01fba0c9700b991fd2a3f911dd89`
    - The same component is called only from the actual verified Owner/Recipient authorization branches in `FolioVaultExperienceRoot.kt`; it is not an authorization mechanism itself.
 
 3. **First-run connection is the full-screen distant vault stage.** The URL form now overlays a locked full-screen procedural vault at a fixed distant camera position with orbit disabled. It is not a small 42%-height portal card. After the saved endpoint passes the health check, the Welcome route performs the camera approach; the later server-backed Owner/Recipient authorization reveal then shows the verified label/code and opens the mechanical vault.
    - File: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceConnectionSetup.kt`
    - Latest reviewed blob: `2a57a0be675644a7542722c5b4bdfbf06aafb4b0`
 
-3. **Vault orbit is constrained to Welcome.** `FolioExperienceVaultPortal` gained `allowOrbit`, default true. Authorization reveal and connection setup explicitly set it false. Welcome leaves it enabled; the connection step does not imply an authorized/open vault.
+4. **Vault orbit is constrained to Welcome.** `FolioExperienceVaultPortal` gained `allowOrbit`, default true. Authorization reveal and connection setup explicitly set it false. Welcome leaves it enabled; the connection step does not imply an authorized/open vault.
    - Portal file: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceVaultPortal.kt`
    - Latest reviewed blob: `ae2eb34831f34efdb436dfccc237a4e366541718`
    - Connection file: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceConnectionSetup.kt`
-   - Latest reviewed blob: `86bee64759ade4f9baf8f5ad0bfc47ea9e20c810`
+   - Latest reviewed blob: `2a57a0be675644a7542722c5b4bdfbf06aafb4b0`
 
-4. **Protected Reader optional break reminder.** Off by default, 20/30/45/60-minute selectable in-app reminder, pause/resume across the privacy veil, restart/disable controls. It is a local, non-blocking UI reminder only; it does not alter or interrupt protected PDF rendering and is not an OS notification.
+5. **Protected Reader optional break reminder.** Off by default, 20/30/45/60-minute selectable in-app reminder, pause/resume across the privacy veil, restart/disable controls. It is a local, non-blocking UI reminder only; it does not alter or interrupt protected PDF rendering and is not an OS notification.
    - File: `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
    - Latest reviewed blob: `c68a74bfd88d35c13f7f76c61d6cf259a101905a`
    - The source specification is truncated before exact timing details, so those intervals are documented as implementation defaults rather than a claim that the original source specified those exact values.
 
-5. **Import/source cleanup.** Removed a duplicate `BoxWithConstraints` import from AuthorizationReveal. Latest reviewed blob is `57aea34939c4faa25861b64e6d4d3c9a669f63e1`.
+6. **Import/source cleanup.** Removed a duplicate `BoxWithConstraints` import from AuthorizationReveal. Latest reviewed blob is `177a26a87aad01fba0c9700b991fd2a3f911dd89`.
 
 A follow-up matrix is maintained at `docs/ui-research/FOLIOVAULT_OWNER_RECIPIENT_SOURCE_COVERAGE_MATRIX_2026-12-09.md`.
 
@@ -177,7 +177,7 @@ A follow-up matrix is maintained at `docs/ui-research/FOLIOVAULT_OWNER_RECIPIENT
 - Head: `work/folio-ui-source-completion-20261209`
 - Base: `main` at `0a725c339863fe0894871da14d546380b64aba87`
 - PR is open, draft and unmerged. No code has been changed on `main`.
-- The latest source read-back checked the modified Welcome, AuthorizationReveal, VaultPortal, ConnectionSetup and Reader files. Their delimiter counts are balanced; imports are unique; there are no legacy UI imports, explicit TODO/FIXME/NotImplemented markers or empty click callbacks in those checked files.
+- The latest source read-back checked the modified Experience Root, Welcome, AuthorizationReveal, VaultPortal, ConnectionSetup and Reader files. Their delimiter counts are balanced; imports are unique; there are no legacy UI imports, explicit TODO/FIXME/NotImplemented markers or empty click callbacks in those checked files.
 - This is text/source-level validation only; it is not a Kotlin compile or a runtime/visual acceptance.
 
 ## 6C. Heavy-visual test-path consistency
@@ -189,6 +189,8 @@ A follow-up matrix is maintained at `docs/ui-research/FOLIOVAULT_OWNER_RECIPIENT
 - Normal release behavior defaults to full 3D rendering; the debug flag does not authorize or change any session, cryptography or server behavior.
 
 This source change makes the existing renderer toggle consistent; no test suite or renderer was run during this source phase.
+
+Latest source blob identifiers at the source read-back: `FolioVaultExperienceRoot.kt` `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd`; `vault/FolioExperienceAuthorizationReveal.kt` `177a26a87aad01fba0c9700b991fd2a3f911dd89`; `vault/FolioExperienceConnectionSetup.kt` `2a57a0be675644a7542722c5b4bdfbf06aafb4b0`. Other changed sources and the Owner/Recipient mapping are listed in the companion coverage matrix.
 
 ## 7. Verification boundary and current status
 
