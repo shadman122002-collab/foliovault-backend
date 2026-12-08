@@ -852,8 +852,10 @@ fun FolioVaultExperienceRoot(
                                         ownerTransientRoute = ""
                                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                     },
-                                    onRegisterExitCleanup = { cleanup ->
-                                        ownerUploadSourceCleanup = cleanup
+                                    onRegisterExitCleanup = { expected, replacement ->
+                                        if (expected == null || ownerUploadSourceCleanup === expected) {
+                                            ownerUploadSourceCleanup = replacement
+                                        }
                                     },
                                 )
 
