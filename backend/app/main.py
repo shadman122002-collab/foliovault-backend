@@ -41,6 +41,7 @@ from app.models import (
     VaultNotification,
     DocumentPreparation,
     PreparedPage,
+    PreparedPageCleanup,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
@@ -786,6 +787,9 @@ def revoke_device(
     prepared_pages = db.scalars(
         select(PreparedPage).where(PreparedPage.device_id == device.id)
     ).all()
+    orphaned_pages = db.scalars(
+        select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device.id)
+    ).all()
     try:
         blob_store = get_blob_store(settings)
     except Exception:
@@ -802,6 +806,18 @@ def revoke_device(
             cleanup_failures += 1
         else:
             db.delete(prepared)
+
+    # Also purge page objects from stale workers whose PreparedPage insert was fenced.
+    for orphan in orphaned_pages:
+        if blob_store is None:
+            cleanup_failures += 1
+            continue
+        try:
+            blob_store.delete_encrypted_blob(orphan.blob_key)
+        except Exception:
+            cleanup_failures += 1
+        else:
+            db.delete(orphan)
 
     prep = db.scalar(
         select(DocumentPreparation).where(
