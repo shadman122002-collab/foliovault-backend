@@ -93,6 +93,7 @@ class RecipientViewModel(
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
     private var preparationWaitJob: Job? = null
+    private var preparationRetryJob: Job? = null
     private var activeChatOperation: Job? = null
 
     private fun launchChatOperation(block: suspend () -> Unit) {
@@ -477,6 +478,8 @@ class RecipientViewModel(
     fun cancelPreparationWait() {
         preparationWaitJob?.cancel()
         preparationWaitJob = null
+        preparationRetryJob?.cancel()
+        preparationRetryJob = null
         _uiState.update {
             it.copy(
                 isBusy = false,
@@ -496,7 +499,7 @@ class RecipientViewModel(
                 preparationError = null,
             )
         }
-        viewModelScope.launch {
+        val retryJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 when (val result = repository.retryDocumentPreparation(binding)) {
                     is VaultResult.Failure -> _uiState.update {
@@ -532,6 +535,11 @@ class RecipientViewModel(
                 }
             }
         }
+        preparationRetryJob = retryJob
+        retryJob.invokeOnCompletion {
+            if (preparationRetryJob === retryJob) preparationRetryJob = null
+        }
+        retryJob.start()
     }
 
     fun navigateToPage(pageNumber: Int) {
