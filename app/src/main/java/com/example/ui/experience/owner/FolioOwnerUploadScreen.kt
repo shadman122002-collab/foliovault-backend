@@ -73,8 +73,8 @@ fun FolioOwnerUploadScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedFileName by remember { mutableStateOf("") }
+    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var selectedFileName by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var recipientLabel by rememberSaveable { mutableStateOf("") }
     var ownerNote by rememberSaveable { mutableStateOf("") }
