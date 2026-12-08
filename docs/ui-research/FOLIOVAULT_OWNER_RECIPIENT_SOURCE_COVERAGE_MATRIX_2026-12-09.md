@@ -111,3 +111,24 @@ Still required before Gate 2 can be declared complete:
 - Check typography scaling, semantics, focus order, keyboard/IME, 48dp target sizing, orientation/resize/fold coordinates at source level.
 
 **Testing freeze remains active:** do not run Gradle build, Kotlin compile, lint, Android or backend tests, CI, emulator screenshots, APK build or deployment until the complete Owner + Recipient UI source implementation is checked off and UI acceptance is ready. The formal 8 December handoff's seven gates remain the controlling release order.
+
+
+## 9. 9 December continuation deltas
+
+- `vault/FolioExperienceWelcome.kt`: the procedural vault portal is now full-screen, composed behind the role-selection overlay. The camera's approach is window-aspect-aware and its orbit remains available on this Welcome scene.
+- `vault/FolioExperienceAuthorizationReveal.kt`: verified recipient/owner label and optional vault code are presented as text directly over the full-screen vault scene; the label settles before the automatic iris/shield sequence. Continue remains disabled until the reveal reaches its authorized completion point. This visual sequence is triggered only by the actual successful authorization branches in the root; it never authorizes access itself.
+- `vault/FolioExperienceVaultPortal.kt`: `allowOrbit` gate added. Welcome defaults to true; Connection Setup and Authorization Reveal explicitly set false.
+- `vault/FolioExperienceConnectionSetup.kt`: camera orbit disabled while entering/checking the server connection; this step is not an authorization state.
+- `reader/FolioProtectedDocumentReaderScreen.kt`: optional in-app break reminder added; Off by default, intervals 20/30/45/60 minutes, pauses while the privacy veil is active, supports restart/disable, never modifies/obscures/stops PDF content and does not create OS notifications. The numeric intervals are implementation defaults because the master source truncates before the detailed Reader timing rules.
+- Latest source review confirmed unique imports and balanced delimiter counts in these changed Kotlin files. This is not compilation or runtime verification.
+
+### Latest reviewed blob identifiers
+| Source | Blob SHA |
+|---|---|
+| `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
+| `vault/FolioExperienceAuthorizationReveal.kt` | `57aea34939c4faa25861b64e6d4d3c9a669f63e1` |
+| `vault/FolioExperienceVaultPortal.kt` | `ae2eb34831f34efdb436dfccc237a4e366541718` |
+| `vault/FolioExperienceConnectionSetup.kt` | `86bee64759ade4f9baf8f5ad0bfc47ea9e20c810` |
+| `reader/FolioProtectedDocumentReaderScreen.kt` | `c68a74bfd88d35c13f7f76c61d6cf259a101905a` |
+
+The open draft review checkpoint is PR #8: https://github.com/shadman122001/foliovault-backend/pull/8. It is unmerged; its base is `main` at `0a725c339863fe0894871da14d546380b64aba87`.
