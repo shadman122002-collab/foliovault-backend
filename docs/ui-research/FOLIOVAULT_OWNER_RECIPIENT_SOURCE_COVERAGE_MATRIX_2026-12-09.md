@@ -1,0 +1,113 @@
+# FolioVault — Owner / Recipient Source Coverage Matrix
+
+**Review date:** 9 December 2026  
+**Repository:** `shadman122001/foliovault-backend`  
+**Base:** `main` at `0a725c339863fe0894871da14d546380b64aba87`  
+**Work branch:** `work/folio-ui-source-completion-20261209`  
+**Review type:** source-level traceability only; no runtime/test acceptance.
+
+## 1. Presentation architecture and preservation boundary
+
+| Area | Current source | Coverage notes |
+|---|---|---|
+| Android entry and platform security | `app/src/main/java/com/example/MainActivity.kt` | Root wiring, ViewModel collection, `FLAG_SECURE`, lifecycle/window-focus privacy veil remain in platform activity. |
+| Product root and role isolation | `ui/experience/FolioVaultExperienceRoot.kt` | Connection, Welcome, Owner and Recipient workspaces are routed separately. Owner and Recipient are not rendered as concurrent role workspaces. |
+| Design tokens/theme | `ui/experience/design/FolioVaultExperienceTokens.kt`, `FolioVaultExperienceTheme.kt` | New semantic light identity and design tokens. |
+| Material system | `ui/experience/design/FolioVaultExperienceSurfaces.kt` | G0 atmosphere, G1 signature glass, G2 transient acrylic, G3 stable content, G4 matte reading canvas. |
+| Adaptive shell | `ui/experience/layout/FolioExperienceAdaptiveScaffold.kt`, `FolioExperienceWindowInfo.kt` | Window-size and fold-feature-aware layout source. Physical-device behavior is not yet accepted. |
+| Shared state surfaces | `ui/experience/shared/FolioExperienceStateSurfaces.kt` | Reusable loading, empty, error, message and confirmation surfaces. Each route still needs final state-by-state acceptance. |
+
+The rejected presentation packages are absent from current source: `ui/screens`, `ui/theme`, `ui/v2`, `ui/designsystem`, and `ui/settings`. No new screen in this branch imports those packages. Do not repeat the deletion or restore old layouts.
+
+## 2. Shared entry, vault and authorization
+
+| User journey | Source |
+|---|---|
+| Server URL and saved connection setup | `vault/FolioExperienceConnectionSetup.kt` |
+| Welcome environment, role choice, vault portal | `vault/FolioExperienceWelcome.kt`, `vault/FolioExperienceVaultPortal.kt` |
+| Server-backed authorization reveal | `vault/FolioExperienceAuthorizationReveal.kt` |
+| Server health/connection route coordination | `FolioVaultExperienceRoot.kt` |
+
+The procedural Opalescent Vault and Blue System Core are presentation only. They must never imply authorization before the real Owner session restoration/login or Recipient activation succeeds. The reduced-motion path must preserve the same truthful state transition.
+
+## 3. Owner experience
+
+| Screen / flow | Source |
+|---|---|
+| Passphrase access, busy and rejected-credential states | `owner/FolioOwnerAccessScreen.kt` |
+| Overview and document/service metrics | `owner/FolioOwnerDocumentsScreens.kt` |
+| Document library and detail | `owner/FolioOwnerDocumentsScreens.kt` |
+| Upload and real operation progress | `owner/FolioOwnerUploadScreen.kt` |
+| Bound-device list and details | `owner/FolioOwnerDevicesScreen.kt` |
+| Session/security controls | `owner/FolioOwnerSecurityScreen.kt` |
+| Local Owner identity/profile and portrait crop | `owner/FolioOwnerProfileScreen.kt` |
+| Activity, notifications and renewal review actions | `owner/FolioOwnerActivityScreen.kt` |
+| Chat inbox, conversation, request and moderation surfaces | `owner/FolioOwnerChatScreen.kt` |
+
+Profile/avatar storage is local-only unless a verified API explicitly provides a different capability. One-time activation secrets must retain their established short-lived handling and must not be logged or sent to AI.
+
+## 4. Recipient experience
+
+| Screen / flow | Source |
+|---|---|
+| Local bootstrap, activation and bound-device access | `recipient/FolioRecipientAccessScreen.kt` |
+| Home / grant summary | `recipient/FolioRecipientLibraryScreens.kt` |
+| Bound grant library / My Folder view | `recipient/FolioRecipientLibraryScreens.kt` |
+| Grant detail and device profile | `recipient/FolioRecipientLibraryScreens.kt` |
+| Activity and in-app notifications | `recipient/FolioRecipientActivityScreen.kt` |
+| Chat picker/request/timeline | `recipient/FolioRecipientChatScreens.kt` |
+
+The Recipient library and My Folder must reflect actual grants. There is no confirmed remote folder CRUD API in the inspected source, so do not present fabricated remote folders or folder-management actions as operational.
+
+## 5. Protected document and Reader/Lamp
+
+| Feature | Source / current status |
+|---|---|
+| Server preparation progress/retry/continue-later | `reader/FolioDocumentPreparationScreen.kt` |
+| Continuous vertical protected PDF pages | `reader/FolioProtectedDocumentReaderScreen.kt` |
+| First-page gate and visible-page loading/retry | `FolioProtectedDocumentReaderScreen.kt` |
+| Per-page zoom and bounded pan; explicit controls | `FolioProtectedDocumentReaderScreen.kt` |
+| Privacy veil and resume path | `FolioProtectedDocumentReaderScreen.kt` plus ViewModel/Activity state |
+| Physical Lamp, cable/body motion and page illumination | `FolioProtectedDocumentReaderScreen.kt` |
+| Warm Lamp / Bedtime Mode, warmth/intensity settings | `FolioProtectedDocumentReaderScreen.kt` |
+| Optional break reminder | `FolioProtectedDocumentReaderScreen.kt`; off by default, intervals 20/30/45/60 minutes, pauses during privacy veil, non-blocking and reader-local |
+
+Reader page pixels remain the actual protected server-rendered pages. Do not blur, tint, decorate, rewrite or otherwise modify the PDF page image as part of the visual material system. The Lamp surrounds/illuminates the reading environment; it does not alter source document content.
+
+## 6. Atmosphere and FAV reference placement
+
+| Route | Current visual source direction |
+|---|---|
+| Welcome | Authentic Banff alpine-lake photo (Sergey Pesterev / Unsplash) with restrained pearl/opal atmosphere. |
+| Authenticated Owner Overview/Documents | Authentic misty evergreen forest photo (Martina Nette / Unsplash) with restrained glass/gradient composition. |
+| Connection, Owner secondary destinations, Recipient routes | Native light atmosphere/gradient; avoid scenic image under dense content. |
+| Protected Reader | No nature image, no droplets and no blur; matte G4 canvas only. |
+
+`RefImg/fav.jpeg` (image 09 of `refimg.zip`) informs the nature-integrated glass-workspace composition; it is not a shipped asset. The older photo-manifest entry that mentions Recipient scenic-photo placement is superseded by the later 7 December source-review correction. Check creator/source/license metadata before shipping any production photo.
+
+## 7. API/product capability constraints
+
+- In-app notifications and the 24-hour renewal request/Owner decision flows have source implementation recorded in the 7 December source-review addendum; deployment integration still needs evidence.
+- Server-side document preparation and encrypted per-device page delivery have source implementation recorded; worker/storage throughput and deployment recovery remain unmeasured.
+- FCM/OS push is not active; Firebase project/app credentials are absent.
+- Remote folder CRUD is not present in the inspected API contract. Use grant-derived views only.
+- AI assistance remains disabled; never send PDFs, page images, document keys, activation/share codes, tokens or credentials to AI.
+- Device-key binding is not the same as hardware-backed immutable device identity; Key Attestation remains unverified.
+- Production migrations 0004–0006 have not been applied; do not apply production migrations or deploy without the required explicit approval.
+
+## 8. Source-level review result and remaining acceptance
+
+A source inspection of the 28 Kotlin files under `ui/experience/` found the expected Owner, Recipient, shared, vault and Reader composables, with no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in the inspected set. The updated Reader source was read back after the break-reminder change; its delimiter counts are balanced and it contains no imports from rejected UI packages.
+
+This does **not** establish compilation, runtime behavior, visual fidelity, accessibility compliance, performance, API integration or device acceptance.
+
+Still required before Gate 2 can be declared complete:
+- Final screen/state/action traceability against the three governing sources and actual current ViewModel/API states.
+- Verify every network destination's initial loading, refresh, true empty, failure, stale data, session expiry, busy, success and confirmation behavior.
+- Verify no fabricated capacity/progress/folder/notification/AI state is exposed.
+- Verify all role navigation, deep routes, back behavior and retained selection on resize.
+- Verify profile/avatar local-storage failure, upload cancellation/failure/reconnect, device revoke, session expiry, renewal approval/denial, notification mark-as-read and chat moderation states.
+- Verify Reader preparation/retry/revocation/privacy-veil/page memory/continuous scroll/zoom/Lamp/reduced-motion/break reminder state coherence.
+- Check typography scaling, semantics, focus order, keyboard/IME, 48dp target sizing, orientation/resize/fold coordinates at source level.
+
+**Testing freeze remains active:** do not run Gradle build, Kotlin compile, lint, Android or backend tests, CI, emulator screenshots, APK build or deployment until the complete Owner + Recipient UI source implementation is checked off and UI acceptance is ready. The formal 8 December handoff's seven gates remain the controlling release order.
