@@ -369,6 +369,9 @@ fun FolioVaultExperienceRoot(
                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                     }
                     ownerDestination != FolioOwnerDestination.OVERVIEW.id -> {
+                        if (ownerDestination == FolioOwnerDestination.SECURITY.id) {
+                            ownerViewModel.clearCredentialRotationInputs()
+                        }
                         ownerDestination = FolioOwnerDestination.OVERVIEW.id
                     }
                     else -> workspace = FolioExperienceWorkspace.WELCOME.name
