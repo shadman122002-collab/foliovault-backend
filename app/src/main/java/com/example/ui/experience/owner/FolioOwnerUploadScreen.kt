@@ -70,6 +70,7 @@ fun FolioOwnerUploadScreen(
     viewModel: OwnerViewModel,
     onBack: () -> Unit,
     onUploadAccepted: () -> Unit,
+    onRegisterExitCleanup: ((() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -84,23 +85,6 @@ fun FolioOwnerUploadScreen(
     var sawBusy by rememberSaveable { mutableStateOf(false) }
     var fileError by remember { mutableStateOf<String?>(null) }
     var pendingBuffer by remember { mutableStateOf<ByteArray?>(null) }
-
-    DisposableEffect(context) {
-        onDispose {
-            pendingBuffer?.fill(0)
-            pendingBuffer = null
-            selectedUri?.let { uri ->
-                try {
-                    context.contentResolver.releasePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                } catch (_: SecurityException) {
-                    // A document provider may revoke the persisted grant independently.
-                }
-            }
-        }
-    }
 
     LaunchedEffect(state.isBusy, state.statusBanner, state.errorBanner) {
         if (submitted && state.isBusy) sawBusy = true
@@ -123,6 +107,25 @@ fun FolioOwnerUploadScreen(
             )
         } catch (_: SecurityException) {
             // A provider may revoke or decline a persisted grant independently.
+        }
+    }
+
+    fun discardSourceSelection() {
+        pendingBuffer?.fill(0)
+        pendingBuffer = null
+        releasePersistedSourcePermission(selectedUri)
+        selectedUri = null
+        selectedFileName = ""
+    }
+
+    // Do not release the URI from onDispose: adaptive pane changes may temporarily
+    // dispose/recreate this screen while its saveable selection is retained.
+    DisposableEffect(context) {
+        onRegisterExitCleanup(::discardSourceSelection)
+        onDispose {
+            onRegisterExitCleanup(null)
+            pendingBuffer?.fill(0)
+            pendingBuffer = null
         }
     }
 
@@ -174,9 +177,7 @@ fun FolioOwnerUploadScreen(
     ) {
         TextButton(
             onClick = {
-                releasePersistedSourcePermission(selectedUri)
-                selectedUri = null
-                selectedFileName = ""
+                discardSourceSelection()
                 onBack()
             },
             enabled = !state.isBusy && !preparing && !submitted,
