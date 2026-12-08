@@ -25,6 +25,7 @@ import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
 import com.example.ui.experience.shared.FolioExperienceEmptyPanel
+import com.example.ui.experience.shared.FolioExperienceErrorPanel
 import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
@@ -100,9 +101,11 @@ fun FolioRecipientActivityScreen(
                 title = "Checking protected grants",
                 detail = "Reading the encrypted grant records stored for this device.",
             )
-            is RecipientScreenState.BootstrapFailed -> FolioExperienceEmptyPanel(
+            is RecipientScreenState.BootstrapFailed -> FolioExperienceErrorPanel(
                 title = "Access status unavailable",
-                detail = screen.reason + " Return to Recipient home to retry local access.",
+                detail = screen.reason,
+                retryLabel = "Retry local access",
+                onRetry = viewModel::initialize,
             )
             RecipientScreenState.NeedsActivation -> FolioExperienceEmptyPanel(
                 title = "No documents connected",
@@ -164,9 +167,11 @@ fun FolioRecipientActivityScreen(
                 title = "Loading notifications",
                 detail = "Verifying this device and fetching its protected activity feed.",
             )
-            state.notifications.isEmpty() && !state.notificationsError.isNullOrBlank() -> FolioExperienceEmptyPanel(
+            state.notifications.isEmpty() && !state.notificationsError.isNullOrBlank() -> FolioExperienceErrorPanel(
                 title = "Notifications could not be loaded",
                 detail = state.notificationsError,
+                retryLabel = "Retry notifications",
+                onRetry = { viewModel.refreshNotifications(bindings) },
             )
             state.notifications.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "No new vault notifications",
