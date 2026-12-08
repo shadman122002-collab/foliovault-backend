@@ -839,15 +839,30 @@ class RecipientViewModel(
     fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
         val current = _uiState.value
         val binding = bindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
-        if (current.notificationBindingKey == null) return
+        if (current.notificationBindingKey == null || current.isNotificationsBusy) return
+        _uiState.update { it.copy(isNotificationsBusy = true, notificationsError = null) }
         viewModelScope.launch {
-            when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
-                is VaultResult.Failure -> _uiState.update { it.copy(notificationsError = result.message) }
-                is VaultResult.Success -> _uiState.update { state ->
-                    state.copy(
-                        notifications = state.notifications.map {
-                            if (it.id == notification.id) it.copy(isRead = true) else it
-                        },
+            try {
+                when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isNotificationsBusy = false, notificationsError = result.message)
+                    }
+                    is VaultResult.Success -> _uiState.update { state ->
+                        state.copy(
+                            isNotificationsBusy = false,
+                            notifications = state.notifications.map {
+                                if (it.id == notification.id) it.copy(isRead = true) else it
+                            },
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isNotificationsBusy = false,
+                        notificationsError = error.message ?: "The notification could not be marked as read.",
                     )
                 }
             }
