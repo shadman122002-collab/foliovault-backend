@@ -80,7 +80,7 @@ Reader page pixels remain the actual protected server-rendered pages. Do not blu
 |---|---|
 | Welcome | Authentic Banff alpine-lake photo (Sergey Pesterev / Unsplash) with restrained pearl/opal atmosphere. |
 | Authenticated Owner Overview/Documents | Authentic misty evergreen forest photo (Martina Nette / Unsplash) with restrained glass/gradient composition. |
-| Connection, Owner secondary destinations, Recipient access/messaging/activity/device profile | Native light atmosphere/gradient; no scenic photo beneath dense content. |
+| Connection setup | Full-screen distant procedural Opalescent Vault / Blue System Core behind the URL form; fixed distant camera, no orbit and no scenic photo. A successful health check proceeds to the Welcome camera approach. |
 | Recipient Home / My Folder | Authentic misty evergreen forest photo (Martina Nette / Unsplash) at restrained lower opacity (0.13f), with pearl/opal/sage gradient and opaque G3 foreground content. |
 | Protected Reader | No nature image, no droplets and no blur; matte G4 canvas only. |
 
@@ -119,7 +119,7 @@ Still required before Gate 2 can be declared complete:
 - `vault/FolioExperienceWelcome.kt`: the procedural vault portal is now full-screen, composed behind the role-selection overlay. The camera's approach is window-aspect-aware and its orbit remains available on this Welcome scene.
 - `vault/FolioExperienceAuthorizationReveal.kt`: verified recipient/owner label and optional vault code are presented as text directly over the full-screen vault scene; the label settles before the automatic iris/shield sequence. Continue remains disabled until the reveal reaches its authorized completion point. This visual sequence is triggered only by the actual successful authorization branches in the root; it never authorizes access itself.
 - `vault/FolioExperienceVaultPortal.kt`: `allowOrbit` gate added. Welcome defaults to true; Connection Setup and Authorization Reveal explicitly set false.
-- `vault/FolioExperienceConnectionSetup.kt`: camera orbit disabled while entering/checking the server connection; this step is not an authorization state.
+- `vault/FolioExperienceConnectionSetup.kt`: the first-run server URL stage is now a full-screen distant locked vault behind the URL form; camera approach and orbit are disabled here. A successful health check proceeds to the full-screen Welcome scene, where camera approach/orbit is enabled.
 - `reader/FolioProtectedDocumentReaderScreen.kt`: optional in-app break reminder added; Off by default, intervals 20/30/45/60 minutes, pauses while the privacy veil is active, supports restart/disable, never modifies/obscures/stops PDF content and does not create OS notifications. The numeric intervals are implementation defaults because the master source truncates before the detailed Reader timing rules.
 - Latest source review confirmed unique imports and balanced delimiter counts in these changed Kotlin files. This is not compilation or runtime verification.
 
