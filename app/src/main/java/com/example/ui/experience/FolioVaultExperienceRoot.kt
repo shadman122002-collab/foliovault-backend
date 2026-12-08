@@ -349,6 +349,7 @@ fun FolioVaultExperienceRoot(
             recipientDetailOpen = false
         }
         if (selectedRecipientChatDeviceId != null && selectedRecipientChatDeviceId !in validDeviceIds) {
+            recipientViewModel.clearChatState()
             selectedRecipientChatDeviceId = null
         }
     }
@@ -1102,6 +1103,7 @@ fun FolioVaultExperienceRoot(
                                                         viewModel = recipientViewModel,
                                                         onBack = { recipientDetailOpen = false },
                                                         onOpenChat = {
+                                                            recipientViewModel.clearChatState()
                                                             selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
                                                             recipientDestination = FolioRecipientDestination.MESSAGES.id
                                                         },
@@ -1117,6 +1119,7 @@ fun FolioVaultExperienceRoot(
                                                     viewModel = recipientViewModel,
                                                     onBack = { recipientDetailOpen = false },
                                                     onOpenChat = {
+                                                        recipientViewModel.clearChatState()
                                                         selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
                                                         recipientDestination = FolioRecipientDestination.MESSAGES.id
                                                     },
@@ -1158,7 +1161,11 @@ fun FolioVaultExperienceRoot(
                                                         selectedDeviceId = recipientChatDeviceId,
                                                         onSelect = { selectedRecipientChatDeviceId = it.deviceId },
                                                         busy = recipientState.isChatBusy,
-                                                        onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
+                                                        onBack = {
+                                                            recipientViewModel.clearChatState()
+                                                            selectedRecipientChatDeviceId = null
+                                                            recipientDestination = FolioRecipientDestination.HOME.id
+                                                        },
                                                         modifier = Modifier.weight(0.86f).fillMaxSize().semantics { paneTitle = "Recipient conversations" },
                                                     )
                                                 }
@@ -1208,6 +1215,8 @@ fun FolioVaultExperienceRoot(
                                                     onSelect = { selectedRecipientChatDeviceId = it.deviceId },
                                                     busy = recipientState.isChatBusy,
                                                     onBack = {
+                                                        recipientViewModel.clearChatState()
+                                                        selectedRecipientChatDeviceId = null
                                                         recipientDestination = FolioRecipientDestination.HOME.id
                                                     },
                                                     modifier = Modifier.fillMaxSize(),
