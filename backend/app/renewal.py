@@ -47,7 +47,6 @@ def renewal_access_window_or_raise(
             },
         )
     device = locked_device
-    now = datetime.now(timezone.utc)
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
