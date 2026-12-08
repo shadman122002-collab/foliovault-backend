@@ -32,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +102,16 @@ private enum class FolioExperienceWorkspace {
     RECIPIENT,
 }
 
+@Composable
+private fun FolioExperienceSaveablePane(
+    stateHolder: SaveableStateHolder,
+    key: String,
+    content: @Composable () -> Unit,
+) {
+    stateHolder.SaveableStateProvider(key, content)
+}
+
+
 private enum class FolioOwnerDestination(
     val id: String,
     val title: String,
@@ -160,6 +172,8 @@ fun FolioVaultExperienceRoot(
     var isSavingConnection by rememberSaveable { mutableStateOf(false) }
     var connectionSetupError by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Child pane state survives when a split-pane child leaves composition at a narrow width.
+    val childPaneStateHolder = rememberSaveableStateHolder()
     val foldInfo = rememberFolioExperienceFoldInfo()
     val hasSeparatingFold = foldInfo?.isSeparating == true
 
