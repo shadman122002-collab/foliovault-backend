@@ -160,6 +160,7 @@ fun FolioVaultExperienceRoot(
     var ownerAuthorizationRevealPending by rememberSaveable { mutableStateOf(false) }
     var ownerTransientRoute by rememberSaveable { mutableStateOf("") }
     var selectedOwnerDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownerUploadSourceCleanup by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     var recipientDestination by rememberSaveable { mutableStateOf(FolioRecipientDestination.HOME.id) }
     var selectedRecipientDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -179,6 +180,15 @@ fun FolioVaultExperienceRoot(
     val selectedWorkspace = remember(workspace) {
         FolioExperienceWorkspace.values().firstOrNull { it.name == workspace }
             ?: FolioExperienceWorkspace.CONNECTION
+    }
+
+    LaunchedEffect(ownerState.isAuthenticated, ownerTransientRoute) {
+        if (!ownerState.isAuthenticated && ownerTransientRoute == "upload") {
+            ownerUploadSourceCleanup?.invoke()
+            ownerUploadSourceCleanup = null
+            ownerTransientRoute = ""
+            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+        }
     }
 
     val initialConnectionLoadComplete =
@@ -379,6 +389,10 @@ fun FolioVaultExperienceRoot(
                         workspace = FolioExperienceWorkspace.WELCOME.name
                     }
                     ownerTransientRoute.isNotBlank() -> {
+                        if (ownerTransientRoute == "upload") {
+                            ownerUploadSourceCleanup?.invoke()
+                            ownerUploadSourceCleanup = null
+                        }
                         ownerViewModel.dismissGeneratedCode()
                         ownerTransientRoute = ""
                         selectedOwnerDocumentId = null
@@ -767,6 +781,10 @@ fun FolioVaultExperienceRoot(
                     contentStateKey = adaptiveContentStateKey,
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
+                            if (ownerTransientRoute == "upload") {
+                                ownerUploadSourceCleanup?.invoke()
+                                ownerUploadSourceCleanup = null
+                            }
                             if (
                                 ownerDestination == FolioOwnerDestination.MESSAGES.id &&
                                 next != FolioOwnerDestination.MESSAGES.id
@@ -796,6 +814,10 @@ fun FolioVaultExperienceRoot(
                                 .firstOrNull { it.id == ownerDestination }?.title ?: "Workspace",
                             enabled = !ownerState.isBusy,
                             onSwitchWorkspace = {
+                                if (ownerTransientRoute == "upload") {
+                                    ownerUploadSourceCleanup?.invoke()
+                                    ownerUploadSourceCleanup = null
+                                }
                                 ownerViewModel.updatePassphrase("")
                                 ownerViewModel.clearSelectedChat()
                                 ownerViewModel.clearCredentialRotationInputs()
@@ -819,12 +841,19 @@ fun FolioVaultExperienceRoot(
                                     state = ownerState,
                                     viewModel = ownerViewModel,
                                     onBack = {
+                                        ownerUploadSourceCleanup?.invoke()
+                                        ownerUploadSourceCleanup = null
                                         ownerTransientRoute = ""
                                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                     },
                                     onUploadAccepted = {
+                                        ownerUploadSourceCleanup?.invoke()
+                                        ownerUploadSourceCleanup = null
                                         ownerTransientRoute = ""
                                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                    },
+                                    onRegisterExitCleanup = { cleanup ->
+                                        ownerUploadSourceCleanup = cleanup
                                     },
                                 )
 
