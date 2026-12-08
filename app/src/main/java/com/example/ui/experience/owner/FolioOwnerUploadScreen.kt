@@ -70,7 +70,7 @@ fun FolioOwnerUploadScreen(
     viewModel: OwnerViewModel,
     onBack: () -> Unit,
     onUploadAccepted: () -> Unit,
-    onRegisterExitCleanup: ((() -> Unit)?) -> Unit,
+    onRegisterExitCleanup: (expected: (() -> Unit)?, replacement: (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -121,9 +121,12 @@ fun FolioOwnerUploadScreen(
     // Do not release the URI from onDispose: adaptive pane changes may temporarily
     // dispose/recreate this screen while its saveable selection is retained.
     DisposableEffect(context) {
-        onRegisterExitCleanup(::discardSourceSelection)
+        val cleanup: () -> Unit = ::discardSourceSelection
+        onRegisterExitCleanup(expected = null, replacement = cleanup)
         onDispose {
-            onRegisterExitCleanup(null)
+            // The root compares callback identity so an old adaptive pane cannot
+            // unregister the replacement screen's cleanup callback.
+            onRegisterExitCleanup(expected = cleanup, replacement = null)
             pendingBuffer?.fill(0)
             pendingBuffer = null
         }
