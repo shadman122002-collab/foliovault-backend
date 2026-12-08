@@ -180,6 +180,16 @@ A follow-up matrix is maintained at `docs/ui-research/FOLIOVAULT_OWNER_RECIPIENT
 - The latest source read-back checked the modified Welcome, AuthorizationReveal, VaultPortal, ConnectionSetup and Reader files. Their delimiter counts are balanced; imports are unique; there are no legacy UI imports, explicit TODO/FIXME/NotImplemented markers or empty click callbacks in those checked files.
 - This is text/source-level validation only; it is not a Kotlin compile or a runtime/visual acceptance.
 
+## 6C. Heavy-visual test-path consistency
+
+`MainActivity` already has a debug-only `EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS` option. The new full-screen connection and authorization scenes now receive that same `renderHeavyVisuals` value from `FolioVaultExperienceRoot`:
+- Connection setup and Welcome use the flag for the portal scene.
+- Recipient and Owner authorization reveals use the flag for the portal scene.
+- When disabled for a debug/test launch, the authorization reveal uses a static lock-icon fallback and snaps the reveal progress to completion rather than waiting through the mechanical animation.
+- Normal release behavior defaults to full 3D rendering; the debug flag does not authorize or change any session, cryptography or server behavior.
+
+This source change makes the existing renderer toggle consistent; no test suite or renderer was run during this source phase.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
