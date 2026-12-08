@@ -413,7 +413,7 @@ fun FolioRecipientGrantDetailScreen(
             RecipientDetailLine("Server", binding.serverUrl)
             RecipientDetailLine("Device grant", binding.deviceId)
             RecipientDetailLine("Session token", if (activeToken) "Available in memory for this app session" else "Not currently held in memory")
-            if (activeToken && expiry > 0L) {
+            if (expiry > 0L) {
                 RecipientDetailLine("Token expiry", formatFolioTimestamp(Instant.ofEpochSecond(expiry).toString()))
             }
             if (!accessIssue.isNullOrBlank()) {
