@@ -29,7 +29,9 @@ from app.crypto import (  # noqa: E402
     issue_access_token,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
+from app import main as main_module  # noqa: E402
 from app.main import app, limiter  # noqa: E402
+from app.storage import get_blob_store as build_blob_store  # noqa: E402
 from app.models import (  # noqa: E402
     ActivationCode,
     DeviceBinding,
@@ -467,7 +469,7 @@ def test_watermark_baked_into_rendered_page_image():
         assert activation_ref.encode("utf-8") not in res.content  # rasterized pixels, not raw metadata text
 
 
-def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notifications():
+def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notifications(monkeypatch):
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         doc_id, code, activation_ref, _ = _upload_and_issue_code(client, owner_token, pages=1)
@@ -634,11 +636,74 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             for item in recipient_activity.json()["items"]
         )
 
-        revoked = client.post(
+        # A storage deletion failure must never undo access revocation or erase
+        # the only database reference needed to retry encrypted-page cleanup.
+        with SessionLocal() as db:
+            prepared_page = db.scalar(
+                select(PreparedPage).where(PreparedPage.device_id == device_id)
+            )
+            assert prepared_page is not None
+            prepared_blob_key = prepared_page.blob_key
+
+        class FailPreparedPageDeleteOnce:
+            def __init__(self, wrapped):
+                self.wrapped = wrapped
+
+            def __getattr__(self, name):
+                return getattr(self.wrapped, name)
+
+            def delete_encrypted_blob(self, blob_key):
+                if blob_key == prepared_blob_key:
+                    raise RuntimeError("Simulated prepared-page object deletion failure")
+                return self.wrapped.delete_encrypted_blob(blob_key)
+
+        monkeypatch.setattr(
+            main_module,
+            "get_blob_store",
+            lambda settings: FailPreparedPageDeleteOnce(build_blob_store(settings)),
+        )
+        revoke_failed_cleanup = client.post(
             f"/api/v1/owner/devices/{device_id}/revoke",
             headers=owner_headers,
         )
-        assert revoked.status_code == 200
+        assert revoke_failed_cleanup.status_code == 503
+        assert revoke_failed_cleanup.json()["detail"]["code"] == "PREPARED_PAGE_CLEANUP_PENDING"
+
+        with SessionLocal() as db:
+            revoked_device = db.get(DeviceBinding, device_id)
+            retained_page = db.scalar(
+                select(PreparedPage).where(PreparedPage.device_id == device_id)
+            )
+            assert revoked_device is not None and revoked_device.is_revoked
+            assert retained_page is not None
+            revoked_notifications = db.scalars(
+                select(VaultNotification).where(
+                    VaultNotification.device_id == device_id,
+                    VaultNotification.notification_type == "DEVICE_REVOKED",
+                )
+            ).all()
+            assert len(revoked_notifications) == 1
+
+        # The same operation is safe to retry for an already-revoked device.
+        monkeypatch.setattr(main_module, "get_blob_store", build_blob_store)
+        retried_cleanup = client.post(
+            f"/api/v1/owner/devices/{device_id}/revoke",
+            headers=owner_headers,
+        )
+        assert retried_cleanup.status_code == 200
+
+        with SessionLocal() as db:
+            assert db.scalar(
+                select(PreparedPage).where(PreparedPage.device_id == device_id)
+            ) is None
+            revoked_notifications = db.scalars(
+                select(VaultNotification).where(
+                    VaultNotification.device_id == device_id,
+                    VaultNotification.notification_type == "DEVICE_REVOKED",
+                )
+            ).all()
+            assert len(revoked_notifications) == 1
+
         assert client.get(
             page_path,
             headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path),
