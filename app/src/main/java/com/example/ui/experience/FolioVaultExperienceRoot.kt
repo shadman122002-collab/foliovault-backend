@@ -720,6 +720,7 @@ fun FolioVaultExperienceRoot(
                     items = ownerItems,
                     foldInfo = foldInfo,
                     selectedItemId = ownerDestination,
+                    contentStateKey = experienceRouteKey,
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
                             if (ownerState.latestGeneratedCode != null) {
@@ -935,6 +936,7 @@ fun FolioVaultExperienceRoot(
                     items = recipientItems,
                     foldInfo = foldInfo,
                     selectedItemId = recipientDestination,
+                    contentStateKey = experienceRouteKey,
                     onItemSelected = { next ->
                         if (!recipientState.isBusy && !recipientState.isChatBusy) {
                             recipientDestination = next
