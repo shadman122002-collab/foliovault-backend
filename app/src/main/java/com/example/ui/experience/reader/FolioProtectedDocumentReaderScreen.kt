@@ -258,7 +258,7 @@ fun FolioProtectedDocumentReaderScreen(
                         with(density) { fold.bounds.right.toDp() } - originX
                     ).coerceIn(left, maxWidth)
                     val right = (maxWidth - rightStart).coerceAtLeast(0.dp)
-                    if (left >= 176.dp && right >= 264.dp && maxHeight >= 520.dp) {
+                    if (left >= 176.dp && right >= 264.dp && maxHeight >= 640.dp) {
                         FolioReaderBookPaneMetrics(
                             leftWidth = left,
                             hingeWidth = (rightStart - left).coerceAtLeast(12.dp),
@@ -284,7 +284,7 @@ fun FolioProtectedDocumentReaderScreen(
                         with(density) { fold.bounds.bottom.toDp() } - originY
                     ).coerceIn(top, maxHeight)
                     val bottom = (maxHeight - bottomStart).coerceAtLeast(0.dp)
-                    if (top >= 280.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
+                    if (top >= 280.dp && bottom >= 320.dp && maxWidth >= 540.dp && maxHeight >= 640.dp) {
                         FolioReaderTabletopMetrics(
                             topHeight = top,
                             hingeHeight = (bottomStart - top).coerceAtLeast(12.dp),
