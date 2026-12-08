@@ -78,7 +78,7 @@ fun FolioOwnerChatScreen(
 ) {
     var showNewRequest by rememberSaveable { mutableStateOf(false) }
     var selectedGrantId by rememberSaveable { mutableStateOf("") }
-    var openingMessage by remember { mutableStateOf("") }
+    var openingMessage by rememberSaveable(selectedGrantId) { mutableStateOf("") }
 
     val eligibleDevices = remember(documents) {
         documents
@@ -360,7 +360,7 @@ private fun FolioOwnerChatThreadPane(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var draft by remember(state.selectedChatConversationId) { mutableStateOf("") }
+    var draft by rememberSaveable(state.selectedChatConversationId) { mutableStateOf("") }
     val timeline = state.selectedChatTimeline
     val messageListState = rememberLazyListState()
     val selectedConversation = state.chatConversations.firstOrNull { it.id == state.selectedChatConversationId }
