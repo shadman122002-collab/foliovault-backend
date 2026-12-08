@@ -38,6 +38,7 @@ from app.models import (  # noqa: E402
     DocumentPreparation,
     OwnerCredential,
     PreparedPage,
+    PreparedPageCleanup,
     VaultNotification,
 )
 
@@ -669,6 +670,23 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             assert prepared_page is not None
             prepared_blob_key = prepared_page.blob_key
 
+        orphan_blob_key = (
+            f"prepared-pages/{doc_id}/{device_id}/orphaned-worker-fence-test.png.enc"
+        )
+        build_blob_store(get_settings()).put_encrypted_blob(
+            orphan_blob_key,
+            b"orphaned-encrypted-page-test-object",
+        )
+        with SessionLocal() as db:
+            db.add(
+                PreparedPageCleanup(
+                    device_id=device_id,
+                    document_id=doc_id,
+                    blob_key=orphan_blob_key,
+                )
+            )
+            db.commit()
+
         class FailPreparedPageDeleteOnce:
             def __init__(self, wrapped):
                 self.wrapped = wrapped
@@ -677,8 +695,8 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
                 return getattr(self.wrapped, name)
 
             def delete_encrypted_blob(self, blob_key):
-                if blob_key == prepared_blob_key:
-                    raise RuntimeError("Simulated prepared-page object deletion failure")
+                if blob_key in {prepared_blob_key, orphan_blob_key}:
+                    raise RuntimeError("Simulated encrypted page object deletion failure")
                 return self.wrapped.delete_encrypted_blob(blob_key)
 
         monkeypatch.setattr(
@@ -698,8 +716,15 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             retained_page = db.scalar(
                 select(PreparedPage).where(PreparedPage.device_id == device_id)
             )
+            retained_orphan = db.scalar(
+                select(PreparedPageCleanup).where(
+                    PreparedPageCleanup.device_id == device_id,
+                    PreparedPageCleanup.blob_key == orphan_blob_key,
+                )
+            )
             assert revoked_device is not None and revoked_device.is_revoked
             assert retained_page is not None
+            assert retained_orphan is not None
             revoked_notifications = db.scalars(
                 select(VaultNotification).where(
                     VaultNotification.device_id == device_id,
@@ -719,6 +744,9 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
         with SessionLocal() as db:
             assert db.scalar(
                 select(PreparedPage).where(PreparedPage.device_id == device_id)
+            ) is None
+            assert db.scalar(
+                select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device_id)
             ) is None
             revoked_notifications = db.scalars(
                 select(VaultNotification).where(
