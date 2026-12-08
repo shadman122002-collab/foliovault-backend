@@ -94,6 +94,7 @@ class RecipientViewModel(
     private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
     private var preparationWaitJob: Job? = null
     private var preparationRetryJob: Job? = null
+    private var notificationRefreshJob: Job? = null
     private var activeChatOperation: Job? = null
 
     private fun launchChatOperation(block: suspend () -> Unit) {
@@ -804,6 +805,8 @@ class RecipientViewModel(
     fun refreshNotifications(bindings: List<PersistedDeviceBinding>) {
         val uniqueBindings = bindings.distinctBy { it.deviceId }
         if (uniqueBindings.isEmpty()) {
+            notificationRefreshJob?.cancel()
+            notificationRefreshJob = null
             _uiState.update {
                 it.copy(
                     isNotificationsBusy = false,
@@ -817,6 +820,10 @@ class RecipientViewModel(
         val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
         val current = _uiState.value
         if (current.isNotificationsBusy && current.notificationBindingKey == bindingKey) return
+
+        // A different local grant set supersedes the previous feed request. Cancel it
+        // before starting the new one so its late response cannot replace this inbox.
+        notificationRefreshJob?.cancel()
         _uiState.update {
             it.copy(
                 isNotificationsBusy = true,
@@ -825,7 +832,7 @@ class RecipientViewModel(
                 notifications = if (it.notificationBindingKey == bindingKey) it.notifications else emptyList(),
             )
         }
-        viewModelScope.launch {
+        val refreshJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val results = uniqueBindings.map { binding ->
                     binding to repository.recipientNotifications(binding)
@@ -837,27 +844,38 @@ class RecipientViewModel(
                     (result as? VaultResult.Failure)?.message
                 }.distinct()
                 _uiState.update {
-                    it.copy(
-                        isNotificationsBusy = false,
-                        notificationBindingKey = bindingKey,
-                        notifications = available,
-                        notificationsError = failures.takeIf { errors -> errors.isNotEmpty() }
-                            ?.joinToString(" "),
-                    )
+                    if (it.notificationBindingKey != bindingKey) {
+                        it
+                    } else {
+                        it.copy(
+                            isNotificationsBusy = false,
+                            notifications = available,
+                            notificationsError = failures.takeIf { errors -> errors.isNotEmpty() }
+                                ?.joinToString(" "),
+                        )
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 _uiState.update {
-                    it.copy(
-                        isNotificationsBusy = false,
-                        notificationsError = error.message ?: "Recipient notifications could not be loaded.",
-                    )
+                    if (it.notificationBindingKey != bindingKey) {
+                        it
+                    } else {
+                        it.copy(
+                            isNotificationsBusy = false,
+                            notificationsError = error.message ?: "Recipient notifications could not be loaded.",
+                        )
+                    }
                 }
             }
         }
+        notificationRefreshJob = refreshJob
+        refreshJob.invokeOnCompletion {
+            if (notificationRefreshJob === refreshJob) notificationRefreshJob = null
+        }
+        refreshJob.start()
     }
-
     fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
         val current = _uiState.value
         val binding = bindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
