@@ -273,12 +273,21 @@ fun FolioOwnerDevicesScreen(
         }
     }
 
+    val pendingRevokeDevice = allDevices.firstOrNull {
+        it.device.deviceId == pendingRevoke
+    }?.device
+    val retryingCleanup = pendingRevokeDevice?.isRevoked == true
+
     if (pendingRevoke != null) {
         FolioExperienceConfirmDialog(
-            title = "Revoke device access?",
-            body = "The selected device will no longer be authorized for its bound document. This is a server-side revocation.",
-            confirmLabel = "Revoke device",
-            destructive = true,
+            title = if (retryingCleanup) "Retry secure cleanup?" else "Revoke device access?",
+            body = if (retryingCleanup) {
+                "This device is already revoked. Retrying only deletes any remaining encrypted prepared pages; it does not change or restore access."
+            } else {
+                "The selected device will no longer be authorized for its bound document. This is a server-side revocation."
+            },
+            confirmLabel = if (retryingCleanup) "Retry cleanup" else "Revoke device",
+            destructive = !retryingCleanup,
             busy = state.isBusy,
             onDismiss = { if (!state.isBusy) pendingRevoke = null },
             onConfirm = {
