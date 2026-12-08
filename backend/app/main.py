@@ -663,7 +663,12 @@ def update_document_access(
     body: UpdateDocumentAccessRequest,
     db: Session = Depends(get_db),
 ):
-    doc = db.get(Document, document_id)
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
