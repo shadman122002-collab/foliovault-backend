@@ -1,6 +1,8 @@
 package com.example.ui.fresh
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +63,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +75,7 @@ import androidx.compose.foundation.Image
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.VaultRepository
 import com.example.security.PersistedDeviceBinding
+import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
@@ -76,6 +83,8 @@ import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 
 private enum class FreshWorkspace { CONNECTION, WELCOME, OWNER, RECIPIENT }
 private enum class FreshOwnerPage(val label: String) {
@@ -160,6 +169,20 @@ fun FolioVaultFreshRoot(
     FolioVaultFreshTheme {
         Box(modifier.fillMaxSize()) {
             FolioAtmosphere(Modifier.fillMaxSize())
+            if (!recipientState.viewer.isOpen && !recipientState.isPreparingDocument) {
+                val photoScene = when (workspace) {
+                    FreshWorkspace.WELCOME -> "welcome"
+                    FreshWorkspace.OWNER, FreshWorkspace.RECIPIENT -> "workspace"
+                    else -> null
+                }
+                if (photoScene != null) {
+                    FolioFreshAtmospherePhoto(
+                        scene = photoScene,
+                        modifier = Modifier.fillMaxSize(),
+                        opacity = if (photoScene == "welcome") 0.34f else 0.18f
+                    )
+                }
+            }
             AnimatedContent(
                 targetState = when {
                     recipientState.viewer.isOpen -> "reader"
@@ -294,6 +317,7 @@ private fun FreshWelcome(onOwner: () -> Unit, onRecipient: () -> Unit) {
             FreshVaultCore(Modifier.fillMaxWidth().height(260.dp))
             Text("A quieter way to protect what matters.", style = MaterialTheme.typography.headlineLarge)
             Text("Choose the workspace assigned to your role. Only one workspace is active at a time.", color = FolioFreshPalette.muted)
+            Text("Photography: Sergey Pesterev and Martina Nette · Unsplash", color = FolioFreshPalette.muted, fontSize = 10.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FolioPorcelain(Modifier.weight(1f)) {
                     Text("OWNER", color = FolioFreshPalette.blueDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -432,18 +456,39 @@ private fun FreshOwnerDocuments(
     var note by rememberSaveable { mutableStateOf("") }
     var uploadError by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching {
-                val name = context.displayName(uri) ?: "protected-document.pdf"
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("The selected PDF could not be read.")
-                require(bytes.size <= 20 * 1024 * 1024) { "PDF exceeds the 20 MB upload limit." }
-                require(bytes.isNotEmpty()) { "The selected PDF is empty." }
-                val accepted = viewModel.uploadPdf(bytes, name, title.ifBlank { name.removeSuffix(".pdf") }, recipient, note)
-                if (!accepted) uploadError = "The PDF could not be queued. Review the required details and try again."
-                else { title = ""; recipient = ""; note = ""; uploadError = null }
-            }.onFailure { uploadError = it.message ?: "The PDF could not be opened." }
+            scope.launch {
+                runCatching {
+                    val (name, bytes) = withContext(Dispatchers.IO) {
+                        val displayName = context.displayName(uri) ?: "protected-document.pdf"
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: error("The selected PDF could not be read.")
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0
+                        input.use { stream ->
+                            while (true) {
+                                val count = stream.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 20 * 1024 * 1024) { "PDF exceeds the 20 MB upload limit." }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                        buffer.fill(0)
+                        val payload = output.toByteArray()
+                        require(payload.isNotEmpty()) { "The selected PDF is empty." }
+                        displayName to payload
+                    }
+                    val accepted = viewModel.uploadPdf(
+                        bytes, name, title.ifBlank { name.removeSuffix(".pdf") }, recipient, note
+                    )
+                    if (!accepted) uploadError = "The PDF could not be queued. Review the required details and try again."
+                    else { title = ""; recipient = ""; note = ""; uploadError = null }
+                }.onFailure { uploadError = it.message ?: "The PDF could not be opened." }
+            }
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -603,13 +648,77 @@ private fun FreshOwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
 
 @Composable
 private fun FreshOwnerProfile(state: OwnerUiState, onExit: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember(context) { LocalOwnerAvatarStore(context) }
+    var avatar by remember { mutableStateOf<Bitmap?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val encoded = context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(32 * 1024)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 12 * 1024 * 1024) { "Portrait image exceeds the 12 MB import limit." }
+                                output.write(buffer, 0, count)
+                            }
+                            buffer.fill(0)
+                            output.toByteArray()
+                        } ?: error("The selected portrait could not be read.")
+                        try {
+                            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
+                            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The selected image is not a supported picture." }
+                            val largest = maxOf(bounds.outWidth, bounds.outHeight)
+                            val sample = (largest / 1024).coerceAtLeast(1)
+                            val decoded = BitmapFactory.decodeByteArray(
+                                encoded, 0, encoded.size,
+                                BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+                            ) ?: error("The selected portrait could not be decoded.")
+                            val edge = minOf(decoded.width, decoded.height)
+                            val crop = Bitmap.createBitmap(
+                                decoded, (decoded.width - edge) / 2, (decoded.height - edge) / 2, edge, edge
+                            )
+                            if (crop !== decoded && !decoded.isRecycled) decoded.recycle()
+                            val stored = store.save(crop)
+                            if (!crop.isRecycled) crop.recycle()
+                            require(stored) { "The portrait could not be saved within the local storage limit." }
+                            store.load()
+                        } finally {
+                            encoded.fill(0)
+                        }
+                    }
+                }
+                saved.onSuccess { avatar = it }.onFailure { /* Keep the existing portrait and surface no sensitive file data. */ }
+            }
+        }
+    }
+    LaunchedEffect(store) {
+        avatar = withContext(Dispatchers.IO) { store.load() }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FolioPorcelain(Modifier.fillMaxWidth()) {
-            Box(Modifier.size(72.dp).clip(CircleShape).background(FolioFreshPalette.lavender), contentAlignment = Alignment.Center) {
-                Text("FV", color = FolioFreshPalette.blueDeep, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (avatar != null) {
+                Image(avatar!!.asImageBitmap(), contentDescription = "Owner profile portrait", modifier = Modifier.size(82.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.size(82.dp).clip(CircleShape).background(FolioFreshPalette.lavender), contentAlignment = Alignment.Center) {
+                    Text("FV", color = FolioFreshPalette.blueDeep, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
             }
             Text("Owner profile", style = MaterialTheme.typography.titleLarge)
-            Text("Local Owner workspace identity", color = FolioFreshPalette.muted)
+            Text("This portrait is stored locally and does not affect Owner authorization.", color = FolioFreshPalette.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { picker.launch("image/*") }) { Text("Choose portrait") }
+                TextButton(onClick = {
+                    scope.launch { withContext(Dispatchers.IO) { store.delete() }; avatar?.recycle(); avatar = null }
+                }) { Text("Remove") }
+            }
             Text("Connected server: ${state.serverUrl}", color = FolioFreshPalette.muted)
             Text("Session expiry: ${state.sessionExpiresAtEpoch}", color = FolioFreshPalette.muted)
             OutlinedButton(onClick = onExit) { Text("Sign out") }
@@ -848,12 +957,16 @@ private fun FreshReader(
     onClose: () -> Unit
 ) {
     val viewer = state.viewer
+    var zoom by rememberSaveable { mutableStateOf(1f) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF0EEE8)).padding(horizontal = 10.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(viewer.documentBinding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Secure reading · page ${viewer.currentPage} of ${viewer.totalPages}", color = FolioFreshPalette.muted, fontSize = 12.sp)
             }
+            TextButton(onClick = { zoom = (zoom - 0.15f).coerceAtLeast(1f) }) { Text("−") }
+            Text("${(zoom * 100).toInt()}%", color = FolioFreshPalette.muted, fontSize = 12.sp)
+            TextButton(onClick = { zoom = (zoom + 0.15f).coerceAtMost(3f) }) { Text("+") }
             TextButton(onClick = { onLampChange(!lampOn) }) { Text(if (lampOn) "Lamp on" else "Lamp off") }
             TextButton(onClick = onClose) { Text("Close") }
         }
@@ -872,7 +985,9 @@ private fun FreshReader(
                     val bitmap = viewer.pageBitmaps[page] ?: if (viewer.currentPage == page) viewer.currentBitmap else null
                     if (bitmap != null) {
                         Box {
-                            Image(bitmap.asImageBitmap(), contentDescription = "Protected PDF page $page", modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                            Image(bitmap.asImageBitmap(), contentDescription = "Protected PDF page $page", modifier = Modifier.fillMaxWidth().graphicsLayer(scaleX = zoom, scaleY = zoom).pointerInput(Unit) {
+                                detectTransformGestures { _, _, zoomChange, _ -> zoom = (zoom * zoomChange).coerceIn(1f, 3f) }
+                            }, contentScale = ContentScale.FillWidth)
                             if (lampOn) Box(Modifier.matchParentSize().background(Color(0x12FFE4A8)))
                         }
                     } else if (viewer.loadingPages.contains(page) || viewer.isLoadingPage && viewer.currentPage == page) {
