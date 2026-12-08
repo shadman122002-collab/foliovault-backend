@@ -80,10 +80,11 @@ Reader page pixels remain the actual protected server-rendered pages. Do not blu
 |---|---|
 | Welcome | Authentic Banff alpine-lake photo (Sergey Pesterev / Unsplash) with restrained pearl/opal atmosphere. |
 | Authenticated Owner Overview/Documents | Authentic misty evergreen forest photo (Martina Nette / Unsplash) with restrained glass/gradient composition. |
-| Connection, Owner secondary destinations, Recipient routes | Native light atmosphere/gradient; avoid scenic image under dense content. |
+| Connection, Owner secondary destinations, Recipient access/messaging/activity/device profile | Native light atmosphere/gradient; no scenic photo beneath dense content. |
+| Recipient Home / My Folder | Authentic misty evergreen forest photo (Martina Nette / Unsplash) at restrained lower opacity (0.13f), with pearl/opal/sage gradient and opaque G3 foreground content. |
 | Protected Reader | No nature image, no droplets and no blur; matte G4 canvas only. |
 
-`RefImg/fav.jpeg` (image 09 of `refimg.zip`) informs the nature-integrated glass-workspace composition; it is not a shipped asset. The older photo-manifest entry that mentions Recipient scenic-photo placement is superseded by the later 7 December source-review correction. Check creator/source/license metadata before shipping any production photo.
+`RefImg/fav.jpeg` (image 09 of `refimg.zip`) informs the nature-integrated glass-workspace composition; it is not a shipped asset. The controlling later 8 December manifest/traceability update permits the misty forest on Recipient Home/My Folder as well as Owner Overview/Documents; Recipient Home/My Folder uses lower opacity. This is implemented by the current `FolioVaultExperienceRoot.kt` route selector. The older 7 December source-review exclusion of all Recipient photo routes is superseded. Check creator/source/license metadata before shipping any production photo.
 
 ## 7. API/product capability constraints
 
