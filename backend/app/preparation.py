@@ -218,22 +218,6 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 activation_ref=device.activation_ref,
                 settings=settings,
             )
-            db.expire_all()
-            device = db.get(DeviceBinding, device_id)
-            document = db.get(Document, document_id)
-            job = db.scalar(
-                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
-            )
-            if (
-                device is None
-                or document is None
-                or job is None
-                or job.status != "processing"
-                or job.worker_token != worker_token
-                or device.is_revoked
-                or not document.is_enabled
-            ):
-                return
             blob_key = (
                 f"prepared-pages/{document_id}/{device_id}/"
                 f"{page_number}.{worker_token}.png.enc"
@@ -245,8 +229,9 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 device_id=device_id,
                 page_number=page_number,
             )
-            # Write-ahead cleanup marker: a process crash after object upload can
-            # still be recovered by the next worker or the Owner's revoke retry.
+
+            # Write the cleanup key durably before touching object storage. If this
+            # process dies after upload, revoke/retry still knows which blob to delete.
             db.add(
                 PreparedPageCleanup(
                     device_id=device_id,
@@ -255,25 +240,43 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 )
             )
             db.commit()
-            store.put_encrypted_blob(blob_key, encrypted_png)
 
-            # Fence the final row write against a concurrent Owner disable/revoke or
-            # a newer retry worker claiming this same device/document preparation.
-            progress_at = datetime.now(timezone.utc)
-            lease = db.execute(
-                update(DocumentPreparation)
-                .where(
-                    DocumentPreparation.device_id == device_id,
-                    DocumentPreparation.status == "processing",
-                    DocumentPreparation.worker_token == worker_token,
-                )
-                .values(updated_at=progress_at)
+            # Hold the same Device -> Document -> Preparation locks used by Owner
+            # revoke/disable while the object and its database record are committed.
+            db.expire_all()
+            device = db.scalar(
+                select(DeviceBinding)
+                .where(DeviceBinding.id == device_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
-            if lease.rowcount != 1:
+            document = db.scalar(
+                select(Document)
+                .where(Document.id == document_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            job = db.scalar(
+                select(DocumentPreparation)
+                .where(DocumentPreparation.device_id == device_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if (
+                device is None
+                or document is None
+                or job is None
+                or device.is_revoked
+                or not document.is_enabled
+                or job.status != "processing"
+                or job.worker_token != worker_token
+            ):
                 db.rollback()
                 _delete_or_track_orphan(db, store, device_id, document_id, blob_key)
                 return
 
+            progress_at = datetime.now(timezone.utc)
+            store.put_encrypted_blob(blob_key, encrypted_png)
             db.add(
                 PreparedPage(
                     device_id=device_id,
@@ -283,15 +286,6 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 )
             )
             db.flush()
-            job = db.scalar(
-                select(DocumentPreparation).where(
-                    DocumentPreparation.device_id == device_id
-                )
-            )
-            if job is None or job.worker_token != worker_token or job.status != "processing":
-                db.rollback()
-                _delete_or_track_orphan(db, store, device_id, document_id, blob_key)
-                return
             job.prepared_pages = db.scalar(
                 select(func.count(PreparedPage.id)).where(
                     PreparedPage.device_id == device_id
