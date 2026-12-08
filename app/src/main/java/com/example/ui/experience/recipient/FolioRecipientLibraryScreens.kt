@@ -438,7 +438,7 @@ fun FolioRecipientGrantDetailScreen(
             Text("Renew access")
         }
         Text(
-            "This refreshes the device's server-issued access token. When its 24-hour access window has ended, the device must request renewal and the Owner must approve the request before a new access token can be issued.",
+            "Each device receives a 24-hour access window. After it expires, select Renew access to send a request to the Owner. Check Activity for the decision; once approved, select Renew access again to exchange for a fresh device token.",
             style = MaterialTheme.typography.bodySmall,
             color = FolioExperienceColors.InkSecondary,
         )
