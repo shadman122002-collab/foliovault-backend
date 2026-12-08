@@ -50,7 +50,6 @@ import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioExperienceMotion
 import com.example.ui.experience.design.FolioG1SignatureSurface
-import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.design.FolioVaultAtmosphereDetails
 import com.example.ui.experience.design.FolioVaultAtmosphereGradient
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
