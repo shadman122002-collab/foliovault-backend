@@ -2,6 +2,8 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
 import com.example.data.ChatConversationItemDto
 import com.example.data.ChatTimelineResponseDto
@@ -57,6 +59,20 @@ data class OwnerUiState(
 class OwnerViewModel(
     private val repository: VaultRepository,
 ) : ViewModel() {
+
+    private var activeChatOperation: Job? = null
+
+    private fun launchChatOperation(block: suspend () -> Unit) {
+        activeChatOperation?.cancel()
+        val operation = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            block()
+        }
+        activeChatOperation = operation
+        operation.invokeOnCompletion {
+            if (activeChatOperation === operation) activeChatOperation = null
+        }
+        operation.start()
+    }
 
     // Identity-tracked only; never exposed through UI state, saved state or logs.
     private var activeUploadBuffer: ByteArray? = null
@@ -862,7 +878,7 @@ class OwnerViewModel(
         }
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
-        viewModelScope.launch {
+        launchChatOperation {
             try {
             _uiState.update {
                 it.copy(
@@ -896,10 +912,13 @@ class OwnerViewModel(
     }
 
     fun clearSelectedChat() {
+        activeChatOperation?.cancel()
+        activeChatOperation = null
         _uiState.update {
             it.copy(
                 selectedChatConversationId = null,
                 selectedChatTimeline = null,
+                isChatBusy = false,
                 chatError = null,
                 chatStatus = null,
             )
@@ -913,7 +932,7 @@ class OwnerViewModel(
             _uiState.update { it.copy(chatError = "Write a short opening message first.") }
             return
         }
-        viewModelScope.launch {
+        launchChatOperation {
             var serverMutationSucceeded = false
             try {
                 _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
@@ -973,7 +992,7 @@ class OwnerViewModel(
         val current = _uiState.value
         val conversationId = current.selectedChatConversationId ?: return
         if (!current.isAuthenticated || current.isChatBusy) return
-        viewModelScope.launch {
+        launchChatOperation {
             var serverMutationSucceeded = false
             try {
                 _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
@@ -1070,7 +1089,7 @@ class OwnerViewModel(
         val conversationId = current.selectedChatConversationId ?: return
         if (!current.isAuthenticated || current.isChatBusy) return
         if (body.isBlank()) return
-        viewModelScope.launch {
+        launchChatOperation {
             try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.ownerSendChatMessage(current.serverUrl, conversationId, body)) {
