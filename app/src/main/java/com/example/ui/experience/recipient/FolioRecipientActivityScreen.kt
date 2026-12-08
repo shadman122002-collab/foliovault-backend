@@ -5,18 +5,24 @@ import com.example.ui.experience.shared.formatFolioTimestamp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,11 +157,23 @@ fun FolioRecipientActivityScreen(
             title = "Notifications",
             supportingText = "Owner renewal decisions and protected document/device access updates for this grant.",
             trailing = {
-                Icon(
-                    Icons.Outlined.NotificationsNone,
-                    contentDescription = null,
-                    tint = FolioExperienceColors.BlueCoreDeep,
-                )
+                IconButton(
+                    onClick = { viewModel.refreshNotifications(bindings) },
+                    enabled = bindings.isNotEmpty() && !state.isNotificationsBusy,
+                ) {
+                    if (state.isNotificationsBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Outlined.Refresh,
+                            contentDescription = "Refresh notifications",
+                            tint = FolioExperienceColors.BlueCoreDeep,
+                        )
+                    }
+                }
             },
         )
         when {
@@ -209,7 +227,16 @@ fun FolioRecipientActivityScreen(
             }
         }
         if (!state.notificationsError.isNullOrBlank() && state.notifications.isNotEmpty()) {
-            FolioExperienceMessage(state.notificationsError, FolioExperienceMessageKind.ERROR)
+            FolioExperienceMessage(state.notificationsError, FolioExperienceMessageKind.WARNING)
+            OutlinedButton(
+                onClick = { viewModel.refreshNotifications(bindings) },
+                enabled = !state.isNotificationsBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text("Retry missing notifications")
+            }
         }
         if (state.isBusy && state.statusBanner.isNullOrBlank()) {
             FolioExperienceMessage(
