@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -29,6 +29,25 @@ def renewal_access_window_or_raise(
     ttl_seconds: int,
 ) -> datetime:
     """Return the current approved access expiry or create a server-side Owner request."""
+    # Serialize all renewal exchanges for this device. Without the device-row lock,
+    # parallel expired-token exchanges can each observe no pending request and race
+    # against the unique one-pending-request constraint.
+    locked_device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked_device is None or locked_device.is_revoked or not document.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "RENEWAL_GRANT_INACTIVE",
+                "message": "A revoked device or disabled document cannot be renewed.",
+            },
+        )
+    device = locked_device
+    now = datetime.now(timezone.utc)
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
@@ -103,7 +122,11 @@ def renewal_access_window_or_raise(
 
 
 def _renewal_item(db: Session, item: RenewalRequest) -> RenewalRequestItem | None:
-    device = db.get(DeviceBinding, item.device_id)
+    if device is None or device.id != item.device_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
+        )
     document = db.get(Document, item.document_id)
     if device is None or document is None:
         return None
@@ -155,8 +178,16 @@ def owner_renewal_requests(
     items = []
     for item in pending:
         if ensure_utc(item.decision_deadline) <= now:
-            item.status = "expired"
-            changed = True
+            expired = db.execute(
+                update(RenewalRequest)
+                .where(
+                    RenewalRequest.id == item.id,
+                    RenewalRequest.status == "pending",
+                    RenewalRequest.decision_deadline <= now,
+                )
+                .values(status="expired")
+            )
+            changed = changed or expired.rowcount == 1
             continue
         converted = _renewal_item(db, item)
         if converted is not None:
@@ -173,7 +204,26 @@ def _decide_renewal(
     db: Session,
     settings: Settings,
 ) -> RenewalRequestItem:
-    item = db.get(RenewalRequest, request_id)
+    candidate = db.get(RenewalRequest, request_id)
+    if candidate is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request was not found."},
+        )
+    # Use the same lock order as token renewal: DeviceBinding, then RenewalRequest.
+    # This prevents concurrent approve/deny or an expiry exchange from overwriting a decision.
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == candidate.device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    item = db.scalar(
+        select(RenewalRequest)
+        .where(RenewalRequest.id == request_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if item is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
