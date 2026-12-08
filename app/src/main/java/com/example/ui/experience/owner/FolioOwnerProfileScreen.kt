@@ -354,9 +354,9 @@ private fun FolioOwnerPortraitCropDialog(
     onCancel: () -> Unit,
     onSave: (Float, Float, Float) -> Unit,
 ) {
-    var zoom by remember(source) { mutableStateOf(1.2f) }
-    var horizontalPosition by remember(source) { mutableStateOf(0.5f) }
-    var verticalPosition by remember(source) { mutableStateOf(0.5f) }
+    var zoom by rememberSaveable(source) { mutableStateOf(1.2f) }
+    var horizontalPosition by rememberSaveable(source) { mutableStateOf(0.5f) }
+    var verticalPosition by rememberSaveable(source) { mutableStateOf(0.5f) }
 
     AlertDialog(
         onDismissRequest = onCancel,
