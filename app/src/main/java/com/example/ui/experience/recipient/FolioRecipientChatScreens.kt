@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,8 +128,8 @@ fun FolioRecipientConversationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var openingMessage by remember(binding.deviceId) { mutableStateOf("") }
-    var draft by remember(binding.deviceId) { mutableStateOf("") }
+    var openingMessage by rememberSaveable(binding.deviceId) { mutableStateOf("") }
+    var draft by rememberSaveable(binding.deviceId) { mutableStateOf("") }
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding.deviceId }
     val messageListState = rememberLazyListState()
     val isOpenOwnerRequest = timeline?.requests.orEmpty().any {
