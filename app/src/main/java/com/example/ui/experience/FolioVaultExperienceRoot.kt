@@ -442,6 +442,19 @@ fun FolioVaultExperienceRoot(
         else -> "welcome"
     }
 
+    // Keep adaptive saveable state tied to the logical screen, not the selected record.
+    // This preserves list search/scroll while moving between detail items or resizing panes.
+    val adaptiveContentStateKey = when {
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isAuthenticated ->
+            "owner:" + ownerTransientRoute.ifBlank { ownerDestination }
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientState.screenState is RecipientScreenState.BoundVault ->
+            "recipient:" + recipientDestination + if (
+                recipientDestination == FolioRecipientDestination.LIBRARY.id && recipientDetailOpen
+            ) ":detail" else ""
+        else -> experienceRouteKey
+    }
+
     // Nature atmosphere belongs to the environment layer across both workspaces.
     // The protected Reader is deliberately excluded so G4 remains photo-free and matte.
     val recipientNatureScene = selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
@@ -725,7 +738,7 @@ fun FolioVaultExperienceRoot(
                     items = ownerItems,
                     foldInfo = foldInfo,
                     selectedItemId = ownerDestination,
-                    contentStateKey = experienceRouteKey,
+                    contentStateKey = adaptiveContentStateKey,
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
                             if (
@@ -948,7 +961,7 @@ fun FolioVaultExperienceRoot(
                     items = recipientItems,
                     foldInfo = foldInfo,
                     selectedItemId = recipientDestination,
-                    contentStateKey = experienceRouteKey,
+                    contentStateKey = adaptiveContentStateKey,
                     onItemSelected = { next ->
                         if (!recipientState.isBusy && !recipientState.isChatBusy) {
                             recipientDestination = next
