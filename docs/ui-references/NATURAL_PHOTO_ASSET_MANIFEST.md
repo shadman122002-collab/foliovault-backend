@@ -1,6 +1,6 @@
 # FolioVault — Natural Background Photo Asset Manifest
 
-Status: **wired into the zero-based Android experience as a bounded, RAM-only Unsplash CDN image layer across Welcome, Owner and Recipient workspace routes**, with route-specific pearl/opal/sage gradients as the offline/error fallback. The protected Reader is deliberately photo-free. The source photographs are not bundled as local app resources yet.
+Status: **wired into the zero-based Android experience as a bounded, RAM-only Unsplash CDN image layer on the Welcome scene, Owner Overview/Documents and Recipient Home/Library**, with route-specific pearl/opal/sage gradients on other screens and as the offline/error fallback. Messaging, profile, device and security views remain gradient-only; the protected Reader is deliberately photo-free. The source photographs are not bundled as local app resources yet.
 
 FolioVault requires authentic natural-scene photography, not AI-generated scenery. These candidate images match the existing visual research: calm mist, forest layers, lake reflections, low visual complexity, and broad text-safe regions.
 
@@ -11,7 +11,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 - Subject: evergreen forest softened by fog; restrained, cool forest palette.
 - Intended use: restrained secondary atmosphere for authenticated Owner Overview/Documents, with G3 content surfaces keeping document data readable.
 - Source page states: free to use under the Unsplash License.
-- Current UI use (2026-12-06): shared G0 atmosphere for Owner and Recipient workspace routes, including access, overview/home, documents/library, messaging, device/security and profile destinations. Opacity is reduced for message/security-heavy screens; the Reader never loads this photo.
+- Current UI use (2026-12-08): G0 photo atmosphere is used for Owner Overview/Documents and Recipient Home/Library only. Owner/Recipient access, messaging, device, security and profile screens use the native pearl/opal/sage gradient without the photograph; the protected Reader never loads scenery.
 - CDN URL: `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
 - The source page identifies Martina Nette and lists the photo under the Unsplash License.
 
@@ -34,7 +34,7 @@ FolioVault requires authentic natural-scene photography, not AI-generated scener
 
 ## Integration gate
 
-Current implementation uses `FolioExperienceNaturalPhoto.kt` to select one of the documented static Unsplash URLs by scene and request only the active URL over HTTPS. The Welcome scene selects the Banff lake; Owner and Recipient routes select the misty forest with route-specific opacity and pearl/opal/sage gradient combinations. The protected Reader explicitly selects no photo. The selected response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or stored in a Coil cache. The request contains only the selected static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The scene-specific native atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
+Current implementation uses `FolioExperienceNaturalPhoto.kt` to select one of the documented static Unsplash URLs by scene and request only the active URL over HTTPS. The Welcome scene selects the Banff lake; Owner Overview/Documents and Recipient Home/Library select the misty forest with restrained opacity over their pearl/opal/sage atmosphere. Other authenticated screens keep the native gradient without a photo; the protected Reader explicitly selects no photo. The selected response is read into a bounded in-memory buffer (12 MiB maximum), decoded to a maximum 1600-pixel dimension and RGB_565 bitmap, and never written to disk or stored in a Coil cache. The request contains only the selected static photo URL; no FolioVault document, token, device identifier, recipient label, or Owner data is included. As with any CDN request, the CDN receives normal connection metadata such as the client's IP address and request headers. The scene-specific native atmosphere remains visible if the network request or decode fails. This is not an offline-first bundled image.
 
 ## Rendering constraints
 
@@ -50,7 +50,7 @@ Current implementation uses `FolioExperienceNaturalPhoto.kt` to select one of th
 - **Owner G0 source:** misty evergreen forest photograph by Martina Nette, from the Unsplash photo page listed above.
 - **Welcome CDN URL:** `https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82`
 - **Owner CDN URL:** `https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82`
-- **Coverage:** the Welcome uses the Banff lake image; all Owner and Recipient workspace routes use the misty forest at route-specific restrained opacity over distinct pearl/opal/sage gradients; the protected Reader remains matte G4 and never requests scenery.
+- **Coverage:** the Welcome uses the Banff lake image. The misty forest is used on Owner Overview/Documents and Recipient Home/Library only. Owner/Recipient access, chat, activity, device, security and profile destinations retain native gradients without a photo. The protected Reader remains matte G4 and never requests scenery.
 - **Attribution:** Welcome displays “Photography: Sergey Pesterev and Martina Nette · Unsplash”.
 - **Reference-board alignment:** `RefImg/fav.jpeg` (image 09 in `refimg.zip`) is a nature-integrated glass-workspace reference, not a production asset. It informs the forest atmosphere and bounded glass-over-scene composition; its source/license are not established by the ZIP.
 - **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request without following redirects, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
