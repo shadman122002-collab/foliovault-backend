@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,11 +54,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -100,6 +103,7 @@ import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import androidx.window.layout.FoldingFeature
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -134,6 +138,11 @@ fun FolioProtectedDocumentReaderScreen(
     var lampIntensity by rememberSaveable { mutableStateOf(0.72f) }
     var pageTransforms by remember { mutableStateOf(emptyMap<Int, FolioReaderPageTransform>()) }
     var isClosing by remember { mutableStateOf(false) }
+    var breakReminderMinutes by rememberSaveable { mutableStateOf(0) }
+    var breakReminderRemainingMillis by rememberSaveable { mutableStateOf(0L) }
+    var breakReminderDue by rememberSaveable { mutableStateOf(false) }
+    val latestBreakReminderMinutes = rememberUpdatedState(breakReminderMinutes)
+    val latestBreakReminderDue = rememberUpdatedState(breakReminderDue)
 
     val interactionEnabled = !viewer.isPrivacyVeilActive && !isClosing
     val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
@@ -141,7 +150,49 @@ fun FolioProtectedDocumentReaderScreen(
 
     LaunchedEffect(viewer.documentBinding?.serverUrl, viewer.documentBinding?.documentId, viewer.documentBinding?.deviceId) {
         pageTransforms = emptyMap()
+        breakReminderMinutes = 0
+        breakReminderRemainingMillis = 0L
+        breakReminderDue = false
         listState.scrollToItem(0)
+    }
+
+    // The optional reminder runs only while the protected reader is foregrounded.
+    // It pauses with the privacy veil and never blocks, modifies or hides PDF content.
+    LaunchedEffect(
+        breakReminderMinutes,
+        breakReminderDue,
+        viewer.isOpen,
+        viewer.isPrivacyVeilActive,
+        isClosing,
+    ) {
+        if (
+            breakReminderMinutes <= 0 ||
+            breakReminderDue ||
+            !viewer.isOpen ||
+            viewer.isPrivacyVeilActive ||
+            isClosing
+        ) {
+            return@LaunchedEffect
+        }
+        val intervalMinutes = breakReminderMinutes
+        val remainingAtStart = breakReminderRemainingMillis
+            .takeIf { it > 0L }
+            ?: (intervalMinutes * 60_000L).also { breakReminderRemainingMillis = it }
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        try {
+            delay(remainingAtStart)
+            breakReminderRemainingMillis = 0L
+            breakReminderDue = true
+        } finally {
+            // Do not subtract elapsed time from a newly selected interval or a dismissed reminder.
+            if (
+                latestBreakReminderMinutes.value == intervalMinutes &&
+                !latestBreakReminderDue.value
+            ) {
+                val elapsed = (android.os.SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
+                breakReminderRemainingMillis = (remainingAtStart - elapsed).coerceAtLeast(0L)
+            }
+        }
     }
 
     fun updatePageTransform(pageNumber: Int, gestureZoom: Float, gesturePan: Offset) {
@@ -342,6 +393,22 @@ fun FolioProtectedDocumentReaderScreen(
                         onZoomIn = ::zoomIn,
                         onZoomOut = ::zoomOut,
                         onZoomReset = ::resetZoom,
+                        breakReminderMinutes = breakReminderMinutes,
+                        breakReminderDue = breakReminderDue,
+                        onBreakReminderMinutesChange = { minutes ->
+                            breakReminderMinutes = minutes
+                            breakReminderRemainingMillis = minutes * 60_000L
+                            breakReminderDue = false
+                        },
+                        onBreakReminderRestart = {
+                            breakReminderRemainingMillis = breakReminderMinutes * 60_000L
+                            breakReminderDue = false
+                        },
+                        onBreakReminderDisable = {
+                            breakReminderMinutes = 0
+                            breakReminderRemainingMillis = 0L
+                            breakReminderDue = false
+                        },
                         modifier = Modifier
                             .width(verticalBookMetrics.leftWidth)
                             .fillMaxHeight()
@@ -399,6 +466,22 @@ fun FolioProtectedDocumentReaderScreen(
                             onZoomIn = ::zoomIn,
                             onZoomOut = ::zoomOut,
                             onZoomReset = ::resetZoom,
+                            breakReminderMinutes = breakReminderMinutes,
+                            breakReminderDue = breakReminderDue,
+                            onBreakReminderMinutesChange = { minutes ->
+                                breakReminderMinutes = minutes
+                                breakReminderRemainingMillis = minutes * 60_000L
+                                breakReminderDue = false
+                            },
+                            onBreakReminderRestart = {
+                                breakReminderRemainingMillis = breakReminderMinutes * 60_000L
+                                breakReminderDue = false
+                            },
+                            onBreakReminderDisable = {
+                                breakReminderMinutes = 0
+                                breakReminderRemainingMillis = 0L
+                                breakReminderDue = false
+                            },
                         )
                     }
                     Spacer(
@@ -469,6 +552,22 @@ fun FolioProtectedDocumentReaderScreen(
                         onZoomIn = ::zoomIn,
                         onZoomOut = ::zoomOut,
                         onZoomReset = ::resetZoom,
+                        breakReminderMinutes = breakReminderMinutes,
+                        breakReminderDue = breakReminderDue,
+                        onBreakReminderMinutesChange = { minutes ->
+                            breakReminderMinutes = minutes
+                            breakReminderRemainingMillis = minutes * 60_000L
+                            breakReminderDue = false
+                        },
+                        onBreakReminderRestart = {
+                            breakReminderRemainingMillis = breakReminderMinutes * 60_000L
+                            breakReminderDue = false
+                        },
+                        onBreakReminderDisable = {
+                            breakReminderMinutes = 0
+                            breakReminderRemainingMillis = 0L
+                            breakReminderDue = false
+                        },
                     )
                 }
             }
@@ -690,6 +789,11 @@ private fun FolioReaderBookControls(
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
+    breakReminderMinutes: Int,
+    breakReminderDue: Boolean,
+    onBreakReminderMinutesChange: (Int) -> Unit,
+    onBreakReminderRestart: () -> Unit,
+    onBreakReminderDisable: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -774,6 +878,20 @@ private fun FolioReaderBookControls(
                 "Tap any page to toggle 2× zoom; tap again to reset that page.",
                 style = MaterialTheme.typography.bodySmall,
                 color = FolioExperienceColors.InkSecondary,
+            )
+        }
+
+        FolioG3ContentSurface(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(FolioExperienceSpace.Sm),
+        ) {
+            FolioReaderBreakReminderControl(
+                selectedMinutes = breakReminderMinutes,
+                isDue = breakReminderDue,
+                interactionEnabled = interactionEnabled,
+                onMinutesChange = onBreakReminderMinutesChange,
+                onRestart = onBreakReminderRestart,
+                onDisable = onBreakReminderDisable,
             )
         }
     }
@@ -1020,6 +1138,11 @@ private fun FolioReaderPageControls(
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
+    breakReminderMinutes: Int,
+    breakReminderDue: Boolean,
+    onBreakReminderMinutesChange: (Int) -> Unit,
+    onBreakReminderRestart: () -> Unit,
+    onBreakReminderDisable: () -> Unit,
 ) {
     FolioG1SignatureSurface(
         modifier = Modifier
@@ -1064,6 +1187,88 @@ private fun FolioReaderPageControls(
             style = MaterialTheme.typography.bodySmall,
             color = FolioExperienceColors.InkSecondary,
         )
+        FolioReaderBreakReminderControl(
+            selectedMinutes = breakReminderMinutes,
+            isDue = breakReminderDue,
+            interactionEnabled = interactionEnabled,
+            onMinutesChange = onBreakReminderMinutesChange,
+            onRestart = onBreakReminderRestart,
+            onDisable = onBreakReminderDisable,
+        )
+    }
+}
+
+@Composable
+private fun FolioReaderBreakReminderControl(
+    selectedMinutes: Int,
+    isDue: Boolean,
+    interactionEnabled: Boolean,
+    onMinutesChange: (Int) -> Unit,
+    onRestart: () -> Unit,
+    onDisable: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(interactionEnabled) {
+        if (!interactionEnabled) expanded = false
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("READING BREAK", style = MaterialTheme.typography.labelMedium, color = FolioExperienceColors.InkSecondary)
+                Text(
+                    if (selectedMinutes == 0) "Reminder off" else "Every $selectedMinutes minutes",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Box {
+                TextButton(
+                    onClick = { expanded = true },
+                    enabled = interactionEnabled,
+                    modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                ) {
+                    Text(if (selectedMinutes == 0) "Set reminder" else "Change")
+                }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    listOf(0, 20, 30, 45, 60).forEach { minutes ->
+                        DropdownMenuItem(
+                            text = { Text(if (minutes == 0) "Off" else "Every $minutes minutes") },
+                            onClick = {
+                                expanded = false
+                                onMinutesChange(minutes)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (isDue) {
+            Text(
+                "You have been reading for a while. Take a short break when convenient.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioExperienceColors.InkPrimary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs)) {
+                TextButton(onClick = onRestart, enabled = interactionEnabled) {
+                    Text("Restart reminder")
+                }
+                TextButton(onClick = onDisable, enabled = interactionEnabled) {
+                    Text("Turn off")
+                }
+            }
+        } else if (selectedMinutes > 0) {
+            Text(
+                "The reminder pauses while the protected screen is hidden.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FolioExperienceColors.InkSecondary,
+            )
+        }
     }
 }
 
