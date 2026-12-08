@@ -371,6 +371,9 @@ fun FolioVaultExperienceRoot(
                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                     }
                     ownerDestination != FolioOwnerDestination.OVERVIEW.id -> {
+                        if (ownerDestination == FolioOwnerDestination.MESSAGES.id) {
+                            ownerViewModel.clearSelectedChat()
+                        }
                         if (ownerDestination == FolioOwnerDestination.SECURITY.id) {
                             ownerViewModel.clearCredentialRotationInputs()
                         }
@@ -746,6 +749,12 @@ fun FolioVaultExperienceRoot(
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
                             if (
+                                ownerDestination == FolioOwnerDestination.MESSAGES.id &&
+                                next != FolioOwnerDestination.MESSAGES.id
+                            ) {
+                                ownerViewModel.clearSelectedChat()
+                            }
+                            if (
                                 ownerDestination == FolioOwnerDestination.SECURITY.id &&
                                 next != FolioOwnerDestination.SECURITY.id
                             ) {
@@ -769,6 +778,7 @@ fun FolioVaultExperienceRoot(
                             enabled = !ownerState.isBusy,
                             onSwitchWorkspace = {
                                 ownerViewModel.updatePassphrase("")
+                                ownerViewModel.clearSelectedChat()
                                 ownerViewModel.clearCredentialRotationInputs()
                                 ownerViewModel.setSensitiveCredentialInputPresent(false)
                                 ownerViewModel.dismissGeneratedCode()
