@@ -242,9 +242,14 @@ def _decide_renewal(
             status_code=status.HTTP_410_GONE,
             detail={"code": "RENEWAL_REQUEST_EXPIRED", "message": "The 24-hour decision window for this request has expired."},
         )
-    device = db.get(DeviceBinding, item.device_id)
+    # Reuse the DeviceBinding row already locked above.
+    if device is None or device.id != item.device_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
+        )
     document = db.get(Document, item.document_id)
-    if device is None or document is None:
+    if document is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
