@@ -1,0 +1,133 @@
+# FolioVault — Continuation Handoff and Source Review
+
+**Date:** 9 December 2026  
+**Canonical repository:** `shadman122001/foliovault-backend`  
+**Canonical base:** `main` at `0a725c339863fe0894871da14d546380b64aba87`  
+**Active work branch:** `work/folio-ui-source-completion-20261209`  
+**Latest branch commit at this record:** `661982caf3c7feb055c9ff08c1357dd244ca2e24`  
+**Status:** source implementation and review in progress; not a completion or release certificate.
+
+## 1. Governing authority
+
+Resume using the cumulative, latest user-approved requirements in this chat, the three governing sources, and the 8 December final completion-gates record. Newer explicit user decisions supersede conflicting older preferences.
+
+The three governing sources remain:
+1. `Pasted text(2).txt` — master UI specification and absolute zero-reuse policy. The stored file ends at a context-window truncation notice; only visible instructions are authoritative. Do not invent missing details.
+2. `refimg.zip` — 29 user reference images. They are design research inputs, not automatically licensed production assets.
+3. `FolioVault_Engineering_and_UI_First_Project_Charter.txt` — UI-first, research-first sequencing, API/security preservation, testing freeze and evidence-based work discipline.
+
+Also follow:
+- `FolioVault_Final_Completion_Gates_and_Latest_Discussion_2026-12-08.pdf` (and its editable DOCX counterpart).
+- `docs/ui-research/FOLIOVAULT_ZERO_BASED_UI_RESEARCH_AND_DESIGN_SPEC_2026-12-05.md`.
+- `docs/ui-research/FOLIOVAULT_LIGHT_GLASS_UI_RESEARCH.md`.
+- `docs/ui-research/FOLIOVAULT_29_IMAGE_REFERENCE_TRACEABILITY_AND_CROSS_OS_MATRIX_2026-12-06.md`.
+- `docs/ui-research/FOLIOVAULT_UI_SOURCE_REVIEW_AND_RESUME_RECORD_2026-12-07.md`.
+- `docs/ui-research/FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md`, using the latest dated updates rather than treating historical snapshots as current.
+- `docs/ui-references/VAULT_VISUAL_DIRECTION.md` and `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md).
+
+## 2. Final visual and product direction
+
+- Light Mode only; no dark-mode palette or appearance switch.
+- Premium Light Glass × Natural Atmosphere.
+- The Milky Opalescent Vault is the outer material identity; the Blue System Core is the inner technology identity. Keep these visually distinct.
+- The FAV / `RefImg/fav.jpeg` reference informs the combined nature + gradient + glass composition. It is a visual direction reference, not a production wallpaper/asset.
+- Use restrained pearl, frosted acrylic, soft diffusion and subtle rose/lavender/cyan reflections. Keep glass to functional navigation and bounded transient layers; stable information uses G3-like surfaces and protected pages use matte G4.
+- Avoid neon, clutter, excessive blur, nested glass-on-glass, busy photos behind dense text, and blanket glass.
+- Use authentic, correctly licensed real photography for production atmosphere. Do not ship AI-generated images as final production assets. The 29 ZIP references do not establish redistribution rights.
+- Current latest scene placement from the 7 December source review: alpine lake on Welcome; misty forest on authenticated Owner Overview/Documents; no scenic photo on connection, Recipient, secondary Owner destinations or protected Reader. The older asset-manifest note describing Recipient photo placement is superseded by the newer source-review correction. Reader remains photo-free and matte.
+- Build for compact/medium/expanded windows, phones, foldables, tablets, landscape, resizing and large text using available window dimensions and posture. Only one role experience is shown at a time: Owner or Recipient.
+- Calm, functional, premium, clear, readable and accessible; motion must express state and respect reduced-motion settings.
+
+## 3. Six-step working outline and seven formal completion gates
+
+The high-level working outline is:
+1. Reject/reset the old UI and audit repository capabilities/contracts.
+2. Consolidate official cross-OS research and analyze the 29 references plus FAV composition.
+3. Establish FolioVault's own light-glass/nature design language, tokens, material hierarchy and architecture.
+4. Implement the complete Owner + Recipient product, including vault onboarding, libraries, messaging, protected Reader, integrated Lamp and adaptive behavior.
+5. Perform visual, interaction, accessibility, responsiveness and performance acceptance.
+6. Complete backend integration, full verification, authorized security assessment and final APK acceptance.
+
+The 8 December handoff refines delivery into seven **sequential evidence gates**; this seven-gate sequence controls release:
+1. Research completion.
+2. Complete fresh Owner + Recipient UI engineering.
+3. UI acceptance.
+4. Backend/API integration.
+5. Full software verification and regression fixes.
+6. Authorized professional security assessment, remediation and retesting.
+7. Final APK artifact/install verification and the user's physical-device acceptance.
+
+The PDF is a planning/handoff record. It does not certify any gate as passed.
+
+## 4. Repository and presentation boundary
+
+- The rejected legacy Android presentation directories (`ui/screens`, `ui/theme`, `ui/v2`, `ui/designsystem`, and `ui/settings`) are absent from the current source tree. The historical deletion is recorded in commit `835bdd256f226e3f5f1179b4102fa28cb6694d72`. Do not repeat the deletion or restore those packages.
+- Current entry path is `MainActivity.kt` → `FolioVaultExperienceRoot` → the dedicated `ui/experience/` package.
+- The current tree contains 28 Kotlin source files in `ui/experience/`, covering design/materials, adaptive navigation, Owner, Recipient, Vault, shared states, document preparation and protected Reader.
+- `MainActivity.kt` retains the existing repository/ViewModels, sensitive-state `FLAG_SECURE`, lifecycle pause/resume and window-focus privacy hooks.
+- Preserve API contracts, backend business logic, ViewModels, DTOs, authentication, cryptography, device binding, storage and security invariants. Reuse of functional/security logic does not authorize reuse of rejected UI layout or composition.
+- Owner and Recipient experiences remain separate. Do not display both roles simultaneously.
+
+## 5. Current source coverage and truthful capability boundaries
+
+The active presentation source contains:
+- Shared server connection and health-check entry, role selection, server-backed authorization reveal and procedural opalescent/blue-core vault.
+- Owner Overview, Documents, Document Detail, Upload, Devices, Security, Profile, Activity/renewal/notifications and Chat.
+- Recipient Access, Home, My Folder/library, Grant Detail, Device Profile, Activity/notifications and Chat.
+- Protected continuous vertical PDF Reader with first-page opening gate, visible-page preparation/loading/retry, page zoom/pan controls, memory-only page image use, privacy veil, and the synchronized physical Warm Lamp/Bedtime Mode and display illumination.
+- Compact/medium/expanded navigation and fold-aware two-pane/tabletop source layouts.
+
+The 7 December source-review addendum records server-side 24-hour renewal requests and Owner approval/denial, in-app notifications, and per-device encrypted PDF page preparation with persisted progress and retry/recovery/worker fencing in source. This remains unverified in deployment. OS push notifications are not active because Firebase/FCM project configuration is absent.
+
+Do not fabricate:
+- Remote folder CRUD (Owner recipient grouping and Recipient My Folder are grant-based views, not server folders).
+- Cloud-synchronized Owner profile/portrait.
+- FCM/OS push delivery.
+- AI writing assistance (AI remains disabled).
+- Hardware-backed immutable handset identity or completed Key Attestation.
+- Storage quota, synthetic capacity, fake progress or invented server records.
+
+## 6. 9 December source change
+
+On `work/folio-ui-source-completion-20261209`, the protected Reader now has an optional, local reading-break reminder:
+- Default is Off.
+- Selectable intervals: 20, 30, 45 or 60 minutes.
+- It is a non-blocking in-app reminder; it never changes, obscures, edits or stops the protected PDF.
+- It pauses while the privacy veil is active and resumes with the remaining interval.
+- The user can restart the reminder or turn it off.
+- It is session/UI state, not a server feature or an OS notification.
+- The source specification is truncated before detailed Reader timing rules; these intervals are engineering defaults, not claims about exact user-specified numeric values.
+
+Changed source:
+`app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
+
+Latest blob SHA:
+`c68a74bfd88d35c13f7f76c61d6cf259a101905a`
+
+Commits:
+- `e051555e5c8092b53c59b288eb2342cf53d285fb` — optional Reader break reminder.
+- `661982caf3c7feb055c9ff08c1357dd244ca2e24` — pause/reset lifecycle hardening.
+
+## 7. Verification boundary and current status
+
+A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
+
+**Not run:** Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation tests, backend pytest, CI, emulator/rendered screenshots, APK assembly, install verification, physical-device tests, deployment or production migrations. This is intentional while the UI-completion testing freeze remains in force.
+
+Gate status must not be overstated:
+- Gate 1: cross-OS research, reference traceability and design-decision documents exist; retain final source-to-decision traceability review.
+- Gate 2: complete Owner/Recipient source implementation is under final source completeness review; the new break reminder is now represented. Do not label the full UI gate complete until every required screen, state and interaction has been checked against the governing sources and current API.
+- Gate 3: not accepted; requires rendered comparisons, responsive/accessibility/performance review and the relevant evidence.
+- Gate 4: source-level backend/API functionality exists for several advanced flows, but deployment/migration/integration verification remains outstanding.
+- Gate 5: frozen; do not begin until Gate 2 is complete and UI acceptance is ready.
+- Gate 6: not started; requires scoped, authorized professional assessment, findings, fixes and retest evidence.
+- Gate 7: not started; final APK/install verification and explicit user physical-device acceptance remain outstanding.
+
+## 8. Strict execution rules on resume
+
+1. Resume from this active working branch and verify its current head before changes.
+2. Never work around the testing freeze by running a build, compile, lint, test, CI, APK or deployment early.
+3. Do not change `main`, merge, deploy, apply production migrations, alter production secrets or perform destructive storage actions without the user's explicit authorization.
+4. Do not claim a third-party penetration test, visual acceptance, runtime correctness or physical-device acceptance without evidence.
+5. Never invent progress percentages, ETAs, test outcomes or product capabilities.
+6. When a meaningful stage changes, add a dated successor handoff with commit/file evidence so another chat can resume without reconstructing decisions.
