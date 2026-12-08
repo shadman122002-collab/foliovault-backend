@@ -203,6 +203,15 @@ Warm Lamp remains functional as a Reader-environment control: it animates the ph
 - Commit: `05efc03363673f576029ad9c694ea12ba3b2480c`
 - Verification: source read-back only. Rendered comparison and runtime interaction checks remain part of UI acceptance; no build or tests were run during the frozen source phase.
 
+## 6E. Owner credential rotation screenshot protection
+
+The platform security review found that the existing `FLAG_SECURE` condition covered the Owner login passphrase, one-time activation reveal and Recipient sensitive states, but did not cover the current/new passphrase fields on the Owner Security screen. `MainActivity.kt` now also enables `FLAG_SECURE` while either rotation credential field contains text. This extends the existing screenshot/recents protection only; it does not modify authentication, credential rotation, token handling or session policy.
+
+- File: `app/src/main/java/com/example/MainActivity.kt`
+- Latest blob after read-back: `d5161a587d3d11611cc45e59bd6721744de6ce6d`
+- Code commit: `2eef9497154ffe6aec66611725d0a05110f2fd16`
+- Verification: source read-back only. Platform screenshot/recents behavior remains unverified at runtime and must be checked at UI acceptance.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
