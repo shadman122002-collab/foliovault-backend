@@ -3,7 +3,7 @@ package com.example.ui.experience.vault
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.experience.design.FolioAtmosphereScene
+import com.example.ui.experience.design.FolioVaultAtmosphere
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
@@ -69,54 +71,69 @@ fun FolioExperienceAuthorizationReveal(
         }
     }
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 720.dp)
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .align(Alignment.Center)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = FolioExperienceSpace.Lg, vertical = FolioExperienceSpace.Xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compactHeight = maxHeight < 620.dp
+        val scrollState = rememberScrollState()
+        val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+
+        FolioVaultAtmosphere(
+            scene = FolioAtmosphereScene.QUIET,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Text(
-                "DEVICE AUTHORIZATION",
-                style = MaterialTheme.typography.labelLarge,
-                color = FolioExperienceColors.BlueCoreDeep,
-                letterSpacing = 1.8.sp,
+            // The 3D vault is the full-screen scene. The verified label is plain overlay
+            // typography, not a popup/card, and settles before the mechanical reveal starts.
+            FolioExperienceVaultPortal(
+                progress = progress.value,
+                modifier = Modifier.fillMaxSize(),
+                cameraDistance = folioVaultCameraDistance(viewportAspect),
+                animateCameraApproach = false,
             )
-            Spacer(Modifier.height(FolioExperienceSpace.Md))
-            Row(
+
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = FolioExperienceSpace.Sm),
-                horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
-                verticalAlignment = Alignment.CenterVertically,
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .align(Alignment.Center)
+                    .then(if (compactHeight) Modifier.verticalScroll(scrollState) else Modifier)
+                    .padding(horizontal = FolioExperienceSpace.Lg, vertical = FolioExperienceSpace.Lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if (compactHeight) {
+                    Arrangement.spacedBy(FolioExperienceSpace.Md)
+                } else {
+                    Arrangement.SpaceBetween
+                },
             ) {
-                Icon(
-                    Icons.Outlined.VerifiedUser,
-                    contentDescription = "Server authorization confirmed",
-                    tint = FolioExperienceColors.Success,
-                    modifier = Modifier.size(30.dp),
-                )
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
                 ) {
+                    Text(
+                        "DEVICE AUTHORIZATION",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FolioExperienceColors.BlueCoreDeep,
+                        letterSpacing = 1.8.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    Icon(
+                        Icons.Outlined.VerifiedUser,
+                        contentDescription = "Server authorization confirmed",
+                        tint = FolioExperienceColors.Success,
+                        modifier = Modifier.size(30.dp),
+                    )
                     Text(
                         "VAULT ACCESS LABEL",
                         style = MaterialTheme.typography.labelMedium,
                         color = FolioExperienceColors.BlueCoreDeep,
                         letterSpacing = 1.4.sp,
+                        textAlign = TextAlign.Center,
                     )
                     Text(
                         authorizationTitle,
                         style = MaterialTheme.typography.headlineSmall,
                         color = FolioExperienceColors.InkPrimary,
+                        textAlign = TextAlign.Center,
                     )
                     if (!vaultCode.isNullOrBlank()) {
                         Text(
@@ -124,47 +141,40 @@ fun FolioExperienceAuthorizationReveal(
                             style = MaterialTheme.typography.labelMedium,
                             color = FolioExperienceColors.BlueCoreDeep,
                             letterSpacing = 1.5.sp,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
                             vaultCode,
                             style = MaterialTheme.typography.titleLarge,
                             color = FolioExperienceColors.BlueCoreDeep,
                             letterSpacing = 2.1.sp,
+                            textAlign = TextAlign.Center,
                         )
                     }
                     Text(
                         authorizationDetail,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = FolioExperienceColors.InkSecondary,
-                        textAlign = TextAlign.Start,
+                        textAlign = TextAlign.Center,
                     )
                 }
-            }
-            Spacer(Modifier.height(FolioExperienceSpace.Md))
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 280.dp, max = 420.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
-                FolioExperienceVaultPortal(
-                    progress = progress.value,
-                    modifier = Modifier.fillMaxSize(),
-                    cameraDistance = folioVaultCameraDistance(viewportAspect),
-                    animateCameraApproach = false,
-                )
-            }
-            Spacer(Modifier.height(FolioExperienceSpace.Md))
-            Button(
-                onClick = onContinue,
-                enabled = progress.value >= 0.995f,
-                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-            ) {
-                Text(if (progress.value < 0.995f) "Opening vault…" else continueLabel)
-            }
-            androidx.compose.material3.TextButton(onClick = onBack) {
-                Text("Return to workspace selection")
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Xs),
+                ) {
+                    Button(
+                        onClick = onContinue,
+                        enabled = progress.value >= 0.995f,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text(if (progress.value < 0.995f) "Opening vault…" else continueLabel)
+                    }
+                    androidx.compose.material3.TextButton(onClick = onBack) {
+                        Text("Return to workspace selection")
+                    }
+                }
             }
         }
     }
