@@ -296,7 +296,10 @@ fun FolioVaultExperienceRoot(
     }
 
     LaunchedEffect(selectedWorkspace, recipientBindings.map { it.deviceId }) {
-        if (selectedWorkspace == FolioExperienceWorkspace.RECIPIENT) {
+        if (
+            selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientBindings.isNotEmpty()
+        ) {
             while (true) {
                 recipientViewModel.refreshNotifications(recipientBindings)
                 delay(30_000L)
