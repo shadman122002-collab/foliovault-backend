@@ -144,7 +144,7 @@ fun FolioExperienceAdaptiveScaffold(
                     val bottomEdge = (with(density) { fold.bounds.bottom.toDp() } - containerTop).coerceAtLeast(topEdge)
                     val gutter = (bottomEdge - topEdge).coerceAtLeast(0.dp)
                     val bottom = (maxHeight - bottomEdge).coerceAtLeast(0.dp)
-                    if (topEdge >= 72.dp && bottom >= 320.dp && maxWidth >= 540.dp) {
+                    if (topEdge >= 72.dp && bottom >= 320.dp && maxWidth >= 540.dp && maxHeight >= 640.dp) {
                         TabletopPaneHeights(top = topEdge, gutter = gutter, bottom = bottom)
                     } else {
                         null
@@ -166,7 +166,7 @@ fun FolioExperienceAdaptiveScaffold(
                     val gutter = (rightStart - left).coerceAtLeast(0.dp)
                     val right = (maxWidth - rightStart).coerceAtLeast(0.dp)
 
-                    if (left >= 176.dp && right >= 264.dp && maxHeight >= 520.dp) {
+                    if (left >= 176.dp && right >= 264.dp && maxHeight >= 640.dp) {
                         BookPaneWidths(left, gutter, right)
                     } else {
                         null
