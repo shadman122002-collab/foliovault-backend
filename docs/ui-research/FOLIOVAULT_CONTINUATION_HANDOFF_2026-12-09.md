@@ -23,7 +23,7 @@ Also follow:
 - `docs/ui-research/FOLIOVAULT_29_IMAGE_REFERENCE_TRACEABILITY_AND_CROSS_OS_MATRIX_2026-12-06.md`.
 - `docs/ui-research/FOLIOVAULT_UI_SOURCE_REVIEW_AND_RESUME_RECORD_2026-12-07.md`.
 - `docs/ui-research/FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md`, using the latest dated updates rather than treating historical snapshots as current.
-- `docs/ui-references/VAULT_VISUAL_DIRECTION.md` and `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md).
+- `docs/ui-references/VAULT_VISUAL_DIRECTION.md` and `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`.
 
 ## 2A. Official cross-OS source refresh — checked 9 December 2026
 
@@ -54,6 +54,10 @@ Research interpretation: platform materials and layout patterns are not transpla
 
 ## 2. Final visual and product direction
 
+### Photo routing clarification checked 9 December
+The 7 December source-review note and the later 8 December photo-manifest/traceability decision conflict. The later 8 December decision is controlling: current `FolioVaultExperienceRoot.kt` routes the misty forest to authenticated Owner Overview/Documents and Recipient Home/Library only. Recipient Home/Library use the deliberately lower 0.13f photo opacity; Owner Overview/Documents use 0.21f. Welcome uses the alpine lake at 0.28f. Connection setup, Owner/Recipient access, messaging, activity, devices, security and profiles have no scenic-photo layer. G0 gradient and the static lens-detail overlay remain available on non-Reader screens. The protected Reader is excluded from photos and lens details, retaining matte G4 and untouched PDF page pixels.
+
+
 - Light Mode only; no dark-mode palette or appearance switch.
 - Premium Light Glass × Natural Atmosphere.
 - The Milky Opalescent Vault is the outer material identity; the Blue System Core is the inner technology identity. Keep these visually distinct.
@@ -61,7 +65,7 @@ Research interpretation: platform materials and layout patterns are not transpla
 - Use restrained pearl, frosted acrylic, soft diffusion and subtle rose/lavender/cyan reflections. Keep glass to functional navigation and bounded transient layers; stable information uses G3-like surfaces and protected pages use matte G4.
 - Avoid neon, clutter, excessive blur, nested glass-on-glass, busy photos behind dense text, and blanket glass.
 - Use authentic, correctly licensed real photography for production atmosphere. Do not ship AI-generated images as final production assets. The 29 ZIP references do not establish redistribution rights.
-- Current latest scene placement from the 7 December source review: alpine lake on Welcome; misty forest on authenticated Owner Overview/Documents; no scenic photo on connection, Recipient, secondary Owner destinations or protected Reader. The older asset-manifest note describing Recipient photo placement is superseded by the newer source-review correction. Reader remains photo-free and matte.
+- Current approved scene placement, confirmed by the later 8 December asset manifest, current 29-image traceability addendum and current root code: alpine lake on Welcome; misty evergreen forest on authenticated Owner Overview/Documents and Recipient Home/My Folder at lower Recipient opacity; no photo on connection setup, Owner/Recipient access, messaging/activity/device/security/profile destinations; protected Reader remains photo-free and matte. The earlier 7 December source-review note excluding every Recipient route was superseded by the later 8 December explicit nature-scene update.
 - Build for compact/medium/expanded windows, phones, foldables, tablets, landscape, resizing and large text using available window dimensions and posture. Only one role experience is shown at a time: Owner or Recipient.
 - Calm, functional, premium, clear, readable and accessible; motion must express state and respect reduced-motion settings.
 
