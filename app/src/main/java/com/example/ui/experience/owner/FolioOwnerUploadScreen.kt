@@ -85,10 +85,20 @@ fun FolioOwnerUploadScreen(
     var fileError by remember { mutableStateOf<String?>(null) }
     var pendingBuffer by remember { mutableStateOf<ByteArray?>(null) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(context) {
         onDispose {
             pendingBuffer?.fill(0)
             pendingBuffer = null
+            selectedUri?.let { uri ->
+                try {
+                    context.contentResolver.releasePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (_: SecurityException) {
+                    // A document provider may revoke the persisted grant independently.
+                }
+            }
         }
     }
 
