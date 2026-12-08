@@ -60,7 +60,7 @@ fun FolioExperienceConnectionSetup(
         if (renderVaultPortal) {
             FolioExperienceVaultPortal(
                 progress = 0f,
-                cameraDistance = maxOf(9.2f, folioVaultCameraDistance(viewportAspect)),
+                cameraDistance = folioVaultCameraDistance(viewportAspect) + 2.6f,
                 animateCameraApproach = false,
                 modifier = Modifier.fillMaxSize(),
             )
