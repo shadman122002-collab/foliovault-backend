@@ -832,55 +832,55 @@ fun FolioVaultExperienceRoot(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-FolioOwnerDocumentsScreen(
-                                                    state = ownerState,
-                                                    onOpenDocument = { selectedOwnerDocumentId = it },
-                                                    onUpload = {
-                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                                        ownerTransientRoute = "upload"
-                                                    },
-                                                    onRefresh = ownerViewModel::refreshDocuments,
-                                                    modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Owner document list" },
-                                                )
-}
+    FolioOwnerDocumentsScreen(
+                                                        state = ownerState,
+                                                        onOpenDocument = { selectedOwnerDocumentId = it },
+                                                        onUpload = {
+                                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                            ownerTransientRoute = "upload"
+                                                        },
+                                                        onRefresh = ownerViewModel::refreshDocuments,
+                                                        modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Owner document list" },
+                                                    )
+                                                }
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "owner:document-detail:" + selectedOwnerDocumentId.orEmpty()) {
-FolioOwnerDocumentDetailScreen(
-                                                    document = selectedOwnerDocument!!,
+    FolioOwnerDocumentDetailScreen(
+                                                        document = selectedOwnerDocument!!,
+                                                        state = ownerState,
+                                                        viewModel = ownerViewModel,
+                                                        onBack = {
+                                                            ownerViewModel.dismissGeneratedCode()
+                                                            selectedOwnerDocumentId = null
+                                                        },
+                                                        modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Owner document details" },
+                                                    )
+                                                }
+                                            }
+                                        } else if (selectedOwnerDocument != null) {
+                                            FolioExperienceSaveablePane(childPaneStateHolder, "owner:document-detail:" + selectedOwnerDocumentId.orEmpty()) {
+    FolioOwnerDocumentDetailScreen(
+                                                    document = selectedOwnerDocument,
                                                     state = ownerState,
                                                     viewModel = ownerViewModel,
                                                     onBack = {
                                                         ownerViewModel.dismissGeneratedCode()
-                                                        selectedOwnerDocumentId = null
+                                                        ownerTransientRoute = ""
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                                     },
-                                                    modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Owner document details" },
                                                 )
-}
                                             }
-                                        } else if (selectedOwnerDocument != null) {
-                                            FolioExperienceSaveablePane(childPaneStateHolder, "owner:document-detail:" + selectedOwnerDocumentId.orEmpty()) {
-FolioOwnerDocumentDetailScreen(
-                                                document = selectedOwnerDocument,
-                                                state = ownerState,
-                                                viewModel = ownerViewModel,
-                                                onBack = {
-                                                    ownerViewModel.dismissGeneratedCode()
-                                                    ownerTransientRoute = ""
-                                                    ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                                },
-                                            )
-}
                                         } else {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-FolioOwnerDocumentsScreen(
-                                                state = ownerState,
-                                                onOpenDocument = { selectedOwnerDocumentId = it },
-                                                onUpload = {
-                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                                        ownerTransientRoute = "upload"
-                                                    },
-                                                onRefresh = ownerViewModel::refreshDocuments,
-                                            )
-}
+    FolioOwnerDocumentsScreen(
+                                                    state = ownerState,
+                                                    onOpenDocument = { selectedOwnerDocumentId = it },
+                                                    onUpload = {
+                                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                            ownerTransientRoute = "upload"
+                                                        },
+                                                    onRefresh = ownerViewModel::refreshDocuments,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -905,20 +905,20 @@ FolioOwnerDocumentsScreen(
                                     )
 
                                     FolioOwnerDestination.DOCUMENTS.id -> FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-FolioOwnerDocumentsScreen(
-                                        state = ownerState,
-                                        onOpenDocument = {
-                                            selectedOwnerDocumentId = it
-                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                            ownerTransientRoute = "detail"
-                                        },
-                                        onUpload = {
-                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
-                                                        ownerTransientRoute = "upload"
-                                                    },
-                                        onRefresh = ownerViewModel::refreshDocuments,
-                                    )
-}
+    FolioOwnerDocumentsScreen(
+                                            state = ownerState,
+                                            onOpenDocument = {
+                                                selectedOwnerDocumentId = it
+                                                ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                ownerTransientRoute = "detail"
+                                            },
+                                            onUpload = {
+                                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                            ownerTransientRoute = "upload"
+                                                        },
+                                            onRefresh = ownerViewModel::refreshDocuments,
+                                        )
+                                    }
 
                                     FolioOwnerDestination.DEVICES.id -> FolioOwnerDevicesScreen(
                                         state = ownerState,
@@ -1077,7 +1077,52 @@ FolioOwnerDocumentsScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "recipient:library:list") {
-FolioRecipientLibraryScreen(
+    FolioRecipientLibraryScreen(
+                                                        state = recipientState,
+                                                        selectedDeviceId = selectedRecipientDeviceId,
+                                                        onSelectGrant = {
+                                                            selectedRecipientDeviceId = it
+                                                            recipientDetailOpen = true
+                                                        },
+                                                        onAddDocument = {
+                                                            recipientBeforeAddDestination = recipientDestination
+                                                            recipientViewModel.addAnotherDocument()
+                                                        },
+                                                        onRetryLocalAccess = recipientViewModel::initialize,
+                                                        modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Recipient document library" },
+                                                    )
+                                                }
+                                                FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
+    FolioRecipientGrantDetailScreen(
+                                                        binding = selectedRecipientBinding!!,
+                                                        state = recipientState,
+                                                        viewModel = recipientViewModel,
+                                                        onBack = { recipientDetailOpen = false },
+                                                        onOpenChat = {
+                                                            selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
+                                                            recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                                        },
+                                                        modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Recipient document details" },
+                                                    )
+                                                }
+                                            }
+                                        } else if (recipientDetailOpen && selectedRecipientBinding != null) {
+                                            FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
+    FolioRecipientGrantDetailScreen(
+                                                    binding = selectedRecipientBinding,
+                                                    state = recipientState,
+                                                    viewModel = recipientViewModel,
+                                                    onBack = { recipientDetailOpen = false },
+                                                    onOpenChat = {
+                                                        selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
+                                                        recipientDestination = FolioRecipientDestination.MESSAGES.id
+                                                    },
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                        } else {
+                                            FolioExperienceSaveablePane(childPaneStateHolder, "recipient:library:list") {
+    FolioRecipientLibraryScreen(
                                                     state = recipientState,
                                                     selectedDeviceId = selectedRecipientDeviceId,
                                                     onSelectGrant = {
@@ -1089,54 +1134,9 @@ FolioRecipientLibraryScreen(
                                                         recipientViewModel.addAnotherDocument()
                                                     },
                                                     onRetryLocalAccess = recipientViewModel::initialize,
-                                                    modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Recipient document library" },
+                                                    modifier = Modifier.fillMaxSize(),
                                                 )
-}
-                                                FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
-FolioRecipientGrantDetailScreen(
-                                                    binding = selectedRecipientBinding!!,
-                                                    state = recipientState,
-                                                    viewModel = recipientViewModel,
-                                                    onBack = { recipientDetailOpen = false },
-                                                    onOpenChat = {
-                                                        selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
-                                                        recipientDestination = FolioRecipientDestination.MESSAGES.id
-                                                    },
-                                                    modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Recipient document details" },
-                                                )
-}
                                             }
-                                        } else if (recipientDetailOpen && selectedRecipientBinding != null) {
-                                            FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
-FolioRecipientGrantDetailScreen(
-                                                binding = selectedRecipientBinding,
-                                                state = recipientState,
-                                                viewModel = recipientViewModel,
-                                                onBack = { recipientDetailOpen = false },
-                                                onOpenChat = {
-                                                    selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
-                                                    recipientDestination = FolioRecipientDestination.MESSAGES.id
-                                                },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-}
-                                        } else {
-                                            FolioExperienceSaveablePane(childPaneStateHolder, "recipient:library:list") {
-FolioRecipientLibraryScreen(
-                                                state = recipientState,
-                                                selectedDeviceId = selectedRecipientDeviceId,
-                                                onSelectGrant = {
-                                                    selectedRecipientDeviceId = it
-                                                    recipientDetailOpen = true
-                                                },
-                                                onAddDocument = {
-                                                    recipientBeforeAddDestination = recipientDestination
-                                                    recipientViewModel.addAnotherDocument()
-                                                },
-                                                onRetryLocalAccess = recipientViewModel::initialize,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-}
                                         }
                                     }
                                 }
@@ -1150,28 +1150,28 @@ FolioRecipientLibraryScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:picker") {
-FolioRecipientChatPicker(
-                                                    bindings = recipientBindings,
-                                                    selectedDeviceId = recipientChatDeviceId,
-                                                    onSelect = { selectedRecipientChatDeviceId = it.deviceId },
-                                                    busy = recipientState.isChatBusy,
-                                                    onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
-                                                    modifier = Modifier.weight(0.86f).fillMaxSize().semantics { paneTitle = "Recipient conversations" },
-                                                )
-}
+    FolioRecipientChatPicker(
+                                                        bindings = recipientBindings,
+                                                        selectedDeviceId = recipientChatDeviceId,
+                                                        onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                        busy = recipientState.isChatBusy,
+                                                        onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
+                                                        modifier = Modifier.weight(0.86f).fillMaxSize().semantics { paneTitle = "Recipient conversations" },
+                                                    )
+                                                }
                                                 if (selectedRecipientChatBinding != null) {
                                                     FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:conversation:" + selectedRecipientChatDeviceId.orEmpty()) {
-FolioRecipientConversationScreen(
-                                                        binding = selectedRecipientChatBinding,
-                                                        state = recipientState,
-                                                        viewModel = recipientViewModel,
-                                                        onBack = {
-                                                            recipientViewModel.clearChatState()
-                                                            selectedRecipientChatDeviceId = null
-                                                        },
-                                                        modifier = Modifier.weight(1.14f).fillMaxSize().semantics { paneTitle = "Recipient conversation" },
-                                                    )
-}
+    FolioRecipientConversationScreen(
+                                                            binding = selectedRecipientChatBinding,
+                                                            state = recipientState,
+                                                            viewModel = recipientViewModel,
+                                                            onBack = {
+                                                                recipientViewModel.clearChatState()
+                                                                selectedRecipientChatDeviceId = null
+                                                            },
+                                                            modifier = Modifier.weight(1.14f).fillMaxSize().semantics { paneTitle = "Recipient conversation" },
+                                                        )
+                                                    }
                                                 } else {
                                                     FolioG1SignatureSurface(
                                                         modifier = Modifier.weight(1.14f).fillMaxSize(),
@@ -1186,30 +1186,30 @@ FolioRecipientConversationScreen(
                                             }
                                         } else if (selectedRecipientChatBinding != null) {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:conversation:" + selectedRecipientChatDeviceId.orEmpty()) {
-FolioRecipientConversationScreen(
-                                                binding = selectedRecipientChatBinding,
-                                                state = recipientState,
-                                                viewModel = recipientViewModel,
-                                                onBack = {
-                                                    recipientViewModel.clearChatState()
-                                                    selectedRecipientChatDeviceId = null
-                                                },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-}
+    FolioRecipientConversationScreen(
+                                                    binding = selectedRecipientChatBinding,
+                                                    state = recipientState,
+                                                    viewModel = recipientViewModel,
+                                                    onBack = {
+                                                        recipientViewModel.clearChatState()
+                                                        selectedRecipientChatDeviceId = null
+                                                    },
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
                                         } else {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:picker") {
-FolioRecipientChatPicker(
-                                                bindings = recipientBindings,
-                                                selectedDeviceId = recipientChatDeviceId,
-                                                onSelect = { selectedRecipientChatDeviceId = it.deviceId },
-                                                busy = recipientState.isChatBusy,
-                                                onBack = {
-                                                    recipientDestination = FolioRecipientDestination.HOME.id
-                                                },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-}
+    FolioRecipientChatPicker(
+                                                    bindings = recipientBindings,
+                                                    selectedDeviceId = recipientChatDeviceId,
+                                                    onSelect = { selectedRecipientChatDeviceId = it.deviceId },
+                                                    busy = recipientState.isChatBusy,
+                                                    onBack = {
+                                                        recipientDestination = FolioRecipientDestination.HOME.id
+                                                    },
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
                                         }
                                     }
                                 }
