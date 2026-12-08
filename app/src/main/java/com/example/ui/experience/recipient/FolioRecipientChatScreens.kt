@@ -1,6 +1,8 @@
 package com.example.ui.experience.recipient
 
 import com.example.ui.experience.shared.formatFolioTimestamp
+import com.example.ui.experience.shared.formatFolioChatModerationStatus
+import com.example.ui.experience.shared.formatFolioChatModerationReason
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -374,14 +376,14 @@ fun FolioRecipientConversationScreen(
                                     Text(
                                         listOfNotNull(
                                             formatFolioTimestamp(message.createdAt),
-                                            message.moderationStatus,
+                                            formatFolioChatModerationStatus(message.moderationStatus),
                                             receipt,
                                         ).joinToString(" · "),
                                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                                         color = FolioExperienceColors.InkSecondary,
                                     )
                                     if (!message.moderationReason.isNullOrBlank()) {
-                                        Text(message.moderationReason, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = FolioExperienceColors.Warning)
+                                        Text(formatFolioChatModerationReason(message.moderationReason).orEmpty(), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = FolioExperienceColors.Warning)
                                     }
                                 }
                             }
