@@ -21,14 +21,22 @@ def _delete_or_track_orphan(
     blob_key: str,
 ) -> None:
     """Delete a stale worker's object or persist its key for a later cleanup retry."""
+    db.rollback()
+    # Serialize with Owner revocation and other cleanup workers.
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    document = db.get(Document, document_id)
     try:
         store.delete_encrypted_blob(blob_key)
     except Exception:
-        db.rollback()
         existing = db.scalar(
-            select(PreparedPageCleanup.id).where(PreparedPageCleanup.blob_key == blob_key)
+            select(PreparedPageCleanup).where(PreparedPageCleanup.blob_key == blob_key)
         )
-        if existing is None:
+        if existing is None and device is not None and document is not None:
             db.add(
                 PreparedPageCleanup(
                     device_id=device_id,
@@ -43,24 +51,58 @@ def _delete_or_track_orphan(
         )
         if existing is not None:
             db.delete(existing)
-            db.commit()
+        db.commit()
 
 
-def _retry_orphan_cleanup(db, store, device_id: str) -> None:
-    """Best-effort cleanup of orphaned encrypted objects before starting another attempt."""
+def _retry_orphan_cleanup(
+    db,
+    store,
+    device_id: str,
+    document_id: str,
+    worker_token: str,
+) -> bool:
+    """Clean stale object keys while holding the same locks as upload and revocation."""
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    job = db.scalar(
+        select(DocumentPreparation)
+        .where(DocumentPreparation.device_id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        device is None
+        or document is None
+        or job is None
+        or device.is_revoked
+        or not document.is_enabled
+        or job.status != "processing"
+        or job.worker_token != worker_token
+    ):
+        db.rollback()
+        return False
+
     pending = db.scalars(
         select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device_id)
     ).all()
-    changed = False
     for orphan in pending:
         try:
             store.delete_encrypted_blob(orphan.blob_key)
         except Exception:
             continue
         db.delete(orphan)
-        changed = True
-    if changed:
-        db.commit()
+    db.commit()
+    return True
 
 
 async def prepare_document_pages(device_id: str, document_id: str) -> None:
@@ -111,7 +153,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         db.commit()
 
         store = get_blob_store(settings)
-        _retry_orphan_cleanup(db, store, device_id)
+        if not _retry_orphan_cleanup(db, store, device_id, document_id, worker_token):
+            return
         db.expire_all()
         device = db.get(DeviceBinding, device_id)
         document = db.get(Document, document_id)
