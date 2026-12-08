@@ -52,16 +52,19 @@ fun FolioExperienceWelcome(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compactHeight = maxHeight < 620.dp
         val scrollState = rememberScrollState()
-        val portalHeight = when {
-            maxHeight < 520.dp -> (maxHeight * 0.30f).coerceIn(148.dp, 188.dp)
-            maxHeight < 700.dp -> (maxHeight * 0.38f).coerceIn(208.dp, 260.dp)
-            else -> (maxHeight * 0.49f).coerceIn(320.dp, 560.dp)
-        }
+        val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
 
         FolioVaultAtmosphere(
             scene = FolioAtmosphereScene.WELCOME,
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (renderVaultPortal) {
+                FolioExperienceVaultPortal(
+                    progress = 0f,
+                    cameraDistance = folioVaultCameraDistance(viewportAspect),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Column(
                 modifier = Modifier
                     .widthIn(max = 920.dp)
@@ -104,22 +107,6 @@ fun FolioExperienceWelcome(
                             style = MaterialTheme.typography.labelSmall,
                             color = FolioExperienceColors.InkSecondary,
                             textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = portalHeight, max = portalHeight),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (renderVaultPortal) {
-                        val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
-                        FolioExperienceVaultPortal(
-                            progress = 0f,
-                            cameraDistance = folioVaultCameraDistance(viewportAspect),
-                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
