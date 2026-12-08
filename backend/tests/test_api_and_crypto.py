@@ -586,6 +586,21 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
         assert approved.status_code == 200, approved.text
         assert approved.json()["status"] == "approved"
 
+        # Once decided, the same renewal record must never be overwritten by
+        # a later or concurrent opposite decision.
+        duplicate_deny = client.post(
+            f"/api/v1/owner/renewal-requests/{renewal_id}/deny",
+            headers=owner_headers,
+        )
+        assert duplicate_deny.status_code == 409
+        assert duplicate_deny.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
+        remaining_requests = client.get(
+            "/api/v1/owner/renewal-requests",
+            headers=owner_headers,
+        )
+        assert remaining_requests.status_code == 200
+        assert remaining_requests.json() == []
+
         renewed = exchange_fresh_token()
         assert renewed.status_code == 200, renewed.text
         fresh_token = renewed.json()["access_token"]
