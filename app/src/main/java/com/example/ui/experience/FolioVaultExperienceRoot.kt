@@ -851,6 +851,8 @@ fun FolioVaultExperienceRoot(
                                                         onBack = {
                                                             ownerViewModel.dismissGeneratedCode()
                                                             selectedOwnerDocumentId = null
+                                                            ownerTransientRoute = ""
+                                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                                         },
                                                         modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Owner document details" },
                                                     )
