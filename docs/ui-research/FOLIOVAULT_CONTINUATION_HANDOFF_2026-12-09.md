@@ -192,6 +192,17 @@ This source change makes the existing renderer toggle consistent; no test suite 
 
 Latest source blob identifiers at the source read-back: `FolioVaultExperienceRoot.kt` `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd`; `vault/FolioExperienceAuthorizationReveal.kt` `177a26a87aad01fba0c9700b991fd2a3f911dd89`; `vault/FolioExperienceConnectionSetup.kt` `2a57a0be675644a7542722c5b4bdfbf06aafb4b0`. Other changed sources and the Owner/Recipient mapping are listed in the companion coverage matrix.
 
+## 6D. Protected PDF pixels and Warm Lamp correction
+
+A final Reader source review found that the prior implementation drew a radial warm-light Canvas directly over each protected PDF page. The original bitmap was not mutated or written back, but the display overlay still changed the page's rendered appearance and conflicted with the G4 protected-reader invariant. The page-level light overlay and its now-unused imports/parameters have been removed.
+
+Warm Lamp remains functional as a Reader-environment control: it animates the physical lamp, adjusts its warmth/intensity, and changes the surrounding matte Reader backdrop. The protected page composable now presents the server-rendered bitmap without a page-level light/color overlay.
+
+- File: `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
+- Latest blob after read-back: `c63ba4dd25e76a586abefd1981abf2b55e51165f`
+- Commit: `05efc03363673f576029ad9c694ea12ba3b2480c`
+- Verification: source read-back only. Rendered comparison and runtime interaction checks remain part of UI acceptance; no build or tests were run during the frozen source phase.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
