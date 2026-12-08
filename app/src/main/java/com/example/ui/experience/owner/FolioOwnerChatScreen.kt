@@ -47,6 +47,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +72,15 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 
 @Composable
+private fun FolioOwnerChatSaveablePane(
+    stateHolder: SaveableStateHolder,
+    key: String,
+    content: @Composable () -> Unit,
+) {
+    stateHolder.SaveableStateProvider(key, content)
+}
+
+@Composable
 fun FolioOwnerChatScreen(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
@@ -80,6 +91,7 @@ fun FolioOwnerChatScreen(
     var showNewRequest by rememberSaveable { mutableStateOf(false) }
     var selectedGrantId by rememberSaveable { mutableStateOf("") }
     var openingMessage by rememberSaveable(selectedGrantId) { mutableStateOf("") }
+    val chatPaneStateHolder = rememberSaveableStateHolder()
 
     val eligibleDevices = remember(documents) {
         documents
@@ -109,40 +121,54 @@ fun FolioOwnerChatScreen(
             .fillMaxSize()
             .padding(FolioExperienceSpace.CompactPageGutter),
     ) {
-        val expanded = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 520.dp
+        val expanded = !hasSeparatingFold && maxWidth >= 680.dp && maxHeight >= 640.dp
         if (expanded) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
             ) {
-                FolioOwnerChatInboxPane(
-                    state = state,
-                    viewModel = viewModel,
-                    onNewRequest = { showNewRequest = true },
-                    modifier = Modifier.weight(0.86f).fillMaxHeight().semantics { paneTitle = "Owner conversations" },
-                )
-                FolioOwnerChatThreadPane(
-                    state = state,
-                    viewModel = viewModel,
-                    onBack = viewModel::clearSelectedChat,
-                    modifier = Modifier.weight(1.14f).fillMaxHeight().semantics { paneTitle = "Owner conversation" },
-                )
+                FolioOwnerChatSaveablePane(chatPaneStateHolder, "owner:chat:inbox") {
+                    FolioOwnerChatInboxPane(
+                        state = state,
+                        viewModel = viewModel,
+                        onNewRequest = { showNewRequest = true },
+                        modifier = Modifier.weight(0.86f).fillMaxHeight().semantics { paneTitle = "Owner conversations" },
+                    )
+                }
+                FolioOwnerChatSaveablePane(
+                    chatPaneStateHolder,
+                    "owner:chat:thread:" + state.selectedChatConversationId.orEmpty(),
+                ) {
+                    FolioOwnerChatThreadPane(
+                        state = state,
+                        viewModel = viewModel,
+                        onBack = viewModel::clearSelectedChat,
+                        modifier = Modifier.weight(1.14f).fillMaxHeight().semantics { paneTitle = "Owner conversation" },
+                    )
+                }
             }
         } else {
             if (state.selectedChatConversationId == null) {
-                FolioOwnerChatInboxPane(
-                    state = state,
-                    viewModel = viewModel,
-                    onNewRequest = { showNewRequest = true },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                FolioOwnerChatSaveablePane(chatPaneStateHolder, "owner:chat:inbox") {
+                    FolioOwnerChatInboxPane(
+                        state = state,
+                        viewModel = viewModel,
+                        onNewRequest = { showNewRequest = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             } else {
-                FolioOwnerChatThreadPane(
-                    state = state,
-                    viewModel = viewModel,
-                    onBack = viewModel::clearSelectedChat,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                FolioOwnerChatSaveablePane(
+                    chatPaneStateHolder,
+                    "owner:chat:thread:" + state.selectedChatConversationId.orEmpty(),
+                ) {
+                    FolioOwnerChatThreadPane(
+                        state = state,
+                        viewModel = viewModel,
+                        onBack = viewModel::clearSelectedChat,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
