@@ -88,7 +88,7 @@ fun FolioOwnerProfileScreen(
     val scope = rememberCoroutineScope()
     var avatar by remember { mutableStateOf<Bitmap?>(null) }
     var selectedSource by remember { mutableStateOf<Bitmap?>(null) }
-    var showCrop by rememberSaveable { mutableStateOf(false) }
+    var showCrop by remember { mutableStateOf(false) }
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
