@@ -611,7 +611,15 @@ class OwnerViewModel(
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             try {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    errorBanner = null,
+                    rotationCurrentPassphraseInput = "",
+                    rotationNewPassphraseInput = "",
+                    hasSensitiveCredentialInput = false,
+                )
+            }
             when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
@@ -656,7 +664,15 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    errorBanner = null,
+                    rotationCurrentPassphraseInput = "",
+                    rotationNewPassphraseInput = "",
+                    hasSensitiveCredentialInput = false,
+                )
+            }
             val logoutResult = try {
                 repository.ownerLogout(serverUrl)
             } catch (cancelled: CancellationException) {
