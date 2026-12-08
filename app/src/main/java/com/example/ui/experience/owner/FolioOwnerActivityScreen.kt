@@ -229,8 +229,22 @@ fun FolioOwnerActivityScreen(
                         detail = "Fetching server-backed renewal and access activity.",
                     )
                 }
-                if (!state.activityError.isNullOrBlank()) {
-                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.ERROR)
+                if (state.activityNotifications.isEmpty() && !state.activityError.isNullOrBlank()) {
+                    FolioExperienceErrorPanel(
+                        title = "Vault notifications could not be loaded",
+                        detail = state.activityError,
+                        retryLabel = "Retry notifications",
+                        onRetry = viewModel::refreshActivity,
+                    )
+                } else if (!state.activityError.isNullOrBlank()) {
+                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.WARNING)
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = viewModel::refreshActivity,
+                        enabled = !state.isActivityBusy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+                    ) {
+                        Text("Retry vault activity")
+                    }
                 }
                 state.activityNotifications.forEach { notification ->
                     FolioG3ContentSurface(
