@@ -22,6 +22,9 @@ data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
     val hasSensitiveCredentialInput: Boolean = false,
+    // Rotation credentials remain in this ViewModel's RAM only; they are never saved to state.
+    val rotationCurrentPassphraseInput: String = "",
+    val rotationNewPassphraseInput: String = "",
     val isAuthenticated: Boolean = false,
     val credentialVersion: Int = 0,
     val sessionExpiresAtEpoch: Long = 0L,
@@ -520,8 +523,43 @@ class OwnerViewModel(
         }
     }
 
-    fun rotateCredential(currentPassphrase: String, newPassphrase: String) {
-        if (_uiState.value.isBusy) return
+    fun updateRotationCurrentPassphrase(value: String) {
+        _uiState.update {
+            val next = value.take(256)
+            it.copy(
+                rotationCurrentPassphraseInput = next,
+                hasSensitiveCredentialInput = next.isNotEmpty() || it.rotationNewPassphraseInput.isNotEmpty(),
+                errorBanner = null,
+            )
+        }
+    }
+
+    fun updateRotationNewPassphrase(value: String) {
+        _uiState.update {
+            val next = value.take(256)
+            it.copy(
+                rotationNewPassphraseInput = next,
+                hasSensitiveCredentialInput = it.rotationCurrentPassphraseInput.isNotEmpty() || next.isNotEmpty(),
+                errorBanner = null,
+            )
+        }
+    }
+
+    fun clearCredentialRotationInputs() {
+        _uiState.update {
+            it.copy(
+                rotationCurrentPassphraseInput = "",
+                rotationNewPassphraseInput = "",
+                hasSensitiveCredentialInput = false,
+            )
+        }
+    }
+
+    fun rotateCredential() {
+        val current = _uiState.value
+        if (current.isBusy) return
+        val currentPassphrase = current.rotationCurrentPassphraseInput
+        val newPassphrase = current.rotationNewPassphraseInput
         if (currentPassphrase.length !in 8..256) {
             _uiState.update { it.copy(errorBanner = "Current passphrase must be between 8 and 256 characters.") }
             return
@@ -546,6 +584,9 @@ class OwnerViewModel(
                             isBusy = false,
                             credentialVersion = res.data,
                             sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                            rotationCurrentPassphraseInput = "",
+                            rotationNewPassphraseInput = "",
+                            hasSensitiveCredentialInput = false,
                             statusBanner = "Admin credential rotated to v${res.data}. Prior sessions revoked.",
                         )
                     }
@@ -578,6 +619,9 @@ class OwnerViewModel(
                         it.copy(
                             isBusy = false,
                             isAuthenticated = false,
+                            rotationCurrentPassphraseInput = "",
+                            rotationNewPassphraseInput = "",
+                            hasSensitiveCredentialInput = false,
                             documents = emptyList(),
                             hasLoadedDocuments = false,
                             isLoadingDocuments = false,
@@ -628,6 +672,9 @@ class OwnerViewModel(
                 it.copy(
                     isBusy = false,
                     isAuthenticated = false,
+                    rotationCurrentPassphraseInput = "",
+                    rotationNewPassphraseInput = "",
+                    hasSensitiveCredentialInput = false,
                     documents = emptyList(),
                     hasLoadedDocuments = false,
                     isLoadingDocuments = false,
@@ -1090,6 +1137,9 @@ class OwnerViewModel(
             it.copy(
                 isBusy = false,
                 isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
+                rotationCurrentPassphraseInput = if (sessionExpired) "" else it.rotationCurrentPassphraseInput,
+                rotationNewPassphraseInput = if (sessionExpired) "" else it.rotationNewPassphraseInput,
+                hasSensitiveCredentialInput = if (sessionExpired) false else it.hasSensitiveCredentialInput,
                 documents = if (sessionExpired) emptyList() else it.documents,
                 hasLoadedDocuments = if (sessionExpired) false else it.hasLoadedDocuments,
                 isLoadingDocuments = if (sessionExpired) false else it.isLoadingDocuments,
