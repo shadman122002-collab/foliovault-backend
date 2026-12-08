@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -272,6 +274,18 @@ private fun FolioOwnerChatInboxPane(
     onNewRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredConversations = remember(state.chatConversations, searchQuery) {
+        val term = searchQuery.trim().lowercase(Locale.ROOT)
+        if (term.isEmpty()) state.chatConversations
+        else state.chatConversations.filter { conversation ->
+            conversation.documentTitle.lowercase(Locale.ROOT).contains(term) ||
+                conversation.recipientLabel.lowercase(Locale.ROOT).contains(term) ||
+                conversation.lastMessage?.body.orEmpty().lowercase(Locale.ROOT).contains(term) ||
+                conversation.status.lowercase(Locale.ROOT).contains(term)
+        }
+    }
+
     Column(
         modifier = modifier.imePadding(),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
@@ -292,6 +306,16 @@ private fun FolioOwnerChatInboxPane(
         ) {
             Text("New conversation")
         }
+        if (state.chatConversations.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search loaded conversations") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
+        }
 
         when {
             state.isChatBusy && state.chatConversations.isEmpty() -> FolioExperienceLoadingPanel(
@@ -310,6 +334,10 @@ private fun FolioOwnerChatInboxPane(
                 actionLabel = "New conversation",
                 onAction = onNewRequest,
             )
+            filteredConversations.isEmpty() && searchQuery.isNotBlank() -> FolioExperienceEmptyPanel(
+                title = "No matching conversations",
+                detail = "Try a document title, Recipient label, recent message or conversation status.",
+            )
             else -> {
                 if (!state.chatError.isNullOrBlank()) {
                     FolioExperienceMessage(state.chatError, FolioExperienceMessageKind.WARNING)
@@ -319,7 +347,7 @@ private fun FolioOwnerChatInboxPane(
                     contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
                     verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                 ) {
-                    items(state.chatConversations, key = { it.id }) { conversation ->
+                    items(filteredConversations, key = { it.id }) { conversation ->
                         FolioOwnerConversationRow(
                             conversation = conversation,
                             selected = conversation.id == state.selectedChatConversationId,
