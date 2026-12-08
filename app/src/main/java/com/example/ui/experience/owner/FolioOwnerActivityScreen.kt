@@ -253,6 +253,7 @@ fun FolioOwnerActivityScreen(
                         if (!notification.isRead) {
                             androidx.compose.material3.TextButton(
                                 onClick = { viewModel.markActivityNotificationRead(notification.id) },
+                                enabled = !state.isActivityBusy,
                             ) { Text("Mark as read") }
                         }
                     }
