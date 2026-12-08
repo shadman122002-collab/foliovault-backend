@@ -866,6 +866,7 @@ fun FolioVaultExperienceRoot(
                                                     viewModel = ownerViewModel,
                                                     onBack = {
                                                         ownerViewModel.dismissGeneratedCode()
+                                                        selectedOwnerDocumentId = null
                                                         ownerTransientRoute = ""
                                                         ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                                     },
