@@ -115,6 +115,7 @@ Still required before Gate 2 can be declared complete:
 
 
 ## 9. 9 December continuation deltas
+- `vault/FolioExperienceAuthorizationReveal.kt` now honors the debug-only heavy-visual renderer switch already exposed by MainActivity. Normal release mode keeps the 3D vault; a debug test launch with heavy visuals disabled uses a static lock icon and skips the reveal animation wait. The Root passes the same flag consistently to Connection, Welcome and both Owner/Recipient reveal branches. This does not bypass authentication or alter any security state.
 
 - `vault/FolioExperienceWelcome.kt`: the procedural vault portal is now full-screen, composed behind the role-selection overlay. The camera's approach is window-aspect-aware and its orbit remains available on this Welcome scene.
 - `vault/FolioExperienceAuthorizationReveal.kt`: verified recipient/owner label and optional vault code are presented as text directly over the full-screen vault scene; the label settles before the automatic iris/shield sequence. Continue remains disabled until the reveal reaches its authorized completion point. This visual sequence is triggered only by the actual successful authorization branches in the root; it never authorizes access itself.
