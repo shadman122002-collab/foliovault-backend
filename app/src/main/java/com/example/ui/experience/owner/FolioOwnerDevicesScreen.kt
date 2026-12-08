@@ -171,7 +171,7 @@ fun FolioOwnerDevicesScreen(
             }
             else -> {
                 BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                    val expanded = !hasSeparatingFold && maxWidth >= 720.dp && maxHeight >= 520.dp
+                    val expanded = !hasSeparatingFold && maxWidth >= 720.dp && maxHeight >= 640.dp
                     if (expanded) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
