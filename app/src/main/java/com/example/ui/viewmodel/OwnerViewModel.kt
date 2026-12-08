@@ -873,7 +873,7 @@ class OwnerViewModel(
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
         val serverUrl = current.serverUrl
-        viewModelScope.launch {
+        launchChatOperation {
             try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null) }
             when (val result = repository.ownerChatInbox(serverUrl)) {
