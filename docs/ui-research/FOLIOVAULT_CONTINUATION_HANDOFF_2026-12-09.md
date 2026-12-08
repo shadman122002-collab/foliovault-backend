@@ -152,6 +152,10 @@ The following source changes were added on the working branch after the first Re
    - Latest reviewed blob: `57aea34939c4faa25861b64e6d4d3c9a669f63e1`
    - The same component is called only from the actual verified Owner/Recipient authorization branches in `FolioVaultExperienceRoot.kt`; it is not an authorization mechanism itself.
 
+3. **First-run connection is the full-screen distant vault stage.** The URL form now overlays a locked full-screen procedural vault at a fixed distant camera position with orbit disabled. It is not a small 42%-height portal card. After the saved endpoint passes the health check, the Welcome route performs the camera approach; the later server-backed Owner/Recipient authorization reveal then shows the verified label/code and opens the mechanical vault.
+   - File: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceConnectionSetup.kt`
+   - Latest reviewed blob: `2a57a0be675644a7542722c5b4bdfbf06aafb4b0`
+
 3. **Vault orbit is constrained to Welcome.** `FolioExperienceVaultPortal` gained `allowOrbit`, default true. Authorization reveal and connection setup explicitly set it false. Welcome leaves it enabled; the connection step does not imply an authorized/open vault.
    - Portal file: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceVaultPortal.kt`
    - Latest reviewed blob: `ae2eb34831f34efdb436dfccc237a4e366541718`
