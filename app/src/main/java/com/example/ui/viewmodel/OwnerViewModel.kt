@@ -859,8 +859,15 @@ class OwnerViewModel(
         viewModelScope.launch {
             try {
                 when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(isActivityBusy = false, activityNotificationsError = result.message)
+                    is VaultResult.Failure -> {
+                        if (result.code in OWNER_SESSION_FAILURE_CODES) {
+                            _uiState.update { it.copy(isActivityBusy = false) }
+                            handleOwnerFailure(result)
+                        } else {
+                            _uiState.update {
+                                it.copy(isActivityBusy = false, activityNotificationsError = result.message)
+                            }
+                        }
                     }
                     is VaultResult.Success -> _uiState.update { state ->
                         state.copy(
