@@ -85,7 +85,7 @@ fun FolioRecipientActivityScreen(
                 )
                 Text("Current access", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "$totalCount protected PDF grants are stored on this device. RAM access tokens are currently present for $activeCount distinct device ID(s) in this app session. The vault server remains authoritative for expiry and revocation when access is renewed or a document is opened.",
+                    "Your device has $totalCount protected PDF grants. Access tokens are held only for this app session; $activeCount grants currently have an available token. The vault server checks expiry and revocation whenever a document is opened or access is renewed.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = FolioExperienceColors.InkSecondary,
                 )
