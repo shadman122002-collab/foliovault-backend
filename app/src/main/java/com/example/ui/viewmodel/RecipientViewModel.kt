@@ -805,8 +805,6 @@ class RecipientViewModel(
     fun refreshNotifications(bindings: List<PersistedDeviceBinding>) {
         val uniqueBindings = bindings.distinctBy { it.deviceId }
         if (uniqueBindings.isEmpty()) {
-            notificationRefreshJob?.cancel()
-            notificationRefreshJob = null
             _uiState.update {
                 it.copy(
                     isNotificationsBusy = false,
@@ -815,15 +813,16 @@ class RecipientViewModel(
                     notificationsError = null,
                 )
             }
+            notificationRefreshJob?.cancel()
+            notificationRefreshJob = null
             return
         }
         val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
         val current = _uiState.value
         if (current.isNotificationsBusy && current.notificationBindingKey == bindingKey) return
 
-        // A different local grant set supersedes the previous feed request. Cancel it
-        // before starting the new one so its late response cannot replace this inbox.
-        notificationRefreshJob?.cancel()
+        // Publish the new key before cancelling the old job. Its completion guard
+        // then rejects any response that arrives during the cancellation handoff.
         _uiState.update {
             it.copy(
                 isNotificationsBusy = true,
@@ -832,6 +831,7 @@ class RecipientViewModel(
                 notifications = if (it.notificationBindingKey == bindingKey) it.notifications else emptyList(),
             )
         }
+        notificationRefreshJob?.cancel()
         val refreshJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val results = uniqueBindings.map { binding ->
@@ -877,38 +877,51 @@ class RecipientViewModel(
         refreshJob.start()
     }
     fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
+        val uniqueBindings = bindings.distinctBy { it.deviceId }
+        val binding = uniqueBindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
+        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
         val current = _uiState.value
-        val binding = bindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
-        if (current.notificationBindingKey == null || current.isNotificationsBusy) return
+        if (current.notificationBindingKey != bindingKey || current.isNotificationsBusy) return
         _uiState.update { it.copy(isNotificationsBusy = true, notificationsError = null) }
         viewModelScope.launch {
             try {
                 when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(isNotificationsBusy = false, notificationsError = result.message)
+                    is VaultResult.Failure -> _uiState.update { state ->
+                        if (state.notificationBindingKey != bindingKey) {
+                            state
+                        } else {
+                            state.copy(isNotificationsBusy = false, notificationsError = result.message)
+                        }
                     }
                     is VaultResult.Success -> _uiState.update { state ->
-                        state.copy(
-                            isNotificationsBusy = false,
-                            notifications = state.notifications.map {
-                                if (it.id == notification.id) it.copy(isRead = true) else it
-                            },
-                        )
+                        if (state.notificationBindingKey != bindingKey) {
+                            state
+                        } else {
+                            state.copy(
+                                isNotificationsBusy = false,
+                                notifications = state.notifications.map {
+                                    if (it.id == notification.id) it.copy(isRead = true) else it
+                                },
+                            )
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isNotificationsBusy = false,
-                        notificationsError = error.message ?: "The notification could not be marked as read.",
-                    )
+                _uiState.update { state ->
+                    if (state.notificationBindingKey != bindingKey) {
+                        state
+                    } else {
+                        state.copy(
+                            isNotificationsBusy = false,
+                            notificationsError = error.message ?: "The notification could not be marked as read.",
+                        )
+                    }
                 }
             }
         }
     }
-
     fun loadChatTimeline(binding: PersistedDeviceBinding) {
         val current = _uiState.value
         if (current.isChatBusy) return
