@@ -38,6 +38,7 @@ from app.models import (  # noqa: E402
     DocumentPreparation,
     OwnerCredential,
     PreparedPage,
+    VaultNotification,
 )
 
 
