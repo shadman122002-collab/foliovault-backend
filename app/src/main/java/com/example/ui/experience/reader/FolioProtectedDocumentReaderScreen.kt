@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -343,7 +344,8 @@ fun FolioProtectedDocumentReaderScreen(
                         onZoomReset = ::resetZoom,
                         modifier = Modifier
                             .width(verticalBookMetrics.leftWidth)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .semantics { paneTitle = "Protected reader controls" },
                     )
                     Spacer(
                         Modifier
@@ -363,7 +365,8 @@ fun FolioProtectedDocumentReaderScreen(
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
                             .width(verticalBookMetrics.rightWidth)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .semantics { paneTitle = "Protected document pages" },
                     )
                 }
             }
@@ -373,7 +376,8 @@ fun FolioProtectedDocumentReaderScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(tabletopMetrics.topHeight),
+                            .height(tabletopMetrics.topHeight)
+                            .semantics { paneTitle = "Protected reader controls" },
                     ) {
                         FolioReaderToolbar(
                             title = documentTitle,
@@ -415,7 +419,8 @@ fun FolioProtectedDocumentReaderScreen(
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(tabletopMetrics.bottomHeight),
+                            .height(tabletopMetrics.bottomHeight)
+                            .semantics { paneTitle = "Protected document pages" },
                     )
                 }
             }
@@ -455,7 +460,8 @@ fun FolioProtectedDocumentReaderScreen(
                         onResume = viewModel::onViewerResumed,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .semantics { paneTitle = "Protected document pages" },
                     )
                     FolioReaderPageControls(
                         zoom = currentPageZoom,
