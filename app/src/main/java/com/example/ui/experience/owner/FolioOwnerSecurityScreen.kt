@@ -60,9 +60,9 @@ fun FolioOwnerSecurityScreen(
     val newPassphrase = state.rotationNewPassphraseInput
     var confirmRevokeAll by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
-    var rotationSubmitted by remember { mutableStateOf(false) }
-    var sawRotationBusy by remember { mutableStateOf(false) }
-    var credentialVersionAtSubmit by remember { mutableStateOf<Int?>(null) }
+    var rotationSubmitted by rememberSaveable { mutableStateOf(false) }
+    var sawRotationBusy by rememberSaveable { mutableStateOf(false) }
+    var credentialVersionAtSubmit by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(state.isBusy, state.credentialVersion, rotationSubmitted) {
         if (rotationSubmitted && state.isBusy) sawRotationBusy = true
