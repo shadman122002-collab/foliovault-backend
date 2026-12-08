@@ -47,6 +47,21 @@ def renewal_access_window_or_raise(
             },
         )
     device = locked_device
+    locked_document = db.scalar(
+        select(Document)
+        .where(Document.id == document.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked_document is None or not locked_document.is_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "RENEWAL_GRANT_INACTIVE",
+                "message": "A revoked device or disabled document cannot be renewed.",
+            },
+        )
+    document = locked_document
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
@@ -247,7 +262,12 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
-    document = db.get(Document, item.document_id)
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == item.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if document is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
