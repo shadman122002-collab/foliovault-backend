@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -55,6 +56,7 @@ import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
+import java.util.Locale
 
 /** Recipient chat is selected by an actual local grant because there is no global Recipient inbox API. */
 @Composable
@@ -66,6 +68,19 @@ fun FolioRecipientChatPicker(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val filteredBindings = remember(bindings, searchQuery) {
+        val term = searchQuery.trim().lowercase(Locale.ROOT)
+        if (term.isEmpty()) bindings
+        else bindings.filter { binding ->
+            binding.documentTitle.lowercase(Locale.ROOT).contains(term) ||
+                binding.recipientLabel.lowercase(Locale.ROOT).contains(term) ||
+                binding.ownerNote.lowercase(Locale.ROOT).contains(term) ||
+                binding.activationRef.lowercase(Locale.ROOT).contains(term) ||
+                binding.keyFingerprint.lowercase(Locale.ROOT).contains(term)
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -81,18 +96,31 @@ fun FolioRecipientChatPicker(
             title = "Messages",
             supportingText = "Choose the document grant whose Owner conversation you want to open.",
         )
-        if (bindings.isEmpty()) {
-            FolioExperienceEmptyPanel(
+        if (bindings.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search document conversations") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
+        }
+        when {
+            bindings.isEmpty() -> FolioExperienceEmptyPanel(
                 title = "No document grants",
                 detail = "A document must be activated on this device before a conversation can be opened.",
             )
-        } else {
-            LazyColumn(
+            filteredBindings.isEmpty() -> FolioExperienceEmptyPanel(
+                title = "No matching conversations",
+                detail = "Try a document title, Recipient label, activation reference or key fingerprint.",
+            )
+            else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = FolioExperienceSpace.Lg),
                 verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
             ) {
-                items(bindings, key = { it.deviceId }) { binding ->
+                items(filteredBindings, key = { it.deviceId }) { binding ->
                     val selected = binding.deviceId == selectedDeviceId
                     FolioG3ContentSurface(
                         modifier = Modifier
