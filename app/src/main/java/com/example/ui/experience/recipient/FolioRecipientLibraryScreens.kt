@@ -104,11 +104,32 @@ fun FolioRecipientHomeScreen(
                 retryLabel = "Retry",
                 onRetry = onRetryLocalAccess,
             )
-            grants == null -> FolioExperienceEmptyPanel(
-                title = "No active document grants",
-                detail = "Add a document with a one-time code from the Owner.",
+            state.screenState == RecipientScreenState.NeedsActivation -> FolioExperienceEmptyPanel(
+                title = "No documents connected",
+                detail = "A protected PDF appears after the Owner's one-time activation code is accepted.",
                 actionLabel = "Add document",
                 onAction = onAddDocument,
+                actionEnabled = !state.isBusy,
+            )
+            state.screenState is RecipientScreenState.Revoked -> FolioExperienceEmptyPanel(
+                title = "Document access revoked",
+                detail = state.screenState.reason,
+                actionLabel = "Add another document",
+                onAction = onAddDocument,
+                actionEnabled = !state.isBusy,
+            )
+            state.screenState is RecipientScreenState.Disabled -> FolioExperienceEmptyPanel(
+                title = "Document access disabled",
+                detail = state.screenState.reason,
+                actionLabel = "Add another document",
+                onAction = onAddDocument,
+                actionEnabled = !state.isBusy,
+            )
+            grants == null -> FolioExperienceErrorPanel(
+                title = "Recipient grants are unavailable",
+                detail = state.errorBanner ?: "The encrypted grant list could not be read.",
+                retryLabel = "Retry local access",
+                onRetry = onRetryLocalAccess,
             )
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm)) {
