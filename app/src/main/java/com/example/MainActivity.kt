@@ -20,6 +20,7 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.ui.experience.FolioVaultExperienceRoot
+import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientViewModel
 
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
+            FolioVaultExperienceTheme {
             val ownerViewModel: OwnerViewModel = viewModel {
                 OwnerViewModel(repository)
             }
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
                 recipientViewModel = recipientViewModel,
                 renderHeavyVisuals = renderHeavyVisuals,
             )
+            }
         }
     }
 
