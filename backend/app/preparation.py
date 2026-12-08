@@ -37,6 +37,13 @@ def _delete_or_track_orphan(
                 )
             )
         db.commit()
+    else:
+        existing = db.scalar(
+            select(PreparedPageCleanup).where(PreparedPageCleanup.blob_key == blob_key)
+        )
+        if existing is not None:
+            db.delete(existing)
+            db.commit()
 
 
 def _retry_orphan_cleanup(db, store, device_id: str) -> None:
@@ -195,6 +202,16 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 device_id=device_id,
                 page_number=page_number,
             )
+            # Write-ahead cleanup marker: a process crash after object upload can
+            # still be recovered by the next worker or the Owner's revoke retry.
+            db.add(
+                PreparedPageCleanup(
+                    device_id=device_id,
+                    document_id=document_id,
+                    blob_key=blob_key,
+                )
+            )
+            db.commit()
             store.put_encrypted_blob(blob_key, encrypted_png)
 
             # Fence the final row write against a concurrent Owner disable/revoke or
@@ -238,6 +255,11 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 )
             ) or 0
             job.updated_at = progress_at
+            cleanup_marker = db.scalar(
+                select(PreparedPageCleanup).where(PreparedPageCleanup.blob_key == blob_key)
+            )
+            if cleanup_marker is not None:
+                db.delete(cleanup_marker)
             db.commit()
 
         job = db.scalar(
