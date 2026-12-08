@@ -439,6 +439,9 @@ fun FolioVaultExperienceRoot(
 
     // Nature atmosphere belongs to the environment layer across both workspaces.
     // The protected Reader is deliberately excluded so G4 remains photo-free and matte.
+    val recipientNatureScene = selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+        (recipientDestination == FolioRecipientDestination.HOME.id ||
+            recipientDestination == FolioRecipientDestination.LIBRARY.id)
     val naturalPhotoVariant = when {
         !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
@@ -448,6 +451,7 @@ fun FolioVaultExperienceRoot(
             (ownerDestination == FolioOwnerDestination.OVERVIEW.id ||
                 ownerDestination == FolioOwnerDestination.DOCUMENTS.id) ->
             FolioNaturalPhotoVariant.MISTY_FOREST
+        recipientNatureScene -> FolioNaturalPhotoVariant.MISTY_FOREST
         else -> null
     }
     val atmosphereColors = when {
@@ -527,17 +531,21 @@ fun FolioVaultExperienceRoot(
                 FolioExperienceNaturalPhoto(
                     variant = variant,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = if (variant == FolioNaturalPhotoVariant.WELCOME_LAKE) {
-                        0.28f
-                    } else {
-                        0.21f
+                    alpha = when {
+                        variant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
+                        recipientNatureScene -> 0.13f
+                        else -> 0.21f
                     },
                 )
             }
             if (naturalPhotoVariant != null) {
                 FolioVaultAtmosphereGradient(
                     modifier = Modifier.fillMaxSize(),
-                    strength = if (naturalPhotoVariant == FolioNaturalPhotoVariant.WELCOME_LAKE) 0.82f else 0.62f,
+                    strength = when {
+                        naturalPhotoVariant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.82f
+                        recipientNatureScene -> 0.58f
+                        else -> 0.62f
+                    },
                 )
             }
             if (!recipientState.viewer.isOpen) {
