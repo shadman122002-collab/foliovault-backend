@@ -1,6 +1,7 @@
 package com.example.ui.experience.owner
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -103,21 +104,49 @@ fun FolioOwnerUploadScreen(
         }
     }
 
+    fun releasePersistedSourcePermission(uri: Uri?) {
+        if (uri == null) return
+        try {
+            context.contentResolver.releasePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (_: SecurityException) {
+            // A provider may revoke or decline a persisted grant independently.
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedUri = uri
-        selectedFileName = ""
-        fileError = null
-        submitted = false
-        sawBusy = false
         if (uri != null) {
-            selectedFileName = "document.pdf"
-            scope.launch {
-                val resolvedName = withContext(Dispatchers.IO) {
-                    readDisplayName(context, uri)
-                        ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-                        ?: "document.pdf"
+            val permissionTaken = try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+                true
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!permissionTaken) {
+                fileError = "The selected file provider did not grant persistent read access. Choose a PDF from a supported document provider."
+            } else {
+                val previousUri = selectedUri
+                if (previousUri != null && previousUri != uri) {
+                    releasePersistedSourcePermission(previousUri)
                 }
-                if (selectedUri == uri) selectedFileName = resolvedName
+                selectedUri = uri
+                selectedFileName = "document.pdf"
+                fileError = null
+                submitted = false
+                sawBusy = false
+                scope.launch {
+                    val resolvedName = withContext(Dispatchers.IO) {
+                        readDisplayName(context, uri)
+                            ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                            ?: "document.pdf"
+                    }
+                    if (selectedUri == uri) selectedFileName = resolvedName
+                }
             }
         }
     }
@@ -131,7 +160,12 @@ fun FolioOwnerUploadScreen(
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Lg),
     ) {
         TextButton(
-            onClick = onBack,
+            onClick = {
+                releasePersistedSourcePermission(selectedUri)
+                selectedUri = null
+                selectedFileName = ""
+                onBack()
+            },
             enabled = !state.isBusy && !preparing && !submitted,
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = FolioExperienceSpace.Xs),
         ) {
@@ -302,6 +336,7 @@ fun FolioOwnerUploadScreen(
                                 // Ownership transfers only after the ViewModel confirms it has started.
                                 pendingBuffer = null
                                 bytes = null
+                                releasePersistedSourcePermission(selectedUri)
                                 selectedUri = null
                                 selectedFileName = ""
                             } else {
