@@ -39,8 +39,9 @@ import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.rememberFolioExperienceAnimationsEnabled
 
 /**
- * Shown only after RecipientViewModel reports activationRevealPending from a successful
- * server activation and successful local encrypted-grant persistence.
+ * Shown only after the repository reports a verified authorization result: either a
+ * successful Recipient activation with local encrypted-grant persistence, or a verified
+ * Owner login/restored session with the Owner document list loaded.
  */
 @Composable
 fun FolioExperienceAuthorizationReveal(
