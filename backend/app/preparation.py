@@ -8,9 +8,52 @@ from sqlalchemy import func, select, update
 from app.config import get_settings
 from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
 from app.database import SessionLocal
-from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, VaultNotification
+from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, PreparedPageCleanup, VaultNotification
 from app.renderer import render_watermarked_page_png
 from app.storage import get_blob_store
+
+
+def _delete_or_track_orphan(
+    db,
+    store,
+    device_id: str,
+    document_id: str,
+    blob_key: str,
+) -> None:
+    """Delete a stale worker's object or persist its key for a later cleanup retry."""
+    try:
+        store.delete_encrypted_blob(blob_key)
+    except Exception:
+        db.rollback()
+        existing = db.scalar(
+            select(PreparedPageCleanup.id).where(PreparedPageCleanup.blob_key == blob_key)
+        )
+        if existing is None:
+            db.add(
+                PreparedPageCleanup(
+                    device_id=device_id,
+                    document_id=document_id,
+                    blob_key=blob_key,
+                )
+            )
+        db.commit()
+
+
+def _retry_orphan_cleanup(db, store, device_id: str) -> None:
+    """Best-effort cleanup of orphaned encrypted objects before starting another attempt."""
+    pending = db.scalars(
+        select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device_id)
+    ).all()
+    changed = False
+    for orphan in pending:
+        try:
+            store.delete_encrypted_blob(orphan.blob_key)
+        except Exception:
+            continue
+        db.delete(orphan)
+        changed = True
+    if changed:
+        db.commit()
 
 
 async def prepare_document_pages(device_id: str, document_id: str) -> None:
@@ -61,6 +104,23 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         db.commit()
 
         store = get_blob_store(settings)
+        _retry_orphan_cleanup(db, store, device_id)
+        db.expire_all()
+        device = db.get(DeviceBinding, device_id)
+        document = db.get(Document, document_id)
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if (
+            device is None
+            or document is None
+            or job is None
+            or device.is_revoked
+            or not document.is_enabled
+            or job.status != "processing"
+            or job.worker_token != worker_token
+        ):
+            return
         ciphertext = store.get_encrypted_blob(document.blob_key)
         plaintext_pdf = bytearray(
             decrypt_pdf_envelope(
@@ -151,10 +211,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
             if lease.rowcount != 1:
                 db.rollback()
-                try:
-                    store.delete_encrypted_blob(blob_key)
-                except Exception:
-                    pass
+                _delete_or_track_orphan(db, store, device_id, document_id, blob_key)
                 return
 
             db.add(
@@ -173,10 +230,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
             if job is None or job.worker_token != worker_token or job.status != "processing":
                 db.rollback()
-                try:
-                    store.delete_encrypted_blob(blob_key)
-                except Exception:
-                    pass
+                _delete_or_track_orphan(db, store, device_id, document_id, blob_key)
                 return
             job.prepared_pages = db.scalar(
                 select(func.count(PreparedPage.id)).where(
