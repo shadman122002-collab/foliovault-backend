@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -128,6 +129,7 @@ fun FolioExperienceAdaptiveScaffold(
             else -> FolioExperienceHeightClass.EXPANDED
         }
         val windowSize = FolioExperienceWindowSize(widthClass, heightClass)
+        val selectedPaneTitle = items.firstOrNull { it.id == selectedItemId }?.label ?: "Workspace"
         val tabletopPanes = remember(foldInfo, safeInsets, containerOrigin, maxWidth, maxHeight, density) {
             foldInfo
                 ?.takeIf {
@@ -189,7 +191,8 @@ fun FolioExperienceAdaptiveScaffold(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(tabletopPanes.bottom),
+                            .height(tabletopPanes.bottom)
+                            .semantics { paneTitle = "$selectedPaneTitle content" },
                         content = content,
                     )
                 }
@@ -214,12 +217,20 @@ fun FolioExperienceAdaptiveScaffold(
                                 },
                             ),
                     )
-                    Box(Modifier.width(bookPanes.right).fillMaxHeight(), content = content)
+                    Box(
+                        Modifier.width(bookPanes.right).fillMaxHeight()
+                            .semantics { paneTitle = "$selectedPaneTitle content" },
+                        content = content,
+                    )
                 }
             }
             widthClass == FolioExperienceWidthClass.COMPACT -> {
                 Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), content = content)
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth()
+                            .semantics { paneTitle = "$selectedPaneTitle content" },
+                        content = content,
+                    )
                     FolioCompactNavigation(
                         items = items,
                         selectedItemId = selectedItemId,
@@ -235,7 +246,11 @@ fun FolioExperienceAdaptiveScaffold(
                         selectedItemId = selectedItemId,
                         onItemSelected = onItemSelected,
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight(), content = content)
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .semantics { paneTitle = "$selectedPaneTitle content" },
+                        content = content,
+                    )
                 }
             }
             else -> {
@@ -254,7 +269,8 @@ fun FolioExperienceAdaptiveScaffold(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .widthIn(max = 1_280.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .semantics { paneTitle = "$selectedPaneTitle content" },
                             content = content,
                         )
                     }
@@ -292,7 +308,8 @@ private fun FolioTabletopNavigation(
             .padding(
                 horizontal = FolioExperienceSpace.Sm,
                 vertical = FolioExperienceSpace.Xs,
-            ),
+            )
+            .semantics { paneTitle = "Workspace navigation" },
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Row(
@@ -378,7 +395,8 @@ private fun FolioCompactNavigation(
     FolioG1SignatureSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = FolioExperienceSpace.Xs, vertical = FolioExperienceSpace.Xs),
+            .padding(horizontal = FolioExperienceSpace.Xs, vertical = FolioExperienceSpace.Xs)
+            .semantics { paneTitle = "Workspace navigation" },
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
     ) {
         Row(
@@ -521,7 +539,8 @@ private fun FolioMediumNavigation(
         modifier = Modifier
             .width(88.dp)
             .fillMaxHeight()
-            .padding(start = FolioExperienceSpace.Xs, top = FolioExperienceSpace.Xs, bottom = FolioExperienceSpace.Xs),
+            .padding(start = FolioExperienceSpace.Xs, top = FolioExperienceSpace.Xs, bottom = FolioExperienceSpace.Xs)
+            .semantics { paneTitle = "Workspace navigation" },
         contentPadding = PaddingValues(vertical = FolioExperienceSpace.Sm, horizontal = 6.dp),
     ) {
         Column(
@@ -557,7 +576,8 @@ private fun FolioExpandedNavigation(
                 start = FolioExperienceSpace.Md,
                 top = FolioExperienceSpace.Md,
                 bottom = FolioExperienceSpace.Md,
-            ),
+            )
+            .semantics { paneTitle = "Workspace navigation" },
         contentPadding = PaddingValues(
             horizontal = FolioExperienceSpace.Sm,
             vertical = FolioExperienceSpace.Md,
