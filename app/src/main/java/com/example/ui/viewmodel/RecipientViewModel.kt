@@ -10,6 +10,7 @@ import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +93,19 @@ class RecipientViewModel(
     private val memoryPageCache = LinkedHashMap<Pair<String, Int>, Bitmap>(4, 0.75f, true)
     private val activeFetchJobs = mutableMapOf<Pair<String, Int>, Job>()
     private var preparationWaitJob: Job? = null
+    private var activeChatOperation: Job? = null
+
+    private fun launchChatOperation(block: suspend () -> Unit) {
+        activeChatOperation?.cancel()
+        val operation = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            block()
+        }
+        activeChatOperation = operation
+        operation.invokeOnCompletion {
+            if (activeChatOperation === operation) activeChatOperation = null
+        }
+        operation.start()
+    }
 
     init {
         initialize()
@@ -872,7 +886,7 @@ class RecipientViewModel(
     fun loadChatTimeline(binding: PersistedDeviceBinding) {
         val current = _uiState.value
         if (current.isChatBusy) return
-        viewModelScope.launch {
+        launchChatOperation {
             try {
             _uiState.update {
                 it.copy(
@@ -911,7 +925,7 @@ class RecipientViewModel(
             _uiState.update { it.copy(chatError = "Write a short opening message first.") }
             return
         }
-        viewModelScope.launch {
+        launchChatOperation {
             var serverMutationSucceeded = false
             try {
                 _uiState.update { state ->
@@ -989,7 +1003,7 @@ class RecipientViewModel(
 
     fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
         if (_uiState.value.isChatBusy) return
-        viewModelScope.launch {
+        launchChatOperation {
             var serverMutationSucceeded = false
             try {
                 _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
@@ -1083,7 +1097,7 @@ class RecipientViewModel(
 
     fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
         if (_uiState.value.isChatBusy || body.isBlank()) return
-        viewModelScope.launch {
+        launchChatOperation {
             try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
@@ -1114,6 +1128,8 @@ class RecipientViewModel(
     }
 
     fun clearChatState() {
+        activeChatOperation?.cancel()
+        activeChatOperation = null
         _uiState.update {
             it.copy(
                 chatBindingDeviceId = null,
