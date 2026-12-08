@@ -780,7 +780,10 @@ fun FolioVaultExperienceRoot(
                                                 FolioOwnerDocumentsScreen(
                                                     state = ownerState,
                                                     onOpenDocument = { selectedOwnerDocumentId = it },
-                                                    onUpload = { ownerTransientRoute = "upload" },
+                                                    onUpload = {
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                        ownerTransientRoute = "upload"
+                                                    },
                                                     onRefresh = ownerViewModel::refreshDocuments,
                                                     modifier = Modifier.weight(0.88f).fillMaxSize(),
                                                 )
@@ -810,7 +813,10 @@ fun FolioVaultExperienceRoot(
                                             FolioOwnerDocumentsScreen(
                                                 state = ownerState,
                                                 onOpenDocument = { selectedOwnerDocumentId = it },
-                                                onUpload = { ownerTransientRoute = "upload" },
+                                                onUpload = {
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                        ownerTransientRoute = "upload"
+                                                    },
                                                 onRefresh = ownerViewModel::refreshDocuments,
                                             )
                                         }
@@ -829,7 +835,10 @@ fun FolioVaultExperienceRoot(
                                         },
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
                                         onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
-                                        onUpload = { ownerTransientRoute = "upload" },
+                                        onUpload = {
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                        ownerTransientRoute = "upload"
+                                                    },
                                         onOpenActivity = { ownerDestination = FolioOwnerDestination.ACTIVITY.id },
                                     )
 
@@ -840,7 +849,10 @@ fun FolioVaultExperienceRoot(
                                             ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                             ownerTransientRoute = "detail"
                                         },
-                                        onUpload = { ownerTransientRoute = "upload" },
+                                        onUpload = {
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                        ownerTransientRoute = "upload"
+                                                    },
                                         onRefresh = ownerViewModel::refreshDocuments,
                                     )
 
@@ -885,7 +897,10 @@ fun FolioVaultExperienceRoot(
                                         },
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
                                         onOpenChat = { ownerDestination = FolioOwnerDestination.MESSAGES.id },
-                                        onUpload = { ownerTransientRoute = "upload" },
+                                        onUpload = {
+                                                        ownerDestination = FolioOwnerDestination.DOCUMENTS.id
+                                                        ownerTransientRoute = "upload"
+                                                    },
                                         onOpenActivity = { ownerDestination = FolioOwnerDestination.ACTIVITY.id },
                                     )
                                 }
