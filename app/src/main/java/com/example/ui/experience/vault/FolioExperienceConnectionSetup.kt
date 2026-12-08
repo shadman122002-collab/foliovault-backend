@@ -75,6 +75,7 @@ fun FolioExperienceConnectionSetup(
                 progress = 0f,
                 cameraDistance = 9.2f,
                 animateCameraApproach = false,
+                allowOrbit = false,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(portalHeight),
