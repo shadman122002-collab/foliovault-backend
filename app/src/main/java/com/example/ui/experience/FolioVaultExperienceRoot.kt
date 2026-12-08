@@ -723,6 +723,12 @@ fun FolioVaultExperienceRoot(
                     contentStateKey = experienceRouteKey,
                     onItemSelected = { next ->
                         if (!ownerState.isBusy) {
+                            if (
+                                ownerDestination == FolioOwnerDestination.SECURITY.id &&
+                                next != FolioOwnerDestination.SECURITY.id
+                            ) {
+                                ownerViewModel.clearCredentialRotationInputs()
+                            }
                             if (ownerState.latestGeneratedCode != null) {
                                 ownerViewModel.dismissGeneratedCode()
                             }
@@ -741,6 +747,7 @@ fun FolioVaultExperienceRoot(
                             enabled = !ownerState.isBusy,
                             onSwitchWorkspace = {
                                 ownerViewModel.updatePassphrase("")
+                                ownerViewModel.clearCredentialRotationInputs()
                                 ownerViewModel.setSensitiveCredentialInputPresent(false)
                                 ownerViewModel.dismissGeneratedCode()
                                 ownerAuthorizationRevealPending = false
