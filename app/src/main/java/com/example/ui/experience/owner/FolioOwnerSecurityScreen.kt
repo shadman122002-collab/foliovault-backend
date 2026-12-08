@@ -57,8 +57,8 @@ fun FolioOwnerSecurityScreen(
     modifier: Modifier = Modifier,
 ) {
     var showRotationForm by rememberSaveable { mutableStateOf(false) }
-    var currentPassphrase by remember { mutableStateOf("") }
-    var newPassphrase by remember { mutableStateOf("") }
+    val currentPassphrase = state.rotationCurrentPassphraseInput
+    val newPassphrase = state.rotationNewPassphraseInput
     var confirmRevokeAll by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var rotationSubmitted by remember { mutableStateOf(false) }
@@ -74,23 +74,9 @@ fun FolioOwnerSecurityScreen(
             sawRotationBusy = false
             credentialVersionAtSubmit = null
             if (rotationSucceeded) {
-                currentPassphrase = ""
-                newPassphrase = ""
-                viewModel.setSensitiveCredentialInputPresent(false)
+                viewModel.clearCredentialRotationInputs()
                 showRotationForm = false
-            } else {
-                viewModel.setSensitiveCredentialInputPresent(
-                    currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty(),
-                )
             }
-        }
-    }
-
-    DisposableEffect(viewModel) {
-        onDispose {
-            currentPassphrase = ""
-            newPassphrase = ""
-            viewModel.setSensitiveCredentialInputPresent(false)
         }
     }
 
@@ -155,8 +141,7 @@ fun FolioOwnerSecurityScreen(
                     OutlinedTextField(
                         value = currentPassphrase,
                         onValueChange = {
-                            currentPassphrase = it.take(256)
-                            viewModel.setSensitiveCredentialInputPresent(currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty())
+                            viewModel.updateRotationCurrentPassphrase(it)
                         },
                         modifier = Modifier.fillMaxWidth().testTag("experience_owner_current_passphrase"),
                         label = { Text("Current passphrase") },
@@ -168,8 +153,7 @@ fun FolioOwnerSecurityScreen(
                     OutlinedTextField(
                         value = newPassphrase,
                         onValueChange = {
-                            newPassphrase = it.take(256)
-                            viewModel.setSensitiveCredentialInputPresent(currentPassphrase.isNotEmpty() || newPassphrase.isNotEmpty())
+                            viewModel.updateRotationNewPassphrase(it)
                         },
                         modifier = Modifier.fillMaxWidth().testTag("experience_owner_new_passphrase"),
                         label = { Text("New passphrase · 14 characters minimum") },
@@ -185,8 +169,7 @@ fun FolioOwnerSecurityScreen(
                             rotationSubmitted = true
                             sawRotationBusy = false
                             credentialVersionAtSubmit = state.credentialVersion
-                            viewModel.setSensitiveCredentialInputPresent(true)
-                            viewModel.rotateCredential(current, next)
+                            viewModel.rotateCredential()
                         },
                         enabled = !state.isBusy &&
                             currentPassphrase.length >= 8 &&
@@ -198,9 +181,7 @@ fun FolioOwnerSecurityScreen(
                     }
                     TextButton(
                         onClick = {
-                            currentPassphrase = ""
-                            newPassphrase = ""
-                            viewModel.setSensitiveCredentialInputPresent(false)
+                            viewModel.clearCredentialRotationInputs()
                             showRotationForm = false
                         },
                         enabled = !state.isBusy,
