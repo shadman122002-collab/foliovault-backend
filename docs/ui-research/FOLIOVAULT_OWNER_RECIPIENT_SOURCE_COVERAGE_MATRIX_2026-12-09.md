@@ -127,10 +127,11 @@ Still required before Gate 2 can be declared complete:
 ### Latest reviewed blob identifiers
 | Source | Blob SHA |
 |---|---|
+| `FolioVaultExperienceRoot.kt` | `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd` |
 | `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
-| `vault/FolioExperienceAuthorizationReveal.kt` | `57aea34939c4faa25861b64e6d4d3c9a669f63e1` |
+| `vault/FolioExperienceAuthorizationReveal.kt` | `177a26a87aad01fba0c9700b991fd2a3f911dd89` |
 | `vault/FolioExperienceVaultPortal.kt` | `ae2eb34831f34efdb436dfccc237a4e366541718` |
-| `vault/FolioExperienceConnectionSetup.kt` | `86bee64759ade4f9baf8f5ad0bfc47ea9e20c810` |
+| `vault/FolioExperienceConnectionSetup.kt` | `2a57a0be675644a7542722c5b4bdfbf06aafb4b0` |
 | `reader/FolioProtectedDocumentReaderScreen.kt` | `c68a74bfd88d35c13f7f76c61d6cf259a101905a` |
 
 The open draft review checkpoint is PR #8: https://github.com/shadman122001/foliovault-backend/pull/8. It is unmerged; its base is `main` at `0a725c339863fe0894871da14d546380b64aba87`.
