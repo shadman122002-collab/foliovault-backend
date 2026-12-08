@@ -35,6 +35,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,15 @@ private data class FolioOwnerDeviceBinding(
 }
 
 @Composable
+private fun FolioOwnerDevicesSaveablePane(
+    stateHolder: SaveableStateHolder,
+    key: String,
+    content: @Composable () -> Unit,
+) {
+    stateHolder.SaveableStateProvider(key, content)
+}
+
+@Composable
 fun FolioOwnerDevicesScreen(
     state: OwnerUiState,
     viewModel: OwnerViewModel,
@@ -78,6 +89,7 @@ fun FolioOwnerDevicesScreen(
     var pendingRevoke by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPolicyReset by rememberSaveable { mutableStateOf<String?>(null) }
     var showPolicyFeedback by rememberSaveable { mutableStateOf(false) }
+    val paneStateHolder = rememberSaveableStateHolder()
 
     val allDevices = remember(state.documents) {
         state.documents.flatMap { document ->
@@ -175,23 +187,30 @@ fun FolioOwnerDevicesScreen(
                             modifier = Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
                         ) {
-                            FolioOwnerDeviceListPane(
-                                bindings = filtered,
-                                selectedKey = selectedBindingKey,
-                                onSelect = { selectedBindingKey = it.key },
-                                modifier = Modifier.weight(0.92f).fillMaxHeight(),
-                            )
-                            if (selectedBinding != null) {
-                                FolioOwnerDeviceDetailPane(
-                                    binding = selectedBinding,
-                                    busy = state.isBusy,
-                                    policyBusy = state.isChatBusy,
-                                    onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
-                                    onResetPolicy = {
-                                        pendingPolicyReset = selectedBinding.device.deviceId
-                                    },
-                                    modifier = Modifier.weight(1.08f).fillMaxHeight(),
+                            FolioOwnerDevicesSaveablePane(paneStateHolder, "owner:devices:list") {
+                                FolioOwnerDeviceListPane(
+                                    bindings = filtered,
+                                    selectedKey = selectedBindingKey,
+                                    onSelect = { selectedBindingKey = it.key },
+                                    modifier = Modifier.weight(0.92f).fillMaxHeight(),
                                 )
+                            }
+                            if (selectedBinding != null) {
+                                FolioOwnerDevicesSaveablePane(
+                                    paneStateHolder,
+                                    "owner:devices:detail:" + selectedBinding.device.deviceId,
+                                ) {
+                                    FolioOwnerDeviceDetailPane(
+                                        binding = selectedBinding,
+                                        busy = state.isBusy,
+                                        policyBusy = state.isChatBusy,
+                                        onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
+                                        onResetPolicy = {
+                                            pendingPolicyReset = selectedBinding.device.deviceId
+                                        },
+                                        modifier = Modifier.weight(1.08f).fillMaxHeight(),
+                                    )
+                                }
                             } else {
                                 FolioG3ContentSurface(
                                     modifier = Modifier.weight(1.08f).fillMaxHeight(),
@@ -204,24 +223,31 @@ fun FolioOwnerDevicesScreen(
                             }
                         }
                     } else if (selectedBinding != null) {
-                        FolioOwnerDeviceDetailPane(
-                            binding = selectedBinding,
-                            busy = state.isBusy,
-                            policyBusy = state.isChatBusy,
-                            onBack = { selectedBindingKey = null },
-                            onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
-                            onResetPolicy = {
-                                pendingPolicyReset = selectedBinding.device.deviceId
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        FolioOwnerDevicesSaveablePane(
+                            paneStateHolder,
+                            "owner:devices:detail:" + selectedBinding.device.deviceId,
+                        ) {
+                            FolioOwnerDeviceDetailPane(
+                                binding = selectedBinding,
+                                busy = state.isBusy,
+                                policyBusy = state.isChatBusy,
+                                onBack = { selectedBindingKey = null },
+                                onRevoke = { pendingRevoke = selectedBinding.device.deviceId },
+                                onResetPolicy = {
+                                    pendingPolicyReset = selectedBinding.device.deviceId
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     } else {
-                        FolioOwnerDeviceListPane(
-                            bindings = filtered,
-                            selectedKey = selectedBindingKey,
-                            onSelect = { selectedBindingKey = it.key },
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        FolioOwnerDevicesSaveablePane(paneStateHolder, "owner:devices:list") {
+                            FolioOwnerDeviceListPane(
+                                bindings = filtered,
+                                selectedKey = selectedBindingKey,
+                                onSelect = { selectedBindingKey = it.key },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
