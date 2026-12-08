@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,14 +74,18 @@ fun FolioDocumentPreparationScreen(
             } else {
                 Button(
                     onClick = onRetry,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 ) {
                     Text("Retry PDF preparation")
                 }
             }
             OutlinedButton(
                 onClick = onContinueLater,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text("Continue later")
             }
