@@ -514,12 +514,39 @@ class OwnerViewModel(
             try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerRevokeDevice(serverUrl, deviceId)) {
-                is VaultResult.Failure -> handleOwnerFailure(res)
+                is VaultResult.Failure -> {
+                    if (res.code == "PREPARED_PAGE_CLEANUP_PENDING") {
+                        _uiState.update { state ->
+                            state.copy(
+                                isBusy = false,
+                                errorBanner = res.message,
+                                statusBanner = "Device access has been revoked. Encrypted page cleanup is pending; use Retry secure cleanup on this device.",
+                                documents = state.documents.map { document ->
+                                    document.copy(
+                                        boundDevices = document.boundDevices.map { device ->
+                                            if (device.deviceId == deviceId) device.copy(isRevoked = true) else device
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    } else {
+                        handleOwnerFailure(res)
+                    }
+                }
                 is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        state.copy(
                             isBusy = false,
-                            statusBanner = "Device ${res.data.activationRef} revoked permanently.",
+                            errorBanner = null,
+                            statusBanner = "Device ${res.data.activationRef} remains revoked. Encrypted prepared-page cleanup is confirmed.",
+                            documents = state.documents.map { document ->
+                                document.copy(
+                                    boundDevices = document.boundDevices.map { device ->
+                                        if (device.deviceId == deviceId) res.data else device
+                                    },
+                                )
+                            },
                         )
                     }
                     refreshDocuments()
