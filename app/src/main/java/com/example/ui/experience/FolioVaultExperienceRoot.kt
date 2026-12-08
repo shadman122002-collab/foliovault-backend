@@ -35,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -796,7 +798,7 @@ fun FolioVaultExperienceRoot(
                                                         ownerTransientRoute = "upload"
                                                     },
                                                     onRefresh = ownerViewModel::refreshDocuments,
-                                                    modifier = Modifier.weight(0.88f).fillMaxSize(),
+                                                    modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Owner document list" },
                                                 )
                                                 FolioOwnerDocumentDetailScreen(
                                                     document = selectedOwnerDocument!!,
@@ -806,7 +808,7 @@ fun FolioVaultExperienceRoot(
                                                         ownerViewModel.dismissGeneratedCode()
                                                         selectedOwnerDocumentId = null
                                                     },
-                                                    modifier = Modifier.weight(1.12f).fillMaxSize(),
+                                                    modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Owner document details" },
                                                 )
                                             }
                                         } else if (selectedOwnerDocument != null) {
@@ -1035,7 +1037,7 @@ fun FolioVaultExperienceRoot(
                                                         recipientViewModel.addAnotherDocument()
                                                     },
                                                     onRetryLocalAccess = recipientViewModel::initialize,
-                                                    modifier = Modifier.weight(0.88f).fillMaxSize(),
+                                                    modifier = Modifier.weight(0.88f).fillMaxSize().semantics { paneTitle = "Recipient document library" },
                                                 )
                                                 FolioRecipientGrantDetailScreen(
                                                     binding = selectedRecipientBinding!!,
@@ -1046,7 +1048,7 @@ fun FolioVaultExperienceRoot(
                                                         selectedRecipientChatDeviceId = selectedRecipientBinding.deviceId
                                                         recipientDestination = FolioRecipientDestination.MESSAGES.id
                                                     },
-                                                    modifier = Modifier.weight(1.12f).fillMaxSize(),
+                                                    modifier = Modifier.weight(1.12f).fillMaxSize().semantics { paneTitle = "Recipient document details" },
                                                 )
                                             }
                                         } else if (recipientDetailOpen && selectedRecipientBinding != null) {
@@ -1094,7 +1096,7 @@ fun FolioVaultExperienceRoot(
                                                     onSelect = { selectedRecipientChatDeviceId = it.deviceId },
                                                     busy = recipientState.isChatBusy,
                                                     onBack = { recipientDestination = FolioRecipientDestination.HOME.id },
-                                                    modifier = Modifier.weight(0.86f).fillMaxSize(),
+                                                    modifier = Modifier.weight(0.86f).fillMaxSize().semantics { paneTitle = "Recipient conversations" },
                                                 )
                                                 if (selectedRecipientChatBinding != null) {
                                                     FolioRecipientConversationScreen(
@@ -1105,7 +1107,7 @@ fun FolioVaultExperienceRoot(
                                                             recipientViewModel.clearChatState()
                                                             selectedRecipientChatDeviceId = null
                                                         },
-                                                        modifier = Modifier.weight(1.14f).fillMaxSize(),
+                                                        modifier = Modifier.weight(1.14f).fillMaxSize().semantics { paneTitle = "Recipient conversation" },
                                                     )
                                                 } else {
                                                     FolioG1SignatureSurface(
