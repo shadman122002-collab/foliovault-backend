@@ -87,6 +87,7 @@ fun FolioExperienceAuthorizationReveal(
                 modifier = Modifier.fillMaxSize(),
                 cameraDistance = folioVaultCameraDistance(viewportAspect),
                 animateCameraApproach = false,
+                allowOrbit = false,
             )
 
             Column(
