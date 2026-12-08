@@ -123,7 +123,9 @@ fun FolioExperienceEmptyPanel(
     modifier: Modifier = Modifier,
 ) {
     FolioG3ContentSurface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp),
     ) {
         Column(
@@ -252,6 +254,7 @@ fun FolioExperienceConfirmDialog(
             Button(
                 onClick = onConfirm,
                 enabled = !busy,
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
                 colors = if (destructive) {
                     androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = FolioExperienceColors.Danger,
@@ -273,7 +276,11 @@ fun FolioExperienceConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !busy,
+                modifier = Modifier.heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
                 Text(dismissLabel)
             }
         },
