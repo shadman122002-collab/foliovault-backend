@@ -238,7 +238,9 @@ fun FolioVaultExperienceRoot(
         it.unreadCount.coerceAtLeast(0)
     }
     val ownerActivityBadgeCount = ownerState.renewalRequests.size +
-        ownerState.activityNotifications.count { !it.isRead }
+        ownerState.activityNotifications.count {
+            !it.isRead && !it.notificationType.equals("RENEWAL_REQUESTED", ignoreCase = true)
+        }
     val ownerItems = remember(ownerUnreadCount, ownerActivityBadgeCount) {
         FolioOwnerDestination.values().map {
             FolioExperienceNavigationItem(
