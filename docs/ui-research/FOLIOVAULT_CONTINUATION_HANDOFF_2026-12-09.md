@@ -25,6 +25,33 @@ Also follow:
 - `docs/ui-research/FOLIOVAULT_UI_REBUILD_EXECUTION_PLAN.md`, using the latest dated updates rather than treating historical snapshots as current.
 - `docs/ui-references/VAULT_VISUAL_DIRECTION.md` and `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md).
 
+## 2A. Official cross-OS source refresh — checked 9 December 2026
+
+The following primary sources were rechecked while continuing the research-first work:
+
+- Apple Human Interface Guidelines — Materials: https://developer.apple.com/design/human-interface-guidelines/materials  
+  Apple distinguishes Liquid Glass as a functional layer for navigation/controls from standard materials for content. Use sparingly; do not blanket the information layer or PDF pages.
+- Microsoft Fluent 2 — Material: https://fluent2.microsoft.design/material  
+  Fluent separates solid, Mica, Acrylic and Smoke roles. Acrylic is transient/light-dismiss; Mica is a wallpaper-tinted opaque base.
+- Microsoft Learn — Mica material: https://learn.microsoft.com/en-us/windows/apps/design/style/mica  
+  Mica is a long-lived window/background material and has solid fallbacks for accessibility, performance and user settings.
+- Microsoft Learn — Windows materials: https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/materials  
+  Acrylic, Mica and Smoke have distinct semantic functions; do not apply them as interchangeable decoration.
+- KDE Human Interface Guidelines — Layout and navigation: https://develop.kde.org/hig/layout_and_nav/  
+  Use placement and grouping to communicate workflow and importance; group related elements and retain reachable controls for mobile contexts.
+- GNOME HIG — Scaling and adaptiveness: https://developer.gnome.org/hig/guidelines/adaptive.html  
+  Start with constrained layouts, avoid excessive panes, keep content widths controlled, and make resizing transitions predictable.
+- System76 / Pop!_OS — COSMIC desktop source repository: https://github.com/pop-os/cosmic-epoch  
+  This is primary project/source evidence for the COSMIC component ecosystem (workspaces, panel, app library, files, settings), not a formal COSMIC HIG. FolioVault workspace lessons are design interpretation, not claims that COSMIC publishes a specific mobile pattern.
+- Android Developers — Get started with adaptive apps: https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps  
+  Adapt to app-window dimensions and folding posture; compact/medium generally focus on one pane, while expanded windows can use purposeful multi-pane layouts.
+- Android Developers — Adaptive do's and don'ts: https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts  
+  Support resize, multi-window, portrait/landscape and folded/unfolded configurations rather than relying on fixed device/aspect assumptions.
+- Android Developers — Compose animation quick guide: https://developer.android.com/develop/ui/compose/animation/quick-guide  
+  Prefer draw-phase/graphics-layer animation when appropriate to reduce unnecessary composition/layout work; choose motion that communicates state and respects reduced motion.
+
+Research interpretation: platform materials and layout patterns are not transplanted literally into Android. They inform FolioVault's own G0–G4 hierarchy, single-role navigation, bounded glass surfaces, readable content layers, natural-scene restraint and window/posture-driven composition. Official platform facts, FolioVault interpretations and implementation constraints must remain separately identifiable.
+
 ## 2. Final visual and product direction
 
 - Light Mode only; no dark-mode palette or appearance switch.
