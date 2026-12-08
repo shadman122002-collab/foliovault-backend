@@ -145,7 +145,7 @@ fun FolioProtectedDocumentReaderScreen(
 
     fun updatePageTransform(pageNumber: Int, gestureZoom: Float, gesturePan: Offset) {
         val current = pageTransforms[pageNumber] ?: FolioReaderPageTransform()
-        val nextZoom = (current.zoom * gestureZoom).coerceIn(1f, 4f)
+        val nextZoom = (current.zoom * gestureZoom).coerceIn(1f, 3.5f)
         val maxPanX = 280f * density.density * (nextZoom - 1f)
         val maxPanY = 420f * density.density * (nextZoom - 1f)
         val nextPan = Offset(
@@ -751,7 +751,7 @@ private fun FolioReaderBookControls(
                     Icon(Icons.Outlined.ZoomOut, contentDescription = "Zoom out")
                 }
                 Text((zoom * 100).toInt().toString() + "%", style = MaterialTheme.typography.labelLarge)
-                IconButton(onClick = onZoomIn, enabled = interactionEnabled && zoom < 4f) {
+                IconButton(onClick = onZoomIn, enabled = interactionEnabled && zoom < 3.5f) {
                     Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in")
                 }
             }
@@ -1042,7 +1042,7 @@ private fun FolioReaderPageControls(
             }
             IconButton(
                 onClick = onZoomIn,
-                enabled = interactionEnabled && zoom < 4f,
+                enabled = interactionEnabled && zoom < 3.5f,
                 modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Icon(Icons.Outlined.ZoomIn, contentDescription = "Zoom in")
