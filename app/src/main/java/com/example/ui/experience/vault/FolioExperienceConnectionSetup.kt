@@ -56,7 +56,15 @@ fun FolioExperienceConnectionSetup(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val portalHeight = (maxHeight * 0.42f).coerceIn(190.dp, 420.dp)
+        val viewportAspect = (maxWidth.value / maxHeight.value).coerceAtLeast(0.4f)
+        if (renderVaultPortal) {
+            FolioExperienceVaultPortal(
+                progress = 0f,
+                cameraDistance = maxOf(9.2f, folioVaultCameraDistance(viewportAspect)),
+                animateCameraApproach = false,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -70,16 +78,7 @@ fun FolioExperienceConnectionSetup(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-        if (renderVaultPortal) {
-            FolioExperienceVaultPortal(
-                progress = 0f,
-                cameraDistance = 9.2f,
-                animateCameraApproach = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(portalHeight),
-            )
-        } else {
+        if (!renderVaultPortal) {
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = "Closed FolioVault",
