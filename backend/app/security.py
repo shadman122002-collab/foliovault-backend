@@ -297,6 +297,22 @@ def require_authorized_device_with_pop(
             detail={"code": "DOCUMENT_DISABLED", "message": "Access to this document has been disabled by the owner."},
         )
 
+    # Enforce the server-owned approval window independently of the JWT exp claim.
+    # The fallback supports bindings created before access_expires_at was populated.
+    approved_until = (
+        ensure_utc(device.access_expires_at)
+        if device.access_expires_at is not None
+        else ensure_utc(device.created_at) + timedelta(seconds=settings.TOKEN_TTL_SECONDS)
+    )
+    if now >= approved_until:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "code": "TOKEN_EXPIRED",
+                "message": "The approved 24-hour access window has ended. Renew via device key and obtain Owner approval if required.",
+            },
+        )
+
     canonical_payload = build_canonical_request_payload(
         method=request.method,
         path=request.url.path,
