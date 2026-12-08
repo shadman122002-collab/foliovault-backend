@@ -824,6 +824,7 @@ fun FolioVaultExperienceRoot(
                                         onOpenDocuments = { ownerDestination = FolioOwnerDestination.DOCUMENTS.id },
                                         onOpenDocument = {
                                             selectedOwnerDocumentId = it
+                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                             ownerTransientRoute = "detail"
                                         },
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
@@ -836,6 +837,7 @@ fun FolioVaultExperienceRoot(
                                         state = ownerState,
                                         onOpenDocument = {
                                             selectedOwnerDocumentId = it
+                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                             ownerTransientRoute = "detail"
                                         },
                                         onUpload = { ownerTransientRoute = "upload" },
@@ -878,6 +880,7 @@ fun FolioVaultExperienceRoot(
                                         onOpenDocuments = { ownerDestination = FolioOwnerDestination.DOCUMENTS.id },
                                         onOpenDocument = {
                                             selectedOwnerDocumentId = it
+                                            ownerDestination = FolioOwnerDestination.DOCUMENTS.id
                                             ownerTransientRoute = "detail"
                                         },
                                         onOpenDevices = { ownerDestination = FolioOwnerDestination.DEVICES.id },
