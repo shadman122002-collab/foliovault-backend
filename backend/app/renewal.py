@@ -208,6 +208,15 @@ def _decide_renewal(
     item.status = "approved" if approve else "denied"
     item.decided_at = now
     item.decided_by_owner_session_id = owner.session.id
+    request_notification = db.scalar(
+        select(VaultNotification).where(
+            VaultNotification.related_id == item.id,
+            VaultNotification.audience == "owner",
+            VaultNotification.notification_type == "RENEWAL_REQUESTED",
+        )
+    )
+    if request_notification is not None and request_notification.read_at is None:
+        request_notification.read_at = now
     if approve:
         item.approved_until = now + timedelta(seconds=settings.TOKEN_TTL_SECONDS)
         device.access_expires_at = item.approved_until
