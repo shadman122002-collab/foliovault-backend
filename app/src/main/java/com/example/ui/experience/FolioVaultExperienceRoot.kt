@@ -687,6 +687,7 @@ fun FolioVaultExperienceRoot(
                         recipientViewModel.consumeActivationReveal()
                         workspace = FolioExperienceWorkspace.WELCOME.name
                     },
+                    renderVaultPortal = renderHeavyVisuals,
                     modifier = modifier,
                 )
             }
@@ -721,7 +722,8 @@ fun FolioVaultExperienceRoot(
                             ownerAuthorizationRevealPending = false
                             workspace = FolioExperienceWorkspace.WELCOME.name
                         },
-                        modifier = modifier,
+                        renderVaultPortal = renderHeavyVisuals,
+                    modifier = modifier,
                     )
                 }
             }
