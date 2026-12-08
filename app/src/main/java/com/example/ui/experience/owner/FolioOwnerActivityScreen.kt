@@ -139,10 +139,10 @@ fun FolioOwnerActivityScreen(
                         title = "Loading renewal requests",
                         detail = "Checking the vault server for pending Recipient approvals.",
                     )
-                } else if (state.renewalRequests.isEmpty() && !state.activityError.isNullOrBlank()) {
+                } else if (state.renewalRequests.isEmpty() && !state.renewalRequestsError.isNullOrBlank()) {
                     FolioExperienceErrorPanel(
                         title = "Approval inbox could not be loaded",
-                        detail = state.activityError,
+                        detail = state.renewalRequestsError,
                         retryLabel = "Retry approvals",
                         onRetry = viewModel::refreshActivity,
                     )
@@ -210,8 +210,8 @@ fun FolioOwnerActivityScreen(
                         }
                     }
                 }
-                if (!state.activityError.isNullOrBlank() && state.renewalRequests.isNotEmpty()) {
-                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.ERROR)
+                if (!state.renewalRequestsError.isNullOrBlank() && state.renewalRequests.isNotEmpty()) {
+                    FolioExperienceMessage(state.renewalRequestsError, kind = FolioExperienceMessageKind.ERROR)
                 }
                 FolioExperienceMessage(
                     "Approval is enforced by the server. A decision grants or denies the next 24-hour access window.",
@@ -229,15 +229,15 @@ fun FolioOwnerActivityScreen(
                         detail = "Fetching server-backed renewal and access activity.",
                     )
                 }
-                if (state.activityNotifications.isEmpty() && !state.activityError.isNullOrBlank()) {
+                if (state.activityNotifications.isEmpty() && !state.activityNotificationsError.isNullOrBlank()) {
                     FolioExperienceErrorPanel(
                         title = "Vault notifications could not be loaded",
-                        detail = state.activityError,
+                        detail = state.activityNotificationsError,
                         retryLabel = "Retry notifications",
                         onRetry = viewModel::refreshActivity,
                     )
-                } else if (!state.activityError.isNullOrBlank()) {
-                    FolioExperienceMessage(state.activityError, kind = FolioExperienceMessageKind.WARNING)
+                } else if (!state.activityNotificationsError.isNullOrBlank()) {
+                    FolioExperienceMessage(state.activityNotificationsError, kind = FolioExperienceMessageKind.WARNING)
                     androidx.compose.material3.OutlinedButton(
                         onClick = viewModel::refreshActivity,
                         enabled = !state.isActivityBusy,
@@ -357,7 +357,7 @@ fun FolioOwnerActivityScreen(
                     unreadConversations.isEmpty() &&
                     !state.isActivityBusy &&
                     !state.isChatBusy &&
-                    state.activityError.isNullOrBlank() &&
+                    state.activityNotificationsError.isNullOrBlank() &&
                     state.chatError.isNullOrBlank()
                 ) {
                     FolioExperienceEmptyPanel(
@@ -368,7 +368,7 @@ fun FolioOwnerActivityScreen(
                     state.activityNotifications.isEmpty() &&
                     unreadConversations.isNotEmpty() &&
                     !state.isActivityBusy &&
-                    state.activityError.isNullOrBlank()
+                    state.activityNotificationsError.isNullOrBlank()
                 ) {
                     FolioExperienceEmptyPanel(
                         title = "No new vault notifications",
