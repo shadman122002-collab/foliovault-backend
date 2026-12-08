@@ -42,7 +42,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +70,7 @@ import com.example.ui.experience.shared.FolioExperienceMessage
 import com.example.ui.experience.shared.FolioExperienceMessageKind
 import com.example.ui.experience.shared.FolioExperienceSectionHeading
 import com.example.ui.viewmodel.OwnerUiState
+import java.util.Locale
 import com.example.ui.viewmodel.OwnerViewModel
 
 @Composable
