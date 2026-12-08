@@ -445,13 +445,17 @@ fun FolioVaultExperienceRoot(
     // Keep adaptive saveable state tied to the logical screen, not the selected record.
     // This preserves list search/scroll while moving between detail items or resizing panes.
     val adaptiveContentStateKey = when {
-        selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isAuthenticated ->
-            "owner:" + ownerTransientRoute.ifBlank { ownerDestination }
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerState.isAuthenticated -> {
+            val stateDestination = when (ownerTransientRoute) {
+                "detail" -> FolioOwnerDestination.DOCUMENTS.id
+                "upload" -> "upload"
+                else -> ownerDestination
+            }
+            "owner:$stateDestination"
+        }
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
             recipientState.screenState is RecipientScreenState.BoundVault ->
-            "recipient:" + recipientDestination + if (
-                recipientDestination == FolioRecipientDestination.LIBRARY.id && recipientDetailOpen
-            ) ":detail" else ""
+            "recipient:$recipientDestination"
         else -> experienceRouteKey
     }
 
