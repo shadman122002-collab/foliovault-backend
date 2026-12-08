@@ -723,7 +723,7 @@ fun FolioVaultExperienceRoot(
                             workspace = FolioExperienceWorkspace.WELCOME.name
                         },
                         renderVaultPortal = renderHeavyVisuals,
-                    modifier = modifier,
+                        modifier = modifier,
                     )
                 }
             }
