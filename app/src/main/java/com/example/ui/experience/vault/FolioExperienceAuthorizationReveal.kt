@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -50,13 +51,14 @@ fun FolioExperienceAuthorizationReveal(
     continueLabel: String,
     onContinue: () -> Unit,
     onBack: () -> Unit,
+    renderVaultPortal: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val progress = remember { Animatable(0f) }
     val animationsEnabled = rememberFolioExperienceAnimationsEnabled()
 
-    LaunchedEffect(authorizationTitle, authorizationDetail, vaultCode, animationsEnabled) {
-        if (animationsEnabled) {
+    LaunchedEffect(authorizationTitle, authorizationDetail, vaultCode, animationsEnabled, renderVaultPortal) {
+        if (animationsEnabled && renderVaultPortal) {
             // Let the verified recipient/document label settle before the mechanism starts moving.
             delay(720L)
             progress.animateTo(
@@ -79,13 +81,22 @@ fun FolioExperienceAuthorizationReveal(
         ) {
             // The 3D vault is the full-screen scene. The verified label is plain overlay
             // typography, not a popup/card, and settles before the mechanical reveal starts.
-            FolioExperienceVaultPortal(
-                progress = progress.value,
-                modifier = Modifier.fillMaxSize(),
-                cameraDistance = folioVaultCameraDistance(viewportAspect),
-                animateCameraApproach = false,
-                allowOrbit = false,
-            )
+            if (renderVaultPortal) {
+                FolioExperienceVaultPortal(
+                    progress = progress.value,
+                    modifier = Modifier.fillMaxSize(),
+                    cameraDistance = folioVaultCameraDistance(viewportAspect),
+                    animateCameraApproach = false,
+                    allowOrbit = false,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = "Closed FolioVault test-render fallback",
+                    tint = FolioExperienceColors.BlueCore,
+                    modifier = Modifier.align(Alignment.Center).size(56.dp),
+                )
+            }
 
             Column(
                 modifier = Modifier
