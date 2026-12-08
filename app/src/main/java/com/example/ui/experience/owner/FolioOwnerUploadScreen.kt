@@ -303,6 +303,7 @@ fun FolioOwnerUploadScreen(
                                 pendingBuffer = null
                                 bytes = null
                                 selectedUri = null
+                                selectedFileName = ""
                             } else {
                                 // The ViewModel rejected the transfer and zeroed the buffer.
                                 pendingBuffer?.fill(0)
