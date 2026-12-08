@@ -410,7 +410,7 @@ private fun FolioOwnerChatThreadPane(
     }
 
     Column(
-        modifier = modifier,
+        modifier = modifier.imePadding(),
         verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
     ) {
         Row(
