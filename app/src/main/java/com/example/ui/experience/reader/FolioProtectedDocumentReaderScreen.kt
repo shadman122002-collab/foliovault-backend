@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +72,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -724,9 +722,6 @@ private fun FolioReaderPageViewport(
                         error = pageError,
                         zoom = pageTransform.zoom,
                         pan = pageTransform.pan,
-                        lampProgress = lampProgress,
-                        lampWarmth = lampWarmth,
-                        lampIntensity = if (viewer.isPrivacyVeilActive) 0f else lampIntensity,
                         onTransform = { gestureZoom, gesturePan ->
                             onTransform(pageNumber, gestureZoom, gesturePan)
                         },
@@ -1017,9 +1012,6 @@ private fun FolioReaderPage(
     error: String?,
     zoom: Float,
     pan: Offset,
-    lampProgress: Float,
-    lampWarmth: Float,
-    lampIntensity: Float,
     onTransform: (Float, Offset) -> Unit,
     onToggleZoom: () -> Unit,
     onRetry: () -> Unit,
@@ -1065,24 +1057,6 @@ private fun FolioReaderPage(
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (lampProgress > 0.001f && lampIntensity > 0.001f) {
-                    // Display-only light composition: the protected bitmap is never mutated,
-                    // replaced, exported or written back to storage.
-                    Canvas(Modifier.fillMaxSize()) {
-                        val warmColor = folioWarmLampColor(lampWarmth)
-                        val warmLight = Brush.radialGradient(
-                            colors = listOf(
-                                warmColor.copy(
-                                    alpha = 0.18f * lampProgress.coerceIn(0f, 1f) * lampIntensity.coerceIn(0f, 1f),
-                                ),
-                                Color.Transparent,
-                            ),
-                            center = Offset(size.width * 0.86f, size.height * 0.04f),
-                            radius = maxOf(size.width, size.height) * 1.12f,
-                        )
-                        drawRect(brush = warmLight, blendMode = BlendMode.Screen)
-                    }
-                }
             }
         } else {
             Column(
