@@ -732,12 +732,18 @@ def revoke_device(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    device = db.get(DeviceBinding, device_id)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
         )
+    # Serialize first-time revocation and later cleanup retries for this binding.
     now = datetime.now(timezone.utc)
     newly_revoked = not device.is_revoked
     if newly_revoked:
