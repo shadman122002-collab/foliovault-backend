@@ -226,9 +226,17 @@ def _decide_renewal(
         )
     # Use the same lock order as token renewal: DeviceBinding, then RenewalRequest.
     # This prevents concurrent approve/deny or an expiry exchange from overwriting a decision.
+    # Use the same global lock order as token renewal: DeviceBinding,
+    # Document, then RenewalRequest. Consistent ordering avoids cross-path deadlocks.
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == candidate.device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == candidate.document_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -262,13 +270,8 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
-    document = db.scalar(
-        select(Document)
-        .where(Document.id == item.document_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if document is None:
+    # Reuse the Document row locked before the RenewalRequest row.
+    if document is None or document.id != item.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
