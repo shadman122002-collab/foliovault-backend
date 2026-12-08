@@ -141,8 +141,10 @@ fun FolioProtectedDocumentReaderScreen(
     var breakReminderMinutes by rememberSaveable { mutableStateOf(0) }
     var breakReminderRemainingMillis by rememberSaveable { mutableStateOf(0L) }
     var breakReminderDue by rememberSaveable { mutableStateOf(false) }
+    var breakReminderGeneration by rememberSaveable { mutableStateOf(0) }
     val latestBreakReminderMinutes = rememberUpdatedState(breakReminderMinutes)
     val latestBreakReminderDue = rememberUpdatedState(breakReminderDue)
+    val latestBreakReminderGeneration = rememberUpdatedState(breakReminderGeneration)
 
     val interactionEnabled = !viewer.isPrivacyVeilActive && !isClosing
     val documentTitle = viewer.documentBinding?.documentTitle ?: "Protected document"
@@ -153,6 +155,7 @@ fun FolioProtectedDocumentReaderScreen(
         breakReminderMinutes = 0
         breakReminderRemainingMillis = 0L
         breakReminderDue = false
+        breakReminderGeneration += 1
         listState.scrollToItem(0)
     }
 
@@ -161,6 +164,7 @@ fun FolioProtectedDocumentReaderScreen(
     LaunchedEffect(
         breakReminderMinutes,
         breakReminderDue,
+        breakReminderGeneration,
         viewer.isOpen,
         viewer.isPrivacyVeilActive,
         isClosing,
@@ -175,6 +179,7 @@ fun FolioProtectedDocumentReaderScreen(
             return@LaunchedEffect
         }
         val intervalMinutes = breakReminderMinutes
+        val generationAtStart = breakReminderGeneration
         val remainingAtStart = breakReminderRemainingMillis
             .takeIf { it > 0L }
             ?: (intervalMinutes * 60_000L).also { breakReminderRemainingMillis = it }
@@ -187,6 +192,7 @@ fun FolioProtectedDocumentReaderScreen(
             // Do not subtract elapsed time from a newly selected interval or a dismissed reminder.
             if (
                 latestBreakReminderMinutes.value == intervalMinutes &&
+                latestBreakReminderGeneration.value == generationAtStart &&
                 !latestBreakReminderDue.value
             ) {
                 val elapsed = (android.os.SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
@@ -399,15 +405,18 @@ fun FolioProtectedDocumentReaderScreen(
                             breakReminderMinutes = minutes
                             breakReminderRemainingMillis = minutes * 60_000L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                         onBreakReminderRestart = {
                             breakReminderRemainingMillis = breakReminderMinutes * 60_000L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                         onBreakReminderDisable = {
                             breakReminderMinutes = 0
                             breakReminderRemainingMillis = 0L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                         modifier = Modifier
                             .width(verticalBookMetrics.leftWidth)
@@ -472,15 +481,18 @@ fun FolioProtectedDocumentReaderScreen(
                                 breakReminderMinutes = minutes
                                 breakReminderRemainingMillis = minutes * 60_000L
                                 breakReminderDue = false
+                                breakReminderGeneration += 1
                             },
                             onBreakReminderRestart = {
                                 breakReminderRemainingMillis = breakReminderMinutes * 60_000L
                                 breakReminderDue = false
+                                breakReminderGeneration += 1
                             },
                             onBreakReminderDisable = {
                                 breakReminderMinutes = 0
                                 breakReminderRemainingMillis = 0L
                                 breakReminderDue = false
+                                breakReminderGeneration += 1
                             },
                         )
                     }
@@ -558,15 +570,18 @@ fun FolioProtectedDocumentReaderScreen(
                             breakReminderMinutes = minutes
                             breakReminderRemainingMillis = minutes * 60_000L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                         onBreakReminderRestart = {
                             breakReminderRemainingMillis = breakReminderMinutes * 60_000L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                         onBreakReminderDisable = {
                             breakReminderMinutes = 0
                             breakReminderRemainingMillis = 0L
                             breakReminderDue = false
+                            breakReminderGeneration += 1
                         },
                     )
                 }
