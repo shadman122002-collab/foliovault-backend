@@ -284,7 +284,7 @@ fun FolioOwnerDocumentsScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var groupByRecipient by rememberSaveable { mutableStateOf(true) }
-    var collapsedRecipientGroups by remember { mutableStateOf(emptySet<String>()) }
+    var collapsedRecipientGroups by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val filtered = remember(state.documents, query) {
         val term = query.trim().lowercase(Locale.ROOT)
         if (term.isEmpty()) state.documents
