@@ -399,6 +399,9 @@ fun FolioVaultExperienceRoot(
             }
             FolioExperienceWorkspace.RECIPIENT -> {
                 when {
+                    recipientState.isPreparingDocument -> {
+                        recipientViewModel.cancelPreparationWait()
+                    }
                     recipientState.isAddingDocument -> {
                         recipientViewModel.cancelAddingDocument()
                         recipientViewModel.updateActivationCode("")
@@ -1006,6 +1009,9 @@ fun FolioVaultExperienceRoot(
                     contentStateKey = adaptiveContentStateKey,
                     onItemSelected = { next ->
                         if (!recipientState.isBusy && !recipientState.isChatBusy) {
+                            if (recipientState.isPreparingDocument && next != recipientDestination) {
+                                recipientViewModel.cancelPreparationWait()
+                            }
                             recipientDestination = next
                             recipientDetailOpen = false
                             if (next != FolioRecipientDestination.MESSAGES.id) {
@@ -1023,6 +1029,7 @@ fun FolioVaultExperienceRoot(
                                 .firstOrNull { it.id == recipientDestination }?.title ?: "Workspace",
                             enabled = !recipientState.isBusy && !recipientState.isChatBusy,
                             onSwitchWorkspace = {
+                                recipientViewModel.cancelPreparationWait()
                                 recipientViewModel.updateActivationCode("")
                                 recipientViewModel.clearChatState()
                                 selectedRecipientChatDeviceId = null
