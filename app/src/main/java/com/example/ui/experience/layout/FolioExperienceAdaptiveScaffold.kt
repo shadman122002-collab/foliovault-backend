@@ -40,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -103,9 +105,11 @@ fun FolioExperienceAdaptiveScaffold(
     selectedItemId: String,
     onItemSelected: (String) -> Unit,
     foldInfo: FolioExperienceFoldInfo? = null,
+    contentStateKey: String = selectedItemId,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val saveableStateHolder = rememberSaveableStateHolder()
     val density = LocalDensity.current
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -188,13 +192,15 @@ fun FolioExperienceAdaptiveScaffold(
                             .height(tabletopPanes.gutter.coerceAtLeast(12.dp))
                             .background(FolioExperienceColors.CanvasCool),
                     )
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(tabletopPanes.bottom)
-                            .semantics { paneTitle = "$selectedPaneTitle content" },
-                        content = content,
-                    )
+                    saveableStateHolder.SaveableStateProvider(contentStateKey) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(tabletopPanes.bottom)
+                                .semantics { paneTitle = "$selectedPaneTitle content" },
+                            content = content,
+                        )
+                    }
                 }
             }
             bookPanes != null -> {
@@ -217,20 +223,24 @@ fun FolioExperienceAdaptiveScaffold(
                                 },
                             ),
                     )
-                    Box(
-                        Modifier.width(bookPanes.right).fillMaxHeight()
-                            .semantics { paneTitle = "$selectedPaneTitle content" },
-                        content = content,
-                    )
+                    saveableStateHolder.SaveableStateProvider(contentStateKey) {
+                        Box(
+                            Modifier.width(bookPanes.right).fillMaxHeight()
+                                .semantics { paneTitle = "$selectedPaneTitle content" },
+                            content = content,
+                        )
+                    }
                 }
             }
             widthClass == FolioExperienceWidthClass.COMPACT -> {
                 Column(Modifier.fillMaxSize()) {
-                    Box(
-                        Modifier.weight(1f).fillMaxWidth()
-                            .semantics { paneTitle = "$selectedPaneTitle content" },
-                        content = content,
-                    )
+                    saveableStateHolder.SaveableStateProvider(contentStateKey) {
+                        Box(
+                            Modifier.weight(1f).fillMaxWidth()
+                                .semantics { paneTitle = "$selectedPaneTitle content" },
+                            content = content,
+                        )
+                    }
                     FolioCompactNavigation(
                         items = items,
                         selectedItemId = selectedItemId,
@@ -246,11 +256,13 @@ fun FolioExperienceAdaptiveScaffold(
                         selectedItemId = selectedItemId,
                         onItemSelected = onItemSelected,
                     )
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .semantics { paneTitle = "$selectedPaneTitle content" },
-                        content = content,
-                    )
+                    saveableStateHolder.SaveableStateProvider(contentStateKey) {
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .semantics { paneTitle = "$selectedPaneTitle content" },
+                            content = content,
+                        )
+                    }
                 }
             }
             else -> {
@@ -265,14 +277,16 @@ fun FolioExperienceAdaptiveScaffold(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         contentAlignment = Alignment.TopCenter,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .widthIn(max = 1_280.dp)
-                                .fillMaxWidth()
-                                .semantics { paneTitle = "$selectedPaneTitle content" },
-                            content = content,
-                        )
+                        saveableStateHolder.SaveableStateProvider(contentStateKey) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .widthIn(max = 1_280.dp)
+                                    .fillMaxWidth()
+                                    .semantics { paneTitle = "$selectedPaneTitle content" },
+                                content = content,
+                            )
+                        }
                     }
                 }
             }
