@@ -37,6 +37,7 @@ fun FolioExperienceVaultPortal(
     modifier: Modifier = Modifier,
     cameraDistance: Float = 6.8f,
     animateCameraApproach: Boolean = true,
+    allowOrbit: Boolean = true,
 ) {
     val engine = rememberEngine()
     val distance = cameraDistance.coerceIn(5.8f, 9.4f)
@@ -87,7 +88,7 @@ fun FolioExperienceVaultPortal(
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         cameraNode = cameraNode,
-        cameraManipulator = if (cameraApproachComplete) cameraManipulator else null,
+        cameraManipulator = if (cameraApproachComplete && allowOrbit) cameraManipulator else null,
         isOpaque = false,
         mainLightNode = null,
         fillLightNode = null,
