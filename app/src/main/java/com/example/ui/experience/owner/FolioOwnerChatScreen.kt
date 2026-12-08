@@ -1,6 +1,8 @@
 package com.example.ui.experience.owner
 
 import com.example.ui.experience.shared.formatFolioTimestamp
+import com.example.ui.experience.shared.formatFolioChatModerationStatus
+import com.example.ui.experience.shared.formatFolioChatModerationReason
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.experience.design.FolioExperienceCorners
@@ -553,14 +555,14 @@ private fun FolioOwnerChatThreadPane(
                                 Text(
                                     listOfNotNull(
                                         formatFolioTimestamp(message.createdAt),
-                                        message.moderationStatus,
+                                        formatFolioChatModerationStatus(message.moderationStatus),
                                         receipt,
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = FolioExperienceColors.InkSecondary,
                                 )
                                 if (!message.moderationReason.isNullOrBlank()) {
-                                    Text(message.moderationReason, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.Warning)
+                                    Text(formatFolioChatModerationReason(message.moderationReason).orEmpty(), style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.Warning)
                                 }
                             }
                         }
