@@ -79,8 +79,8 @@ fun FolioOwnerUploadScreen(
     var recipientLabel by rememberSaveable { mutableStateOf("") }
     var ownerNote by rememberSaveable { mutableStateOf("") }
     var preparing by remember { mutableStateOf(false) }
-    var submitted by remember { mutableStateOf(false) }
-    var sawBusy by remember { mutableStateOf(false) }
+    var submitted by rememberSaveable { mutableStateOf(false) }
+    var sawBusy by rememberSaveable { mutableStateOf(false) }
     var fileError by remember { mutableStateOf<String?>(null) }
     var pendingBuffer by remember { mutableStateOf<ByteArray?>(null) }
 
@@ -94,11 +94,11 @@ fun FolioOwnerUploadScreen(
     LaunchedEffect(state.isBusy, state.statusBanner, state.errorBanner) {
         if (submitted && state.isBusy) sawBusy = true
         if (submitted && sawBusy && !state.isBusy) {
-            if (state.statusBanner?.startsWith("Prepared '") == true) {
+            val uploadSucceeded = state.statusBanner?.startsWith("Prepared '") == true
+            submitted = false
+            sawBusy = false
+            if (uploadSucceeded) {
                 onUploadAccepted()
-            } else if (!state.errorBanner.isNullOrBlank()) {
-                submitted = false
-                sawBusy = false
             }
         }
     }
