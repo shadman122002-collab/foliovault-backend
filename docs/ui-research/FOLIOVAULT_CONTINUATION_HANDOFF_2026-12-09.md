@@ -212,6 +212,17 @@ The platform security review found that the existing `FLAG_SECURE` condition cov
 - Code commit: `2eef9497154ffe6aec66611725d0a05110f2fd16`
 - Verification: source read-back only. Platform screenshot/recents behavior remains unverified at runtime and must be checked at UI acceptance.
 
+## 6F. Upload URI permission lifecycle and adaptive reflow
+
+The Owner PDF picker persists a read grant only to read the selected file while the upload flow is active. Cleanup is now route-aware rather than tied directly to composable disposal: the selected URI permission is released when the user leaves Upload, changes Owner navigation/workspace, the Owner session is lost, the provider rejects the permission, or the upload is accepted. The in-memory source buffer is zeroed on disposal and transfers to the ViewModel only after the upload method accepts ownership.
+
+The upload cleanup callback is identity-checked by the root so a composition leaving during adaptive reflow cannot unregister a replacement pane's handler. This preserves a selected URI across compact/medium/expanded and fold-layout transitions without retaining the permission after an actual route exit.
+
+- Files: `app/src/main/java/com/example/ui/experience/owner/FolioOwnerUploadScreen.kt`, `app/src/main/java/com/example/ui/experience/FolioVaultExperienceRoot.kt`
+- Latest blobs after read-back: upload screen `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f`; root `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84`
+- Latest source change commit: `6589df5318d55f750dd0e8836ac77e2f1de43c7d`
+- Verification: GitHub source read-back and callback/route-path inspection only. Adaptive state restoration and provider permission behavior remain unverified at runtime; no build or tests were run.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
