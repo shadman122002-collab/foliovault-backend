@@ -832,7 +832,7 @@ fun FolioVaultExperienceRoot(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-    FolioOwnerDocumentsScreen(
+                                                    FolioOwnerDocumentsScreen(
                                                         state = ownerState,
                                                         onOpenDocument = { selectedOwnerDocumentId = it },
                                                         onUpload = {
@@ -844,7 +844,7 @@ fun FolioVaultExperienceRoot(
                                                     )
                                                 }
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "owner:document-detail:" + selectedOwnerDocumentId.orEmpty()) {
-    FolioOwnerDocumentDetailScreen(
+                                                    FolioOwnerDocumentDetailScreen(
                                                         document = selectedOwnerDocument!!,
                                                         state = ownerState,
                                                         viewModel = ownerViewModel,
@@ -858,7 +858,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else if (selectedOwnerDocument != null) {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "owner:document-detail:" + selectedOwnerDocumentId.orEmpty()) {
-    FolioOwnerDocumentDetailScreen(
+                                                FolioOwnerDocumentDetailScreen(
                                                     document = selectedOwnerDocument,
                                                     state = ownerState,
                                                     viewModel = ownerViewModel,
@@ -871,7 +871,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-    FolioOwnerDocumentsScreen(
+                                                FolioOwnerDocumentsScreen(
                                                     state = ownerState,
                                                     onOpenDocument = { selectedOwnerDocumentId = it },
                                                     onUpload = {
@@ -905,7 +905,7 @@ fun FolioVaultExperienceRoot(
                                     )
 
                                     FolioOwnerDestination.DOCUMENTS.id -> FolioExperienceSaveablePane(childPaneStateHolder, "owner:documents:list") {
-    FolioOwnerDocumentsScreen(
+                                        FolioOwnerDocumentsScreen(
                                             state = ownerState,
                                             onOpenDocument = {
                                                 selectedOwnerDocumentId = it
@@ -1077,7 +1077,7 @@ fun FolioVaultExperienceRoot(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "recipient:library:list") {
-    FolioRecipientLibraryScreen(
+                                                    FolioRecipientLibraryScreen(
                                                         state = recipientState,
                                                         selectedDeviceId = selectedRecipientDeviceId,
                                                         onSelectGrant = {
@@ -1093,7 +1093,7 @@ fun FolioVaultExperienceRoot(
                                                     )
                                                 }
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
-    FolioRecipientGrantDetailScreen(
+                                                    FolioRecipientGrantDetailScreen(
                                                         binding = selectedRecipientBinding!!,
                                                         state = recipientState,
                                                         viewModel = recipientViewModel,
@@ -1108,7 +1108,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else if (recipientDetailOpen && selectedRecipientBinding != null) {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:grant-detail:" + selectedRecipientDeviceId.orEmpty()) {
-    FolioRecipientGrantDetailScreen(
+                                                FolioRecipientGrantDetailScreen(
                                                     binding = selectedRecipientBinding,
                                                     state = recipientState,
                                                     viewModel = recipientViewModel,
@@ -1122,7 +1122,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:library:list") {
-    FolioRecipientLibraryScreen(
+                                                FolioRecipientLibraryScreen(
                                                     state = recipientState,
                                                     selectedDeviceId = selectedRecipientDeviceId,
                                                     onSelectGrant = {
@@ -1150,7 +1150,7 @@ fun FolioVaultExperienceRoot(
                                                 horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
                                             ) {
                                                 FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:picker") {
-    FolioRecipientChatPicker(
+                                                    FolioRecipientChatPicker(
                                                         bindings = recipientBindings,
                                                         selectedDeviceId = recipientChatDeviceId,
                                                         onSelect = { selectedRecipientChatDeviceId = it.deviceId },
@@ -1161,7 +1161,7 @@ fun FolioVaultExperienceRoot(
                                                 }
                                                 if (selectedRecipientChatBinding != null) {
                                                     FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:conversation:" + selectedRecipientChatDeviceId.orEmpty()) {
-    FolioRecipientConversationScreen(
+                                                        FolioRecipientConversationScreen(
                                                             binding = selectedRecipientChatBinding,
                                                             state = recipientState,
                                                             viewModel = recipientViewModel,
@@ -1186,7 +1186,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else if (selectedRecipientChatBinding != null) {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:conversation:" + selectedRecipientChatDeviceId.orEmpty()) {
-    FolioRecipientConversationScreen(
+                                                FolioRecipientConversationScreen(
                                                     binding = selectedRecipientChatBinding,
                                                     state = recipientState,
                                                     viewModel = recipientViewModel,
@@ -1199,7 +1199,7 @@ fun FolioVaultExperienceRoot(
                                             }
                                         } else {
                                             FolioExperienceSaveablePane(childPaneStateHolder, "recipient:chat:picker") {
-    FolioRecipientChatPicker(
+                                                FolioRecipientChatPicker(
                                                     bindings = recipientBindings,
                                                     selectedDeviceId = recipientChatDeviceId,
                                                     onSelect = { selectedRecipientChatDeviceId = it.deviceId },
