@@ -115,6 +115,8 @@ Still required before Gate 2 can be declared complete:
 
 
 ## 9. 9 December continuation deltas
+- `reader/FolioProtectedDocumentReaderScreen.kt`: removed the page-level Warm Lamp color overlay so protected server-rendered PDF bitmaps remain visually untouched. Warmth/intensity continue to affect the physical lamp and the surrounding matte Reader canvas. Latest source blob: `c63ba4dd25e76a586abefd1981abf2b55e51165f` (commit `05efc03363673f576029ad9c694ea12ba3b2480c`).
+
 - `vault/FolioExperienceAuthorizationReveal.kt` now honors the debug-only heavy-visual renderer switch already exposed by MainActivity. Normal release mode keeps the 3D vault; a debug test launch with heavy visuals disabled uses a static lock icon and skips the reveal animation wait. The Root passes the same flag consistently to Connection, Welcome and both Owner/Recipient reveal branches. This does not bypass authentication or alter any security state.
 
 - `vault/FolioExperienceWelcome.kt`: the procedural vault portal is now full-screen, composed behind the role-selection overlay. The camera's approach is window-aspect-aware and its orbit remains available on this Welcome scene.
