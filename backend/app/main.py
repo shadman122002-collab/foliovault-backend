@@ -738,8 +738,9 @@ def revoke_device(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
         )
-    if not device.is_revoked:
-        now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    newly_revoked = not device.is_revoked
+    if newly_revoked:
         device.is_revoked = True
         device.revoked_at = now
         prep = db.scalar(
@@ -752,21 +753,6 @@ def revoke_device(
             prep.worker_token = None
             prep.last_error = "The Owner revoked this device."
             prep.updated_at = now
-        prepared_pages = db.scalars(
-            select(PreparedPage).where(PreparedPage.device_id == device.id)
-        ).all()
-        try:
-            blob_store = get_blob_store(settings)
-        except Exception:
-            blob_store = None
-        for prepared in prepared_pages:
-            if blob_store is not None:
-                try:
-                    blob_store.delete_encrypted_blob(prepared.blob_key)
-                except Exception:
-                    # The access check is revoked regardless; any surviving cache object is encrypted.
-                    pass
-            db.delete(prepared)
         document = db.get(Document, device.document_id)
         db.add(
             VaultNotification(
@@ -783,8 +769,58 @@ def revoke_device(
                 created_at=now,
             )
         )
-        db.commit()
-        db.refresh(device)
+
+    # Keep each PreparedPage row until its encrypted object is actually deleted.
+    # The same endpoint can then safely retry storage cleanup on an already-revoked device.
+    prepared_pages = db.scalars(
+        select(PreparedPage).where(PreparedPage.device_id == device.id)
+    ).all()
+    try:
+        blob_store = get_blob_store(settings)
+    except Exception:
+        blob_store = None
+
+    cleanup_failures = 0
+    for prepared in prepared_pages:
+        if blob_store is None:
+            cleanup_failures += 1
+            continue
+        try:
+            blob_store.delete_encrypted_blob(prepared.blob_key)
+        except Exception:
+            cleanup_failures += 1
+        else:
+            db.delete(prepared)
+
+    prep = db.scalar(
+        select(DocumentPreparation).where(
+            DocumentPreparation.device_id == device.id
+        )
+    )
+    if prep is not None:
+        prep.status = "cancelled"
+        prep.worker_token = None
+        prep.last_error = (
+            f"Access remains revoked. {cleanup_failures} encrypted prepared page object(s) "
+            "still require storage cleanup."
+            if cleanup_failures
+            else "The Owner revoked this device."
+        )
+        prep.updated_at = now
+
+    db.commit()
+    db.refresh(device)
+    if cleanup_failures:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "PREPARED_PAGE_CLEANUP_PENDING",
+                "message": (
+                    f"Device access is revoked, but {cleanup_failures} encrypted prepared page "
+                    "object(s) could not be deleted. Retry secure cleanup from Owner Devices."
+                ),
+            },
+        )
 
     return DeviceSummary(
         device_id=device.id,
