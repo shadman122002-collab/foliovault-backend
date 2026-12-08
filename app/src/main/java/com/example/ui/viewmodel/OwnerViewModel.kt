@@ -734,14 +734,29 @@ class OwnerViewModel(
     fun markActivityNotificationRead(notificationId: String) {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
+        _uiState.update { it.copy(isActivityBusy = true, activityError = null) }
         viewModelScope.launch {
-            when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
-                is VaultResult.Failure -> _uiState.update { it.copy(activityError = result.message) }
-                is VaultResult.Success -> _uiState.update { state ->
-                    state.copy(
-                        activityNotifications = state.activityNotifications.map {
-                            if (it.id == notificationId) it.copy(isRead = true) else it
-                        },
+            try {
+                when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isActivityBusy = false, activityError = result.message)
+                    }
+                    is VaultResult.Success -> _uiState.update { state ->
+                        state.copy(
+                            isActivityBusy = false,
+                            activityNotifications = state.activityNotifications.map {
+                                if (it.id == notificationId) it.copy(isRead = true) else it
+                            },
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isActivityBusy = false,
+                        activityError = error.message ?: "The notification could not be marked as read.",
                     )
                 }
             }
