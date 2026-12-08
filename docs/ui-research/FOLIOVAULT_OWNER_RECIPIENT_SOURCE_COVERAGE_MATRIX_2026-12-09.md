@@ -115,6 +115,8 @@ Still required before Gate 2 can be declared complete:
 
 
 ## 9. 9 December continuation deltas
+- `owner/FolioOwnerUploadScreen.kt` and `FolioVaultExperienceRoot.kt`: source URI permission is released on actual upload-route exit/session loss/provider rejection/upload acceptance, not on adaptive composition disposal; callback identity protects retained selection during fold/window reflow. Local buffer is zeroed on disposal. Latest blobs: `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` (upload) and `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` (root), code commit `6589df5318d55f750dd0e8836ac77e2f1de43c7d`. Runtime provider/reflow validation remains for Gate 3.
+
 - `MainActivity.kt`: `FLAG_SECURE` now also covers non-empty current/new Owner passphrase-rotation fields; authentication and session logic are unchanged. Latest source blob: `d5161a587d3d11611cc45e59bd6721744de6ce6d` (code commit `2eef9497154ffe6aec66611725d0a05110f2fd16`). Runtime screenshot/recents behavior remains for Gate 3.
 
 - `reader/FolioProtectedDocumentReaderScreen.kt`: removed the page-level Warm Lamp color overlay so protected server-rendered PDF bitmaps remain visually untouched. Warmth/intensity continue to affect the physical lamp and the surrounding matte Reader canvas. Latest source blob: `c63ba4dd25e76a586abefd1981abf2b55e51165f` (commit `05efc03363673f576029ad9c694ea12ba3b2480c`).
@@ -131,6 +133,8 @@ Still required before Gate 2 can be declared complete:
 ### Latest reviewed blob identifiers
 | Source | Blob SHA |
 |---|---|
+| `FolioVaultExperienceRoot.kt` | `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` |
+| `owner/FolioOwnerUploadScreen.kt` | `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` |
 | `MainActivity.kt` | `d5161a587d3d11611cc45e59bd6721744de6ce6d` |
 | `FolioVaultExperienceRoot.kt` | `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd` |
 | `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
