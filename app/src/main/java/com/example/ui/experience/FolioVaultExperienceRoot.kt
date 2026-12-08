@@ -237,9 +237,13 @@ fun FolioVaultExperienceRoot(
     val ownerUnreadCount = ownerState.chatConversations.sumOf {
         it.unreadCount.coerceAtLeast(0)
     }
+    val pendingRenewalIds = ownerState.renewalRequests.map { it.id }.toSet()
     val ownerActivityBadgeCount = ownerState.renewalRequests.size +
-        ownerState.activityNotifications.count {
-            !it.isRead && !it.notificationType.equals("RENEWAL_REQUESTED", ignoreCase = true)
+        ownerState.activityNotifications.count { notification ->
+            !notification.isRead && !(
+                notification.notificationType.equals("RENEWAL_REQUESTED", ignoreCase = true) &&
+                    notification.relatedId?.let(pendingRenewalIds::contains) == true
+                )
         }
     val ownerItems = remember(ownerUnreadCount, ownerActivityBadgeCount) {
         FolioOwnerDestination.values().map {
