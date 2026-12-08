@@ -56,7 +56,19 @@ fun FolioExperienceConnectionSetup(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val portalHeight = (maxHeight * 0.42f).coerceIn(190.dp, 420.dp)
+        // The first-run server stage keeps the vault visible at a distant, locked
+        // perspective. The successful health check transitions to Welcome, where the
+        // camera approaches the same vault and orbit becomes available.
+        if (renderVaultPortal) {
+            FolioExperienceVaultPortal(
+                progress = 0f,
+                cameraDistance = 9.2f,
+                animateCameraApproach = false,
+                allowOrbit = false,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -70,17 +82,7 @@ fun FolioExperienceConnectionSetup(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-        if (renderVaultPortal) {
-            FolioExperienceVaultPortal(
-                progress = 0f,
-                cameraDistance = 9.2f,
-                animateCameraApproach = false,
-                allowOrbit = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(portalHeight),
-            )
-        } else {
+        if (!renderVaultPortal) {
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = "Closed FolioVault",
