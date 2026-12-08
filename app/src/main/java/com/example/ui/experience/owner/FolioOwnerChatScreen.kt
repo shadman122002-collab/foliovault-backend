@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -118,13 +119,13 @@ fun FolioOwnerChatScreen(
                     state = state,
                     viewModel = viewModel,
                     onNewRequest = { showNewRequest = true },
-                    modifier = Modifier.weight(0.86f).fillMaxHeight(),
+                    modifier = Modifier.weight(0.86f).fillMaxHeight().semantics { paneTitle = "Owner conversations" },
                 )
                 FolioOwnerChatThreadPane(
                     state = state,
                     viewModel = viewModel,
                     onBack = viewModel::clearSelectedChat,
-                    modifier = Modifier.weight(1.14f).fillMaxHeight(),
+                    modifier = Modifier.weight(1.14f).fillMaxHeight().semantics { paneTitle = "Owner conversation" },
                 )
             }
         } else {
