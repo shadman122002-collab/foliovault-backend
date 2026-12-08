@@ -531,6 +531,14 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             device.access_expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
             db.commit()
 
+        # A still-unexpired JWT cannot outlive the server-owned approved window.
+        access_window_expired = client.get(
+            page_path,
+            headers=_sign_pop_headers(priv, device_id, act["access_token"], "GET", page_path),
+        )
+        assert access_window_expired.status_code == 401
+        assert access_window_expired.json()["detail"]["code"] == "TOKEN_EXPIRED"
+
         def exchange_fresh_token():
             challenge = client.post(
                 "/api/v1/auth/challenge",
