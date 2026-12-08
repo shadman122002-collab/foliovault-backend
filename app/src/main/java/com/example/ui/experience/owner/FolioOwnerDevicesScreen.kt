@@ -447,14 +447,19 @@ private fun FolioOwnerDeviceDetailPane(
             ) {
                 Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
             }
-            if (!device.isRevoked) {
-                Button(
-                    onClick = onRevoke,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
-                ) {
-                    Text("Revoke device access")
-                }
+            Button(
+                onClick = onRevoke,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (device.isRevoked) "Retry secure cleanup" else "Revoke device access")
+            }
+            if (device.isRevoked) {
+                Text(
+                    "Access remains revoked. Retry secure cleanup if the previous revocation reported that encrypted prepared pages could not be deleted.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FolioExperienceColors.InkSecondary,
+                )
             }
         }
     }
