@@ -4,7 +4,7 @@
 **Canonical repository:** `shadman122001/foliovault-backend`  
 **Canonical base:** `main` at `0a725c339863fe0894871da14d546380b64aba87`  
 **Active work branch:** `work/folio-ui-source-completion-20261209`  
-**Latest branch commit at this record:** `661982caf3c7feb055c9ff08c1357dd244ca2e24`  
+**Code/source checkpoint before this handoff refresh:** `0fb18b806c54a798f7b4a881670f09979ee09e16`  
 **Status:** source implementation and review in progress; not a completion or release certificate.
 
 ## 1. Governing authority
@@ -134,6 +134,43 @@ Latest blob SHA:
 Commits:
 - `e051555e5c8092b53c59b288eb2342cf53d285fb` — optional Reader break reminder.
 - `661982caf3c7feb055c9ff08c1357dd244ca2e24` — pause/reset lifecycle hardening.
+
+## 6A. 9 December UI continuation — vault scene and Reader
+
+The following source changes were added on the working branch after the first Reader reminder checkpoint:
+
+1. **Welcome vault is now a full-screen scene.** The Welcome route places the procedural 3D Opalescent Vault / Blue System Core behind the role-selection overlay instead of limiting the portal to a short, standalone viewport. The camera approach uses the available window aspect ratio. Orbit remains enabled on the Welcome scene only.
+   - File: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceWelcome.kt`
+   - Latest reviewed blob: `661ae541db752a41e5e8cf6740d31e4fb66f92f1`
+
+2. **Verified authorization reveal is now a full-screen vault scene.** The verified label, optional vault code and authorization details are readable overlay text before the mechanical sequence begins. A short label-settle delay precedes the radial iris rotation and hinged shield opening. The Continue action stays disabled until the reveal reaches its true completed state. There is no separate popup/card containing the vault; the 3D scene fills the screen.
+   - File: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceAuthorizationReveal.kt`
+   - Latest reviewed blob: `57aea34939c4faa25861b64e6d4d3c9a669f63e1`
+   - The same component is called only from the actual verified Owner/Recipient authorization branches in `FolioVaultExperienceRoot.kt`; it is not an authorization mechanism itself.
+
+3. **Vault orbit is constrained to Welcome.** `FolioExperienceVaultPortal` gained `allowOrbit`, default true. Authorization reveal and connection setup explicitly set it false. Welcome leaves it enabled; the connection step does not imply an authorized/open vault.
+   - Portal file: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceVaultPortal.kt`
+   - Latest reviewed blob: `ae2eb34831f34efdb436dfccc237a4e366541718`
+   - Connection file: `app/src/main/java/com/example/ui/experience/vault/FolioExperienceConnectionSetup.kt`
+   - Latest reviewed blob: `86bee64759ade4f9baf8f5ad0bfc47ea9e20c810`
+
+4. **Protected Reader optional break reminder.** Off by default, 20/30/45/60-minute selectable in-app reminder, pause/resume across the privacy veil, restart/disable controls. It is a local, non-blocking UI reminder only; it does not alter or interrupt protected PDF rendering and is not an OS notification.
+   - File: `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
+   - Latest reviewed blob: `c68a74bfd88d35c13f7f76c61d6cf259a101905a`
+   - The source specification is truncated before exact timing details, so those intervals are documented as implementation defaults rather than a claim that the original source specified those exact values.
+
+5. **Import/source cleanup.** Removed a duplicate `BoxWithConstraints` import from AuthorizationReveal. Latest reviewed blob is `57aea34939c4faa25861b64e6d4d3c9a669f63e1`.
+
+A follow-up matrix is maintained at `docs/ui-research/FOLIOVAULT_OWNER_RECIPIENT_SOURCE_COVERAGE_MATRIX_2026-12-09.md`.
+
+## 6B. Review checkpoint / pull request
+
+- Draft PR #8: https://github.com/shadman122001/foliovault-backend/pull/8
+- Head: `work/folio-ui-source-completion-20261209`
+- Base: `main` at `0a725c339863fe0894871da14d546380b64aba87`
+- PR is open, draft and unmerged. No code has been changed on `main`.
+- The latest source read-back checked the modified Welcome, AuthorizationReveal, VaultPortal, ConnectionSetup and Reader files. Their delimiter counts are balanced; imports are unique; there are no legacy UI imports, explicit TODO/FIXME/NotImplemented markers or empty click callbacks in those checked files.
+- This is text/source-level validation only; it is not a Kotlin compile or a runtime/visual acceptance.
 
 ## 7. Verification boundary and current status
 
