@@ -37,6 +37,7 @@ enum class FolioExperiencePageTheme {
     CONNECTION,
     WELCOME,
     OWNER_ACCESS,
+    OWNER_AUTHORIZATION_REVEAL,
     OWNER_OVERVIEW,
     OWNER_DOCUMENTS,
     OWNER_DOCUMENT_DETAIL,
@@ -47,6 +48,8 @@ enum class FolioExperiencePageTheme {
     OWNER_ACTIVITY,
     OWNER_MESSAGES,
     RECIPIENT_ACCESS,
+    RECIPIENT_AUTHORIZATION_REVEAL,
+    RECIPIENT_PREPARATION,
     RECIPIENT_HOME,
     RECIPIENT_LIBRARY,
     RECIPIENT_DOCUMENT,
@@ -64,6 +67,7 @@ private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (them
     FolioExperiencePageTheme.CONNECTION -> Color(0xFF8BC9E5)
     FolioExperiencePageTheme.WELCOME -> Color(0xFF9ADCE7)
     FolioExperiencePageTheme.OWNER_ACCESS -> Color(0xFFE7C6D6)
+    FolioExperiencePageTheme.OWNER_AUTHORIZATION_REVEAL -> Color(0xFFD6B46F)
     FolioExperiencePageTheme.OWNER_OVERVIEW -> Color(0xFF83A98C)
     FolioExperiencePageTheme.OWNER_DOCUMENTS -> Color(0xFF9BB68C)
     FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL -> Color(0xFF88A47F)
@@ -74,6 +78,8 @@ private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (them
     FolioExperiencePageTheme.OWNER_ACTIVITY -> Color(0xFFD8BC8D)
     FolioExperiencePageTheme.OWNER_MESSAGES -> Color(0xFFB7A9D7)
     FolioExperiencePageTheme.RECIPIENT_ACCESS -> Color(0xFFD7B8D0)
+    FolioExperiencePageTheme.RECIPIENT_AUTHORIZATION_REVEAL -> Color(0xFFD5B49B)
+    FolioExperiencePageTheme.RECIPIENT_PREPARATION -> Color(0xFF8CC7DC)
     FolioExperiencePageTheme.RECIPIENT_HOME -> Color(0xFF9BC4A5)
     FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Color(0xFFB0C99C)
     FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Color(0xFF9CC9DC)
@@ -139,6 +145,7 @@ fun FolioVaultAtmosphereGradient(
         FolioExperiencePageTheme.CONNECTION -> Triple(Color(0xFF8EC9E7), Color(0xFFB8DCEB), Color(0xFFDCEAF0))
         FolioExperiencePageTheme.WELCOME -> Triple(Color(0xFFD7E4D4), Color(0xFFB9D4C2), Color(0xFFE8D5E0))
         FolioExperiencePageTheme.OWNER_ACCESS -> Triple(Color(0xFFE8CFDC), Color(0xFFD8D4EB), Color(0xFFB7E1E7))
+        FolioExperiencePageTheme.OWNER_AUTHORIZATION_REVEAL -> Triple(Color(0xFFE8D8B7), Color(0xFFF0E5CF), Color(0xFFD7C5A4))
         FolioExperiencePageTheme.OWNER_OVERVIEW -> Triple(Color(0xFFB8D1B7), Color(0xFFD9E5D5), Color(0xFFA8C9BE))
         FolioExperiencePageTheme.OWNER_DOCUMENTS -> Triple(Color(0xFFC2D7B9), Color(0xFFE1EAD8), Color(0xFFB4D3C9))
         FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL -> Triple(Color(0xFFB8D0B1), Color(0xFFDDE8D7), Color(0xFFAED0C4))
@@ -149,6 +156,8 @@ fun FolioVaultAtmosphereGradient(
         FolioExperiencePageTheme.OWNER_ACTIVITY -> Triple(Color(0xFFE8D9BD), Color(0xFFE9D4DA), Color(0xFFD4E3DF))
         FolioExperiencePageTheme.OWNER_MESSAGES -> Triple(Color(0xFFD1C9E8), Color(0xFFE5D8E7), Color(0xFFBBDDE4))
         FolioExperiencePageTheme.RECIPIENT_ACCESS -> Triple(Color(0xFFE9D8E5), Color(0xFFE2D9EC), Color(0xFFC8E0E5))
+        FolioExperiencePageTheme.RECIPIENT_AUTHORIZATION_REVEAL -> Triple(Color(0xFFEAD9CB), Color(0xFFE8DFD6), Color(0xFFD2DCE0))
+        FolioExperiencePageTheme.RECIPIENT_PREPARATION -> Triple(Color(0xFFB7D6E5), Color(0xFFDDEAF0), Color(0xFFBED8E4))
         FolioExperiencePageTheme.RECIPIENT_HOME -> Triple(Color(0xFFB9D8C0), Color(0xFFDDE9DA), Color(0xFFB9DDE0))
         FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Triple(Color(0xFFC8DDBB), Color(0xFFE5EBDD), Color(0xFFBBD8CE))
         FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Triple(Color(0xFFB7D6E5), Color(0xFFDDEAF0), Color(0xFFBED8E4))
