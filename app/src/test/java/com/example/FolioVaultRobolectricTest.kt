@@ -11,11 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
@@ -546,6 +549,40 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Files").performClick()
         composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
+    }
+
+    @Test
+    fun `large font scale keeps compact navigation reachable`() {
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(baseDensity.density, fontScale = 2f),
+            ) {
+                DeviceConfigurationOverride(
+                    DeviceConfigurationOverride.WindowSize(DpSize(400.dp, 800.dp)),
+                ) {
+                    FolioVaultExperienceTheme {
+                        val selected = remember { mutableStateOf("home") }
+                        FolioExperienceAdaptiveScaffold(
+                            items = listOf(
+                                FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                                FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                            ),
+                            selectedItemId = selected.value,
+                            onItemSelected = { selected.value = it },
+                        ) {
+                            Text("Large text workspace: ${selected.value}")
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Files").assertIsDisplayed()
+        composeRule.onNodeWithText("Large text workspace: home").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
+        composeRule.onNodeWithContentDescription("Documents").performClick()
+        composeRule.onNodeWithText("Large text workspace: files").assertIsDisplayed()
     }
 
     @Test
