@@ -2,7 +2,7 @@ package com.example
 
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.PixelCopy
+import android.view.PixelCopy
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
