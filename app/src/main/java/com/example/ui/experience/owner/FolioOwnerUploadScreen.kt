@@ -126,7 +126,7 @@ fun FolioOwnerUploadScreen(
         onDispose {
             // The root compares callback identity so an old adaptive pane cannot
             // unregister the replacement screen's cleanup callback.
-            onRegisterExitCleanup(expected = cleanup, replacement = null)
+            onRegisterExitCleanup(cleanup, null)
             pendingBuffer?.fill(0)
             pendingBuffer = null
         }
