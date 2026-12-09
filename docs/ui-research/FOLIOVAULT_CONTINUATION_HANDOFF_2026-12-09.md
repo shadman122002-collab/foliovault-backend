@@ -247,6 +247,12 @@ Targeted corrections made during this final pass:
 
 **Gate 2 — source implementation review: complete.** This status is limited to the inspected source. It is not a compile result or a sign-off for visual/runtime acceptance.
 
+## 6I. Local build environment blocker (9 December 2026)
+
+After the Gate 2 source review was closed, a non-destructive attempt was made to prepare a local Android compile. The environment has OpenJDK 21.0.12 but no system `gradle` executable. Retrieving the branch to use its checked-in Gradle wrapper was blocked because the container could not resolve `github.com`; the codeload download path was also inaccessible. GitHub's workflow-run query for the latest branch head `f2c41b46de896c2a7e707841947cb8343d5bfbc5` returned no pull-request workflow runs. No compile or test was performed, and no APK was produced.
+
+The blocker is the build environment/retrieval path, not a confirmed Kotlin or Gradle build failure. Do not infer either a pass or a source compile failure. Keep PR #8 draft and unmerged until Gate 3/5 evidence exists.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on all 28 active `ui/experience/` Kotlin files. After the duplicate-import correction, the scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports or imports from the rejected UI packages. These are static source inspections only.
