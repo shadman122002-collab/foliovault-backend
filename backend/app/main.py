@@ -613,6 +613,11 @@ def generate_document_activation_code(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
         )
+    if doc.is_recipient_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_GRANT_BANNED", "message": "This document's recipient grant is banned. Explicitly unban it before issuing a new code."},
+        )
     if not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -893,17 +898,25 @@ def owner_ban_document_grant(
     )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    if not device.is_document_banned:
+    document = db.scalar(
+        select(Document).where(Document.id == device.document_id).with_for_update()
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if not document.is_recipient_banned:
         now = datetime.now(timezone.utc)
+        document.is_recipient_banned = True
+        document.recipient_banned_at = now
+        document.recipient_ban_reason = "Owner security policy"
         device.is_document_banned = True
         device.document_banned_at = now
-        device.document_ban_reason = "Owner security policy"
+        device.document_ban_reason = document.recipient_ban_reason
         db.add(SecurityAuditEvent(
             event_type="DOCUMENT_GRANT_BANNED",
-            subject_type="device_grant",
-            subject_id=device.id,
+            subject_type="document",
+            subject_id=document.id,
             key_fingerprint=device.key_fingerprint,
-            reason=device.document_ban_reason,
+            reason=document.recipient_ban_reason,
             owner_session_id=owner.session.id,
             created_at=now,
         ))
@@ -924,20 +937,30 @@ def owner_unban_document_grant(
     )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    if device.is_document_banned:
+    document = db.scalar(
+        select(Document).where(Document.id == device.document_id).with_for_update()
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if document.is_recipient_banned:
         now = datetime.now(timezone.utc)
         db.add(SecurityAuditEvent(
             event_type="DOCUMENT_GRANT_UNBANNED",
-            subject_type="device_grant",
-            subject_id=device.id,
+            subject_type="document",
+            subject_id=document.id,
             key_fingerprint=device.key_fingerprint,
             reason="Owner security policy recovery",
             owner_session_id=owner.session.id,
             created_at=now,
         ))
-    device.is_document_banned = False
-    device.document_banned_at = None
-    device.document_ban_reason = None
+    document.is_recipient_banned = False
+    document.recipient_banned_at = None
+    document.recipient_ban_reason = None
+    bindings = db.scalars(select(DeviceBinding).where(DeviceBinding.document_id == document.id)).all()
+    for binding in bindings:
+        binding.is_document_banned = False
+        binding.document_banned_at = None
+        binding.document_ban_reason = None
     db.commit()
     return OwnerActionResponse(status="document_grant_unbanned", affected_records=1)
 
@@ -1062,6 +1085,11 @@ def activate_device(
         )
 
     doc = db.get(Document, activation.document_id)
+    if doc is not None and doc.is_recipient_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DOCUMENT_GRANT_BANNED", "message": "This document's recipient grant is blocked by the Owner."},
+        )
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -1189,13 +1217,14 @@ def create_auth_challenge(
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    ensure_document_grant_not_banned(device)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
         )
+
+    ensure_document_grant_not_banned(device, doc)
 
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS)
@@ -1237,13 +1266,14 @@ def exchange_signed_challenge_for_token(
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    ensure_document_grant_not_banned(device)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
         )
+
+    ensure_document_grant_not_banned(device, doc)
 
     challenge = db.get(AuthChallenge, body.nonce_id)
     if challenge is None or challenge.device_id != device.id or challenge.document_id != doc.id:
