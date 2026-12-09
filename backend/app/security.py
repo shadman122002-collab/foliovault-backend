@@ -73,8 +73,8 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
         )
 
 
-def ensure_document_grant_not_banned(device: DeviceBinding) -> None:
-    if device.is_document_banned:
+def ensure_document_grant_not_banned(device: DeviceBinding, document: Document) -> None:
+    if device.is_document_banned or document.is_recipient_banned:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
@@ -304,7 +304,6 @@ def require_authorized_device_with_pop(
             detail={"code": "DEVICE_REVOKED", "message": "This device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    ensure_document_grant_not_banned(device)
 
     document = db.get(Document, claims["doc"])
     if document is None or document.id != device.document_id:
@@ -312,6 +311,7 @@ def require_authorized_device_with_pop(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DOCUMENT_NOT_FOUND", "message": "Authorized document was not found."},
         )
+    ensure_document_grant_not_banned(device, document)
     if not document.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
