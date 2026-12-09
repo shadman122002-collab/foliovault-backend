@@ -185,7 +185,7 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
  
 ## 10. Current-session visual-system continuation (9 Dec 2026)
 
-- `FolioVaultExperienceTheme.kt` now defines 20 page palettes, including distinct Owner document-detail and Recipient document-detail themes.
+- `FolioVaultExperienceTheme.kt` now defines 23 page/state palettes, including distinct Owner document-detail and Recipient document-detail themes.
 - `FolioVaultExperienceSurfaces.kt` maps all 21 destinations to their own gradient triplet and glass accent.
 - `FolioVaultExperienceRoot.kt` routes Owner transient document detail and Recipient library detail to those distinct themes.
 - The FAV reference `RefImg/fav.jpeg` is a 3840×2160 rainforest desktop UI screenshot; it informs the composition only and is not shipped as a wallpaper. The workspace photo is now a separately licensed Costa Rica rainforest image by Katherina Lipatnikova (Unsplash License); attribution is recorded in source.
@@ -203,3 +203,11 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 - Four secondary accent colors were darkened after sRGB contrast calculations found inadequate contrast with white button/control labels. Recalculation found no page palette primary/secondary/tertiary or principal foreground/surface/container pairing below 4.5:1. These calculations do not prove rendered contrast over the photo/gradient composite.
 - The Owner Devices list now allows long document names to wrap beyond two lines.
 - A complete static scan of all 28 `ui/experience/` Kotlin files found no TODO/FIXME/NotImplemented markers, empty click callbacks or duplicate imports. This does not replace compilation, runtime, TalkBack, visual or device acceptance.
+
+
+ 
+## 12. Authorization and preparation destination themes — 9 Dec 2026
+- Owner authorization reveal, Recipient authorization reveal and Recipient PDF preparation now each have distinct page themes.
+- Owner gold authorization styling is withheld while document hydration is pending or failed; it appears only after the verified Owner document state is ready.
+- Recipient authorization styling follows the successful activation-reveal state; preparation uses a dedicated blue-core theme. Natural-photo scenery is suppressed during authorization reveal so the full-screen vault composition remains clear.
+- 23/23 destination and route-state themes now have distinct palette, gradient and glass-accent mappings. This is source-only evidence.
