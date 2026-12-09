@@ -52,7 +52,6 @@ enum class FolioExperiencePageTheme {
     RECIPIENT_DOCUMENT,
     RECIPIENT_DEVICES,
     RECIPIENT_ACTIVITY,
-    RECIPIENT_PROFILE,
     RECIPIENT_MESSAGES,
     READER,
 }
@@ -80,7 +79,6 @@ private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (them
     FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Color(0xFF9CC9DC)
     FolioExperiencePageTheme.RECIPIENT_DEVICES -> Color(0xFFA5C6D9)
     FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Color(0xFFDCC39B)
-    FolioExperiencePageTheme.RECIPIENT_PROFILE -> Color(0xFFE1BDD2)
     FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Color(0xFFC1B8DE)
     FolioExperiencePageTheme.READER -> Color(0xFFB9C6CC)
 }
@@ -156,7 +154,6 @@ fun FolioVaultAtmosphereGradient(
         FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Triple(Color(0xFFB7D6E5), Color(0xFFDDEAF0), Color(0xFFBED8E4))
         FolioExperiencePageTheme.RECIPIENT_DEVICES -> Triple(Color(0xFFC1D9E7), Color(0xFFE2EBF1), Color(0xFFC7D6E4))
         FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Triple(Color(0xFFE8DCC4), Color(0xFFEAD9E0), Color(0xFFD5E4DE))
-        FolioExperiencePageTheme.RECIPIENT_PROFILE -> Triple(Color(0xFFEAD1DF), Color(0xFFDED6EA), Color(0xFFC8E1E7))
         FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Triple(Color(0xFFD7D0EA), Color(0xFFE8DDEA), Color(0xFFBFDDE5))
         FolioExperiencePageTheme.READER -> Triple(Color(0xFFE8ECEB), Color(0xFFE8ECEB), Color(0xFFE8ECEB))
     }
