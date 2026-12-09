@@ -225,3 +225,10 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Extended `FolioVaultRobolectricTest.kt` so its WCAG contrast regression source iterates all 23 active route/state page themes and evaluates 14 semantic colour pairs per theme (including primary/secondary/tertiary labels, page surfaces, container colours, status banners and Reader ink).
 - Source-only sRGB calculations for the current 23 palettes show no tested pair below 4.5:1. The test code was edited but **not executed** due to the UI-first testing freeze. This does not prove the rendered photo/gradient composite or device output.
 - Latest code head at this checkpoint: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
+
+
+## Adaptive navigation regression source expansion — 2026-12-09
+- The Robolectric source test now measures the 48 dp minimum navigation target for compact phone, medium windows, expanded windows, vertical book-fold, horizontal tabletop-fold, and short-landscape layouts.
+- Added a 2.0 font-scale Compose source test for compact navigation; it verifies that labels/actions remain visible, the target remains at least 48 dp, and selection still changes the destination.
+- These test cases were added to source only. No build, lint, Robolectric, UI, instrumentation, emulator, workflow dispatch or APK was run.
+- Latest UI/test source commit: `903f7016347cfe9ba22440ddfe1b084a6e8c6590`.
