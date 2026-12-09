@@ -509,6 +509,7 @@ fun FolioVaultExperienceRoot(
     val naturalPhotoVariant = when {
         !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
+        recipientState.activationRevealPending || ownerAuthorizationRevealPending -> null
         selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
@@ -522,6 +523,17 @@ fun FolioVaultExperienceRoot(
         recipientState.viewer.isOpen -> FolioExperiencePageTheme.READER
         selectedWorkspace == FolioExperienceWorkspace.CONNECTION -> FolioExperiencePageTheme.CONNECTION
         selectedWorkspace == FolioExperienceWorkspace.WELCOME -> FolioExperiencePageTheme.WELCOME
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT && recipientState.activationRevealPending ->
+            FolioExperiencePageTheme.RECIPIENT_AUTHORIZATION_REVEAL
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated && ownerAuthorizationRevealPending &&
+            ownerState.hasLoadedDocuments && ownerState.documentsLoadError.isNullOrBlank() ->
+            FolioExperiencePageTheme.OWNER_AUTHORIZATION_REVEAL
+        selectedWorkspace == FolioExperienceWorkspace.OWNER &&
+            ownerState.isAuthenticated && ownerAuthorizationRevealPending ->
+            FolioExperiencePageTheme.OWNER_ACCESS
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT && recipientState.isPreparingDocument ->
+            FolioExperiencePageTheme.RECIPIENT_PREPARATION
         selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated ->
             FolioExperiencePageTheme.OWNER_ACCESS
         selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerTransientRoute == "detail" ->
