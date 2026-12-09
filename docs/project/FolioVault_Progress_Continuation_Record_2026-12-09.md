@@ -232,3 +232,12 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Added a 2.0 font-scale Compose source test for compact navigation; it verifies that labels/actions remain visible, the target remains at least 48 dp, and selection still changes the destination.
 - These test cases were added to source only. No build, lint, Robolectric, UI, instrumentation, emulator, workflow dispatch or APK was run.
 - Latest UI/test source commit: `903f7016347cfe9ba22440ddfe1b084a6e8c6590`.
+
+
+## Latest source-only checkpoint — 2026-12-09
+- Latest verified branch head: `570dcc78ec69add024b419e39783b95640f7a3c8`. PR #8 remains open/draft/unmerged; base `main` is unchanged.
+- Root route now suppresses the rainforest photo during Recipient PDF preparation; the preparation state retains its own blue-core/pearl gradient without a scenic image. Welcome and authenticated Home/Library nature layers remain route-limited; the protected Reader remains photo-free.
+- The Robolectric contrast source now covers all 23 route/state themes, tests 14 semantic colour pairs per theme, and asserts unique primary accent colours.
+- Adaptive navigation source tests now cover 48 dp targets on compact, medium, expanded, vertical book-fold, tabletop-fold and short-landscape layouts, plus a 2.0 font-scale compact-navigation case.
+- These test additions are source only. No build, lint, Robolectric, Compose UI, instrumentation, emulator, CI dispatch, APK, deployment, migration or physical-device acceptance was run. Keep the test freeze active until the complete UI source milestone is complete.
+- The current tree has 28 Kotlin files under `ui/experience/`; the rejected legacy UI directories remain absent.
