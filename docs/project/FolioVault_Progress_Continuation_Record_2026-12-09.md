@@ -203,9 +203,19 @@ Continue the remaining route-by-route UI review and source implementation on thi
 ## Source-review continuation — 2026-12-09 (latest)
 
 - Latest verified code head entering this checkpoint: `253d2d7fcd60d79209a05d1b5af57a0138e33608` (branch remains isolated; PR #8 draft/open/unmerged).
-- Normalized the page-theme inventory to 20 actual destinations. Recipient's profile destination opens a local device-profile surface, so it now uses `RECIPIENT_DEVICES`; removed the unused `RECIPIENT_PROFILE` palette entry.
+- Normalized the page-theme inventory to 23 page and transient states. Recipient's profile destination opens a local device-profile surface, so it now uses `RECIPIENT_DEVICES`; removed the unused `RECIPIENT_PROFILE` palette entry.
 - 20/20 theme destinations now have palette, gradient, glass-accent and root-route mappings.
 - Corrected four light-theme secondary accent colors after a proper sRGB WCAG contrast calculation found them below 4.5:1 with white labels. Recalculation of primary/secondary white-label pairings, tertiary ink, page surfaces and container text found no remaining source palette pair below 4.5:1. This is source-calculated only, not rendered/photographic WCAG acceptance.
 - Owner Devices list no longer caps document-title text at two lines; long source document names can expand and wrap.
 - Rechecked all 28 Kotlin files in `ui/experience/`: no TODO/FIXME/NotImplemented markers, empty click handlers or duplicate imports in the reviewed set. This remains a static source scan, not a compile or runtime test.
 - No Gradle/build/lint/unit/UI/instrumented tests, emulator, CI dispatch, APK, deployment, production migration or device acceptance was run. Continue the UI-first freeze until the complete design milestone is complete.
+
+
+ 
+## Authorization and preparation route themes — 2026-12-09
+- Added distinct Owner Authorization Reveal, Recipient Authorization Reveal and Recipient Document Preparation page themes. They now have individual palettes, gradient triplets and glass accents and are selected directly by the root route.
+- Owner authorization reveal receives the warm champagne/gold palette only after document hydration succeeds; while loading or when document verification fails, the screen stays on the non-success Owner access palette.
+- Recipient authorization reveal follows the successful activation-reveal state; document preparation has its own focused blue-core theme.
+- Natural-photo scenery is suppressed behind authorization reveals so the full-screen vault/authorization scene remains the focus. Reader remains matte/photo-free.
+- Active page/state theme mappings now total 23/23.
+- Latest code head: `e89952a5a349a77c0500ab1d86dbc46ca894e023`; no build/test/CI/APK/deployment was started.
