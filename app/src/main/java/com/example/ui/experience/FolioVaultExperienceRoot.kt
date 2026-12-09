@@ -524,6 +524,8 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace == FolioExperienceWorkspace.WELCOME -> FolioExperiencePageTheme.WELCOME
         selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated ->
             FolioExperiencePageTheme.OWNER_ACCESS
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerTransientRoute == "detail" ->
+            FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL
         selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerTransientRoute == "upload" ->
             FolioExperiencePageTheme.OWNER_UPLOAD
         selectedWorkspace == FolioExperienceWorkspace.OWNER -> when (ownerDestination) {
@@ -538,6 +540,9 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
             recipientState.screenState !is RecipientScreenState.BoundVault ->
             FolioExperiencePageTheme.RECIPIENT_ACCESS
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientDestination == FolioRecipientDestination.LIBRARY.id && recipientDetailOpen ->
+            FolioExperiencePageTheme.RECIPIENT_DOCUMENT
         selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> when (recipientDestination) {
             FolioRecipientDestination.HOME.id -> FolioExperiencePageTheme.RECIPIENT_HOME
             FolioRecipientDestination.LIBRARY.id -> FolioExperiencePageTheme.RECIPIENT_LIBRARY
