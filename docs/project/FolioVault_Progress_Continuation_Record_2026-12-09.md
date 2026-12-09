@@ -241,3 +241,12 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Adaptive navigation source tests now cover 48 dp targets on compact, medium, expanded, vertical book-fold, tabletop-fold and short-landscape layouts, plus a 2.0 font-scale compact-navigation case.
 - These test additions are source only. No build, lint, Robolectric, Compose UI, instrumentation, emulator, CI dispatch, APK, deployment, migration or physical-device acceptance was run. Keep the test freeze active until the complete UI source milestone is complete.
 - The current tree has 28 Kotlin files under `ui/experience/`; the rejected legacy UI directories remain absent.
+
+
+## 2026-12-10 CI evidence correction and current resume point
+
+- Canonical repository now resolves as `shadman122007/foliovault-backend`; the old `shadman122001/foliovault-backend` URL redirects. Branch: `work/folio-ui-source-completion-20261209`. PR #8 remains draft/open/unmerged. Base `main`: `0a725c339863fe0894871da14d546380b64aba87`. Latest branch head: `b9840cac0c168c8b668084d55ba8ebdca925a9d9`.
+- Correction to earlier notes: Android Gate 3 run #83 did allocate a runner. Backend tests and temporary-SQLite Alembic validation passed. Android Kotlin compilation and debug APK assembly completed, but the Robolectric unit-test task failed: 24 tests, 1 failure. The old test's failing contrast pair was Welcome secondary `#80677D` on primary-container `#E5E9ED` (about 4.14:1). Emulator tests and APK upload were skipped.
+- Existing source fix: commit `8647acf982` darkened page accent text. Current source now tests 14 contrast pairs for each of 23 page/state themes. Independent source recalculation at current head found 23 unique primary accents and no tested pair below 4.5:1. This is not a current-head test pass or rendered accessibility acceptance.
+- Current Gate 3 workflow is manual-only. No current-head workflow dispatch/rerun was performed; no successful current-head lint/test/emulator/APK evidence is claimed.
+- Next: current-head Android validation when workflow dispatch is available; inspect actual rendered screenshots and finish Gate 3 accessibility, adaptive-window, reduced-motion and performance acceptance. Keep `main` and production unchanged.
