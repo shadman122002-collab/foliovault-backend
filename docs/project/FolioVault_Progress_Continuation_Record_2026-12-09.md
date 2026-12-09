@@ -77,3 +77,18 @@ Inspect the current branch HEAD and PR metadata; review the new security addendu
 
 ### Exact resume point
 Inspect run `48298083015` to completion. If lint/unit tests/APK assembly fail, read the failed task and diagnostics, fix the underlying issue on this branch, and repeat Gate 3. If they pass, continue the emulator/instrumented stage and review the exported Welcome screenshot and diagnostics. Do not mark Gate 3 accepted from a debug APK alone; complete the required visual/accessibility/responsive/performance review. Keep `main` untouched and do not produce or claim the final release APK before the remaining integration, verification and security gates pass.
+
+
+## Kotlin compile-failure repair — 2026-12-09
+
+Run `48298479053` completed and failed at `:app:compileDebugKotlin` (not SDK setup). Compiler diagnostics identified: missing theme import in the experience root; theme-token access from Canvas draw scopes in atmosphere and Owner portrait; missing `rememberScrollState` import in Owner Devices; named arguments passed to a function-type callback in Owner Upload; and an extra comma causing a syntax error in OwnerViewModel renewal status.
+
+Source repairs committed on the isolated working branch:
+- `35305c6b2c3ef2d1ebca2c5087d9b257094f51d5`: root theme import.
+- `1b06f9f2288ca51839a435402925e5d522d4fb27`: renewal status syntax.
+- `a5c2b9297505901d784f0778c26830c8c2b6a2a8`, `4dc00c358f651748ed41e3f307317f0502d0cee6`: positional upload cleanup callback calls.
+- `2bd01d9285bbd1500325d0465e7a13d327de463e`: missing scroll-state import.
+- `cbd056c9e2a3a794e99079b729e200977b4e15de`: resolve theme colors in composable scope before Canvas draw lambdas.
+- `7fd68d4931683e8f82d99c55150cae9eabcbf555`: same correction for Owner default portrait palette.
+
+No successful compile/test/lint/APK is claimed after these repairs. Exact next gate: run the PR validation on the latest branch head and repair any remaining compiler/test failures. Keep PR #8 draft and unmerged; keep `main` untouched.
