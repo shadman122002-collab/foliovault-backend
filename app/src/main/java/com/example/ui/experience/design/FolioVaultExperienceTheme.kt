@@ -6,6 +6,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -149,12 +150,17 @@ private val FolioExperienceShapes = Shapes(
 
 @Composable
 fun FolioVaultExperienceTheme(
+    pageTheme: FolioExperiencePageTheme = FolioExperiencePageTheme.WELCOME,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
         colorScheme = FolioExperienceLightScheme,
         typography = FolioExperienceTypography,
         shapes = FolioExperienceShapes,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalFolioExperiencePageTheme provides pageTheme,
+            content = content,
+        )
+    }
 }
