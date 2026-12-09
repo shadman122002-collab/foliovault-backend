@@ -413,7 +413,6 @@ private fun FolioOwnerDeviceListPane(
                             binding.document.title,
                             style = MaterialTheme.typography.bodySmall,
                             color = FolioExperienceColors.InkSecondary,
-                            maxLines = 2,
                         )
                         Text(
                             binding.document.recipientLabel,
