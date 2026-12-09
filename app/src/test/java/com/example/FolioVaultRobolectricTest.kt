@@ -549,6 +549,64 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `medium window uses compact-label navigation and preserves destination state`() {
+        composeRule.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(700.dp, 800.dp)),
+            ) {
+                FolioVaultExperienceTheme {
+                    val selected = remember { mutableStateOf("home") }
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
+                    ) {
+                        Text("Medium workspace: ${selected.value}")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Files").assertIsDisplayed()
+        composeRule.onNodeWithText("Medium workspace: home").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
+        composeRule.onNodeWithContentDescription("Documents").performClick()
+        composeRule.onNodeWithText("Medium workspace: files").assertIsDisplayed()
+    }
+
+    @Test
+    fun `short landscape window keeps navigation and content reachable`() {
+        composeRule.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(1_200.dp, 440.dp)),
+            ) {
+                FolioVaultExperienceTheme {
+                    val selected = remember { mutableStateOf("home") }
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
+                    ) {
+                        Text("Short landscape workspace: ${selected.value}")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Files").assertIsDisplayed()
+        composeRule.onNodeWithText("Short landscape workspace: home").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
+        composeRule.onNodeWithContentDescription("Documents").performClick()
+        composeRule.onNodeWithText("Short landscape workspace: files").assertIsDisplayed()
+    }
+
+    @Test
     fun `expanded experience navigation exposes full destination labels`() {
         composeRule.setContent {
             DeviceConfigurationOverride(
