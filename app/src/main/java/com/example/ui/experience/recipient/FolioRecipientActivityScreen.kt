@@ -160,6 +160,7 @@ fun FolioRecipientActivityScreen(
                 IconButton(
                     onClick = { viewModel.refreshNotifications(bindings) },
                     enabled = bindings.isNotEmpty() && !state.isNotificationsBusy,
+                    modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
                 ) {
                     if (state.isNotificationsBusy) {
                         CircularProgressIndicator(
