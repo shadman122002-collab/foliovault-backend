@@ -140,6 +140,7 @@ def renewal_access_window_or_raise(
 
 
 def _renewal_item(db: Session, item: RenewalRequest) -> RenewalRequestItem | None:
+    device = db.get(DeviceBinding, item.device_id)
     if device is None or device.id != item.device_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
