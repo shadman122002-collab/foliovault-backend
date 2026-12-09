@@ -548,7 +548,8 @@ fun FolioVaultExperienceRoot(
             FolioRecipientDestination.LIBRARY.id -> FolioExperiencePageTheme.RECIPIENT_LIBRARY
             FolioRecipientDestination.MESSAGES.id -> FolioExperiencePageTheme.RECIPIENT_MESSAGES
             FolioRecipientDestination.ACTIVITY.id -> FolioExperiencePageTheme.RECIPIENT_ACTIVITY
-            else -> FolioExperiencePageTheme.RECIPIENT_PROFILE
+            FolioRecipientDestination.PROFILE.id -> FolioExperiencePageTheme.RECIPIENT_DEVICES
+            else -> FolioExperiencePageTheme.RECIPIENT_DEVICES
         }
         else -> FolioExperiencePageTheme.WELCOME
     }
