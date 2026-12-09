@@ -133,16 +133,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Run instrumented tests on Android 17 emulator
+      - name: Run instrumented tests on Android 16 target emulator
         if: inputs.run_instrumented_tests == true
         uses: ReactiveCircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 37
+          api-level: 36
           target: google_apis
           arch: x86_64
-          profile: pixel_7
+          profile: pixel_2
           disk-size: 2048M
           disable-linux-hw-accel: false
           # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
