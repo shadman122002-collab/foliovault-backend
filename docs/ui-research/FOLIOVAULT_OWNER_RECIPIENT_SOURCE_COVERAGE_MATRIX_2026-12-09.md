@@ -223,3 +223,10 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 - The Robolectric test source checks navigation target height at 48 dp or greater across compact, medium, expanded, book-fold, tabletop-fold and short-landscape arrangements.
 - A 2.0 font-scale source case checks that compact navigation remains visible, touchable and changes destination.
 - These test methods are not executed until the full UI source milestone and the user's testing gate are satisfied.
+
+
+## 15. Preparation atmosphere and latest source regression checkpoint — 9 Dec 2026
+- Root suppresses the scenic rainforest layer while the Recipient server-preparation screen is active, preserving the dedicated preparation gradient and clear progress focus. The protected Reader remains G4 matte and scenery-free.
+- Current source regression covers 23 page/state palettes × 14 color pairs and asserts every route/state has a unique primary accent.
+- Navigation touch-target source checks cover compact phone, medium window, expanded window, vertical book-fold, horizontal tabletop-fold and short-landscape layouts; large-font source case uses 2.0 font scale.
+- Latest branch head: `570dcc78ec69add024b419e39783b95640f7a3c8`. Test code is not executed; rendered/device acceptance remains pending.
