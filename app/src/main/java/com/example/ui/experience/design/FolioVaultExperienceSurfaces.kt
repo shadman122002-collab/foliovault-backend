@@ -79,6 +79,10 @@ fun FolioVaultAtmosphereGradient(
     modifier: Modifier = Modifier,
     strength: Float = 1f,
 ) {
+    val opalRose = FolioExperienceColors.OpalRose
+    val opalLilac = FolioExperienceColors.OpalLilac
+    val opalCyan = FolioExperienceColors.OpalCyan
+    val natureMist = FolioExperienceColors.NatureMist
     Canvas(modifier) {
         val alpha = strength.coerceIn(0f, 1f)
         val far = size.maxDimension
@@ -86,9 +90,9 @@ fun FolioVaultAtmosphereGradient(
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.07f * alpha),
-                    FolioExperienceColors.OpalRose.copy(alpha = 0.12f * alpha),
-                    FolioExperienceColors.OpalLilac.copy(alpha = 0.10f * alpha),
-                    FolioExperienceColors.OpalCyan.copy(alpha = 0.14f * alpha),
+                    opalRose.copy(alpha = 0.12f * alpha),
+                    opalLilac.copy(alpha = 0.10f * alpha),
+                    opalCyan.copy(alpha = 0.14f * alpha),
                     Color.White.copy(alpha = 0.06f * alpha),
                 ),
                 start = Offset.Zero,
@@ -98,8 +102,8 @@ fun FolioVaultAtmosphereGradient(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    FolioExperienceColors.OpalRose.copy(alpha = 0.15f * alpha),
-                    FolioExperienceColors.OpalLilac.copy(alpha = 0.075f * alpha),
+                    opalRose.copy(alpha = 0.15f * alpha),
+                    opalLilac.copy(alpha = 0.075f * alpha),
                     Color.Transparent,
                 ),
                 center = Offset(size.width * 0.82f, size.height * 0.18f),
@@ -111,8 +115,8 @@ fun FolioVaultAtmosphereGradient(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    FolioExperienceColors.OpalCyan.copy(alpha = 0.13f * alpha),
-                    FolioExperienceColors.NatureMist.copy(alpha = 0.065f * alpha),
+                    opalCyan.copy(alpha = 0.13f * alpha),
+                    natureMist.copy(alpha = 0.065f * alpha),
                     Color.Transparent,
                 ),
                 center = Offset(size.width * 0.12f, size.height * 0.88f),
@@ -283,6 +287,7 @@ fun FolioExperienceScrollableContent(
 fun FolioVaultAtmosphereDetails(
     modifier: Modifier = Modifier,
 ) {
+    val opalCyan = FolioExperienceColors.OpalCyan
     Canvas(modifier = modifier) {
         val span = size.minDimension
         val droplets = listOf(
@@ -314,7 +319,7 @@ fun FolioVaultAtmosphereDetails(
                 style = Stroke(width = (span * 0.0018f).coerceAtLeast(0.7f)),
             )
             drawArc(
-                color = FolioExperienceColors.OpalCyan.copy(alpha = 0.11f * strength),
+                color = opalCyan.copy(alpha = 0.11f * strength),
                 startAngle = 24f,
                 sweepAngle = 76f,
                 useCenter = false,
