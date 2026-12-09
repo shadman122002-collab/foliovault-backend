@@ -119,3 +119,38 @@ Confirm that GitHub Actions has started validation for `fa493450f2e8afcae196c752
 
 ### Exact resume point
 Poll run `48328759200`. If Android lint/Robolectric/APK assembly fails, inspect the diagnostic artifact and job log, repair the underlying source/test issue on the same isolated branch, and rerun. If it passes, verify all instrumented tests, the real Welcome renderer screenshot and the exported artifacts. Then continue the remaining Gate 3 visual/accessibility/responsive/performance checks and subsequent release gates. Keep PR #8 draft/unmerged and `main` unchanged.
+
+
+## Live continuation update — 2026-12-09 21:xx +06:00
+
+### Repository and account re-verification
+- GitHub account: `shadman122007` (`shadman122007@gmail.com`).
+- Repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- Latest verified branch head after this update: `7418689f021b0e36dd9d019b4870ace6342d0aad`.
+- PR #8 remains open, draft and unmerged. Keep `main` unchanged.
+
+### Governing sources and FAVIMG audit
+- Re-listed the four governing user materials: `Pasted text(2).txt`, `refimg.zip` (29 JPEG references), `FolioVault_Engineering_and_UI_First_Project_Charter.txt`, and `FolioVault_Zero_Based_UI_Research_and_Design_Spec_2026-12-05.md`.
+- Also inspected the 8 Dec Final Completion Gates PDF/DOCX and the research addenda.
+- Opened `RefImg/fav.jpeg` inside `refimg.zip`. It is a rainforest/nature desktop UI reference with a deep emerald/green gradient and translucent green glass surface. It is a visual reference, not a clean standalone wallpaper asset.
+- Current Android source instead selects two separate Unsplash photos (Banff lake for Welcome; misty forest for selected Owner/Recipient home/library routes). It does not currently use the FAVIMG screenshot as an app background asset.
+- Current theme source is one fixed light MaterialTheme. The atmosphere layer has only broad Welcome/Workspace/Quiet scenes; natural-photo variants are Welcome Lake and Misty Forest. A complete, explicit per-page visual-theme system matching the user's request is not yet evidenced.
+- Current material implementation is tiered G0 atmosphere, G1 signature glass, G2 transient acrylic, G3 stable information surfaces, and G4 matte PDF reading canvas. It is not blanket glass over every information surface. This is intentional for readability and is consistent with official platform material guidance. The protected PDF pages remain photo-free and visually stable.
+- Cross-OS research is present in the research/specification record (Apple, Microsoft Fluent, KDE, GNOME, COSMIC/Pop!_OS and Android adaptive guidance); source-level implementation and rendered acceptance must still be traced page by page.
+
+### Workflow incident and correction
+- A PR workflow run `48334914417` was automatically triggered while the project testing freeze was still recorded as active. Do not treat this as authorization to start further tests before Gate 2 is genuinely complete.
+- In that run, Android lint/Robolectric/debug APK assembly step completed successfully; the instrumented-test Kotlin compilation failed before tests executed because `FolioVaultRendererInstrumentedTest.kt` imported `PixelCopy` from the wrong package (`android.graphics.PixelCopy`).
+- Corrected the import to `android.view.PixelCopy` in commit `7418689f021b0e36dd9d019b4870ace6342d0aad`.
+- No rerun was initiated after this source fix. Instrumented UI acceptance remains unverified.
+- Backend security/API/migration validation job in that workflow completed successfully. This is workflow evidence for that commit only, not a substitute for the remaining backend security requirements or professional security assessment.
+
+### Required next work
+1. Complete the explicit per-page theme mapping and reconcile FAVIMG's rainforest/emerald atmosphere with the approved pearl/opal vault and blue system-core identities; use a real, rights-verified natural photo asset rather than shipping the reference screenshot with UI baked into it.
+2. Review every Owner, Recipient, Vault, chat, profile, device/security and Reader route for its own background/gradient/material treatment while preserving G3/G4 readability and the one-role-at-a-time rule.
+3. Finish Gate 2 source coverage and source review. Keep builds/tests/CI/APK/deployment frozen until the full Owner + Recipient redesign is complete, then follow the sequential gates.
+4. Resolve pending backend security requirements already listed in PR #8: separate document-grant ban and global device ban; 24-hour one-time activation-code lifetime (current source still records 168 hours); server-verified anti-bot protection for Owner and Recipient flows.
+5. Only after the UI and UI acceptance gates are complete, run the agreed section-wise verification, fix failures, then full CI, security assessment, final APK and user device acceptance.
+
+This update records observed source/workflow facts and outstanding work; it does not certify Gate 2, Gate 3 or release completion.
