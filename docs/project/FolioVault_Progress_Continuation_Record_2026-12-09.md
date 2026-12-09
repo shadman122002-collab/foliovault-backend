@@ -167,7 +167,7 @@ This update records observed source/workflow facts and outstanding work; it does
 
 ### Source/reference work completed
 - Re-opened `/FolioVault/Source Materials/refimg.zip` and inspected `RefImg/fav.jpeg` (3840×2160). It is a rainforest desktop-workspace screenshot: real forest background, emerald/green gradient, and translucent green interface. It is a composition reference, not a clean wallpaper image; the screenshot itself is not copied into production resources.
-- Added distinct light Material palettes for all 21 destinations, including separate Owner document-detail and Recipient document-detail themes. Each destination now has its own primary palette, background/surface tint, gradient triplet and glass accent. Static source scan confirms all 21 enum destinations are mapped in all three theme layers; primary colors are unique and their white-text contrast calculations are at least 4.5:1. This is source calculation only, not rendered WCAG acceptance.
+- Added distinct light Material palettes for all 23 route/state themes, including separate Owner document-detail and Recipient document-detail themes. Each destination now has its own primary palette, background/surface tint, gradient triplet and glass accent. Static source scan confirms all 23 enum destinations are mapped in all three theme layers; primary colors are unique and their white-text contrast calculations are at least 4.5:1. This is source calculation only, not rendered WCAG acceptance.
 - Routed Owner document detail and Recipient grant/document detail to their own page themes.
 - Replaced the generic misty-forest variant with a Costa Rica rainforest canopy photo by Katherina Lipatnikova, Manuel Antonio, published 18 June 2025 under the Unsplash License. The app records photo attribution; the Welcome lake photo credit remains Sergey Pesterev. The FAVIMG screenshot is used for visual direction, not as the production image.
 - Increased the natural-photo layer visibility (Welcome 0.34, Owner workspace 0.40, Recipient home/library 0.30) and strengthened the matching nature/opal gradient (Owner 0.82, Recipient 0.76). Information surfaces remain legible; protected PDF pages stay matte and photo-free.
@@ -175,7 +175,7 @@ This update records observed source/workflow facts and outstanding work; it does
 - Changed `.github/workflows/ui-acceptance.yml` from automatic PR execution to manual `workflow_dispatch` with separate Android/backend validation toggles. This preserves the explicit UI-first testing freeze; no validation was intentionally launched in this continuation session.
 
 ### Current source-only verification
-- 21/21 page themes have palette, gradient and glass-accent mappings.
+- 23/23 page/state themes have palette, gradient and glass-accent mappings.
 - Owner/Recipient detail routes select their dedicated themes.
 - Rainforest variant references are consistent; old `MISTY_FOREST` source references are absent from the inspected photo/root files.
 - Rejected legacy UI directories remain absent from the current branch tree.
@@ -204,8 +204,8 @@ Continue the remaining route-by-route UI review and source implementation on thi
 
 - Latest verified code head entering this checkpoint: `253d2d7fcd60d79209a05d1b5af57a0138e33608` (branch remains isolated; PR #8 draft/open/unmerged).
 - Normalized the page-theme inventory to 23 page and transient states. Recipient's profile destination opens a local device-profile surface, so it now uses `RECIPIENT_DEVICES`; removed the unused `RECIPIENT_PROFILE` palette entry.
-- 20/20 theme destinations now have palette, gradient, glass-accent and root-route mappings.
-- Corrected four light-theme secondary accent colors after a proper sRGB WCAG contrast calculation found them below 4.5:1 with white labels. Recalculation of primary/secondary white-label pairings, tertiary ink, page surfaces and container text found no remaining source palette pair below 4.5:1. This is source-calculated only, not rendered/photographic WCAG acceptance.
+- 23/23 theme destinations now have palette, gradient, glass-accent and root-route mappings.
+- Darkened all 23 page secondary accents and adjusted the two insufficiently contrasting primary-container surfaces. The latest sRGB source audit covers white on primary/secondary, secondary on surfaces/backgrounds/variants/containers, primary on containers, tertiary ink and principal content surfaces; all tested pairs are at least 4.5:1. This is source-calculated only, not rendered/photographic WCAG acceptance.
 - Owner Devices list no longer caps document-title text at two lines; long source document names can expand and wrap.
 - Rechecked all 28 Kotlin files in `ui/experience/`: no TODO/FIXME/NotImplemented markers, empty click handlers or duplicate imports in the reviewed set. This remains a static source scan, not a compile or runtime test.
 - No Gradle/build/lint/unit/UI/instrumented tests, emulator, CI dispatch, APK, deployment, production migration or device acceptance was run. Continue the UI-first freeze until the complete design milestone is complete.
@@ -219,3 +219,9 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Natural-photo scenery is suppressed behind authorization reveals so the full-screen vault/authorization scene remains the focus. Reader remains matte/photo-free.
 - Active page/state theme mappings now total 23/23.
 - Latest code head: `e89952a5a349a77c0500ab1d86dbc46ca894e023`; no build/test/CI/APK/deployment was started.
+
+
+## All-page contrast regression source update — 2026-12-09
+- Extended `FolioVaultRobolectricTest.kt` so its WCAG contrast regression source iterates all 23 active route/state page themes and evaluates 14 semantic colour pairs per theme (including primary/secondary/tertiary labels, page surfaces, container colours, status banners and Reader ink).
+- Source-only sRGB calculations for the current 23 palettes show no tested pair below 4.5:1. The test code was edited but **not executed** due to the UI-first testing freeze. This does not prove the rendered photo/gradient composite or device output.
+- Latest code head at this checkpoint: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
