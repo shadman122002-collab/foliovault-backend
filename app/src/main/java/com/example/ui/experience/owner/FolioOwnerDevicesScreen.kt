@@ -128,6 +128,7 @@ fun FolioOwnerDevicesScreen(
                 IconButton(
                     onClick = viewModel::refreshDocuments,
                     enabled = !state.isLoadingDocuments && !state.isBusy,
+                    modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
                 ) {
                     if (state.isLoadingDocuments) {
                         androidx.compose.material3.CircularProgressIndicator(
