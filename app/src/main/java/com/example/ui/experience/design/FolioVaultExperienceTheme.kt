@@ -45,6 +45,63 @@ private val FolioExperienceLightScheme = lightColorScheme(
     scrim = Color(0xA6172B3D),
 )
 
+
+private data class FolioPagePalette(
+    val primary: Color,
+    val secondary: Color,
+    val tertiary: Color,
+    val background: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val primaryContainer: Color,
+)
+
+/**
+ * Each destination has a distinct light palette derived from its own page role.
+ * The shared ink and neutral surface grammar preserves legibility; the page palette
+ * changes the environmental tint and functional accent without changing authorization.
+ */
+private fun folioPagePalette(theme: FolioExperiencePageTheme): FolioPagePalette = when (theme) {
+    FolioExperiencePageTheme.CONNECTION -> FolioPagePalette(Color(0xFF2B6680), Color(0xFF456F83), Color(0xFF8FB8C8), Color(0xFFF1F6F7), Color(0xFFFCFEFF), Color(0xFFE6EFF1), Color(0xFFD8E9EE))
+    FolioExperiencePageTheme.WELCOME -> FolioPagePalette(Color(0xFF426C78), Color(0xFF80677D), Color(0xFFA99DC1), Color(0xFFF6F2F0), Color(0xFFFFFCFA), Color(0xFFF0E9EE), Color(0xFFE5E9ED))
+    FolioExperiencePageTheme.OWNER_ACCESS -> FolioPagePalette(Color(0xFF80546B), Color(0xFF765F82), Color(0xFFB59EB7), Color(0xFFF7F1F3), Color(0xFFFFFCFD), Color(0xFFF0E7ED), Color(0xFFEEDDE6))
+    FolioExperiencePageTheme.OWNER_OVERVIEW -> FolioPagePalette(Color(0xFF315E49), Color(0xFF52775E), Color(0xFF91AA83), Color(0xFFF1F5EF), Color(0xFFFCFEFA), Color(0xFFE5EEE4), Color(0xFFDCE9DC))
+    FolioExperiencePageTheme.OWNER_DOCUMENTS -> FolioPagePalette(Color(0xFF3F674F), Color(0xFF667D55), Color(0xFFA5B98E), Color(0xFFF2F5EF), Color(0xFFFCFDF9), Color(0xFFE7EDE2), Color(0xFFDDE9D9))
+    FolioExperiencePageTheme.OWNER_UPLOAD -> FolioPagePalette(Color(0xFF28647A), Color(0xFF3E7580), Color(0xFF91BAC6), Color(0xFFF0F5F6), Color(0xFFFCFEFF), Color(0xFFE3EEF1), Color(0xFFD7E9EE))
+    FolioExperiencePageTheme.OWNER_DEVICES -> FolioPagePalette(Color(0xFF365F83), Color(0xFF527895), Color(0xFF91B2C8), Color(0xFFF1F5F8), Color(0xFFFCFDFF), Color(0xFFE5EDF3), Color(0xFFDCE8F0))
+    FolioExperiencePageTheme.OWNER_SECURITY -> FolioPagePalette(Color(0xFF465C7D), Color(0xFF5E718E), Color(0xFF9EACC2), Color(0xFFF2F4F8), Color(0xFFFCFDFF), Color(0xFFE8EBF2), Color(0xFFDFE5F0))
+    FolioExperiencePageTheme.OWNER_PROFILE -> FolioPagePalette(Color(0xFF80556D), Color(0xFF896D8D), Color(0xFFC1A6BA), Color(0xFFF7F1F4), Color(0xFFFFFCFD), Color(0xFFF1E8EF), Color(0xFFEEDDE8))
+    FolioExperiencePageTheme.OWNER_ACTIVITY -> FolioPagePalette(Color(0xFF80613B), Color(0xFF876D52), Color(0xFFC5AC80), Color(0xFFF7F4ED), Color(0xFFFFFDF9), Color(0xFFF0EBDD), Color(0xFFEFE4CC))
+    FolioExperiencePageTheme.OWNER_MESSAGES -> FolioPagePalette(Color(0xFF665A88), Color(0xFF786B91), Color(0xFFB2A8CB), Color(0xFFF4F2F8), Color(0xFFFDFCFF), Color(0xFFEBE8F3), Color(0xFFE4E0F0))
+    FolioExperiencePageTheme.RECIPIENT_ACCESS -> FolioPagePalette(Color(0xFF79566D), Color(0xFF806B86), Color(0xFFB8A5C1), Color(0xFFF6F1F5), Color(0xFFFFFCFE), Color(0xFFEFE8F0), Color(0xFFE9DDEB))
+    FolioExperiencePageTheme.RECIPIENT_HOME -> FolioPagePalette(Color(0xFF356B55), Color(0xFF557B65), Color(0xFF9AB69C), Color(0xFFF0F5F0), Color(0xFFFCFEFB), Color(0xFFE4EEE6), Color(0xFFD9EADD))
+    FolioExperiencePageTheme.RECIPIENT_LIBRARY -> FolioPagePalette(Color(0xFF4B7058), Color(0xFF6B815F), Color(0xFFA9BD98), Color(0xFFF2F5EF), Color(0xFFFCFDF9), Color(0xFFE7EEE3), Color(0xFFDFEBDC))
+    FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> FolioPagePalette(Color(0xFF3D6982), Color(0xFF557B91), Color(0xFF9ABACB), Color(0xFFF0F5F7), Color(0xFFFCFEFF), Color(0xFFE4EDF2), Color(0xFFDCEAF0))
+    FolioExperiencePageTheme.RECIPIENT_DEVICES -> FolioPagePalette(Color(0xFF496985), Color(0xFF607E97), Color(0xFFA4BDCE), Color(0xFFF2F5F7), Color(0xFFFCFEFF), Color(0xFFE7EEF2), Color(0xFFDFEAF0))
+    FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> FolioPagePalette(Color(0xFF846342), Color(0xFF8D755B), Color(0xFFC8B18A), Color(0xFFF7F4EE), Color(0xFFFFFDF9), Color(0xFFF0EBDD), Color(0xFFEFE5D1))
+    FolioExperiencePageTheme.RECIPIENT_PROFILE -> FolioPagePalette(Color(0xFF865D77), Color(0xFF90738F), Color(0xFFC5AFC4), Color(0xFFF7F2F5), Color(0xFFFFFCFE), Color(0xFFF1E9F0), Color(0xFFEEDFEA))
+    FolioExperiencePageTheme.RECIPIENT_MESSAGES -> FolioPagePalette(Color(0xFF665F8A), Color(0xFF7A7197), Color(0xFFB8AFD0), Color(0xFFF4F2F8), Color(0xFFFDFCFF), Color(0xFFEBE9F3), Color(0xFFE4E1F0))
+    FolioExperiencePageTheme.READER -> FolioPagePalette(Color(0xFF425D6B), Color(0xFF5A6D76), Color(0xFF9BAAB0), Color(0xFFE8ECEB), Color(0xFFF4F6F5), Color(0xFFE0E6E5), Color(0xFFDCE3E2))
+}
+
+private fun folioPageColorScheme(theme: FolioExperiencePageTheme) =
+    folioPagePalette(theme).let { page ->
+        FolioExperienceLightScheme.copy(
+            primary = page.primary,
+            primaryContainer = page.primaryContainer,
+            secondary = page.secondary,
+            secondaryContainer = page.surfaceVariant,
+            tertiary = page.tertiary,
+            tertiaryContainer = page.surfaceVariant,
+            background = page.background,
+            surface = page.surface,
+            surfaceVariant = page.surfaceVariant,
+            outline = page.primary.copy(alpha = 0.28f),
+            outlineVariant = page.primary.copy(alpha = 0.16f),
+        )
+    }
+
+
 private val FolioExperienceTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -154,7 +211,7 @@ fun FolioVaultExperienceTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = FolioExperienceLightScheme,
+        colorScheme = folioPageColorScheme(pageTheme),
         typography = FolioExperienceTypography,
         shapes = FolioExperienceShapes,
     ) {
