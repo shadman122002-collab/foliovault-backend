@@ -64,6 +64,9 @@ class FolioVaultStartupInstrumentedTest {
     }
 
     private fun clickVisibleWorkspace(label: String, diagnosticTag: String) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+        }
         try {
             composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
         } catch (failure: Throwable) {
@@ -94,14 +97,17 @@ class FolioVaultStartupInstrumentedTest {
     }
 
     @Test
-    fun welcomeWorkspaceRendersAndSensitiveWindowFlagStartsCleared() {
+    fun connectionSetupRendersAndSensitiveWindowFlagStartsCleared() {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Connect your vault").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Connect your vault").assertIsDisplayed()
         composeRule.onNodeWithText("Vault server URL").assertIsDisplayed()
         composeRule.onNodeWithText("Continue to vault").assertIsDisplayed()
 
         scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
-            assertEquals("Welcome screen must not start with stale protected-content state", 0, secureFlag)
+            assertEquals("Connection setup must not start with stale protected-content state", 0, secureFlag)
         }
     }
 
