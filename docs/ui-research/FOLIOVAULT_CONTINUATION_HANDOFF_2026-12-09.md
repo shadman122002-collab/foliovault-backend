@@ -249,9 +249,9 @@ Targeted corrections made during this final pass:
 
 ## 7. Verification boundary and current status
 
-A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
+A GitHub read-back/source scan was performed on all 28 active `ui/experience/` Kotlin files. After the duplicate-import correction, the scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports or imports from the rejected UI packages. These are static source inspections only.
 
-**Not run:** Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation tests, backend pytest, CI, emulator/rendered screenshots, APK assembly, install verification, physical-device tests, deployment or production migrations. This is intentional while the UI-completion testing freeze remains in force.
+**Not run in this source phase:** Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation tests, backend pytest, CI, emulator/rendered screenshots, APK assembly, install verification, physical-device tests, deployment or production migrations. Gate 2 source review is complete; Gate 3 rendered visual, accessibility, responsive and performance acceptance is the next required verification stage.
 
 Gate status must not be overstated:
 - Gate 1: cross-OS research, reference traceability and design-decision documents exist; retain final source-to-decision traceability review.
