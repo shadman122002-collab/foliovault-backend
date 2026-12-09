@@ -249,7 +249,7 @@ Targeted corrections made during this final pass:
 
 ## 6I. Local build environment blocker (9 December 2026)
 
-After the Gate 2 source review was closed, a non-destructive attempt was made to prepare a local Android compile. The environment has OpenJDK 21.0.12 but no system `gradle` executable. Retrieving the branch to use its checked-in Gradle wrapper was blocked because the container could not resolve `github.com`; the codeload download path was also inaccessible. GitHub's workflow-run query for the latest branch head `f2c41b46de896c2a7e707841947cb8343d5bfbc5` returned no pull-request workflow runs. No compile or test was performed, and no APK was produced.
+After the Gate 2 source review was closed, a non-destructive attempt was made to prepare a local Android compile. The environment has OpenJDK 21.0.12 but no system `gradle` executable. Retrieving the branch to use its checked-in Gradle wrapper was blocked because the container could not resolve `github.com`; the codeload download path was also inaccessible. GitHub's workflow-run query for the branch head at the time of that earlier attempt `f2c41b46de896c2a7e707841947cb8343d5bfbc5` returned no pull-request workflow runs. No compile or test was performed, and no APK was produced.
 
 The blocker is the build environment/retrieval path, not a confirmed Kotlin or Gradle build failure. Do not infer either a pass or a source compile failure. Keep PR #8 draft and unmerged until Gate 3/5 evidence exists.
 
@@ -285,16 +285,22 @@ The first attempt used API 37 for the emulator; the workflow has since been alig
 
 **Gate 3 status: not accepted.** Source-level accessibility/resource checks and CI/screenshot preparation are recorded; rendered visual comparison, actual TalkBack/focus behavior, font-scale and layout behavior, fold/unfold geometry, frame-time/RAM measurements and runtime screenshot/recents validation still require an allocated Android runner and rendered/device evidence.
 
+### Third workflow attempt and explicit retry (9 December 2026)
+
+The later Gate 3 workflow run `48248836148` was triggered for head commit `4c1ad0650c8e2f4ce878c91d95de21b4273d46ef`. Its first attempt also completed as failure in approximately two seconds. I then explicitly re-ran its failed Android job (job `148113910600`); GitHub accepted the retry, but attempt 2 again completed as failure in approximately three seconds. The retry job is `148206851777`; the GitHub Jobs API confirms `runner_id=0`, blank `runner_name`, `steps=[]`, and no log URL. This is a repeated GitHub runner-allocation failure before any workflow step starts. It is not evidence of a source, Gradle or Android test failure. No screenshot, APK, lint or test report was created.
+
+The latest PR head is `4c1ad0650c8e2f4ce878c91d95de21b4273d46ef`; branch comparison is 73 commits ahead and 0 behind `main`. PR #8 remains open, draft and unmerged.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on all 28 active `ui/experience/` Kotlin files. After the duplicate-import correction, the scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports or imports from the rejected UI packages. These are static source inspections only.
 
-**Not completed:** no successful Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation test, backend pytest, CI job step, emulator screenshot, APK assembly, install verification, physical-device test, deployment or production migration exists. Two Gate 3 workflow runs were created but failed before any runner/step started; their failure is not a source compilation result.
+**Not completed:** no successful Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation test, backend pytest, CI job step, emulator screenshot, APK assembly, install verification, physical-device test, deployment or production migration exists. Three Gate 3 workflow runs were created; the latest run was retried once. All recorded attempts failed before any runner/step started; their failure is not a source compilation result.
 
 Gate status must not be overstated:
 - Gate 1: cross-OS research, reference traceability and design-decision documents exist; retain final source-to-decision traceability review.
 - Gate 2: Owner/Recipient UI source implementation and source-level traceability review are complete as of 9 December 2026. This is a source milestone only; it does not certify compilation, rendered visual fidelity, runtime accessibility, performance or device behavior. Gate 3 remains not accepted.
-- Gate 3: not accepted. Source-level contrast, semantics, explicit touch-target, adaptive-layout and reduced-motion checks have been added; the CI workflow and screenshot capture are prepared, but both runs failed before runner allocation. Rendered reference comparisons, runtime TalkBack/focus/font-scale/fold/animation/performance and security screenshots remain unverified.
+- Gate 3: not accepted. Source-level contrast, semantics, explicit touch-target, adaptive-layout and reduced-motion checks have been added; the CI workflow and screenshot capture are prepared, but all three runs failed before runner allocation; the third run was explicitly retried once and failed at the same pre-runner stage. Rendered reference comparisons, runtime TalkBack/focus/font-scale/fold/animation/performance and security screenshots remain unverified.
 - Gate 4: source-level backend/API functionality exists for several advanced flows, but deployment/migration/integration verification remains outstanding.
 - Gate 5: frozen; do not begin until Gate 2 is complete and UI acceptance is ready.
 - Gate 6: not started; requires scoped, authorized professional assessment, findings, fixes and retest evidence.
