@@ -656,23 +656,24 @@ class FolioVaultRobolectricTest {
                 pageThemes.forEach { pageTheme ->
                     FolioVaultExperienceTheme(pageTheme = pageTheme) {
                         val colors = MaterialTheme.colorScheme
+                        val pagePairs = listOf(
+                            colors.onPrimary to colors.primary,
+                            colors.onSecondary to colors.secondary,
+                            colors.onTertiary to colors.tertiary,
+                            colors.onBackground to colors.background,
+                            colors.onSurface to colors.surface,
+                            colors.onSurfaceVariant to colors.surfaceVariant,
+                            colors.onPrimaryContainer to colors.primaryContainer,
+                            colors.onSecondaryContainer to colors.secondaryContainer,
+                            colors.onTertiaryContainer to colors.tertiaryContainer,
+                            FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
+                            FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
+                            FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
+                            FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
+                            FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
+                        )
                         SideEffect {
-                            testedPairsByPage[pageTheme.name] = listOf(
-                                colors.onPrimary to colors.primary,
-                                colors.onSecondary to colors.secondary,
-                                colors.onTertiary to colors.tertiary,
-                                colors.onBackground to colors.background,
-                                colors.onSurface to colors.surface,
-                                colors.onSurfaceVariant to colors.surfaceVariant,
-                                colors.onPrimaryContainer to colors.primaryContainer,
-                                colors.onSecondaryContainer to colors.secondaryContainer,
-                                colors.onTertiaryContainer to colors.tertiaryContainer,
-                                FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
-                                FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
-                                FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
-                                FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
-                                FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
-                            )
+                            testedPairsByPage[pageTheme.name] = pagePairs
                         }
                         Text("Contrast audit: ${pageTheme.name}")
                     }
