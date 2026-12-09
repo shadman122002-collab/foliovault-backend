@@ -831,7 +831,7 @@ class OwnerViewModel(
                                 statusBanner = if (approve) {
                                     "A new 24-hour access period was approved."
                                 } else {
-                                    "The renewal request was declined.",
+                                    "The renewal request was declined."
                                 },
                             )
                         }
