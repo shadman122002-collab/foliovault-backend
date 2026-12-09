@@ -120,6 +120,8 @@ No Gradle build, Kotlin compilation, lint, Android/backend tests, CI, emulator s
 
 
 ## 9. 9 December continuation deltas
+- **Build environment blocker (9 Dec 2026):** Java 21 is present, no system Gradle executable is installed, container DNS could not resolve GitHub to retrieve the source for the wrapper, and the latest branch head has no returned PR workflow runs. No compile/test/APK result exists; this is not evidence of a Kotlin build failure.
+
 - `recipient/FolioRecipientActivityScreen.kt`: true-empty notification copy now reads “No vault notifications yet”; it is a copy-only correction. Latest blob `ad4711d40f6bbf06d4e88e28bcda81c36547c733` (commit `ac997bf18e4cea1f0d069115e359ad90da3c50fd`).
 - `recipient/FolioRecipientLibraryScreens.kt`: displays “Keystore security level” for the returned security-level label rather than calling it the key. Latest blob `a8aa8a6b8f93db7442a86086bdeac161e641c30d` (commit `0bc7aafad06edcb799ea333fb3061d972822d3c1`).
 - `reader/FolioProtectedDocumentReaderScreen.kt`: the physical Warm Lamp no longer tints protected PDF pixels and now has responsive clearance above the continuous page list (72×96 dp/112 dp reserved below 460 dp viewport height; 96×128 dp/144 dp otherwise). Latest blob `c368747e878b1d76aa9a9d60a16fc2839463c8b2`, source commit `389a73652c9ec15137d482340ff6e9d0a4d3b783`. Geometry is source-reviewed; visual/runtime clearance remains for Gate 3.
