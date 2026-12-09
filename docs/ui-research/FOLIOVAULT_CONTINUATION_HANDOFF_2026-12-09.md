@@ -386,3 +386,12 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 - Added a 2.0 font-scale compact-navigation source test, checking that navigation label, content, accessible hit area and destination change remain available.
 - No tests/build/lint/CI/emulator/APK were executed. These are pending test cases, not passed results.
 - Latest source commit: `903f7016347cfe9ba22440ddfe1b084a6e8c6590`.
+
+
+## Latest continuation checkpoint — 2026-12-09
+- Latest branch head: `570dcc78ec69add024b419e39783b95640f7a3c8`. PR #8 stays draft/open/unmerged; `main` remains unchanged.
+- Recipient PDF preparation now suppresses the rainforest photo so the progress/error state uses its dedicated blue-core gradient; Reader remains matte/photo-free.
+- Contrast regression test source covers all 23 page/state palettes and 14 pairs per palette, with unique primary accents asserted.
+- Navigation source regression now covers compact, medium, expanded, book-fold, tabletop-fold and short-landscape hit targets plus a 2.0 font-scale compact case.
+- No build or test was run; these are not passing test results. No CI workflow was dispatched; APK/deployment/device acceptance remain outstanding.
+- Active `ui/experience/` directory remains 28 Kotlin files; rejected old UI directories remain absent.
