@@ -360,7 +360,7 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 
 - Page-theme inventory is 23 page and transient states, not 21. Recipient's visible profile destination is a device-profile screen; it maps to `RECIPIENT_DEVICES`. Removed the unused `RECIPIENT_PROFILE` mapping.
 - Verified all 20 route enums have a page palette, gradient triplet, glass accent and root-route mapping.
-- Corrected four secondary accent tokens that failed white-label contrast during proper sRGB calculation. Rechecked all page-level primary/secondary/tertiary and principal surface/container pairings: no source-calculated pair below 4.5:1. Rendered contrast and changing-photo overlays still require Gate 3.
+- Darkened all 23 page secondary accents and adjusted two primary-container surfaces after proper sRGB contrast calculations. Rechecked white labels, secondary text against page surfaces/containers, primary on containers, tertiary ink and principal text/surface pairings: no source-calculated pair below 4.5:1. Rendered contrast and changing-photo overlays still require Gate 3.
 - Removed the two-line cap from Owner Devices' document title so long document names wrap naturally.
 - Static scan of the 28 `ui/experience/` Kotlin files found no TODO/FIXME/NotImplemented markers, empty click lambdas or duplicate imports. No compiler/runtime status is implied.
 - Current code head at this point: `253d2d7fcd60d79209a05d1b5af57a0138e33608`. PR #8 remains draft/open/unmerged; `main` remains untouched.
@@ -373,3 +373,9 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 - Owner's warm champagne authorization styling is selected only after the Owner document list hydrates successfully; pending/error verification keeps the Owner access theme. Recipient's gold authorization theme only follows successful activation. Scenery is removed behind full-screen authorization reveals; Reader remains untouched.
 - 23/23 active route/state themes now have palette, glass-accent and gradient mappings.
 - Latest code head: `e89952a5a349a77c0500ab1d86dbc46ca894e023`. No validation, tests, APK or deployment.
+
+
+## All-page contrast regression source expansion — 2026-12-09
+- The Robolectric contrast-test source now iterates all 23 route/state palettes and records 14 colour-pair checks per theme, including semantic on-colours, stable G3/G4 surfaces and status containers.
+- Static sRGB source audit after the palette corrections found no pair below 4.5:1. The updated test was not run; CI/build/test/APK remain frozen until full UI source completion. Photo/gradient composite and rendered/device contrast remain Gate 3 work.
+- Latest verified branch head: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
