@@ -1,16 +1,6 @@
 name: Android UI acceptance (Gate 3)
 
 on:
-  push:
-    branches:
-      - work/folio-ui-source-completion-20261209
-    paths:
-      - "app/**"
-      - "gradle/**"
-      - ".github/workflows/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
   pull_request:
     branches:
       - main
