@@ -45,10 +45,17 @@ class FolioVaultStartupInstrumentedTest {
 
     @Before
     fun launchActivityWithoutHeavyVisuals() {
+        launchActivity(startAtWelcomeForTests = false)
+    }
+
+    private fun launchActivity(startAtWelcomeForTests: Boolean) {
+        if (::scenario.isInitialized) scenario.close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent = Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, true)
+            .putExtra(MainActivity.EXTRA_START_AT_WELCOME_FOR_TESTS, startAtWelcomeForTests)
         scenario = ActivityScenario.launch(intent)
+        composeRule.waitForIdle()
     }
 
     @After
@@ -88,7 +95,9 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun welcomeWorkspaceRendersAndSensitiveWindowFlagStartsCleared() {
-        composeRule.onNodeWithText("Choose your workspace").assertIsDisplayed()
+        composeRule.onNodeWithText("Connect your vault").assertIsDisplayed()
+        composeRule.onNodeWithText("Vault server URL").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue to vault").assertIsDisplayed()
 
         scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
@@ -98,6 +107,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun ownerRouteShowsPassphraseGateWithoutAuthenticating() {
+        launchActivity(startAtWelcomeForTests = true)
         clickVisibleWorkspace("Owner space", "FOLIO_OWNER_BUTTON_NOT_VISIBLE")
 
         try {
@@ -185,6 +195,7 @@ class FolioVaultStartupInstrumentedTest {
 
     @Test
     fun recipientRouteLoadsDeviceActivationFormWithoutUsingAnActivationCode() {
+        launchActivity(startAtWelcomeForTests = true)
         clickVisibleWorkspace("Recipient access", "FOLIO_RECIPIENT_BUTTON_NOT_VISIBLE")
 
         try {
