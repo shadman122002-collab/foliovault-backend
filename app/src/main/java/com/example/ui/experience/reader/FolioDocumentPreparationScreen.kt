@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
@@ -70,7 +72,12 @@ fun FolioDocumentPreparationScreen(
             if (state.preparationError.isNullOrBlank()) {
                 LinearProgressIndicator(
                     progress = (state.preparationPercent / 100f).coerceIn(0f, 1f),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = "Protected PDF preparation progress"
+                            stateDescription = "${state.preparationPercent.coerceIn(0, 100)} percent complete"
+                        },
                 )
                 Text(
                     "${state.preparationPercent}% · ${state.preparationPreparedPages} of ${state.preparationTotalPages} pages",
