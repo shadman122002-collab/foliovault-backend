@@ -514,8 +514,8 @@ fun FolioVaultExperienceRoot(
         selectedWorkspace == FolioExperienceWorkspace.OWNER &&
             (ownerDestination == FolioOwnerDestination.OVERVIEW.id ||
                 ownerDestination == FolioOwnerDestination.DOCUMENTS.id) ->
-            FolioNaturalPhotoVariant.MISTY_FOREST
-        recipientNatureScene -> FolioNaturalPhotoVariant.MISTY_FOREST
+            FolioNaturalPhotoVariant.RAINFOREST_CANOPY
+        recipientNatureScene -> FolioNaturalPhotoVariant.RAINFOREST_CANOPY
         else -> null
     }
     val pageTheme = when {
@@ -626,9 +626,9 @@ fun FolioVaultExperienceRoot(
                     variant = variant,
                     modifier = Modifier.fillMaxSize(),
                     alpha = when {
-                        variant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.28f
-                        recipientNatureScene -> 0.13f
-                        else -> 0.21f
+                        variant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.34f
+                        recipientNatureScene -> 0.30f
+                        else -> 0.40f
                     },
                 )
             }
@@ -637,8 +637,8 @@ fun FolioVaultExperienceRoot(
                     modifier = Modifier.fillMaxSize(),
                     strength = when {
                         naturalPhotoVariant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.82f
-                        recipientNatureScene -> 0.58f
-                        naturalPhotoVariant != null -> 0.62f
+                        recipientNatureScene -> 0.76f
+                        naturalPhotoVariant != null -> 0.82f
                         else -> 0.30f
                     },
                     pageTheme = pageTheme,
