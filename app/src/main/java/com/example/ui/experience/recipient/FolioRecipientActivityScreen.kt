@@ -192,8 +192,8 @@ fun FolioRecipientActivityScreen(
                 onRetry = { viewModel.refreshNotifications(bindings) },
             )
             state.notifications.isEmpty() -> FolioExperienceEmptyPanel(
-                title = "No new vault notifications",
-                detail = "Renewal decisions and important access updates will appear here.",
+                title = "No vault notifications yet",
+                detail = "Renewal decisions and access updates will appear here when the vault server reports them.",
             )
             else -> state.notifications.forEach { notification ->
                 FolioG3ContentSurface(
