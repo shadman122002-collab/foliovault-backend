@@ -567,6 +567,70 @@ class OwnerViewModel(
         }
     }
 
+    fun setDocumentGrantBanned(deviceId: String, banned: Boolean) {
+        if (_uiState.value.isBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            try {
+                when (val result = repository.ownerSetDocumentGrantBan(serverUrl, deviceId, banned)) {
+                    is VaultResult.Failure -> handleOwnerFailure(result)
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                statusBanner = if (banned) {
+                                    "This recipient grant is blocked for its assigned document."
+                                } else {
+                                    "Document-specific grant ban removed."
+                                },
+                            )
+                        }
+                        refreshDocuments()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, errorBanner = error.message ?: "Document grant security change could not be confirmed.")
+                }
+            }
+        }
+    }
+
+    fun setGlobalDeviceBanned(deviceId: String, banned: Boolean) {
+        if (_uiState.value.isBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            try {
+                when (val result = repository.ownerSetGlobalDeviceBan(serverUrl, deviceId, banned)) {
+                    is VaultResult.Failure -> handleOwnerFailure(result)
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                statusBanner = if (banned) {
+                                    "Global device-key ban is active across FolioVault accounts and protected routes."
+                                } else {
+                                    "Global device-key ban removed."
+                                },
+                            )
+                        }
+                        refreshDocuments()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, errorBanner = error.message ?: "Global device security change could not be confirmed.")
+                }
+            }
+        }
+    }
+
     fun updateRotationCurrentPassphrase(value: String) {
         _uiState.update {
             val next = value.take(256)
