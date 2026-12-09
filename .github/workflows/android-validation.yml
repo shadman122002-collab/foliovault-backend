@@ -50,14 +50,14 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
           java -version
 
-      - name: Install Android 17 SDK components
+      - name: Install Android 16 SDK components
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platform-tools" "platforms;android-37"
+          sdkmanager --install "platform-tools" "platforms;android-36"
           build_tools_package="$(
             sdkmanager --list |
-              awk -F'|' '/build-tools;37\./ {
+              awk -F'|' '/build-tools;36\./ {
                 gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1)
                 print $1
               }' |
@@ -65,7 +65,7 @@ jobs:
               tail -n 1
           )"
           if [[ -z "$build_tools_package" ]]; then
-            echo "No Android SDK Build-Tools 37 package was listed by sdkmanager." >&2
+            echo "No Android SDK Build-Tools 36 package was listed by sdkmanager." >&2
             exit 1
           fi
           echo "Installing $build_tools_package"
