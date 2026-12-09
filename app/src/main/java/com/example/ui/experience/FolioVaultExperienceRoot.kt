@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.VaultRepository
 import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioExperiencePageTheme
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioExperienceMotion
@@ -517,6 +518,36 @@ fun FolioVaultExperienceRoot(
         recipientNatureScene -> FolioNaturalPhotoVariant.MISTY_FOREST
         else -> null
     }
+    val pageTheme = when {
+        recipientState.viewer.isOpen -> FolioExperiencePageTheme.READER
+        selectedWorkspace == FolioExperienceWorkspace.CONNECTION -> FolioExperiencePageTheme.CONNECTION
+        selectedWorkspace == FolioExperienceWorkspace.WELCOME -> FolioExperiencePageTheme.WELCOME
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && !ownerState.isAuthenticated ->
+            FolioExperiencePageTheme.OWNER_ACCESS
+        selectedWorkspace == FolioExperienceWorkspace.OWNER && ownerTransientRoute == "upload" ->
+            FolioExperiencePageTheme.OWNER_UPLOAD
+        selectedWorkspace == FolioExperienceWorkspace.OWNER -> when (ownerDestination) {
+            FolioOwnerDestination.OVERVIEW.id -> FolioExperiencePageTheme.OWNER_OVERVIEW
+            FolioOwnerDestination.DOCUMENTS.id -> FolioExperiencePageTheme.OWNER_DOCUMENTS
+            FolioOwnerDestination.DEVICES.id -> FolioExperiencePageTheme.OWNER_DEVICES
+            FolioOwnerDestination.MESSAGES.id -> FolioExperiencePageTheme.OWNER_MESSAGES
+            FolioOwnerDestination.ACTIVITY.id -> FolioExperiencePageTheme.OWNER_ACTIVITY
+            FolioOwnerDestination.SECURITY.id -> FolioExperiencePageTheme.OWNER_SECURITY
+            else -> FolioExperiencePageTheme.OWNER_PROFILE
+        }
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT &&
+            recipientState.screenState !is RecipientScreenState.BoundVault ->
+            FolioExperiencePageTheme.RECIPIENT_ACCESS
+        selectedWorkspace == FolioExperienceWorkspace.RECIPIENT -> when (recipientDestination) {
+            FolioRecipientDestination.HOME.id -> FolioExperiencePageTheme.RECIPIENT_HOME
+            FolioRecipientDestination.LIBRARY.id -> FolioExperiencePageTheme.RECIPIENT_LIBRARY
+            FolioRecipientDestination.MESSAGES.id -> FolioExperiencePageTheme.RECIPIENT_MESSAGES
+            FolioRecipientDestination.ACTIVITY.id -> FolioExperiencePageTheme.RECIPIENT_ACTIVITY
+            else -> FolioExperiencePageTheme.RECIPIENT_PROFILE
+        }
+        else -> FolioExperiencePageTheme.WELCOME
+    }
+
     val atmosphereColors = when {
         recipientState.viewer.isOpen -> listOf(
             FolioExperienceColors.ReaderCanvas,
@@ -584,7 +615,7 @@ fun FolioVaultExperienceRoot(
         )
     }
 
-    FolioVaultExperienceTheme {
+    FolioVaultExperienceTheme(pageTheme = pageTheme) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -601,14 +632,16 @@ fun FolioVaultExperienceRoot(
                     },
                 )
             }
-            if (naturalPhotoVariant != null) {
+            if (!recipientState.viewer.isOpen) {
                 FolioVaultAtmosphereGradient(
                     modifier = Modifier.fillMaxSize(),
                     strength = when {
                         naturalPhotoVariant == FolioNaturalPhotoVariant.WELCOME_LAKE -> 0.82f
                         recipientNatureScene -> 0.58f
-                        else -> 0.62f
+                        naturalPhotoVariant != null -> 0.62f
+                        else -> 0.30f
                     },
+                    pageTheme = pageTheme,
                 )
             }
             if (!recipientState.viewer.isOpen) {
