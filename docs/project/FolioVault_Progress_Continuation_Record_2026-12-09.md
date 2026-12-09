@@ -92,3 +92,16 @@ Source repairs committed on the isolated working branch:
 - `7fd68d4931683e8f82d99c55150cae9eabcbf555`: same correction for Owner default portrait palette.
 
 No successful compile/test/lint/APK is claimed after these repairs. Exact next gate: run the PR validation on the latest branch head and repair any remaining compiler/test failures. Keep PR #8 draft and unmerged; keep `main` untouched.
+
+
+## CI follow-up — 2026-12-09 (latest)
+
+- Backend validation in run `48303233849`: backend module compilation, backend tests, and Alembic migration validation passed.
+- Android job reached Kotlin compilation and failed only on an Okio deprecation promoted to a compiler error: `Okio.buffer(Sink)` has moved to the `Sink.buffer()` extension.
+- Replaced the deprecated call with `countingSink.buffer()` and imported `okio.buffer` in `VaultRepository.kt`.
+- Fix commit: `fa493450f2e8afcae196c75274006f20a0b67ab1` on `work/folio-ui-source-completion-20261209`.
+- The previous run does not verify this follow-up commit. A new PR validation result is still required; no successful Android build, lint, Robolectric/instrumented test, or APK is claimed.
+- `main` remains untouched; PR #8 remains draft/unmerged.
+
+### Exact next action
+Confirm that GitHub Actions has started validation for `fa493450f2e8afcae196c75274006f20a0b67ab1`; inspect the next Android and backend job results, fix any new failures, and continue the release gates. Do not publish an APK until all required checks pass.
