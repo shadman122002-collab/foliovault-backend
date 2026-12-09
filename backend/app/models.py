@@ -116,6 +116,9 @@ class DeviceBinding(Base):
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_document_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    document_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    document_ban_reason: Mapped[str | None] = mapped_column(String(240), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     access_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
@@ -270,3 +273,16 @@ class PreparedPageCleanup(Base):
     blob_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
+
+
+class GlobalDeviceBan(Base):
+    """Owner-controlled device-key ban, independent of any single document grant."""
+
+    __tablename__ = "global_device_bans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
+    reason: Mapped[str] = mapped_column(String(240), nullable=False, default="Owner security policy")
+    banned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    unbanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    banned_by_owner_session_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True)
