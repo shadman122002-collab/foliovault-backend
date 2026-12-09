@@ -46,6 +46,8 @@ data class DeviceSummaryDto(
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "device_label") val deviceLabel: String,
     @Json(name = "is_revoked") val isRevoked: Boolean,
+    @Json(name = "is_document_banned") val isDocumentBanned: Boolean = false,
+    @Json(name = "is_global_device_banned") val isGlobalDeviceBanned: Boolean = false,
     @Json(name = "revoked_at") val revokedAt: String? = null,
     @Json(name = "last_seen_at") val lastSeenAt: String? = null,
     @Json(name = "created_at") val createdAt: String,
