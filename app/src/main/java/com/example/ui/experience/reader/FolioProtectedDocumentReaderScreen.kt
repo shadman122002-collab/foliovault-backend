@@ -699,8 +699,10 @@ private fun FolioReaderPageViewport(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = FolioExperienceSpace.Md),
+                // Reserve the full hanging-lamp and light-bloom area above the page.
+                // The lamp must never be composited over the protected PDF image.
                 contentPadding = PaddingValues(
-                    top = 112.dp,
+                    top = 140.dp,
                     bottom = FolioExperienceSpace.Xl,
                 ),
                 verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
