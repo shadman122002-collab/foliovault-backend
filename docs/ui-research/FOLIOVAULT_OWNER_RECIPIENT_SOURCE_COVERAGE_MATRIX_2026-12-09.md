@@ -115,7 +115,7 @@ These are source-level checks only. They do **not** establish compilation, rende
 
 **Gate 3 remains not accepted:** source-level contrast, semantics, explicit touch-target, responsive-layout and reduced-motion checks have been reviewed and executable contrast/touch-target assertions plus Welcome screenshot capture have been added. However, rendered comparisons against the saved references; actual compact/medium/expanded, landscape, tablet and fold behavior; font-scale; TalkBack/focus; screenshot/recents privacy; runtime performance/frame-time/RAM; and Reader lamp/page clearance remain unverified.
 
-No successful Gradle build, Kotlin compilation, lint, Android unit/Robolectric/instrumented test, backend test, emulator screenshot, APK build, deployment or production migration has been produced. The Gate 3 workflow was triggered twice (run IDs `48247444577`, `48248264642`); both executions ended after approximately three seconds with `runner_id=0`, no runner name, no steps, no logs and no artifacts. This is a pre-runner allocation/scheduling failure, not evidence of an app compilation failure. The seven-gate release order remains controlling.
+No successful Gradle build, Kotlin compilation, lint, Android unit/Robolectric/instrumented test, backend test, emulator screenshot, APK build, deployment or production migration has been produced. The Gate 3 workflow produced three runs (`48247444577`, `48248264642`, `48248836148`). The latest run was retried once. Every recorded attempt ended before runner allocation (`runner_id=0`, no runner name or steps); no compile/test result exists. This is a pre-runner allocation/scheduling failure, not evidence of an app compilation failure. The seven-gate release order remains controlling.
 
 
 
@@ -153,6 +153,8 @@ No successful Gradle build, Kotlin compilation, lint, Android unit/Robolectric/i
 - `FolioExperienceNaturalPhoto.kt` now temporarily owns decoded native bitmaps with an `AtomicReference` until Compose state accepts them; cancellation before transfer recycles the bitmap. The bounded HTTPS/RAM-only/no-disk-cache policy is unchanged.
 - Reduced-motion source paths were traced: Reader lamp, vault camera approach, authorization reveal and workspace transitions snap to the end state when Android animator duration is zero. Filament materials are destroyed when their remembered composables leave composition.
 - Two workflow runs were returned for these changes and each failed before runner allocation. Job metadata had no runner ID, no runner name, no executed steps, no log or artifacts. The tool could not return the precise GitHub scheduler reason. Do not describe this as an Android compile/test failure.
+
+- Third Gate 3 workflow run `48248836148` on head `4c1ad0650c8e2f4ce878c91d95de21b4273d46ef` also failed before runner allocation. Its failed job `148113910600` was explicitly retried; retry job `148206851777` again has `runner_id=0`, blank runner name, no steps and no log URL. Three attempts total are blocked before runner execution. No Android compile/test result exists.
 
 ### Latest reviewed blob identifiers
 | `FolioExperienceNaturalPhoto.kt` | `04e7c5e82f2f21f5d52e0d0d3ea76b54f0fdd545` |
