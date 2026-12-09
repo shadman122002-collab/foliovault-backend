@@ -112,3 +112,18 @@ The current source implements the intended visual architecture, but no rendered 
 ## 8. Source provenance
 
 The two reference images were supplied by the user and are the authoritative vault identity references. The 29-image `refimg.zip` is a broader visual-research collection, not a licensed asset pack. The user-authored `Pasted text(2).txt` is truncated; only its visible instructions are authoritative and missing details must not be invented.
+
+
+## 9. FAVIMG composition update — 2026-12-09
+
+The user's `RefImg/fav.jpeg` reference is a rainforest desktop-workspace screenshot: full-bleed tropical forest, an emerald/green gradient veil and a translucent glass application surface. Apply the composition principle, not the screenshot pixels or its desktop UI.
+
+For the Light Mode-only FolioVault experience:
+- Use the separately sourced Costa Rica rainforest photograph by Katherina Lipatnikova on Owner Overview/Documents and Recipient Home/Library.
+- Blend it with the route-specific pale sage/pearl gradient and the existing bounded G1 milky glass treatment; do not copy the reference's dark desktop palette.
+- Keep Owner/Recipient access, messages, activity, profile, devices and security on their individual page gradients unless the route map explicitly assigns a photo.
+- Keep dense document rows, messages, metadata and forms on stable G3 surfaces.
+- Keep protected PDF pages on matte G4 with no photo, blur or tint.
+- Preserve the Blue System Core as the separate technology identity; do not turn every page green or let the forest scene replace the vault/core identity.
+
+The current photo URL and provenance are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. Source opacity/gradient values are provisional until rendered comparison and device acceptance.
