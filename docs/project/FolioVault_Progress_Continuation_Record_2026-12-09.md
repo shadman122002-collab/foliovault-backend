@@ -154,3 +154,38 @@ Poll run `48328759200`. If Android lint/Robolectric/APK assembly fails, inspect 
 5. Only after the UI and UI acceptance gates are complete, run the agreed section-wise verification, fix failures, then full CI, security assessment, final APK and user device acceptance.
 
 This update records observed source/workflow facts and outstanding work; it does not certify Gate 2, Gate 3 or release completion.
+
+
+## Live continuation update — 2026-12-09 (current session)
+
+### Verified repository state
+- Repository: `shadman122007/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base is `main`.
+- Latest verified branch head: `153d466a7109adba8f273bc510bfbc271809b569`.
+- `main` and production remain untouched.
+
+### Source/reference work completed
+- Re-opened `/FolioVault/Source Materials/refimg.zip` and inspected `RefImg/fav.jpeg` (3840×2160). It is a rainforest desktop-workspace screenshot: real forest background, emerald/green gradient, and translucent green interface. It is a composition reference, not a clean wallpaper image; the screenshot itself is not copied into production resources.
+- Added distinct light Material palettes for all 21 destinations, including separate Owner document-detail and Recipient document-detail themes. Each destination now has its own primary palette, background/surface tint, gradient triplet and glass accent. Static source scan confirms all 21 enum destinations are mapped in all three theme layers; primary colors are unique and their white-text contrast calculations are at least 4.5:1. This is source calculation only, not rendered WCAG acceptance.
+- Routed Owner document detail and Recipient grant/document detail to their own page themes.
+- Replaced the generic misty-forest variant with a Costa Rica rainforest canopy photo by Katherina Lipatnikova, Manuel Antonio, published 18 June 2025 under the Unsplash License. The app records photo attribution; the Welcome lake photo credit remains Sergey Pesterev. The FAVIMG screenshot is used for visual direction, not as the production image.
+- Increased the natural-photo layer visibility (Welcome 0.34, Owner workspace 0.40, Recipient home/library 0.30) and strengthened the matching nature/opal gradient (Owner 0.82, Recipient 0.76). Information surfaces remain legible; protected PDF pages stay matte and photo-free.
+- Motion preference now observes Android animator-duration, transition-animation and window-animation scale settings; if any is zero, the app's motion path is disabled.
+- Changed `.github/workflows/ui-acceptance.yml` from automatic PR execution to manual `workflow_dispatch` with separate Android/backend validation toggles. This preserves the explicit UI-first testing freeze; no validation was intentionally launched in this continuation session.
+
+### Current source-only verification
+- 21/21 page themes have palette, gradient and glass-accent mappings.
+- Owner/Recipient detail routes select their dedicated themes.
+- Rainforest variant references are consistent; old `MISTY_FOREST` source references are absent from the inspected photo/root files.
+- Rejected legacy UI directories remain absent from the current branch tree.
+- No Gradle build, lint, unit/UI/instrumentation test, emulator run, CI dispatch, APK assembly, deployment or physical-device acceptance was performed in this continuation session. Rendered fidelity and runtime behavior remain unverified.
+
+### Still outstanding — do not mark complete
+1. Finish route-by-route UI source review and ensure the FAVIMG nature + matching gradient + glass composition is coherent across Welcome, Owner, Recipient, profile, activity, devices/security, chat and document detail pages. Keep information-dense G3 surfaces readable and Reader G4 unchanged.
+2. Complete UI acceptance evidence for phone, foldable postures, tablet, landscape, resize/reflow, large font scale, TalkBack/focus, touch targets, reduced motion, contrast over photography, memory/frame-time and Reader/Lamp clearance. Gate 2/3 are not accepted merely because source mappings exist.
+3. Backend security remains pending: permanent document-grant ban; separate global device ban; change activation-code TTL from 168 hours to 24 hours while preserving atomic one-time consumption; server-verified anti-bot challenge for Owner and Recipient.
+4. Only after the full UI is complete, run section-wise verification/fixes, full CI, security assessment/remediation, APK/install verification and the user's physical-device acceptance.
+
+### Exact resume point
+Continue the remaining route-by-route UI review and source implementation on this branch. Keep PR #8 draft/unmerged, keep `main` and production unchanged, and do not run builds/tests/APK until the entire UI milestone is genuinely complete.
