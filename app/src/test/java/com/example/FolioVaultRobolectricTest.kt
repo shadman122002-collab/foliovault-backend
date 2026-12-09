@@ -74,6 +74,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class FolioVaultRobolectricTest {
 
+    private fun assertNavigationTargetAtLeast48Dp(label: String) {
+        val node = composeRule.onNodeWithContentDescription(label).fetchSemanticsNode()
+        val height = with(composeRule.density) { node.boundsInRoot.height.toDp() }
+        assertTrue(
+            "$label navigation target must be at least 48 dp; actual height was $height.",
+            height >= 48.dp,
+        )
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -533,16 +542,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Home").assertIsDisplayed()
         composeRule.onNodeWithText("Selected workspace: home").assertIsDisplayed()
-        val documentsTab = composeRule
-            .onNodeWithContentDescription("Documents")
-            .fetchSemanticsNode()
-        val documentsTabHeight = with(composeRule.density) {
-            documentsTab.boundsInRoot.height.toDp()
-        }
-        assertTrue(
-            "Compact navigation tabs must expose at least a 48 dp touch target.",
-            documentsTabHeight >= 48.dp,
-        )
+        assertNavigationTargetAtLeast48Dp("Documents")
 
         composeRule.onNodeWithText("Files").performClick()
         composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
@@ -571,6 +571,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
         composeRule.onNodeWithText("Expanded workspace content").assertIsDisplayed()
     }
 
@@ -605,6 +606,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
         composeRule.onNodeWithText("Folded book workspace: home").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").performClick()
         composeRule.onNodeWithText("Folded book workspace: files").assertIsDisplayed()
@@ -641,6 +643,7 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Home").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        assertNavigationTargetAtLeast48Dp("Documents")
         composeRule.onNodeWithText("Tabletop workspace: home").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").performClick()
         composeRule.onNodeWithText("Tabletop workspace: files").assertIsDisplayed()
