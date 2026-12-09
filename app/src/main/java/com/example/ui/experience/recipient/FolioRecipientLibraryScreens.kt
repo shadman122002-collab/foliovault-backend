@@ -425,7 +425,7 @@ fun FolioRecipientGrantDetailScreen(
             RecipientDetailLine("Pages", binding.pageCount.toString())
             RecipientDetailLine("Owner note", binding.ownerNote.ifBlank { "No note supplied" })
             RecipientDetailLine("Activation reference", binding.activationRef)
-            RecipientDetailLine("Device key", securityLevel.displayLabel)
+            RecipientDetailLine("Keystore security level", securityLevel.displayLabel)
             RecipientDetailLine("Key fingerprint", binding.keyFingerprint)
         }
 
