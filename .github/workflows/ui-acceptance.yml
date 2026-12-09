@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "app/**"
+      - "backend/**"
       - "gradle/**"
       - ".github/workflows/**"
       - "build.gradle.kts"
@@ -26,3 +27,9 @@ jobs:
     with:
       run_unit_tests: true
       run_instrumented_tests: true
+
+  backend-security-validation:
+    name: Backend security, API and migration validation
+    uses: ./.github/workflows/backend-validation.yml
+    with:
+      run_final_tests: true
