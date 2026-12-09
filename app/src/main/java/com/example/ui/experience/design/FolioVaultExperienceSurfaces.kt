@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,60 @@ enum class FolioAtmosphereScene {
     WELCOME,
     WORKSPACE,
     QUIET,
+}
+
+/**
+ * Per-destination visual identity. Each page receives its own atmosphere and
+ * glass accent while sharing the same light-only FolioVault material grammar.
+ */
+enum class FolioExperiencePageTheme {
+    CONNECTION,
+    WELCOME,
+    OWNER_ACCESS,
+    OWNER_OVERVIEW,
+    OWNER_DOCUMENTS,
+    OWNER_UPLOAD,
+    OWNER_DEVICES,
+    OWNER_SECURITY,
+    OWNER_PROFILE,
+    OWNER_ACTIVITY,
+    OWNER_MESSAGES,
+    RECIPIENT_ACCESS,
+    RECIPIENT_HOME,
+    RECIPIENT_LIBRARY,
+    RECIPIENT_DOCUMENT,
+    RECIPIENT_DEVICES,
+    RECIPIENT_ACTIVITY,
+    RECIPIENT_PROFILE,
+    RECIPIENT_MESSAGES,
+    READER,
+}
+
+val LocalFolioExperiencePageTheme = staticCompositionLocalOf {
+    FolioExperiencePageTheme.WELCOME
+}
+
+private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (theme) {
+    FolioExperiencePageTheme.CONNECTION,
+    FolioExperiencePageTheme.OWNER_DEVICES,
+    FolioExperiencePageTheme.OWNER_SECURITY,
+    FolioExperiencePageTheme.RECIPIENT_DEVICES,
+    FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Color(0xFF8BC9E5)
+    FolioExperiencePageTheme.WELCOME -> Color(0xFF9ADCE7)
+    FolioExperiencePageTheme.OWNER_ACCESS,
+    FolioExperiencePageTheme.RECIPIENT_ACCESS,
+    FolioExperiencePageTheme.OWNER_PROFILE,
+    FolioExperiencePageTheme.RECIPIENT_PROFILE -> Color(0xFFE7C6D6)
+    FolioExperiencePageTheme.OWNER_MESSAGES,
+    FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Color(0xFFCFC7E9)
+    FolioExperiencePageTheme.OWNER_ACTIVITY,
+    FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Color(0xFFE7D8BC)
+    FolioExperiencePageTheme.OWNER_UPLOAD -> Color(0xFFB5DCE8)
+    FolioExperiencePageTheme.OWNER_OVERVIEW,
+    FolioExperiencePageTheme.OWNER_DOCUMENTS,
+    FolioExperiencePageTheme.RECIPIENT_HOME,
+    FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Color(0xFFB9D4C2)
+    FolioExperiencePageTheme.READER -> Color(0xFFB9C6CC)
 }
 
 /**
@@ -78,11 +133,30 @@ fun FolioVaultAtmosphere(
 fun FolioVaultAtmosphereGradient(
     modifier: Modifier = Modifier,
     strength: Float = 1f,
+    pageTheme: FolioExperiencePageTheme = LocalFolioExperiencePageTheme.current,
 ) {
-    val opalRose = FolioExperienceColors.OpalRose
-    val opalLilac = FolioExperienceColors.OpalLilac
-    val opalCyan = FolioExperienceColors.OpalCyan
-    val natureMist = FolioExperienceColors.NatureMist
+    val (accentA, accentB, accentC) = when (pageTheme) {
+        FolioExperiencePageTheme.CONNECTION -> Triple(Color(0xFF8EC9E7), Color(0xFFB8DCEB), Color(0xFFDCEAF0))
+        FolioExperiencePageTheme.WELCOME -> Triple(Color(0xFFE8D5E0), Color(0xFFC9C7E8), Color(0xFF9BDCE6))
+        FolioExperiencePageTheme.OWNER_ACCESS,
+        FolioExperiencePageTheme.RECIPIENT_ACCESS -> Triple(Color(0xFFE8CFDC), Color(0xFFD8D4EB), Color(0xFFB7E1E7))
+        FolioExperiencePageTheme.OWNER_OVERVIEW,
+        FolioExperiencePageTheme.OWNER_DOCUMENTS,
+        FolioExperiencePageTheme.RECIPIENT_HOME,
+        FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Triple(Color(0xFFBFD8C5), Color(0xFFD8E5D9), Color(0xFFB7DCE0))
+        FolioExperiencePageTheme.OWNER_UPLOAD -> Triple(Color(0xFFAED6E5), Color(0xFFD5E8EF), Color(0xFFBFDDE4))
+        FolioExperiencePageTheme.OWNER_DEVICES,
+        FolioExperiencePageTheme.OWNER_SECURITY,
+        FolioExperiencePageTheme.RECIPIENT_DEVICES,
+        FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Triple(Color(0xFF9FCDE5), Color(0xFFD6E8F0), Color(0xFFB9D6E5))
+        FolioExperiencePageTheme.OWNER_PROFILE,
+        FolioExperiencePageTheme.RECIPIENT_PROFILE -> Triple(Color(0xFFE8C9D8), Color(0xFFD9D0EA), Color(0xFFC5E0E7))
+        FolioExperiencePageTheme.OWNER_ACTIVITY,
+        FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Triple(Color(0xFFE8D9BD), Color(0xFFE9D4DA), Color(0xFFD4E3DF))
+        FolioExperiencePageTheme.OWNER_MESSAGES,
+        FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Triple(Color(0xFFD1C9E8), Color(0xFFE5D8E7), Color(0xFFBBDDE4))
+        FolioExperiencePageTheme.READER -> Triple(Color(0xFFE8ECEB), Color(0xFFE8ECEB), Color(0xFFE8ECEB))
+    }
     Canvas(modifier) {
         val alpha = strength.coerceIn(0f, 1f)
         val far = size.maxDimension
@@ -90,9 +164,9 @@ fun FolioVaultAtmosphereGradient(
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.07f * alpha),
-                    opalRose.copy(alpha = 0.12f * alpha),
-                    opalLilac.copy(alpha = 0.10f * alpha),
-                    opalCyan.copy(alpha = 0.14f * alpha),
+                    accentA.copy(alpha = 0.13f * alpha),
+                    accentB.copy(alpha = 0.10f * alpha),
+                    accentC.copy(alpha = 0.14f * alpha),
                     Color.White.copy(alpha = 0.06f * alpha),
                 ),
                 start = Offset.Zero,
@@ -102,8 +176,8 @@ fun FolioVaultAtmosphereGradient(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    opalRose.copy(alpha = 0.15f * alpha),
-                    opalLilac.copy(alpha = 0.075f * alpha),
+                    accentA.copy(alpha = 0.15f * alpha),
+                    accentB.copy(alpha = 0.075f * alpha),
                     Color.Transparent,
                 ),
                 center = Offset(size.width * 0.82f, size.height * 0.18f),
@@ -115,8 +189,8 @@ fun FolioVaultAtmosphereGradient(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    opalCyan.copy(alpha = 0.13f * alpha),
-                    natureMist.copy(alpha = 0.065f * alpha),
+                    accentC.copy(alpha = 0.13f * alpha),
+                    accentB.copy(alpha = 0.065f * alpha),
                     Color.Transparent,
                 ),
                 center = Offset(size.width * 0.12f, size.height * 0.88f),
@@ -139,18 +213,19 @@ fun FolioG1SignatureSurface(
     contentPadding: PaddingValues = PaddingValues(24.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val accent = pageGlassAccent(LocalFolioExperiencePageTheme.current)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FolioExperienceCorners.SignatureGlass),
-        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.74f),
+        color = FolioExperienceColors.SurfacePorcelain.copy(alpha = 0.72f),
         contentColor = FolioExperienceColors.InkPrimary,
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.98f),
-                    FolioExperienceColors.OpalCyan.copy(alpha = 0.72f),
-                    FolioExperienceColors.OpalLilac.copy(alpha = 0.56f),
+                    accent.copy(alpha = 0.72f),
+                    accent.copy(alpha = 0.42f),
                     Color.White.copy(alpha = 0.84f),
                 ),
             ),
@@ -167,7 +242,7 @@ fun FolioG1SignatureSurface(
                             colorStops = arrayOf(
                                 0.0f to Color.White.copy(alpha = 0.20f),
                                 0.38f to Color.White.copy(alpha = 0.04f),
-                                1.0f to FolioExperienceColors.OpalCyan.copy(alpha = 0.10f),
+                                1.0f to accent.copy(alpha = 0.11f),
                             ),
                         ),
                     ),
@@ -188,6 +263,7 @@ fun FolioG2TransientSurface(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val accent = pageGlassAccent(LocalFolioExperiencePageTheme.current)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FolioExperienceCorners.ContentPanel),
@@ -198,7 +274,7 @@ fun FolioG2TransientSurface(
             Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0.98f),
-                    FolioExperienceColors.OpalCyan.copy(alpha = 0.66f),
+                    accent.copy(alpha = 0.58f),
                     Color.White.copy(alpha = 0.90f),
                 ),
             ),
@@ -215,7 +291,7 @@ fun FolioG2TransientSurface(
                             colors = listOf(
                                 Color.White.copy(alpha = 0.10f),
                                 Color.Transparent,
-                                FolioExperienceColors.OpalRose.copy(alpha = 0.035f),
+                                accent.copy(alpha = 0.045f),
                             ),
                         ),
                     ),
