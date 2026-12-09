@@ -42,6 +42,7 @@ from app.models import (
     DocumentPreparation,
     PreparedPage,
     PreparedPageCleanup,
+    GlobalDeviceBan,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
@@ -84,6 +85,7 @@ from app.security import (
     require_authorized_device_with_pop,
     require_owner_session,
     ensure_device_not_banned,
+    ensure_document_grant_not_banned,
 )
 from app.storage import get_blob_store
 
@@ -863,6 +865,104 @@ def revoke_device(
     )
 
 
+@app.post("/api/v1/owner/devices/{device_id}/document-ban", response_model=OwnerActionResponse)
+@limiter.limit("30/hour")
+def owner_ban_document_grant(
+    request: Request,
+    device_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    device = db.scalar(
+        select(DeviceBinding).where(DeviceBinding.id == device_id).with_for_update()
+    )
+    if device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    if not device.is_document_banned:
+        device.is_document_banned = True
+        device.document_banned_at = datetime.now(timezone.utc)
+        device.document_ban_reason = "Owner security policy"
+        db.commit()
+    return OwnerActionResponse(status="document_grant_banned", affected_records=1)
+
+
+@app.post("/api/v1/owner/devices/{device_id}/document-unban", response_model=OwnerActionResponse)
+@limiter.limit("30/hour")
+def owner_unban_document_grant(
+    request: Request,
+    device_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    device = db.scalar(
+        select(DeviceBinding).where(DeviceBinding.id == device_id).with_for_update()
+    )
+    if device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    device.is_document_banned = False
+    device.document_banned_at = None
+    device.document_ban_reason = None
+    db.commit()
+    return OwnerActionResponse(status="document_grant_unbanned", affected_records=1)
+
+
+@app.post("/api/v1/owner/devices/{device_id}/global-ban", response_model=OwnerActionResponse)
+@limiter.limit("10/hour")
+def owner_ban_device_globally(
+    request: Request,
+    device_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    device = db.get(DeviceBinding, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    fingerprint = device.key_fingerprint.upper()
+    ban = db.scalar(
+        select(GlobalDeviceBan)
+        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
+        .with_for_update()
+    )
+    now = datetime.now(timezone.utc)
+    if ban is None:
+        ban = GlobalDeviceBan(
+            key_fingerprint=fingerprint,
+            reason="Owner security policy",
+            banned_at=now,
+            banned_by_owner_session_id=owner.session.id,
+        )
+        db.add(ban)
+    else:
+        ban.reason = "Owner security policy"
+        ban.banned_at = now
+        ban.unbanned_at = None
+        ban.banned_by_owner_session_id = owner.session.id
+    db.commit()
+    return OwnerActionResponse(status="global_device_banned", affected_records=1)
+
+
+@app.post("/api/v1/owner/devices/{device_id}/global-unban", response_model=OwnerActionResponse)
+@limiter.limit("10/hour")
+def owner_unban_device_globally(
+    request: Request,
+    device_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    device = db.get(DeviceBinding, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    ban = db.scalar(
+        select(GlobalDeviceBan)
+        .where(GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper())
+        .with_for_update()
+    )
+    if ban is not None and ban.unbanned_at is None:
+        ban.unbanned_at = datetime.now(timezone.utc)
+        db.commit()
+    return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
+
+
 @app.post("/api/v1/activate", response_model=ActivateResponse)
 @limiter.limit("10/minute")
 def activate_device(
@@ -1034,6 +1134,7 @@ def create_auth_challenge(
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_document_grant_not_banned(device)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -1081,6 +1182,7 @@ def exchange_signed_challenge_for_token(
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_document_grant_not_banned(device)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
