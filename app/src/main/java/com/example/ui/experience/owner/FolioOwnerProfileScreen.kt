@@ -437,6 +437,9 @@ private fun FolioOwnerPortraitCropDialog(
 
 @Composable
 private fun FolioDefaultOwnerPortrait(modifier: Modifier = Modifier) {
+    val opalLilac = FolioExperienceColors.OpalLilac
+    val opalCyan = FolioExperienceColors.OpalCyan
+    val opalRose = FolioExperienceColors.OpalRose
     Canvas(modifier) {
         val center = Offset(size.width * 0.5f, size.height * 0.5f)
         val unit = size.minDimension
@@ -444,9 +447,9 @@ private fun FolioDefaultOwnerPortrait(modifier: Modifier = Modifier) {
             brush = Brush.radialGradient(
                 colors = listOf(
                     Color.White,
-                    FolioExperienceColors.OpalLilac,
-                    FolioExperienceColors.OpalCyan,
-                    FolioExperienceColors.OpalRose,
+                    opalLilac,
+                    opalCyan,
+                    opalRose,
                 ),
                 center = center,
                 radius = unit * 0.60f,
