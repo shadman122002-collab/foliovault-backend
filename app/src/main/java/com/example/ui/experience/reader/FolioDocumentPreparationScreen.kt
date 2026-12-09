@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioG3ContentSurface
@@ -54,6 +56,7 @@ fun FolioDocumentPreparationScreen(
                     "The PDF is not ready yet"
                 },
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 if (state.preparationError.isNullOrBlank()) {
