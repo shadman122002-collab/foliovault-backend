@@ -16,6 +16,18 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.add_column(
+        "documents",
+        sa.Column("is_recipient_banned", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.add_column(
+        "documents",
+        sa.Column("recipient_banned_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "documents",
+        sa.Column("recipient_ban_reason", sa.String(length=240), nullable=True),
+    )
+    op.add_column(
         "device_bindings",
         sa.Column("is_document_banned", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
@@ -55,3 +67,6 @@ def downgrade() -> None:
     op.drop_column("device_bindings", "document_ban_reason")
     op.drop_column("device_bindings", "document_banned_at")
     op.drop_column("device_bindings", "is_document_banned")
+    op.drop_column("documents", "recipient_ban_reason")
+    op.drop_column("documents", "recipient_banned_at")
+    op.drop_column("documents", "is_recipient_banned")
