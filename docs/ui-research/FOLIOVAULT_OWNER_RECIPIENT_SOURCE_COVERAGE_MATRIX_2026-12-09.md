@@ -217,3 +217,9 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 - The contrast regression source now runs through every one of the 23 active route/state themes and defines 14 semantic foreground/background pair checks per page.
 - Static sRGB calculations of the current palette show every checked pair at 4.5:1 or higher. The test source has not been executed; no CI/test pass is claimed. Actual photo/gradient composite, rendered contrast and TalkBack/device acceptance remain Gate 3 evidence.
 - Latest branch head for the source-test expansion: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
+
+
+## 14. Adaptive navigation test-source expansion — 9 Dec 2026
+- The Robolectric test source checks navigation target height at 48 dp or greater across compact, medium, expanded, book-fold, tabletop-fold and short-landscape arrangements.
+- A 2.0 font-scale source case checks that compact navigation remains visible, touchable and changes destination.
+- These test methods are not executed until the full UI source milestone and the user's testing gate are satisfied.
