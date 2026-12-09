@@ -6,9 +6,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -38,6 +41,7 @@ import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioExperiencePageTheme
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.FolioExperienceFoldInfo
@@ -643,30 +647,53 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `status and content colors meet WCAG AA on opaque surfaces`() {
-        var testedPairs: List<Pair<Color, Color>>? = null
+    fun `all page palettes meet WCAG AA on their functional surfaces`() {
+        val testedPairsByPage = linkedMapOf<String, List<Pair<Color, Color>>>()
+        val pageThemes = FolioExperiencePageTheme.values()
+
         composeRule.setContent {
-            FolioVaultExperienceTheme {
-                testedPairs = listOf(
-                    FolioExperienceColors.InkPrimary to FolioExperienceColors.SurfacePorcelain,
-                    FolioExperienceColors.InkSecondary to FolioExperienceColors.SurfaceMist,
-                    FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
-                    FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
-                    FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
-                    FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
-                    FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
-                )
-                Text("FolioVault contrast audit")
+            Column {
+                pageThemes.forEach { pageTheme ->
+                    FolioVaultExperienceTheme(pageTheme = pageTheme) {
+                        val colors = MaterialTheme.colorScheme
+                        SideEffect {
+                            testedPairsByPage[pageTheme.name] = listOf(
+                                colors.onPrimary to colors.primary,
+                                colors.onSecondary to colors.secondary,
+                                colors.onTertiary to colors.tertiary,
+                                colors.onBackground to colors.background,
+                                colors.onSurface to colors.surface,
+                                colors.onSurfaceVariant to colors.surfaceVariant,
+                                colors.onPrimaryContainer to colors.primaryContainer,
+                                colors.onSecondaryContainer to colors.secondaryContainer,
+                                colors.onTertiaryContainer to colors.tertiaryContainer,
+                                FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
+                                FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
+                                FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
+                                FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
+                                FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
+                            )
+                        }
+                        Text("Contrast audit: ${pageTheme.name}")
+                    }
+                }
             }
         }
         composeRule.waitForIdle()
 
-        checkNotNull(testedPairs).forEachIndexed { index, (foreground, background) ->
-            val ratio = contrastRatio(foreground, background)
-            assertTrue(
-                "Color pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
-                ratio >= 4.5,
-            )
+        assertEquals(
+            "Every active destination and transient state must be measured.",
+            pageThemes.map { it.name }.toSet(),
+            testedPairsByPage.keys,
+        )
+        testedPairsByPage.forEach { (pageTheme, pairs) ->
+            pairs.forEachIndexed { index, (foreground, background) ->
+                val ratio = contrastRatio(foreground, background)
+                assertTrue(
+                    "$pageTheme color pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
+                    ratio >= 4.5,
+                )
+            }
         }
     }
 
