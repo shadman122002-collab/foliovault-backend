@@ -186,7 +186,7 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 ## 10. Current-session visual-system continuation (9 Dec 2026)
 
 - `FolioVaultExperienceTheme.kt` now defines 23 page/state palettes, including distinct Owner document-detail and Recipient document-detail themes.
-- `FolioVaultExperienceSurfaces.kt` maps all 21 destinations to their own gradient triplet and glass accent.
+- `FolioVaultExperienceSurfaces.kt` maps all 23 route/state themes to their own gradient triplet and glass accent.
 - `FolioVaultExperienceRoot.kt` routes Owner transient document detail and Recipient library detail to those distinct themes.
 - The FAV reference `RefImg/fav.jpeg` is a 3840×2160 rainforest desktop UI screenshot; it informs the composition only and is not shipped as a wallpaper. The workspace photo is now a separately licensed Costa Rica rainforest image by Katherina Lipatnikova (Unsplash License); attribution is recorded in source.
 - Photo opacity/gradient strength has been raised for a more visible nature atmosphere on Welcome, Owner Overview/Documents and Recipient Home/My Folder. Dense content remains on stable surfaces; Reader remains photo-free.
