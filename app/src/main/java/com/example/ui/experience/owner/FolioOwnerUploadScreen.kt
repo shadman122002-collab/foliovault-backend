@@ -122,7 +122,7 @@ fun FolioOwnerUploadScreen(
     // dispose/recreate this screen while its saveable selection is retained.
     DisposableEffect(context) {
         val cleanup: () -> Unit = ::discardSourceSelection
-        onRegisterExitCleanup(expected = null, replacement = cleanup)
+        onRegisterExitCleanup(null, cleanup)
         onDispose {
             // The root compares callback identity so an old adaptive pane cannot
             // unregister the replacement screen's cleanup callback.
