@@ -577,13 +577,14 @@ class FolioVaultRobolectricTest {
                 DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 800.dp)),
             ) {
                 FolioVaultExperienceTheme {
+                    val selected = remember { mutableStateOf("home") }
                     FolioExperienceAdaptiveScaffold(
                         items = listOf(
                             FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
                             FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
                         ),
-                        selectedItemId = "home",
-                        onItemSelected = {},
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
                         foldInfo = FolioExperienceFoldInfo(
                             bounds = Rect(480, 0, 500, 800),
                             orientation = FoldingFeature.Orientation.VERTICAL,
@@ -592,7 +593,7 @@ class FolioVaultRobolectricTest {
                             occlusionType = FoldingFeature.OcclusionType.FULL,
                         ),
                     ) {
-                        Text("Folded book workspace content")
+                        Text("Folded book workspace: ${selected.value}")
                     }
                 }
             }
@@ -600,7 +601,9 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
-        composeRule.onNodeWithText("Folded book workspace content").assertIsDisplayed()
+        composeRule.onNodeWithText("Folded book workspace: home").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").performClick()
+        composeRule.onNodeWithText("Folded book workspace: files").assertIsDisplayed()
     }
 
     @Test
@@ -610,13 +613,14 @@ class FolioVaultRobolectricTest {
                 DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 900.dp)),
             ) {
                 FolioVaultExperienceTheme {
+                    val selected = remember { mutableStateOf("home") }
                     FolioExperienceAdaptiveScaffold(
                         items = listOf(
                             FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
                             FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
                         ),
-                        selectedItemId = "home",
-                        onItemSelected = {},
+                        selectedItemId = selected.value,
+                        onItemSelected = { selected.value = it },
                         foldInfo = FolioExperienceFoldInfo(
                             bounds = Rect(0, 300, 1000, 320),
                             orientation = FoldingFeature.Orientation.HORIZONTAL,
@@ -625,7 +629,7 @@ class FolioVaultRobolectricTest {
                             occlusionType = FoldingFeature.OcclusionType.FULL,
                         ),
                     ) {
-                        Text("Tabletop workspace content")
+                        Text("Tabletop workspace: ${selected.value}")
                     }
                 }
             }
@@ -633,7 +637,9 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Home").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
-        composeRule.onNodeWithText("Tabletop workspace content").assertIsDisplayed()
+        composeRule.onNodeWithText("Tabletop workspace: home").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").performClick()
+        composeRule.onNodeWithText("Tabletop workspace: files").assertIsDisplayed()
     }
 
     @Test
