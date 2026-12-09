@@ -143,6 +143,7 @@ fun FolioOwnerAccessScreen(
                             IconButton(
                                 onClick = { revealPassphrase = !revealPassphrase },
                                 enabled = !state.isBusy,
+                                modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
                             ) {
                                 Icon(
                                     imageVector = if (revealPassphrase) {
