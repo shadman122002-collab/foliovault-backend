@@ -282,7 +282,7 @@ def _decide_renewal(
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    ensure_document_grant_not_banned(device)
+    ensure_document_grant_not_banned(device, document)
     if device.is_revoked or not document.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
