@@ -710,6 +710,7 @@ class FolioVaultRobolectricTest {
     @Test
     fun `all page palettes meet WCAG AA on their functional surfaces`() {
         val testedPairsByPage = linkedMapOf<String, List<Pair<Color, Color>>>()
+        val primaryColorsByPage = linkedMapOf<String, Color>()
         val pageThemes = FolioExperiencePageTheme.values()
 
         composeRule.setContent {
@@ -735,6 +736,7 @@ class FolioVaultRobolectricTest {
                         )
                         SideEffect {
                             testedPairsByPage[pageTheme.name] = pagePairs
+                            primaryColorsByPage[pageTheme.name] = colors.primary
                         }
                         Text("Contrast audit: ${pageTheme.name}")
                     }
@@ -747,6 +749,11 @@ class FolioVaultRobolectricTest {
             "Every active destination and transient state must be measured.",
             pageThemes.map { it.name }.toSet(),
             testedPairsByPage.keys,
+        )
+        assertEquals(
+            "Each destination/state must have its own primary accent.",
+            pageThemes.size,
+            primaryColorsByPage.values.toSet().size,
         )
         testedPairsByPage.forEach { (pageTheme, pairs) ->
             pairs.forEachIndexed { index, (foreground, background) ->
