@@ -24,11 +24,13 @@ fun rememberFolioExperienceAnimationsEnabled(): Boolean {
     DisposableEffect(context) {
         fun refreshPreference() {
             enabled = try {
-                Settings.Global.getFloat(
-                    context.contentResolver,
+                listOf(
                     Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1f,
-                ) > 0f
+                    Settings.Global.TRANSITION_ANIMATION_SCALE,
+                    Settings.Global.WINDOW_ANIMATION_SCALE,
+                ).all { setting ->
+                    Settings.Global.getFloat(context.contentResolver, setting, 1f) > 0f
+                }
             } catch (_: Exception) {
                 true
             }
@@ -39,9 +41,15 @@ fun rememberFolioExperienceAnimationsEnabled(): Boolean {
                 refreshPreference()
             }
         }
-        val preferenceUri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        val preferenceUris = listOf(
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            Settings.Global.TRANSITION_ANIMATION_SCALE,
+            Settings.Global.WINDOW_ANIMATION_SCALE,
+        ).map(Settings.Global::getUriFor)
         refreshPreference()
-        context.contentResolver.registerContentObserver(preferenceUri, false, observer)
+        preferenceUris.forEach { uri ->
+            context.contentResolver.registerContentObserver(uri, false, observer)
+        }
 
         onDispose {
             context.contentResolver.unregisterContentObserver(observer)
