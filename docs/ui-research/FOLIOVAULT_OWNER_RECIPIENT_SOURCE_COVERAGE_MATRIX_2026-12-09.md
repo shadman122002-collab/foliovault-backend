@@ -98,23 +98,30 @@ Reader page pixels remain the actual protected server-rendered pages. Do not blu
 
 ## 8. Source-level review result and remaining acceptance
 
-A source inspection of all 28 Kotlin files under `ui/experience/` found the expected Owner, Recipient, shared, vault and Reader composables. The latest full-package scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports, or imports from rejected UI packages. One duplicate `rememberSaveable` import in `FolioRecipientChatScreens.kt` was removed and read back. The Reader's protected-page image path and reserved lamp geometry were also read back. These are static source inspections only; they do not establish compilation or runtime behavior.
+**Gate 2 — Owner/Recipient UI source implementation: complete (9 December 2026).** The complete set of 28 Kotlin files under `ui/experience/` was fetched and inspected, and the screen/state/action paths were traced against the existing Owner/Recipient ViewModels and API/repository contracts.
 
-This does **not** establish compilation, runtime behavior, visual fidelity, accessibility compliance, performance, API integration or device acceptance.
+The source review covered:
+- Owner access, overview, documents, derived recipient grouping, upload, bound devices, profile/avatar, security/session, renewal approvals, notifications and chat.
+- Recipient bootstrap/activation, local grant library and details, device profile, renewal/token path, access issues, notifications, chat and local unlink semantics.
+- Reader server preparation progress/retry/continue-later, continuous protected page list, visible-page loading/retry, bounded RAM page cache, zoom/pan, lifecycle privacy veil, revocation cleanup, Warm Lamp, reduced-motion behavior and non-blocking break reminder.
+- Role-exclusive routing, deep destinations, back behavior, saveable selections across adaptive layout changes, fold/window-aware navigation, input/IME handling, semantic labels and minimum touch-target tokens.
+- Network-backed initial loading, refresh, true empty, error/retry, stale data, busy and success feedback for the supported Owner/Recipient destinations. Confirmation dialogs are used for destructive local/server actions where applicable.
 
-Still required before Gate 2 can be declared complete:
-- Final screen/state/action traceability against the three governing sources and actual current ViewModel/API states.
-- Verify every network destination's initial loading, refresh, true empty, failure, stale data, session expiry, busy, success and confirmation behavior.
-- Verify no fabricated capacity/progress/folder/notification/AI state is exposed.
-- Verify all role navigation, deep routes, back behavior and retained selection on resize.
-- Verify profile/avatar local-storage failure, upload cancellation/failure/reconnect, device revoke, session expiry, renewal approval/denial, notification mark-as-read and chat moderation states.
-- Verify Reader preparation/retry/revocation/privacy-veil/page memory/continuous scroll/zoom/Lamp/reduced-motion/break reminder state coherence.
-- Check typography scaling, semantics, focus order, keyboard/IME, 48dp target sizing, orientation/resize/fold coordinates at source level.
+The post-fix static scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` handlers, duplicate imports, or imports from the rejected UI packages. One duplicate `rememberSaveable` import was removed. Owner dashboard metrics, Recipient grant groupings, upload byte progress and server PDF preparation progress were checked against actual state values. The UI does not claim remote folder CRUD, OS push notifications, AI functionality or a server storage quota that the current app/API does not provide.
 
-**Testing freeze remains active:** do not run Gradle build, Kotlin compile, lint, Android or backend tests, CI, emulator screenshots, APK build or deployment until the complete Owner + Recipient UI source implementation is checked off and UI acceptance is ready. The formal 8 December handoff's seven gates remain the controlling release order.
+Upload behavior is explicitly bounded by the current contract: the selected PDF remains available for retry after a failed request and its persisted URI grant is released after success or actual Upload-route exit. There is no user-facing mid-transfer cancellation operation in the present ViewModel/API contract, so no cancel button is shown.
+
+These are source-level checks only. They do **not** establish compilation, rendered fidelity, runtime interaction, accessibility compliance, responsiveness, performance, deployment integration or physical-device acceptance.
+
+**Gate 3 remains outstanding:** rendered comparisons against the saved references; actual compact/medium/expanded, landscape, tablet and fold behavior; font-scale and contrast checks; keyboard/focus navigation; screenshot/recents privacy validation; interaction/performance and Reader lamp/page separation on real rendered output.
+
+No Gradle build, Kotlin compilation, lint, Android/backend tests, CI, emulator screenshots, APK build, deployment or production migration was run in this source-review phase. Those are subsequent verification steps, not evidence implied by this source milestone. The seven-gate release order remains controlling.
+
 
 
 ## 9. 9 December continuation deltas
+- `recipient/FolioRecipientActivityScreen.kt`: true-empty notification copy now reads “No vault notifications yet”; it is a copy-only correction. Latest blob `ad4711d40f6bbf06d4e88e28bcda81c36547c733` (commit `ac997bf18e4cea1f0d069115e359ad90da3c50fd`).
+- `recipient/FolioRecipientLibraryScreens.kt`: displays “Keystore security level” for the returned security-level label rather than calling it the key. Latest blob `a8aa8a6b8f93db7442a86086bdeac161e641c30d` (commit `0bc7aafad06edcb799ea333fb3061d972822d3c1`).
 - `reader/FolioProtectedDocumentReaderScreen.kt`: the physical Warm Lamp no longer tints protected PDF pixels and now has responsive clearance above the continuous page list (72×96 dp/112 dp reserved below 460 dp viewport height; 96×128 dp/144 dp otherwise). Latest blob `c368747e878b1d76aa9a9d60a16fc2839463c8b2`, source commit `389a73652c9ec15137d482340ff6e9d0a4d3b783`. Geometry is source-reviewed; visual/runtime clearance remains for Gate 3.
 
 - `owner/FolioOwnerUploadScreen.kt` and `FolioVaultExperienceRoot.kt`: source URI permission is released on actual upload-route exit/session loss/provider rejection/upload acceptance, not on adaptive composition disposal; callback identity protects retained selection during fold/window reflow. Local buffer is zeroed on disposal. Latest blobs: `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` (upload) and `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` (root), code commit `6589df5318d55f750dd0e8836ac77e2f1de43c7d`. Runtime provider/reflow validation remains for Gate 3.
@@ -137,6 +144,8 @@ Still required before Gate 2 can be declared complete:
 |---|---|
 | `FolioVaultExperienceRoot.kt` | `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` |
 | `recipient/FolioRecipientChatScreens.kt` | `c5458dcb163c4005a0c04d4f7201bf7957f3201e` |
+| `recipient/FolioRecipientActivityScreen.kt` | `ad4711d40f6bbf06d4e88e28bcda81c36547c733` |
+| `recipient/FolioRecipientLibraryScreens.kt` | `a8aa8a6b8f93db7442a86086bdeac161e641c30d` |
 | `owner/FolioOwnerUploadScreen.kt` | `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` |
 | `MainActivity.kt` | `d5161a587d3d11611cc45e59bd6721744de6ce6d` |
 | `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
