@@ -1242,3 +1242,118 @@ def test_activation_code_expires_24_hours_after_issuance():
         created_at = datetime.now(timezone.utc)
         remaining = expires_at - created_at
         assert timedelta(hours=23, minutes=59) < remaining <= timedelta(hours=24)
+
+
+
+def _activate_document_with_key(client: TestClient, owner_token: str, public_key: str, label: str):
+    document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+    activated = client.post(
+        "/api/v1/activate",
+        json={
+            "activation_code": activation_code,
+            "public_key_spki_b64": public_key,
+            "key_algorithm": "EC_P256_SHA256",
+            "key_security_level": "TEE",
+            "device_label": label,
+        },
+    )
+    assert activated.status_code == 200, activated.text
+    return document_id, activated.json()["device_id"], activated.json()["access_token"]
+
+
+def test_document_grant_ban_isolated_from_other_documents_and_reversible():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        private_key, public_key = _generate_ec_keypair()
+        first_doc, first_device, first_token = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset — first grant"
+        )
+        second_doc, second_device, second_token = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset — second grant"
+        )
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{first_device}/document-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+        assert banned.json()["status"] == "document_grant_banned"
+
+        first_path = f"/api/v1/documents/{first_doc}"
+        denied = client.get(
+            first_path,
+            headers=_sign_pop_headers(private_key, first_device, first_token, "GET", first_path),
+        )
+        assert denied.status_code == 403
+        assert denied.json()["detail"]["code"] == "DOCUMENT_GRANT_BANNED"
+
+        second_path = f"/api/v1/documents/{second_doc}"
+        allowed = client.get(
+            second_path,
+            headers=_sign_pop_headers(private_key, second_device, second_token, "GET", second_path),
+        )
+        assert allowed.status_code == 200, allowed.text
+
+        unbanned = client.post(
+            f"/api/v1/owner/devices/{first_device}/document-unban",
+            headers=owner_headers,
+        )
+        assert unbanned.status_code == 200, unbanned.text
+        restored = client.get(
+            first_path,
+            headers=_sign_pop_headers(private_key, first_device, first_token, "GET", first_path),
+        )
+        assert restored.status_code == 200, restored.text
+
+
+def test_global_device_ban_blocks_other_document_grants_and_activation_until_unbanned():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        private_key, public_key = _generate_ec_keypair()
+        first_doc, first_device, _ = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset — primary"
+        )
+        second_doc, second_device, _ = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset — secondary"
+        )
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{first_device}/global-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+        assert banned.json()["status"] == "global_device_banned"
+
+        challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": second_device, "document_id": second_doc},
+        )
+        assert challenge.status_code == 403
+        assert challenge.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        third_doc, third_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        blocked_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": third_code,
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Shared handset — attempted new account",
+            },
+        )
+        assert blocked_activation.status_code == 403
+        assert blocked_activation.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        unbanned = client.post(
+            f"/api/v1/owner/devices/{first_device}/global-unban",
+            headers=owner_headers,
+        )
+        assert unbanned.status_code == 200, unbanned.text
+        restored_challenge = client.post(
+            "/api/v1/auth/challenge",
+            json={"device_id": second_device, "document_id": second_doc},
+        )
+        assert restored_challenge.status_code == 200, restored_challenge.text
