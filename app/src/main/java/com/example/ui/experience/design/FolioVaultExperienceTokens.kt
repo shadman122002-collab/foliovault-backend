@@ -60,6 +60,14 @@ object FolioExperienceColors {
     val Danger: Color
         @Composable get() = MaterialTheme.colorScheme.error
 
+    // Opaque G3 message containers keep text contrast independent of any G0 photo/gradient.
+    val SuccessContainer: Color
+        @Composable get() = Color(0xFFE7F1EC)
+    val WarningContainer: Color
+        @Composable get() = Color(0xFFF5EEDD)
+    val DangerContainer: Color
+        @Composable get() = Color(0xFFF7E9EB)
+
     // The PDF page image stays untouched; the surrounding canvas is always light matte.
     val ReaderCanvas: Color
         @Composable get() = Color(0xFFE8ECEB)
