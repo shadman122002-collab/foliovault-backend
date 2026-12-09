@@ -65,7 +65,7 @@ def renewal_access_window_or_raise(
         )
     document = locked_document
     ensure_device_not_banned(db, device.key_fingerprint)
-    ensure_document_grant_not_banned(device)
+    ensure_document_grant_not_banned(device, document)
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
