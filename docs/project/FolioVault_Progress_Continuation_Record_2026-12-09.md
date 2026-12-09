@@ -189,3 +189,11 @@ This update records observed source/workflow facts and outstanding work; it does
 
 ### Exact resume point
 Continue the remaining route-by-route UI review and source implementation on this branch. Keep PR #8 draft/unmerged, keep `main` and production unchanged, and do not run builds/tests/APK until the entire UI milestone is genuinely complete.
+
+
+## 2026-12-09 final session delta
+- Latest branch head after visual-source and photo-provenance documentation updates: `e3961e89ea9b2007cc21d992a4fe964224783629`.
+- Updated `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md` with the current Katherina Lipatnikova Costa Rica rainforest photo, Unsplash License/source page, active route usage, and explicit retirement of the old misty-evergreen URL from active code.
+- Updated `docs/ui-references/VAULT_VISUAL_DIRECTION.md` with the FAVIMG screenshot interpretation: rainforest + matching pale sage/opal gradient + bounded glass in Light Mode, while preserving G3/G4 readability and Blue System Core separation.
+- Updated the 29-image traceability matrix to reflect the current route/photo mapping.
+- PR #8 remains draft/open/unmerged; `main` and production unchanged. No build, tests, lint, CI dispatch, APK, deployment or device acceptance was intentionally started. Continue from this exact head.
