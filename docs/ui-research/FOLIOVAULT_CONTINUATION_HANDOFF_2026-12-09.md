@@ -326,7 +326,7 @@ Latest verified repository state:
 - Head `153d466a7109adba8f273bc510bfbc271809b569`.
 
 Changes after the earlier handoff:
-1. Added 21 explicit destination palettes in `FolioVaultExperienceTheme.kt`; every destination has its own background/surface/accent palette.
+1. Added 20 explicit destination palettes in `FolioVaultExperienceTheme.kt`; every destination has its own background/surface/accent palette.
 2. Added matching per-destination gradient triplets and glass accents in `FolioVaultExperienceSurfaces.kt`.
 3. Added dedicated Owner document-detail routing/theme and mapped Recipient document detail to `RECIPIENT_DOCUMENT`.
 4. Inspected `RefImg/fav.jpeg` from the user's `refimg.zip`: it is a rainforest desktop UI screenshot with forest scenery, emerald gradient and translucent green glass. It is reference-only, not a clean wallpaper.
@@ -334,7 +334,7 @@ Changes after the earlier handoff:
 6. Expanded motion preference observation to animator-duration, transition-animation and window-animation scale settings.
 7. Made the Gate 3 workflow manual-only (`workflow_dispatch`) with separate Android/backend toggles so routine PR updates do not launch validation before UI completion.
 
-Source scan: 21/21 page palette/gradient/glass mappings present; unique primary accents and source-calculated white-text contrast at least 4.5:1; detail-route mappings and photo variant references consistent; rejected legacy UI folders remain absent. These are static source checks only.
+Source scan: 20/20 page palette/gradient/glass mappings present; unique primary accents and source-calculated white-text contrast at least 4.5:1; detail-route mappings and photo variant references consistent; rejected legacy UI folders remain absent. These are static source checks only.
 
 No build, lint, unit/UI/Android test, emulator run, manual CI dispatch, APK, deployment or physical-device acceptance was intentionally performed in this continuation session. Do not infer runtime/rendered correctness.
 
@@ -353,3 +353,15 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 - Photo manifest now records the Katherina Lipatnikova Costa Rica rainforest image and Unsplash License source; previous Martina Nette misty-evergreen source is historical and no longer active in the route code.
 - Vault visual-direction and 29-image traceability records now explicitly map FAVIMG to the Light Mode composition: real rainforest atmosphere + matching sage/opal gradient + bounded milky glass, not the embedded desktop screenshot as a shipped wallpaper.
 - All remaining UI acceptance and backend security gates remain open. PR #8 is still draft/open/unmerged; `main` and production remain untouched. No validation or APK run was intentionally initiated.
+
+
+ 
+## Latest source-review correction — 2026-12-09
+
+- Page-theme inventory is 20 actual destinations, not 21. Recipient's visible profile destination is a device-profile screen; it maps to `RECIPIENT_DEVICES`. Removed the unused `RECIPIENT_PROFILE` mapping.
+- Verified all 20 route enums have a page palette, gradient triplet, glass accent and root-route mapping.
+- Corrected four secondary accent tokens that failed white-label contrast during proper sRGB calculation. Rechecked all page-level primary/secondary/tertiary and principal surface/container pairings: no source-calculated pair below 4.5:1. Rendered contrast and changing-photo overlays still require Gate 3.
+- Removed the two-line cap from Owner Devices' document title so long document names wrap naturally.
+- Static scan of the 28 `ui/experience/` Kotlin files found no TODO/FIXME/NotImplemented markers, empty click lambdas or duplicate imports. No compiler/runtime status is implied.
+- Current code head at this point: `253d2d7fcd60d79209a05d1b5af57a0138e33608`. PR #8 remains draft/open/unmerged; `main` remains untouched.
+- No build, lint, test, emulator, CI dispatch, APK or deployment has been run; keep the agreed freeze until the whole UI milestone is complete.
