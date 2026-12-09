@@ -57,3 +57,23 @@ Visual requirements: fresh premium enterprise UI; do not reskin, polish, or reus
 
 ## Exact next resume point
 Inspect the current branch HEAD and PR metadata; review the new security addendum commit against the branch; verify the Gate 2 deliverables and outstanding Gate 3 runner dependency. Then proceed with the remaining implementation/review tasks toward the fully verified APK, preserving all workflow gates and leaving main unchanged.
+
+## Gate 3 continuation update — 2026-12-09
+
+**Latest confirmed branch head:** `6938aeb2eabbae4471e2bc4eccabecf87e225bb1` on `work/folio-ui-source-completion-20261209`. The canonical `main` branch was not modified.
+
+### Source and test changes
+- Added Robolectric coverage for vertical separating-fold book layout and horizontal tabletop layout, including destination-selection interaction. Initial test commit: `7177f3c9192ff5f59c64ef8ae04a21d4d9d1d91f`; interaction assertions: `a9b762c2cea8eb12aca21278f92d7131cc0f4bf4`.
+- Removed the duplicate push + pull-request UI acceptance triggers; the Gate 3 workflow now runs on the pull request event only, avoiding two identical Android CI jobs per update. Commit: `22c68466e217334c98b477ce8425f490c37c099b`.
+- Android 16 compileSdk fallback was rejected by the actual AAR metadata check: SceneView 4.79.0 and Compose 1.12.1 require Android API 37. The project now uses the Android 17 QPR2 SDK 37.2 compile platform while retaining `targetSdk = 36`. Gradle configuration uses `release(37) { minorApiLevel = 2 }`. Commit: `95f97a56577d309f8127ff3a029ddf533d2a05ed`.
+- Gate 3 CI installs `platforms;android-37.2` and `build-tools;37.0.0`; the license step avoids a false SIGPIPE failure from `yes` under `pipefail`. Workflow commit: `6938aeb2eabbae4471e2bc4eccabecf87e225bb1`.
+
+### CI diagnosis and current status
+- Run `48295099933` failed before Gradle because the workflow requested the nonexistent generic package `platforms;android-37`.
+- Run `48296940230` reached Gradle after the API 36 SDK installation, then failed at `:app:checkDebugAarMetadata`: current Android libraries require API 37 or later. This was a toolchain mismatch, not a Kotlin source/test failure.
+- Run `48297838392` again confirmed that `platforms;android-37` is not a valid SDK package path.
+- Current Gate 3 run: `48298083015`, PR event, on branch head `6938aeb2eabbae4471e2bc4eccabecf87e225bb1`. Hosted runner is allocated; Gradle wrapper setup, signing-key creation, SDK setup, SDK installation and toolchain check have passed. The combined lint + Robolectric + debug APK step is still in progress. No test, lint or APK pass is claimed yet.
+- The earlier “runner not allocated” note is superseded by these current runs: the current hosted runner has executed all setup steps successfully.
+
+### Exact resume point
+Inspect run `48298083015` to completion. If lint/unit tests/APK assembly fail, read the failed task and diagnostics, fix the underlying issue on this branch, and repeat Gate 3. If they pass, continue the emulator/instrumented stage and review the exported Welcome screenshot and diagnostics. Do not mark Gate 3 accepted from a debug APK alone; complete the required visual/accessibility/responsive/performance review. Keep `main` untouched and do not produce or claim the final release APK before the remaining integration, verification and security gates pass.
