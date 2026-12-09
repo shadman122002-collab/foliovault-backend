@@ -73,6 +73,17 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
         )
 
 
+def ensure_document_grant_not_banned(device: DeviceBinding) -> None:
+    if device.is_document_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "DOCUMENT_GRANT_BANNED",
+                "message": "This recipient grant is blocked for this document by the Owner.",
+            },
+        )
+
+
 @dataclass(frozen=True)
 class AuthorizedOwnerContext:
     credential: OwnerCredential
@@ -293,14 +304,7 @@ def require_authorized_device_with_pop(
             detail={"code": "DEVICE_REVOKED", "message": "This device authorization has been revoked by the owner."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    if device.is_document_banned:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "DOCUMENT_GRANT_BANNED",
-                "message": "This recipient grant is blocked for this document by the Owner.",
-            },
-        )
+    ensure_document_grant_not_banned(device)
 
     document = db.get(Document, claims["doc"])
     if document is None or document.id != device.document_id:
