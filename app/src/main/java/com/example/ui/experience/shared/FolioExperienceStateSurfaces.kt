@@ -104,7 +104,7 @@ fun FolioExperienceLoadingPanel(
                 strokeWidth = 2.5.dp,
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 if (!detail.isNullOrBlank()) {
                     Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkSecondary)
                 }
@@ -139,7 +139,7 @@ fun FolioExperienceEmptyPanel(
                 tint = FolioExperienceColors.BlueCoreDeep,
                 modifier = Modifier.size(26.dp),
             )
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkSecondary)
             if (!actionLabel.isNullOrBlank() && onAction != null) {
                 Spacer(Modifier.height(FolioExperienceSpace.Xs))
@@ -179,7 +179,7 @@ fun FolioExperienceErrorPanel(
                 tint = FolioExperienceColors.Danger,
                 modifier = Modifier.size(26.dp),
             )
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = FolioExperienceColors.InkSecondary)
             if (!retryLabel.isNullOrBlank() && onRetry != null) {
                 Spacer(Modifier.height(FolioExperienceSpace.Xs))
