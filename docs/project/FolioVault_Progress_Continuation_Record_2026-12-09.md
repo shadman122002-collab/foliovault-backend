@@ -197,3 +197,15 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Updated `docs/ui-references/VAULT_VISUAL_DIRECTION.md` with the FAVIMG screenshot interpretation: rainforest + matching pale sage/opal gradient + bounded glass in Light Mode, while preserving G3/G4 readability and Blue System Core separation.
 - Updated the 29-image traceability matrix to reflect the current route/photo mapping.
 - PR #8 remains draft/open/unmerged; `main` and production unchanged. No build, tests, lint, CI dispatch, APK, deployment or device acceptance was intentionally started. Continue from this exact head.
+
+
+ 
+## Source-review continuation — 2026-12-09 (latest)
+
+- Latest verified code head entering this checkpoint: `253d2d7fcd60d79209a05d1b5af57a0138e33608` (branch remains isolated; PR #8 draft/open/unmerged).
+- Normalized the page-theme inventory to 20 actual destinations. Recipient's profile destination opens a local device-profile surface, so it now uses `RECIPIENT_DEVICES`; removed the unused `RECIPIENT_PROFILE` palette entry.
+- 20/20 theme destinations now have palette, gradient, glass-accent and root-route mappings.
+- Corrected four light-theme secondary accent colors after a proper sRGB WCAG contrast calculation found them below 4.5:1 with white labels. Recalculation of primary/secondary white-label pairings, tertiary ink, page surfaces and container text found no remaining source palette pair below 4.5:1. This is source-calculated only, not rendered/photographic WCAG acceptance.
+- Owner Devices list no longer caps document-title text at two lines; long source document names can expand and wrap.
+- Rechecked all 28 Kotlin files in `ui/experience/`: no TODO/FIXME/NotImplemented markers, empty click handlers or duplicate imports in the reviewed set. This remains a static source scan, not a compile or runtime test.
+- No Gradle/build/lint/unit/UI/instrumented tests, emulator, CI dispatch, APK, deployment, production migration or device acceptance was run. Continue the UI-first freeze until the complete design milestone is complete.
