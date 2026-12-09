@@ -1295,16 +1295,39 @@ def test_document_grant_ban_isolated_from_other_documents_and_reversible():
         )
         assert allowed.status_code == 200, allowed.text
 
+        revoked = client.post(
+            f"/api/v1/owner/devices/{first_device}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200, revoked.text
+        blocked_reissue = client.post(
+            f"/api/v1/owner/documents/{first_doc}/activation-code",
+            headers=owner_headers,
+        )
+        assert blocked_reissue.status_code == 403
+        assert blocked_reissue.json()["detail"]["code"] == "DOCUMENT_GRANT_BANNED"
+
         unbanned = client.post(
             f"/api/v1/owner/devices/{first_device}/document-unban",
             headers=owner_headers,
         )
         assert unbanned.status_code == 200, unbanned.text
-        restored = client.get(
-            first_path,
-            headers=_sign_pop_headers(private_key, first_device, first_token, "GET", first_path),
+        reissued = client.post(
+            f"/api/v1/owner/documents/{first_doc}/activation-code",
+            headers=owner_headers,
         )
-        assert restored.status_code == 200, restored.text
+        assert reissued.status_code == 200, reissued.text
+        reactivated = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": reissued.json()["activation_code"],
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Shared handset — restored grant",
+            },
+        )
+        assert reactivated.status_code == 200, reactivated.text
 
 
 def test_global_device_ban_blocks_other_document_grants_and_activation_until_unbanned():
