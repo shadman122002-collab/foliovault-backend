@@ -154,9 +154,15 @@ fun FolioVaultExperienceRoot(
     ownerViewModel: OwnerViewModel,
     recipientViewModel: RecipientViewModel,
     renderHeavyVisuals: Boolean = true,
+    startAtWelcomeForTests: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    var workspace by rememberSaveable { mutableStateOf(FolioExperienceWorkspace.CONNECTION.name) }
+    var workspace by rememberSaveable {
+        mutableStateOf(
+            if (startAtWelcomeForTests) FolioExperienceWorkspace.WELCOME.name
+            else FolioExperienceWorkspace.CONNECTION.name,
+        )
+    }
     var ownerDestination by rememberSaveable { mutableStateOf(FolioOwnerDestination.OVERVIEW.id) }
     var ownerAuthorizationRevealPending by rememberSaveable { mutableStateOf(false) }
     var ownerTransientRoute by rememberSaveable { mutableStateOf("") }
