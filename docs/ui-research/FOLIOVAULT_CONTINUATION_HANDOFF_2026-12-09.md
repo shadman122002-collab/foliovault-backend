@@ -253,16 +253,48 @@ After the Gate 2 source review was closed, a non-destructive attempt was made to
 
 The blocker is the build environment/retrieval path, not a confirmed Kotlin or Gradle build failure. Do not infer either a pass or a source compile failure. Keep PR #8 draft and unmerged until Gate 3/5 evidence exists.
 
+## 6J. Gate 3 source-level accessibility, resource and workflow preparation (9 December 2026)
+
+This continuation performed measurable source checks and made targeted corrections, but it does **not** close Gate 3 because the required rendered Android evidence is still unavailable.
+
+### Source changes
+- `FolioExperienceNaturalPhoto.kt`: an `AtomicReference` temporarily owns each decoded native bitmap until it is transferred into Compose state. A cancelled effect recycles an untransferred decode rather than orphaning the native allocation. The existing HTTPS-only, no-redirect, 12 MiB response cap, 1600 px decode bound, RGB_565, RAM-only/no-disk-cache behavior and gradient fallback remain.
+- `FolioVaultExperienceTokens.kt` and `FolioExperienceStateSurfaces.kt`: success, warning and error status banners now use opaque G3 containers so contrast does not depend on the photo/gradient behind the message. Loading/empty/error title labels are exposed as semantic headings.
+- Explicit 48 dp minimums were applied to the Owner passphrase visibility action, Owner activity/document refresh actions, Owner device refresh, and Recipient notification refresh. Their existing content descriptions were retained.
+- The source audit verified the Reader lamp and page-list geometry keeps the physical lamp in its separately reserved header; the page image remains an unmodified server-rendered bitmap.
+- Reduced-motion source review confirmed the Reader lamp, vault camera approach, authorization reveal and workspace transitions snap to their target state when Android's animator-duration setting is zero. Procedural vault material instances are released with their remembered composition lifecycle.
+- Welcome and workspace nature photographs were traced to the source/license manifest (Sergey Pesterev / Martina Nette, Unsplash). Device crop and memory measurements remain open.
+
+### Executable acceptance checks added (not yet executed)
+- `FolioVaultRobolectricTest.kt`: verifies the compact Documents tab's measured semantic hit region is at least 48 dp and that the active Compose token pairs meet 4.5:1 contrast on the specified opaque backgrounds.
+- `FolioVaultRendererInstrumentedTest.kt`: after the procedural portal becomes visible, captures a real Android emulator screenshot to the app cache for export by CI.
+- `.github/workflows/android-validation.yml`: installs Android API 37 and Build-Tools 37.x for `compileSdk 37`, uses the checked-in Gradle wrapper (9.9.2), and runs emulator instrumented tests on API 36 to match `targetSdk 36`. The workflow exports the Welcome screenshot alongside logs and test reports.
+- `.github/workflows/ui-acceptance.yml`: adds a PR-scoped Gate 3 workflow for the isolated work branch and PR to `main`; it does not invoke the full backend A-to-Z workflow.
+
+### Measured source-level contrast
+Ratios were calculated from the actual theme/token sRGB colors using the WCAG relative-luminance formula. Examples: primary text/porcelain 12.56:1; secondary text/variant 7.99:1; success banner 5.90:1; warning banner 5.68:1; danger banner 5.60:1; ink tertiary/Reader canvas 4.99:1. The added Robolectric assertion makes these comparisons executable, but it has not yet run.
+
+### CI runner-allocation blocker
+The new Gate 3 workflow was triggered twice (run IDs `48247444577` and `48248264642`). Both runs ended in failure after approximately three seconds. GitHub's job records for both show `runner_id=0`, no runner name, no executed steps and no downloadable artifacts/logs. The step-summary endpoint returned no steps; the job-log endpoint returned a missing-blob error. This establishes that the acceptance job did not reach a runner/step execution. It is **not** a Kotlin/Gradle compile failure and provides no test, APK or screenshot result. The exact GitHub-side scheduling/dispatch cause is not available from the returned metadata and must not be guessed.
+
+The first attempt used API 37 for the emulator; the workflow has since been aligned to API 36 for the app's target behavior, while retaining API 37 compile platform and Build-Tools installation. The second attempt failed in the same pre-runner state. Do not infer that the SDK, Gradle wrapper, test source or app failed to compile.
+
+- Latest observed branch commit when this note was prepared: `c640f01265ad33623593dc2ed2f602275ea92c95`.
+- PR #8 remains open, draft and unmerged; `main` remains untouched.
+- No successful Android build, lint, Robolectric test, emulator test, APK or rendered screenshot has been produced.
+
+**Gate 3 status: not accepted.** Source-level accessibility/resource checks and CI/screenshot preparation are recorded; rendered visual comparison, actual TalkBack/focus behavior, font-scale and layout behavior, fold/unfold geometry, frame-time/RAM measurements and runtime screenshot/recents validation still require an allocated Android runner and rendered/device evidence.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on all 28 active `ui/experience/` Kotlin files. After the duplicate-import correction, the scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports or imports from the rejected UI packages. These are static source inspections only.
 
-**Not run in this source phase:** Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation tests, backend pytest, CI, emulator/rendered screenshots, APK assembly, install verification, physical-device tests, deployment or production migrations. Gate 2 source review is complete; Gate 3 rendered visual, accessibility, responsive and performance acceptance is the next required verification stage.
+**Not completed:** no successful Gradle build, Kotlin compilation, lint, Android unit/UI/instrumentation test, backend pytest, CI job step, emulator screenshot, APK assembly, install verification, physical-device test, deployment or production migration exists. Two Gate 3 workflow runs were created but failed before any runner/step started; their failure is not a source compilation result.
 
 Gate status must not be overstated:
 - Gate 1: cross-OS research, reference traceability and design-decision documents exist; retain final source-to-decision traceability review.
 - Gate 2: Owner/Recipient UI source implementation and source-level traceability review are complete as of 9 December 2026. This is a source milestone only; it does not certify compilation, rendered visual fidelity, runtime accessibility, performance or device behavior. Gate 3 remains not accepted.
-- Gate 3: not accepted; requires rendered comparisons, responsive/accessibility/performance review and the relevant evidence.
+- Gate 3: not accepted. Source-level contrast, semantics, explicit touch-target, adaptive-layout and reduced-motion checks have been added; the CI workflow and screenshot capture are prepared, but both runs failed before runner allocation. Rendered reference comparisons, runtime TalkBack/focus/font-scale/fold/animation/performance and security screenshots remain unverified.
 - Gate 4: source-level backend/API functionality exists for several advanced flows, but deployment/migration/integration verification remains outstanding.
 - Gate 5: frozen; do not begin until Gate 2 is complete and UI acceptance is ready.
 - Gate 6: not started; requires scoped, authorized professional assessment, findings, fixes and retest evidence.
