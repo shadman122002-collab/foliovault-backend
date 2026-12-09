@@ -577,7 +577,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                         key_security_level=d.key_security_level,  # type: ignore[arg-type]
                         device_label=d.device_label,
                         is_revoked=d.is_revoked,
-                        is_document_banned=d.is_document_banned,
+                        is_document_banned=(doc.is_recipient_banned or d.is_document_banned),
                         is_global_device_banned=db.scalar(
                             select(GlobalDeviceBan.id).where(
                                 GlobalDeviceBan.key_fingerprint == d.key_fingerprint.upper(),
