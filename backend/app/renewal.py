@@ -15,6 +15,8 @@ from app.security import (
     AuthorizedOwnerContext,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
+    ensure_document_grant_not_banned,
 )
 
 
@@ -62,6 +64,8 @@ def renewal_access_window_or_raise(
             },
         )
     document = locked_document
+    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_document_grant_not_banned(device)
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
@@ -276,6 +280,8 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_document_grant_not_banned(device)
     if device.is_revoked or not document.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
