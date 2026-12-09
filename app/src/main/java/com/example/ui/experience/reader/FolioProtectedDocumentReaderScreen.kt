@@ -689,7 +689,12 @@ private fun FolioReaderPageViewport(
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compactViewport = maxHeight < 460.dp
+        val lampWidth = if (compactViewport) 72.dp else 96.dp
+        val lampHeight = if (compactViewport) 96.dp else 128.dp
+        val lampReservedHeight = lampHeight + 16.dp
+
         FolioG4ReadingCanvas(
             modifier = Modifier.fillMaxSize(),
             backgroundColor = Color.Transparent,
@@ -702,7 +707,7 @@ private fun FolioReaderPageViewport(
                 // Reserve the full hanging-lamp and light-bloom area above the page.
                 // The lamp must never be composited over the protected PDF image.
                 contentPadding = PaddingValues(
-                    top = 140.dp,
+                    top = lampReservedHeight,
                     bottom = FolioExperienceSpace.Xl,
                 ),
                 verticalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Md),
@@ -743,7 +748,7 @@ private fun FolioReaderPageViewport(
                 FolioG1SignatureSurface(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 72.dp)
+                        .padding(top = if (compactViewport) 48.dp else 72.dp)
                         .widthIn(max = 250.dp),
                     contentPadding = PaddingValues(horizontal = FolioExperienceSpace.Md, vertical = 10.dp),
                 ) {
@@ -770,6 +775,8 @@ private fun FolioReaderPageViewport(
             warmth = lampWarmth,
             intensity = if (viewer.isPrivacyVeilActive) 0f else lampIntensity,
             isOn = lampProgress > 0.12f && lampIntensity > 0.01f && !viewer.isPrivacyVeilActive,
+            width = lampWidth,
+            height = lampHeight,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = FolioExperienceSpace.Lg, top = FolioExperienceSpace.Xs),
@@ -1387,11 +1394,13 @@ private fun FolioPhysicalLamp(
     warmth: Float,
     intensity: Float,
     isOn: Boolean,
+    width: Dp = 96.dp,
+    height: Dp = 128.dp,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .size(width = 96.dp, height = 128.dp)
+            .size(width = width, height = height)
             .semantics {
                 contentDescription = "Hanging reading lamp"
                 stateDescription = when {
