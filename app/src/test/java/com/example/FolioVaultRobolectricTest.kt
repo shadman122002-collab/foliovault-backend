@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -34,6 +36,7 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
+import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
 import com.example.ui.experience.layout.FolioExperienceNavigationItem
@@ -47,6 +50,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.math.pow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -522,6 +526,17 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("Home").assertIsDisplayed()
         composeRule.onNodeWithText("Selected workspace: home").assertIsDisplayed()
+        val documentsTab = composeRule
+            .onNodeWithContentDescription("Documents")
+            .fetchSemanticsNode()
+        val documentsTabHeight = with(composeRule.density) {
+            documentsTab.boundsInRoot.height.toDp()
+        }
+        assertTrue(
+            "Compact navigation tabs must expose at least a 48 dp touch target.",
+            documentsTabHeight >= 48.dp,
+        )
+
         composeRule.onNodeWithText("Files").performClick()
         composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
     }
@@ -553,6 +568,34 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `status and content colors meet WCAG AA on opaque surfaces`() {
+        var testedPairs: List<Pair<Color, Color>>? = null
+        composeRule.setContent {
+            FolioVaultExperienceTheme {
+                testedPairs = listOf(
+                    FolioExperienceColors.InkPrimary to FolioExperienceColors.SurfacePorcelain,
+                    FolioExperienceColors.InkSecondary to FolioExperienceColors.SurfaceMist,
+                    FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
+                    FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
+                    FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
+                    FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
+                    FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
+                )
+                Text("FolioVault contrast audit")
+            }
+        }
+        composeRule.waitForIdle()
+
+        checkNotNull(testedPairs).forEachIndexed { index, (foreground, background) ->
+            val ratio = contrastRatio(foreground, background)
+            assertTrue(
+                "Color pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
+                ratio >= 4.5,
+            )
+        }
+    }
+
+    @Test
     fun `zero based experience light theme renders content`() {
         composeRule.setContent {
             FolioVaultExperienceTheme {
@@ -562,4 +605,26 @@ class FolioVaultRobolectricTest {
 
         composeRule.onNodeWithText("FolioVault current theme").assertIsDisplayed()
     }
+}
+
+private fun contrastRatio(foreground: Color, background: Color): Double {
+    fun linearize(channel: Float): Double {
+        val value = channel.toDouble()
+        return if (value <= 0.04045) {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).pow(2.4)
+        }
+    }
+
+    fun relativeLuminance(color: Color): Double =
+        0.2126 * linearize(color.red) +
+            0.7152 * linearize(color.green) +
+            0.0722 * linearize(color.blue)
+
+    val first = relativeLuminance(foreground)
+    val second = relativeLuminance(background)
+    val lighter = maxOf(first, second)
+    val darker = minOf(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
 }
