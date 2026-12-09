@@ -67,6 +67,7 @@ private fun folioPagePalette(theme: FolioExperiencePageTheme): FolioPagePalette 
     FolioExperiencePageTheme.OWNER_ACCESS -> FolioPagePalette(Color(0xFF80546B), Color(0xFF765F82), Color(0xFFB59EB7), Color(0xFFF7F1F3), Color(0xFFFFFCFD), Color(0xFFF0E7ED), Color(0xFFEEDDE6))
     FolioExperiencePageTheme.OWNER_OVERVIEW -> FolioPagePalette(Color(0xFF315E49), Color(0xFF52775E), Color(0xFF91AA83), Color(0xFFF1F5EF), Color(0xFFFCFEFA), Color(0xFFE5EEE4), Color(0xFFDCE9DC))
     FolioExperiencePageTheme.OWNER_DOCUMENTS -> FolioPagePalette(Color(0xFF3F674F), Color(0xFF667D55), Color(0xFFA5B98E), Color(0xFFF2F5EF), Color(0xFFFCFDF9), Color(0xFFE7EDE2), Color(0xFFDDE9D9))
+    FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL -> FolioPagePalette(Color(0xFF456B50), Color(0xFF6C815C), Color(0xFFA9BC92), Color(0xFFF1F5EF), Color(0xFFFCFDF9), Color(0xFFE6EEE3), Color(0xFFDDE9DB))
     FolioExperiencePageTheme.OWNER_UPLOAD -> FolioPagePalette(Color(0xFF28647A), Color(0xFF3E7580), Color(0xFF91BAC6), Color(0xFFF0F5F6), Color(0xFFFCFEFF), Color(0xFFE3EEF1), Color(0xFFD7E9EE))
     FolioExperiencePageTheme.OWNER_DEVICES -> FolioPagePalette(Color(0xFF365F83), Color(0xFF527895), Color(0xFF91B2C8), Color(0xFFF1F5F8), Color(0xFFFCFDFF), Color(0xFFE5EDF3), Color(0xFFDCE8F0))
     FolioExperiencePageTheme.OWNER_SECURITY -> FolioPagePalette(Color(0xFF465C7D), Color(0xFF5E718E), Color(0xFF9EACC2), Color(0xFFF2F4F8), Color(0xFFFCFDFF), Color(0xFFE8EBF2), Color(0xFFDFE5F0))
