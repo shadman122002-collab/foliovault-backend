@@ -105,3 +105,17 @@ No successful compile/test/lint/APK is claimed after these repairs. Exact next g
 
 ### Exact next action
 Confirm that GitHub Actions has started validation for `fa493450f2e8afcae196c75274006f20a0b67ab1`; inspect the next Android and backend job results, fix any new failures, and continue the release gates. Do not publish an APK until all required checks pass.
+
+
+## Android startup acceptance repair — 2026-12-09 (current continuation)
+
+- Inspected the failed emulator run `48309463734`. Its 3 failures were all stale startup expectations: tests expected the old Welcome-first route ("Choose your workspace", then Owner/Recipient buttons), while the implemented product intentionally starts with the first-run Connection Setup stage and opens Welcome only after the server health check succeeds. The source flow was consistent with the current product design; the tests were testing the retired entry sequence.
+- Added a debug-build-only `EXTRA_START_AT_WELCOME_FOR_TESTS` entry point, gated by `BuildConfig.DEBUG`, to isolate Owner/Recipient route tests from the external server-health prerequisite. Release builds cannot use this bypass and continue to start at Connection Setup. It does not skip Owner authentication or Recipient activation.
+- Updated the startup instrumented test to assert Connection Setup, the server URL field and Continue control, and wait for Compose route semantics before asserting/clicking. Owner and Recipient route tests explicitly start at Welcome using the debug-only flag.
+- Updated the 3D renderer instrumented test to launch the Welcome scene explicitly with the normal renderer, while retaining the screenshot capture used by CI.
+- Code commits: `f43f7f78280fdbf4f1bf43adcb34b47fcbfa833c` (MainActivity), `09cae5344cb064cf1e0ef28dce61114571687e8b` (experience root), `9e85ef396ee70ee499d2e5934084fbb7e6f83e0f` (startup tests), `b17e2b0dee346b76dd8f4cfa4936c84d514a01f9` (renderer test), and `da28912af3ec083dce03ab216255044a7e33acd6` (wait for Compose semantics before assertions).
+- Latest code head at the time of this record: `da28912af3ec083dce03ab216255044a7e33acd6`; branch remains `work/folio-ui-source-completion-20261209`; PR #8 remains draft/open/unmerged; `main` remains untouched.
+- PR validation run `48328759200` (#70) has allocated hosted runners. Backend compilation, backend tests and Alembic migration validation have all passed. Android toolchain setup has passed; the combined Android lint, Robolectric and debug APK task is still running. Emulator tests have not started yet. Do not claim Android pass or APK readiness until the complete job and emulator stage finish.
+
+### Exact resume point
+Poll run `48328759200`. If Android lint/Robolectric/APK assembly fails, inspect the diagnostic artifact and job log, repair the underlying source/test issue on the same isolated branch, and rerun. If it passes, verify all instrumented tests, the real Welcome renderer screenshot and the exported artifacts. Then continue the remaining Gate 3 visual/accessibility/responsive/performance checks and subsequent release gates. Keep PR #8 draft/unmerged and `main` unchanged.
