@@ -510,6 +510,7 @@ fun FolioVaultExperienceRoot(
     val naturalPhotoVariant = when {
         !renderHeavyVisuals -> null
         recipientState.viewer.isOpen -> null
+        recipientState.isPreparingDocument -> null
         recipientState.activationRevealPending || ownerAuthorizationRevealPending -> null
         selectedWorkspace == FolioExperienceWorkspace.WELCOME ->
             FolioNaturalPhotoVariant.WELCOME_LAKE
