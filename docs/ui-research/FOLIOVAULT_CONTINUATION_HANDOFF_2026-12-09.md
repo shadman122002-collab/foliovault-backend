@@ -379,3 +379,10 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 - The Robolectric contrast-test source now iterates all 23 route/state palettes and records 14 colour-pair checks per theme, including semantic on-colours, stable G3/G4 surfaces and status containers.
 - Static sRGB source audit after the palette corrections found no pair below 4.5:1. The updated test was not run; CI/build/test/APK remain frozen until full UI source completion. Photo/gradient composite and rendered/device contrast remain Gate 3 work.
 - Latest verified branch head: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
+
+
+## Adaptive navigation test-source coverage — 2026-12-09
+- Source tests now assert the navigation hit area is at least 48 dp across compact phone, medium window, expanded window, vertical book-fold, horizontal tabletop-fold and short-landscape layouts.
+- Added a 2.0 font-scale compact-navigation source test, checking that navigation label, content, accessible hit area and destination change remain available.
+- No tests/build/lint/CI/emulator/APK were executed. These are pending test cases, not passed results.
+- Latest source commit: `903f7016347cfe9ba22440ddfe1b084a6e8c6590`.
