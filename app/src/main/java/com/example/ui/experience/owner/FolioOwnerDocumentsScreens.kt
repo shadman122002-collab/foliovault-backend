@@ -108,6 +108,7 @@ fun FolioOwnerOverviewScreen(
                     IconButton(
                         onClick = onOpenActivity,
                         enabled = !state.isBusy,
+                        modifier = Modifier.size(FolioExperienceSpace.MinimumTouchTarget),
                     ) {
                         Icon(
                             Icons.Outlined.NotificationsNone,
