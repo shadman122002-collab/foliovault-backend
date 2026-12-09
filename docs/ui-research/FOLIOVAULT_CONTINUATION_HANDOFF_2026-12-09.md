@@ -232,6 +232,21 @@ A further geometry review found that removing the page-level color overlay was n
 - Code commit: `389a73652c9ec15137d482340ff6e9d0a4d3b783`
 - Verification: source read-back and geometry arithmetic only. Fold/resize rendering and lamp/page visual clearance remain unverified at runtime; no tests or builds were run.
 
+## 6H. Owner/Recipient UI source completion review
+
+The full `ui/experience/` package was fetched and inspected across all 28 Kotlin source files. The source pass covered Owner/Recipient destinations, navigation/back transitions, role isolation, state-to-ViewModel/API wiring, actual loading/empty/error/stale/busy/success states, confirmation actions, retained selections, Reader preparation and protected-page lifecycle, profile/avatar local storage, upload ownership, notification/chat/renewal/device actions, responsive/fold layout source, text input/IME behavior, semantics and minimum touch-target tokens.
+
+Targeted corrections made during this final pass:
+- Removed a duplicate `rememberSaveable` import from `recipient/FolioRecipientChatScreens.kt` (commit `4d37122161ab663d303cf6c30320df125d88ef43`).
+- Clarified Recipient activity's true-empty notification message (commit `ac997bf18e4cea1f0d069115e359ad90da3c50fd`).
+- Renamed the Recipient detail value label to “Keystore security level” so it does not imply that the displayed value is the key (commit `0bc7aafad06edcb799ea333fb3061d972822d3c1`).
+- Re-ran the source scan across the package: no TODO/FIXME/NotImplemented markers, empty `onClick = {}` handlers, duplicate imports, or imports from the rejected UI packages were found after the correction.
+- Verified Owner dashboard metrics are computed from loaded document counts, bound-device counts, distinct recipient labels and returned PDF byte sizes. Recipient folder groupings are derived from real grants/labels. No remote-folder CRUD, OS push, AI, fabricated storage quota or invented preparation progress is surfaced.
+- Verified upload progress is derived from bytes sent; server PDF preparation progress is read from server-reported percent and prepared/total page counts. On an upload failure, the selected URI remains available for retry; its persisted read permission is released on success or actual route exit. There is no user-facing mid-transfer cancel operation in the current ViewModel/API contract, so the UI does not display a misleading cancel control.
+- Verified text uses scalable `sp` typography, form routes account for safe drawing/IME insets and scroll, labelled credential fields expose semantics, and the adaptive navigation defines 48 dp minimum touch targets. Physical font-scale, keyboard/focus, fold and touch behavior still require rendered/runtime acceptance.
+
+**Gate 2 — source implementation review: complete.** This status is limited to the inspected source. It is not a compile result or a sign-off for visual/runtime acceptance.
+
 ## 7. Verification boundary and current status
 
 A GitHub read-back/source scan was performed on the active `ui/experience/` source files. The scan found no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in those 28 files. The updated Reader file has balanced delimiter counts in a text-level check and no imports from the rejected UI packages. These are source inspections only.
@@ -240,7 +255,7 @@ A GitHub read-back/source scan was performed on the active `ui/experience/` sour
 
 Gate status must not be overstated:
 - Gate 1: cross-OS research, reference traceability and design-decision documents exist; retain final source-to-decision traceability review.
-- Gate 2: complete Owner/Recipient source implementation is under final source completeness review; the new break reminder is now represented. Do not label the full UI gate complete until every required screen, state and interaction has been checked against the governing sources and current API.
+- Gate 2: Owner/Recipient UI source implementation and source-level traceability review are complete as of 9 December 2026. This is a source milestone only; it does not certify compilation, rendered visual fidelity, runtime accessibility, performance or device behavior. Gate 3 remains not accepted.
 - Gate 3: not accepted; requires rendered comparisons, responsive/accessibility/performance review and the relevant evidence.
 - Gate 4: source-level backend/API functionality exists for several advanced flows, but deployment/migration/integration verification remains outstanding.
 - Gate 5: frozen; do not begin until Gate 2 is complete and UI acceptance is ready.
@@ -250,7 +265,7 @@ Gate status must not be overstated:
 ## 8. Strict execution rules on resume
 
 1. Resume from this active working branch and verify its current head before changes.
-2. Never work around the testing freeze by running a build, compile, lint, test, CI, APK or deployment early.
+2. Gate 2 source review is complete. Proceed only through the planned Gate 3 section-wise visual, accessibility, responsive and performance acceptance; fix findings before the final full CI. Do not claim results that have not been produced.
 3. Do not change `main`, merge, deploy, apply production migrations, alter production secrets or perform destructive storage actions without the user's explicit authorization.
 4. Do not claim a third-party penetration test, visual acceptance, runtime correctness or physical-device acceptance without evidence.
 5. Never invent progress percentages, ETAs, test outcomes or product capabilities.
