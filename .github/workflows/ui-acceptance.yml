@@ -1,0 +1,38 @@
+name: Android UI acceptance (Gate 3)
+
+on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - ".github/workflows/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - ".github/workflows/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-ui-acceptance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-ui-acceptance:
+    name: Android lint, Robolectric, emulator and debug APK
+    uses: ./.github/workflows/android-validation.yml
+    with:
+      run_unit_tests: true
+      run_instrumented_tests: true
