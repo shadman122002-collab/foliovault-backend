@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 
 enum class FolioNaturalPhotoVariant {
     WELCOME_LAKE,
@@ -63,68 +64,80 @@ fun FolioExperienceNaturalPhoto(
     LaunchedEffect(sourceUrl) {
         bitmap?.takeIf { !it.isRecycled }?.recycle()
         bitmap = null
-        val loaded = withContext(Dispatchers.IO) {
-            var connection: HttpURLConnection? = null
-            try {
-                val url = URL(sourceUrl)
-                require(url.protocol.equals("https", ignoreCase = true)) {
-                    "Natural photo source must use HTTPS."
-                }
-                connection = (url.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 3500
-                    readTimeout = 4500
-                    instanceFollowRedirects = false
-                    useCaches = false
-                }
-                connection.connect()
-                require(connection.url.protocol.equals("https", ignoreCase = true)) {
-                    "Natural photo redirects must remain HTTPS."
-                }
-                require(connection.responseCode in 200..299) { "Natural photo request failed." }
-                require(connection.contentType?.startsWith("image/") == true) {
-                    "Natural photo source did not return an image."
-                }
-                val encodedImage = connection.inputStream.use { input ->
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var totalBytes = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        totalBytes += count
-                        require(totalBytes <= MAX_NATURAL_PHOTO_BYTES) {
-                            "Natural photo source exceeded the in-memory image budget."
-                        }
-                        output.write(buffer, 0, count)
+        // withContext can be cancelled after a native Bitmap has been decoded but before
+        // its result is resumed on the UI dispatcher. Keep an explicit temporary owner
+        // so that this cancellation window cannot orphan the native allocation.
+        val decodedBitmap = AtomicReference<Bitmap?>(null)
+        try {
+            val loaded = withContext(Dispatchers.IO) {
+                var connection: HttpURLConnection? = null
+                try {
+                    val url = URL(sourceUrl)
+                    require(url.protocol.equals("https", ignoreCase = true)) {
+                        "Natural photo source must use HTTPS."
                     }
-                    output.toByteArray()
+                    connection = (url.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 3500
+                        readTimeout = 4500
+                        instanceFollowRedirects = false
+                        useCaches = false
+                    }
+                    connection.connect()
+                    require(connection.url.protocol.equals("https", ignoreCase = true)) {
+                        "Natural photo redirects must remain HTTPS."
+                    }
+                    require(connection.responseCode in 200..299) { "Natural photo request failed." }
+                    require(connection.contentType?.startsWith("image/") == true) {
+                        "Natural photo source did not return an image."
+                    }
+                    val encodedImage = connection.inputStream.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var totalBytes = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            require(totalBytes <= MAX_NATURAL_PHOTO_BYTES) {
+                                "Natural photo source exceeded the in-memory image budget."
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    val bounds = Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(encodedImage, 0, encodedImage.size, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+                    var sample = 1
+                    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
+                        sample *= 2
+                    }
+                    BitmapFactory.decodeByteArray(
+                        encodedImage,
+                        0,
+                        encodedImage.size,
+                        Options().apply {
+                            inSampleSize = sample
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                        },
+                    )?.also(decodedBitmap::set)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    connection?.disconnect()
                 }
-                val bounds = Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(encodedImage, 0, encodedImage.size, bounds)
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-                var sample = 1
-                while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
-                    sample *= 2
-                }
-                BitmapFactory.decodeByteArray(
-                    encodedImage,
-                    0,
-                    encodedImage.size,
-                    Options().apply {
-                        inSampleSize = sample
-                        inPreferredConfig = Bitmap.Config.RGB_565
-                    },
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            } finally {
-                connection?.disconnect()
             }
+            bitmap = loaded
+            if (loaded != null) decodedBitmap.compareAndSet(loaded, null)
+        } finally {
+            // A bitmap transferred to Compose is removed from this temporary owner.
+            // Any bitmap still held here belongs to the cancelled/failed effect.
+            decodedBitmap.getAndSet(null)
+                ?.takeIf { it !== bitmap && !it.isRecycled }
+                ?.recycle()
         }
-        bitmap?.takeIf { !it.isRecycled }?.recycle()
-        bitmap = loaded
     }
     Box(modifier) {
         bitmap?.takeIf { !it.isRecycled }?.let { photo ->
