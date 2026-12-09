@@ -180,3 +180,16 @@ No successful Gradle build, Kotlin compilation, lint, Android unit/Robolectric/i
 | `reader/FolioProtectedDocumentReaderScreen.kt` | `c368747e878b1d76aa9a9d60a16fc2839463c8b2` |
 
 The open draft review checkpoint is PR #8: https://github.com/shadman122001/foliovault-backend/pull/8. It is unmerged; its base is `main` at `0a725c339863fe0894871da14d546380b64aba87`.
+
+
+ 
+## 10. Current-session visual-system continuation (9 Dec 2026)
+
+- `FolioVaultExperienceTheme.kt` now defines 21 page palettes, including distinct Owner document-detail and Recipient document-detail themes.
+- `FolioVaultExperienceSurfaces.kt` maps all 21 destinations to their own gradient triplet and glass accent.
+- `FolioVaultExperienceRoot.kt` routes Owner transient document detail and Recipient library detail to those distinct themes.
+- The FAV reference `RefImg/fav.jpeg` is a 3840×2160 rainforest desktop UI screenshot; it informs the composition only and is not shipped as a wallpaper. The workspace photo is now a separately licensed Costa Rica rainforest image by Katherina Lipatnikova (Unsplash License); attribution is recorded in source.
+- Photo opacity/gradient strength has been raised for a more visible nature atmosphere on Welcome, Owner Overview/Documents and Recipient Home/My Folder. Dense content remains on stable surfaces; Reader remains photo-free.
+- Motion preference tracks animator-duration, transition-animation and window-animation scale settings.
+- Gate 3 workflow is manual-only until the complete UI milestone is ready for explicit verification.
+- These updates are source-level only. Phone/foldable/tablet/landscape/font-scale/TalkBack/motion/performance and rendered visual acceptance remain pending. No build/test/APK result is implied.
