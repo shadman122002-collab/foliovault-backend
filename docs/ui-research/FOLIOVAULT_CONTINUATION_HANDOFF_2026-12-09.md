@@ -314,3 +314,34 @@ Gate status must not be overstated:
 4. Do not claim a third-party penetration test, visual acceptance, runtime correctness or physical-device acceptance without evidence.
 5. Never invent progress percentages, ETAs, test outcomes or product capabilities.
 6. When a meaningful stage changes, add a dated successor handoff with commit/file evidence so another chat can resume without reconstructing decisions.
+
+
+ 
+## 2026-12-09 live continuation successor — per-page visual system and FAVIMG atmosphere
+
+Latest verified repository state:
+- `shadman122007/foliovault-backend`
+- Branch `work/folio-ui-source-completion-20261209`
+- PR #8 open, draft, unmerged; `main` untouched.
+- Head `153d466a7109adba8f273bc510bfbc271809b569`.
+
+Changes after the earlier handoff:
+1. Added 21 explicit destination palettes in `FolioVaultExperienceTheme.kt`; every destination has its own background/surface/accent palette.
+2. Added matching per-destination gradient triplets and glass accents in `FolioVaultExperienceSurfaces.kt`.
+3. Added dedicated Owner document-detail routing/theme and mapped Recipient document detail to `RECIPIENT_DOCUMENT`.
+4. Inspected `RefImg/fav.jpeg` from the user's `refimg.zip`: it is a rainforest desktop UI screenshot with forest scenery, emerald gradient and translucent green glass. It is reference-only, not a clean wallpaper.
+5. Switched the app's workspace photo variant to a real Costa Rica rainforest photograph by Katherina Lipatnikova (Manuel Antonio; Unsplash License, published 18 June 2025); recorded attribution. Increased visibility of Welcome/Owner/Recipient photo layers and their matching gradients. No screenshot UI is shipped as a background.
+6. Expanded motion preference observation to animator-duration, transition-animation and window-animation scale settings.
+7. Made the Gate 3 workflow manual-only (`workflow_dispatch`) with separate Android/backend toggles so routine PR updates do not launch validation before UI completion.
+
+Source scan: 21/21 page palette/gradient/glass mappings present; unique primary accents and source-calculated white-text contrast at least 4.5:1; detail-route mappings and photo variant references consistent; rejected legacy UI folders remain absent. These are static source checks only.
+
+No build, lint, unit/UI/Android test, emulator run, manual CI dispatch, APK, deployment or physical-device acceptance was intentionally performed in this continuation session. Do not infer runtime/rendered correctness.
+
+Still open:
+- Finish the complete screen-by-screen UI review and refine the FAVIMG-inspired rainforest + matching gradient + glass composition on each appropriate page.
+- Validate phone/foldable/tablet/landscape/resize, large text, accessibility/TalkBack/focus, reduced motion, photo contrast, performance and Reader/Lamp geometry after UI source completion.
+- Backend: document-specific permanent ban, separate global device ban, activation-code TTL correction 168h → 24h with atomic one-time use, server-verified anti-bot protection for Owner and Recipient.
+- Then follow the sequential gates: section-wise verification/fixes, full CI, security assessment, APK/install verification and user's physical-device acceptance.
+
+Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged and do not change `main` or production without explicit approval.
