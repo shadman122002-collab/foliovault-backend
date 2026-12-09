@@ -68,7 +68,7 @@ The Recipient library and My Folder must reflect actual grants. There is no conf
 | First-page gate and visible-page loading/retry | `FolioProtectedDocumentReaderScreen.kt` |
 | Per-page zoom and bounded pan; explicit controls | `FolioProtectedDocumentReaderScreen.kt` |
 | Privacy veil and resume path | `FolioProtectedDocumentReaderScreen.kt` plus ViewModel/Activity state |
-| Physical Lamp, cable/body motion and page illumination | `FolioProtectedDocumentReaderScreen.kt` |
+| Physical Lamp, cable/body motion and local bulb glow; PDF page pixels remain untouched | `FolioProtectedDocumentReaderScreen.kt` |
 | Warm Lamp / Bedtime Mode, warmth/intensity settings | `FolioProtectedDocumentReaderScreen.kt` |
 | Optional break reminder | `FolioProtectedDocumentReaderScreen.kt`; off by default, intervals 20/30/45/60 minutes, pauses during privacy veil, non-blocking and reader-local |
 
@@ -98,7 +98,7 @@ Reader page pixels remain the actual protected server-rendered pages. Do not blu
 
 ## 8. Source-level review result and remaining acceptance
 
-A source inspection of the 28 Kotlin files under `ui/experience/` found the expected Owner, Recipient, shared, vault and Reader composables, with no explicit TODO/FIXME/NotImplemented markers or empty `onClick = {}` callbacks in the inspected set. The updated Reader source was read back after the break-reminder change; its delimiter counts are balanced and it contains no imports from rejected UI packages.
+A source inspection of all 28 Kotlin files under `ui/experience/` found the expected Owner, Recipient, shared, vault and Reader composables. The latest full-package scan found no TODO/FIXME/NotImplemented markers, empty `onClick = {}` callbacks, duplicate imports, or imports from rejected UI packages. One duplicate `rememberSaveable` import in `FolioRecipientChatScreens.kt` was removed and read back. The Reader's protected-page image path and reserved lamp geometry were also read back. These are static source inspections only; they do not establish compilation or runtime behavior.
 
 This does **not** establish compilation, runtime behavior, visual fidelity, accessibility compliance, performance, API integration or device acceptance.
 
@@ -115,6 +115,8 @@ Still required before Gate 2 can be declared complete:
 
 
 ## 9. 9 December continuation deltas
+- `reader/FolioProtectedDocumentReaderScreen.kt`: the physical Warm Lamp no longer tints protected PDF pixels and now has responsive clearance above the continuous page list (72×96 dp/112 dp reserved below 460 dp viewport height; 96×128 dp/144 dp otherwise). Latest blob `c368747e878b1d76aa9a9d60a16fc2839463c8b2`, source commit `389a73652c9ec15137d482340ff6e9d0a4d3b783`. Geometry is source-reviewed; visual/runtime clearance remains for Gate 3.
+
 - `owner/FolioOwnerUploadScreen.kt` and `FolioVaultExperienceRoot.kt`: source URI permission is released on actual upload-route exit/session loss/provider rejection/upload acceptance, not on adaptive composition disposal; callback identity protects retained selection during fold/window reflow. Local buffer is zeroed on disposal. Latest blobs: `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` (upload) and `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` (root), code commit `6589df5318d55f750dd0e8836ac77e2f1de43c7d`. Runtime provider/reflow validation remains for Gate 3.
 
 - `MainActivity.kt`: `FLAG_SECURE` now also covers non-empty current/new Owner passphrase-rotation fields; authentication and session logic are unchanged. Latest source blob: `d5161a587d3d11611cc45e59bd6721744de6ce6d` (code commit `2eef9497154ffe6aec66611725d0a05110f2fd16`). Runtime screenshot/recents behavior remains for Gate 3.
@@ -134,13 +136,13 @@ Still required before Gate 2 can be declared complete:
 | Source | Blob SHA |
 |---|---|
 | `FolioVaultExperienceRoot.kt` | `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` |
+| `recipient/FolioRecipientChatScreens.kt` | `c5458dcb163c4005a0c04d4f7201bf7957f3201e` |
 | `owner/FolioOwnerUploadScreen.kt` | `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f` |
 | `MainActivity.kt` | `d5161a587d3d11611cc45e59bd6721744de6ce6d` |
-| `FolioVaultExperienceRoot.kt` | `0fdc290bbaaeb729ef4e50a9a5d0d7723fa350dd` |
 | `vault/FolioExperienceWelcome.kt` | `661ae541db752a41e5e8cf6740d31e4fb66f92f1` |
 | `vault/FolioExperienceAuthorizationReveal.kt` | `177a26a87aad01fba0c9700b991fd2a3f911dd89` |
 | `vault/FolioExperienceVaultPortal.kt` | `ae2eb34831f34efdb436dfccc237a4e366541718` |
 | `vault/FolioExperienceConnectionSetup.kt` | `2a57a0be675644a7542722c5b4bdfbf06aafb4b0` |
-| `reader/FolioProtectedDocumentReaderScreen.kt` | `c63ba4dd25e76a586abefd1981abf2b55e51165f` |
+| `reader/FolioProtectedDocumentReaderScreen.kt` | `c368747e878b1d76aa9a9d60a16fc2839463c8b2` |
 
 The open draft review checkpoint is PR #8: https://github.com/shadman122001/foliovault-backend/pull/8. It is unmerged; its base is `main` at `0a725c339863fe0894871da14d546380b64aba87`.
