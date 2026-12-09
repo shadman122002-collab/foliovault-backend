@@ -274,7 +274,8 @@ fun FolioExperienceScrollableContent(
 
 
 /**
- * A restrained water-drop/lens finish for nature-atmosphere scenes only.
+ * A restrained water-drop/lens finish for non-Reader ambient scenes, whether the
+ * G0 base is authentic scenery or the quiet pearl/opal gradient fallback.
  * It is a static highlight layer: no blur is faked, no content is intercepted,
  * and dense information surfaces remain responsible for their own contrast.
  */
