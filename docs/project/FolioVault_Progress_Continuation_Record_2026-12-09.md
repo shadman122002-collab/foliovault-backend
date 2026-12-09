@@ -143,7 +143,7 @@ Poll run `48328759200`. If Android lint/Robolectric/APK assembly fails, inspect 
 - A PR workflow run `48334914417` was automatically triggered while the project testing freeze was still recorded as active. Do not treat this as authorization to start further tests before Gate 2 is genuinely complete.
 - In that run, Android lint/Robolectric/debug APK assembly step completed successfully; the instrumented-test Kotlin compilation failed before tests executed because `FolioVaultRendererInstrumentedTest.kt` imported `PixelCopy` from the wrong package (`android.graphics.PixelCopy`).
 - Corrected the import to `android.view.PixelCopy` in commit `7418689f021b0e36dd9d019b4870ace6342d0aad`.
-- No rerun was initiated after this source fix. Instrumented UI acceptance remains unverified.
+- PR synchronization automatically created follow-up run `48339832470`; it ended `cancelled` before Android lint/Robolectric/instrumented execution. No post-fix test result exists. Instrumented UI acceptance remains unverified.
 - Backend security/API/migration validation job in that workflow completed successfully. This is workflow evidence for that commit only, not a substitute for the remaining backend security requirements or professional security assessment.
 
 ### Required next work
