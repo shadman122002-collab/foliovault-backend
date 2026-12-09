@@ -207,9 +207,9 @@ fun FolioExperienceMessage(
     }
     val background = when (kind) {
         FolioExperienceMessageKind.INFO -> FolioExperienceColors.SurfaceIce
-        FolioExperienceMessageKind.SUCCESS -> FolioExperienceColors.Success.copy(alpha = 0.09f)
-        FolioExperienceMessageKind.WARNING -> FolioExperienceColors.Warning.copy(alpha = 0.10f)
-        FolioExperienceMessageKind.ERROR -> FolioExperienceColors.Danger.copy(alpha = 0.08f)
+        FolioExperienceMessageKind.SUCCESS -> FolioExperienceColors.SuccessContainer
+        FolioExperienceMessageKind.WARNING -> FolioExperienceColors.WarningContainer
+        FolioExperienceMessageKind.ERROR -> FolioExperienceColors.DangerContainer
     }
 
     Surface(
