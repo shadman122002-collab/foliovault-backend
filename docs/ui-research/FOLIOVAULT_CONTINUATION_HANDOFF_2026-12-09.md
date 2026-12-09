@@ -196,12 +196,12 @@ Latest source blob identifiers at the source read-back: `FolioVaultExperienceRoo
 
 A final Reader source review found that the prior implementation drew a radial warm-light Canvas directly over each protected PDF page. The original bitmap was not mutated or written back, but the display overlay still changed the page's rendered appearance and conflicted with the G4 protected-reader invariant. The page-level light overlay and its now-unused imports/parameters have been removed.
 
-Warm Lamp remains functional as a Reader-environment control: it animates the physical lamp, adjusts its warmth/intensity, and changes the surrounding matte Reader backdrop. The protected page composable now presents the server-rendered bitmap without a page-level light/color overlay.
+Warm Lamp remains functional as a Reader-environment control: it animates the physical lamp and adjusts the bulb's warmth/intensity and local glow. The lamp occupies a reserved matte header above the page list; it does not tint, cover or otherwise alter protected PDF page pixels. The Reader page composable presents the server-rendered bitmap without a page-level light/color overlay.
 
 - File: `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
-- Latest blob after read-back: `c63ba4dd25e76a586abefd1981abf2b55e51165f`
-- Commit: `05efc03363673f576029ad9c694ea12ba3b2480c`
-- Verification: source read-back only. Rendered comparison and runtime interaction checks remain part of UI acceptance; no build or tests were run during the frozen source phase.
+- Latest blob after read-back: `c368747e878b1d76aa9a9d60a16fc2839463c8b2`
+- Latest source commit: `389a73652c9ec15137d482340ff6e9d0a4d3b783`
+- Verification: GitHub source read-back only. Rendered comparison and runtime interaction checks remain part of UI acceptance; no build or tests were run during the frozen source phase.
 
 ## 6E. Owner credential rotation screenshot protection
 
@@ -222,6 +222,15 @@ The upload cleanup callback is identity-checked by the root so a composition lea
 - Latest blobs after read-back: upload screen `662952b3e7e7abb3cf1ac8058cdadc8d69c15a5f`; root `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84`
 - Latest source change commit: `6589df5318d55f750dd0e8836ac77e2f1de43c7d`
 - Verification: GitHub source read-back and callback/route-path inspection only. Adaptive state restoration and provider permission behavior remain unverified at runtime; no build or tests were run.
+
+## 6G. Responsive Reader lamp/page separation
+
+A further geometry review found that removing the page-level color overlay was not enough: the physical lamp Canvas was still a sibling above the page viewport, and the prior 112 dp list header did not reserve its full 128 dp lamp footprint. The Reader viewport now uses its measured height to select a compact lamp (72 × 96 dp below 460 dp viewport height) or regular lamp (96 × 128 dp otherwise), and reserves the corresponding lamp height plus 16 dp before the first PDF page. This keeps the lamp and its local glow in the matte header instead of drawing over the first page. The visible-page loading badge also shifts upward on compact-height layouts.
+
+- File: `app/src/main/java/com/example/ui/experience/reader/FolioProtectedDocumentReaderScreen.kt`
+- Latest blob after read-back: `c368747e878b1d76aa9a9d60a16fc2839463c8b2`
+- Code commit: `389a73652c9ec15137d482340ff6e9d0a4d3b783`
+- Verification: source read-back and geometry arithmetic only. Fold/resize rendering and lamp/page visual clearance remain unverified at runtime; no tests or builds were run.
 
 ## 7. Verification boundary and current status
 
