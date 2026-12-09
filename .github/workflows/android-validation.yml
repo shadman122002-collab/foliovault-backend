@@ -57,7 +57,7 @@ jobs:
           sdkmanager --install "platform-tools" "platforms;android-36"
           build_tools_package="$(
             sdkmanager --list |
-              awk -F'|' '/build-tools;36\./ {
+              awk -F'|' '/build-tools;36\./ && $1 !~ /-(rc|alpha|beta|preview)/ {
                 gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1)
                 print $1
               }' |
@@ -70,7 +70,10 @@ jobs:
           fi
           echo "Installing $build_tools_package"
           sdkmanager --install "$build_tools_package"
+          # Avoid a false pipefail failure when sdkmanager closes stdin after accepting licenses.
+          set +o pipefail
           yes | sdkmanager --licenses
+          set -o pipefail
 
       - name: Check toolchain
         run: |
