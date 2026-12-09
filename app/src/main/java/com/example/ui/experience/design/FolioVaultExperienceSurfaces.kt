@@ -39,6 +39,7 @@ enum class FolioExperiencePageTheme {
     OWNER_ACCESS,
     OWNER_OVERVIEW,
     OWNER_DOCUMENTS,
+    OWNER_DOCUMENT_DETAIL,
     OWNER_UPLOAD,
     OWNER_DEVICES,
     OWNER_SECURITY,
@@ -66,6 +67,7 @@ private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (them
     FolioExperiencePageTheme.OWNER_ACCESS -> Color(0xFFE7C6D6)
     FolioExperiencePageTheme.OWNER_OVERVIEW -> Color(0xFF83A98C)
     FolioExperiencePageTheme.OWNER_DOCUMENTS -> Color(0xFF9BB68C)
+    FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL -> Color(0xFF88A47F)
     FolioExperiencePageTheme.OWNER_UPLOAD -> Color(0xFF8FC8D8)
     FolioExperiencePageTheme.OWNER_DEVICES -> Color(0xFF8BC0DD)
     FolioExperiencePageTheme.OWNER_SECURITY -> Color(0xFFA4B5D1)
@@ -141,6 +143,7 @@ fun FolioVaultAtmosphereGradient(
         FolioExperiencePageTheme.OWNER_ACCESS -> Triple(Color(0xFFE8CFDC), Color(0xFFD8D4EB), Color(0xFFB7E1E7))
         FolioExperiencePageTheme.OWNER_OVERVIEW -> Triple(Color(0xFFB8D1B7), Color(0xFFD9E5D5), Color(0xFFA8C9BE))
         FolioExperiencePageTheme.OWNER_DOCUMENTS -> Triple(Color(0xFFC2D7B9), Color(0xFFE1EAD8), Color(0xFFB4D3C9))
+        FolioExperiencePageTheme.OWNER_DOCUMENT_DETAIL -> Triple(Color(0xFFB8D0B1), Color(0xFFDDE8D7), Color(0xFFAED0C4))
         FolioExperiencePageTheme.OWNER_UPLOAD -> Triple(Color(0xFFAED6E5), Color(0xFFD5E8EF), Color(0xFFBFDDE4))
         FolioExperiencePageTheme.OWNER_DEVICES -> Triple(Color(0xFFB7D3E5), Color(0xFFDCE8F0), Color(0xFFB8CBDD))
         FolioExperiencePageTheme.OWNER_SECURITY -> Triple(Color(0xFFC4CEE3), Color(0xFFE1E5EF), Color(0xFFB8D3DE))
