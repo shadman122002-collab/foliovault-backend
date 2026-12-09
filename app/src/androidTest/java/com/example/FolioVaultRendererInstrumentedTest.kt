@@ -45,8 +45,9 @@ class FolioVaultRendererInstrumentedTest {
     }
 
     private fun captureWindowWithPixelCopy(): Bitmap {
-        val bitmap = scenario.onActivity { activity ->
-            Bitmap.createBitmap(
+        lateinit var bitmap: Bitmap
+        scenario.onActivity { activity ->
+            bitmap = Bitmap.createBitmap(
                 activity.window.decorView.width.coerceAtLeast(1),
                 activity.window.decorView.height.coerceAtLeast(1),
                 Bitmap.Config.ARGB_8888,
