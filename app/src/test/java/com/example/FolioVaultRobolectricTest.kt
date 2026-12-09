@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.security.keystore.KeyProperties
@@ -39,6 +40,8 @@ import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.experience.design.FolioExperienceColors
 import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
+import com.example.ui.experience.layout.FolioExperienceFoldInfo
+import androidx.window.layout.FoldingFeature
 import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
@@ -565,6 +568,72 @@ class FolioVaultRobolectricTest {
         composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
         composeRule.onNodeWithText("Documents").assertIsDisplayed()
         composeRule.onNodeWithText("Expanded workspace content").assertIsDisplayed()
+    }
+
+    @Test
+    fun `vertical separating fold uses a two-pane book workspace`() {
+        composeRule.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 800.dp)),
+            ) {
+                FolioVaultExperienceTheme {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = "home",
+                        onItemSelected = {},
+                        foldInfo = FolioExperienceFoldInfo(
+                            bounds = Rect(480, 0, 500, 800),
+                            orientation = FoldingFeature.Orientation.VERTICAL,
+                            state = FoldingFeature.State.HALF_OPENED,
+                            isSeparating = true,
+                            occlusionType = FoldingFeature.OcclusionType.FULL,
+                        ),
+                    ) {
+                        Text("Folded book workspace content")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        composeRule.onNodeWithText("Folded book workspace content").assertIsDisplayed()
+    }
+
+    @Test
+    fun `horizontal separating fold uses a tabletop workspace`() {
+        composeRule.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 900.dp)),
+            ) {
+                FolioVaultExperienceTheme {
+                    FolioExperienceAdaptiveScaffold(
+                        items = listOf(
+                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
+                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
+                        ),
+                        selectedItemId = "home",
+                        onItemSelected = {},
+                        foldInfo = FolioExperienceFoldInfo(
+                            bounds = Rect(0, 300, 1000, 320),
+                            orientation = FoldingFeature.Orientation.HORIZONTAL,
+                            state = FoldingFeature.State.HALF_OPENED,
+                            isSeparating = true,
+                            occlusionType = FoldingFeature.OcclusionType.FULL,
+                        ),
+                    ) {
+                        Text("Tabletop workspace content")
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        composeRule.onNodeWithText("Tabletop workspace content").assertIsDisplayed()
     }
 
     @Test
