@@ -26,7 +26,7 @@ import okhttp3.RequestBody
 import okio.Buffer
 import okio.BufferedSink
 import okio.ForwardingSink
-import okio.Okio
+import okio.buffer
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -612,7 +612,7 @@ class VaultRepository(
                     onProgress(writtenBytes, totalBytes)
                 }
             }
-            val bufferedSink = Okio.buffer(countingSink)
+            val bufferedSink = countingSink.buffer()
             delegate.writeTo(bufferedSink)
             bufferedSink.flush()
         }
