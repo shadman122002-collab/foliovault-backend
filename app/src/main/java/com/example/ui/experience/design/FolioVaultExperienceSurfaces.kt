@@ -61,25 +61,25 @@ val LocalFolioExperiencePageTheme = staticCompositionLocalOf {
 }
 
 private fun pageGlassAccent(theme: FolioExperiencePageTheme): Color = when (theme) {
-    FolioExperiencePageTheme.CONNECTION,
-    FolioExperiencePageTheme.OWNER_DEVICES,
-    FolioExperiencePageTheme.OWNER_SECURITY,
-    FolioExperiencePageTheme.RECIPIENT_DEVICES,
-    FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Color(0xFF8BC9E5)
+    FolioExperiencePageTheme.CONNECTION -> Color(0xFF8BC9E5)
     FolioExperiencePageTheme.WELCOME -> Color(0xFF9ADCE7)
-    FolioExperiencePageTheme.OWNER_ACCESS,
-    FolioExperiencePageTheme.RECIPIENT_ACCESS,
-    FolioExperiencePageTheme.OWNER_PROFILE,
-    FolioExperiencePageTheme.RECIPIENT_PROFILE -> Color(0xFFE7C6D6)
-    FolioExperiencePageTheme.OWNER_MESSAGES,
-    FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Color(0xFFCFC7E9)
-    FolioExperiencePageTheme.OWNER_ACTIVITY,
-    FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Color(0xFFE7D8BC)
-    FolioExperiencePageTheme.OWNER_UPLOAD -> Color(0xFFB5DCE8)
-    FolioExperiencePageTheme.OWNER_OVERVIEW,
-    FolioExperiencePageTheme.OWNER_DOCUMENTS,
-    FolioExperiencePageTheme.RECIPIENT_HOME,
-    FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Color(0xFFB9D4C2)
+    FolioExperiencePageTheme.OWNER_ACCESS -> Color(0xFFE7C6D6)
+    FolioExperiencePageTheme.OWNER_OVERVIEW -> Color(0xFF83A98C)
+    FolioExperiencePageTheme.OWNER_DOCUMENTS -> Color(0xFF9BB68C)
+    FolioExperiencePageTheme.OWNER_UPLOAD -> Color(0xFF8FC8D8)
+    FolioExperiencePageTheme.OWNER_DEVICES -> Color(0xFF8BC0DD)
+    FolioExperiencePageTheme.OWNER_SECURITY -> Color(0xFFA4B5D1)
+    FolioExperiencePageTheme.OWNER_PROFILE -> Color(0xFFD9AFC6)
+    FolioExperiencePageTheme.OWNER_ACTIVITY -> Color(0xFFD8BC8D)
+    FolioExperiencePageTheme.OWNER_MESSAGES -> Color(0xFFB7A9D7)
+    FolioExperiencePageTheme.RECIPIENT_ACCESS -> Color(0xFFD7B8D0)
+    FolioExperiencePageTheme.RECIPIENT_HOME -> Color(0xFF9BC4A5)
+    FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Color(0xFFB0C99C)
+    FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Color(0xFF9CC9DC)
+    FolioExperiencePageTheme.RECIPIENT_DEVICES -> Color(0xFFA5C6D9)
+    FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Color(0xFFDCC39B)
+    FolioExperiencePageTheme.RECIPIENT_PROFILE -> Color(0xFFE1BDD2)
+    FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Color(0xFFC1B8DE)
     FolioExperiencePageTheme.READER -> Color(0xFFB9C6CC)
 }
 
@@ -137,24 +137,24 @@ fun FolioVaultAtmosphereGradient(
 ) {
     val (accentA, accentB, accentC) = when (pageTheme) {
         FolioExperiencePageTheme.CONNECTION -> Triple(Color(0xFF8EC9E7), Color(0xFFB8DCEB), Color(0xFFDCEAF0))
-        FolioExperiencePageTheme.WELCOME -> Triple(Color(0xFFE8D5E0), Color(0xFFC9C7E8), Color(0xFF9BDCE6))
-        FolioExperiencePageTheme.OWNER_ACCESS,
-        FolioExperiencePageTheme.RECIPIENT_ACCESS -> Triple(Color(0xFFE8CFDC), Color(0xFFD8D4EB), Color(0xFFB7E1E7))
-        FolioExperiencePageTheme.OWNER_OVERVIEW,
-        FolioExperiencePageTheme.OWNER_DOCUMENTS,
-        FolioExperiencePageTheme.RECIPIENT_HOME,
-        FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Triple(Color(0xFFBFD8C5), Color(0xFFD8E5D9), Color(0xFFB7DCE0))
+        FolioExperiencePageTheme.WELCOME -> Triple(Color(0xFFD7E4D4), Color(0xFFB9D4C2), Color(0xFFE8D5E0))
+        FolioExperiencePageTheme.OWNER_ACCESS -> Triple(Color(0xFFE8CFDC), Color(0xFFD8D4EB), Color(0xFFB7E1E7))
+        FolioExperiencePageTheme.OWNER_OVERVIEW -> Triple(Color(0xFFB8D1B7), Color(0xFFD9E5D5), Color(0xFFA8C9BE))
+        FolioExperiencePageTheme.OWNER_DOCUMENTS -> Triple(Color(0xFFC2D7B9), Color(0xFFE1EAD8), Color(0xFFB4D3C9))
         FolioExperiencePageTheme.OWNER_UPLOAD -> Triple(Color(0xFFAED6E5), Color(0xFFD5E8EF), Color(0xFFBFDDE4))
-        FolioExperiencePageTheme.OWNER_DEVICES,
-        FolioExperiencePageTheme.OWNER_SECURITY,
-        FolioExperiencePageTheme.RECIPIENT_DEVICES,
-        FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Triple(Color(0xFF9FCDE5), Color(0xFFD6E8F0), Color(0xFFB9D6E5))
-        FolioExperiencePageTheme.OWNER_PROFILE,
-        FolioExperiencePageTheme.RECIPIENT_PROFILE -> Triple(Color(0xFFE8C9D8), Color(0xFFD9D0EA), Color(0xFFC5E0E7))
-        FolioExperiencePageTheme.OWNER_ACTIVITY,
-        FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Triple(Color(0xFFE8D9BD), Color(0xFFE9D4DA), Color(0xFFD4E3DF))
-        FolioExperiencePageTheme.OWNER_MESSAGES,
-        FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Triple(Color(0xFFD1C9E8), Color(0xFFE5D8E7), Color(0xFFBBDDE4))
+        FolioExperiencePageTheme.OWNER_DEVICES -> Triple(Color(0xFFB7D3E5), Color(0xFFDCE8F0), Color(0xFFB8CBDD))
+        FolioExperiencePageTheme.OWNER_SECURITY -> Triple(Color(0xFFC4CEE3), Color(0xFFE1E5EF), Color(0xFFB8D3DE))
+        FolioExperiencePageTheme.OWNER_PROFILE -> Triple(Color(0xFFE8C9D8), Color(0xFFD9D0EA), Color(0xFFC5E0E7))
+        FolioExperiencePageTheme.OWNER_ACTIVITY -> Triple(Color(0xFFE8D9BD), Color(0xFFE9D4DA), Color(0xFFD4E3DF))
+        FolioExperiencePageTheme.OWNER_MESSAGES -> Triple(Color(0xFFD1C9E8), Color(0xFFE5D8E7), Color(0xFFBBDDE4))
+        FolioExperiencePageTheme.RECIPIENT_ACCESS -> Triple(Color(0xFFE9D8E5), Color(0xFFE2D9EC), Color(0xFFC8E0E5))
+        FolioExperiencePageTheme.RECIPIENT_HOME -> Triple(Color(0xFFB9D8C0), Color(0xFFDDE9DA), Color(0xFFB9DDE0))
+        FolioExperiencePageTheme.RECIPIENT_LIBRARY -> Triple(Color(0xFFC8DDBB), Color(0xFFE5EBDD), Color(0xFFBBD8CE))
+        FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> Triple(Color(0xFFB7D6E5), Color(0xFFDDEAF0), Color(0xFFBED8E4))
+        FolioExperiencePageTheme.RECIPIENT_DEVICES -> Triple(Color(0xFFC1D9E7), Color(0xFFE2EBF1), Color(0xFFC7D6E4))
+        FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> Triple(Color(0xFFE8DCC4), Color(0xFFEAD9E0), Color(0xFFD5E4DE))
+        FolioExperiencePageTheme.RECIPIENT_PROFILE -> Triple(Color(0xFFEAD1DF), Color(0xFFDED6EA), Color(0xFFC8E1E7))
+        FolioExperiencePageTheme.RECIPIENT_MESSAGES -> Triple(Color(0xFFD7D0EA), Color(0xFFE8DDEA), Color(0xFFBFDDE5))
         FolioExperiencePageTheme.READER -> Triple(Color(0xFFE8ECEB), Color(0xFFE8ECEB), Color(0xFFE8ECEB))
     }
     Canvas(modifier) {
