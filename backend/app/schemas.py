@@ -43,6 +43,8 @@ class DeviceSummary(BaseModel):
     key_security_level: KeySecurityLevel
     device_label: str
     is_revoked: bool
+    is_document_banned: bool = False
+    is_global_device_banned: bool = False
     revoked_at: datetime | None
     last_seen_at: datetime | None
     created_at: datetime
