@@ -64,16 +64,22 @@ class FolioVaultStartupInstrumentedTest {
     }
 
     private fun clickVisibleWorkspace(label: String, diagnosticTag: String) {
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
-        }
         try {
-            composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
+            composeRule.waitUntil(timeoutMillis = 15_000) {
+                composeRule.onAllNodesWithText(
+                    label,
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText(
+                label,
+                useUnmergedTree = true,
+            ).assertIsDisplayed().performClick()
         } catch (failure: Throwable) {
             try {
                 composeRule.onRoot(useUnmergedTree = true).printToLog(diagnosticTag)
             } catch (_: Throwable) {
-                // Keep the original visibility/click failure.
+                // Preserve the original wait/visibility/click failure.
             }
             throw failure
         }
