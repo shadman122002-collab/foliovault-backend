@@ -26,7 +26,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 06 | High-key white corridor | Calm transition environment | Partially applied in pale opal scene; not a global wallpaper |
 | 07 | Faceted crystalline tower | Geometric precision | Partially applied in core geometry; no decorative facets on content |
 | 08 | Symmetric white tunnel | Axial focal point and approach | Partially applied in portal composition/camera approach |
-| 09 | Forest desktop workspace (`RefImg/fav.jpeg`) | Nature behind a bounded translucent workspace | Applied as a design principle: shared misty-forest G0 across Owner/Recipient routes, with restrained route-specific opacity and G3 information surfaces |
+| 09 | Forest desktop workspace (`RefImg/fav.jpeg`) | Nature behind a bounded translucent workspace | Applied as a design principle: Costa Rica rainforest G0 on Owner Overview/Documents and Recipient Home/Library, with route-specific opacity, matching sage/opal gradients and G3 information surfaces; screenshot itself is not shipped |
 | 10 | Circular sci-fi vault chamber | Radial security and mechanical depth | Partially applied through lock rings, pins, hinge and fasteners |
 | 11 | Blue glass corridor/light shafts | Cool highlights and depth | Partially applied in core lighting only, not global surfaces |
 | 12 | Warm orange productivity dashboard | Grouping and scan hierarchy | Principles only; palette and desktop layout not copied |
@@ -37,7 +37,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 17 | Mountain sunset with floating glass navigation | G0 plus distinct functional glass | Partially applied: alpine Welcome image and signature-glass navigation |
 | 18 | Nature-backed multi-screen collage | Consistent system with per-screen atmosphere | Principles applied through scene variants, shared tokens and components |
 | 19 | Terraced landscape with login overlay | Natural depth behind readable form | Principles applied; this image is not shipped |
-| 20 | Misty forest login card | Forest atmosphere and focused foreground | Applied as a principle: shared misty-forest G0 on Owner and Recipient access/workspace routes, with G3 foregrounds and reduced route-specific opacity |
+| 20 | Misty forest login card | Forest atmosphere and focused foreground | Applied as a principle to selected Owner/Recipient workspace routes only; access routes remain gradient-led with G3 foregrounds |
 | 21 | Snow mountain identity/login card | Quiet alpine atmosphere | Partially applied through Banff lake/mountain Welcome G0 |
 | 22 | Outdoor calendar/control panel | Compact bounded controls | Calendar feature intentionally not adopted; no product requirement/API |
 | 23 | Misty mountain login panel | Atmospheric depth and readable form | Principles applied through G0 separation and focused access screens |
@@ -130,3 +130,12 @@ The active Reader source now supplements the earlier window-adaptive shell with 
 - Both layouts check minimum usable pane dimensions and fall back to a resize/close state rather than spanning the separating hinge.
 - Compact windows retain the normal single-pane Reader. All compositions reuse the same page-fetch, scroll, zoom/pan, Lamp and privacy state.
 - Source-only implementation is present. Real foldable posture, occlusion, keyboard/IME, screenshot, TalkBack and visual acceptance remain pending.
+
+
+## Current nature-photo and page-theme continuation — 2026-12-09
+
+- `RefImg/fav.jpeg` was reopened from the user's `refimg.zip`: it is a 3840×2160 rainforest desktop UI screenshot, not a clean standalone wallpaper.
+- The active Owner/Recipient workspace photo is now a separately sourced Costa Rica rainforest image by Katherina Lipatnikova, Manuel Antonio, published 18 June 2025 under the Unsplash License. Provenance and the static CDN URL are recorded in `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`.
+- The photo is paired with destination-specific sage/opal gradient and bounded G1 glass; G3 content remains stable and the G4 Reader remains matte/photo-free.
+- The active light theme now has 21 destination-specific palette, gradient and glass-accent mappings, including Owner and Recipient document detail.
+- This is source-level traceability only. Rendered visual comparison, photo contrast/crop, device performance, accessibility and foldable/tablet acceptance remain pending.
