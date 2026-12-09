@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
@@ -616,11 +617,16 @@ private fun FolioReaderFirstPageGate(
                 tint = FolioExperienceColors.BlueCoreDeep,
                 modifier = Modifier.size(38.dp),
             )
-            Text("Opening protected document", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Opening protected document",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 color = FolioExperienceColors.InkSecondary,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 "Preparing the first protected page · $totalPages pages",
@@ -826,7 +832,11 @@ private fun FolioReaderBookControls(
             contentPadding = PaddingValues(FolioExperienceSpace.Md),
         ) {
             Text("PROTECTED DOCUMENT", style = MaterialTheme.typography.labelSmall, color = FolioExperienceColors.BlueCoreDeep)
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 "Page $currentPage of $totalPages",
                 style = MaterialTheme.typography.bodySmall,
@@ -978,7 +988,11 @@ private fun FolioReaderToolbar(
             horizontalArrangement = Arrangement.spacedBy(FolioExperienceSpace.Sm),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(
                     "Page $currentPage of $totalPages",
                     style = MaterialTheme.typography.bodySmall,
@@ -1078,7 +1092,12 @@ private fun FolioReaderPage(
                 when {
                     !error.isNullOrBlank() -> {
                         Icon(Icons.Outlined.Refresh, contentDescription = null, tint = FolioExperienceColors.Warning)
-                        Text("Page $pageNumber could not be loaded", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                        Text(
+                    "Page $pageNumber could not be loaded",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
                         Text(error, style = MaterialTheme.typography.bodySmall, color = FolioExperienceColors.InkSecondary, textAlign = TextAlign.Center)
                         OutlinedButton(onClick = onRetry) { Text("Retry page") }
                     }
@@ -1116,7 +1135,11 @@ private fun FolioReaderPrivacyVeil(
         ) {
             Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(44.dp), tint = FolioExperienceColors.BlueCoreDeep)
             Spacer(Modifier.height(FolioExperienceSpace.Md))
-            Text("Protected pages are hidden", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Protected pages are hidden",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 "The Reader paused and cleared its in-memory page images when the app lost focus.",
                 style = MaterialTheme.typography.bodyMedium,
