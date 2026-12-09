@@ -1,6 +1,6 @@
 # FolioVault — Natural Background Photo Asset Manifest
 
-Status: **wired into the zero-based Android experience as a bounded, RAM-only Unsplash CDN image layer on the Welcome scene, Owner Overview/Documents and Recipient Home/Library**, with route-specific pearl/opal/sage gradients on other screens and as the offline/error fallback. Messaging, profile, device and security views remain gradient-only; the protected Reader is deliberately photo-free. The source photographs are not bundled as local app resources yet.
+Status: **wired into the zero-based Android experience as bounded, RAM-only Unsplash CDN images on Welcome, Owner Overview/Documents and Recipient Home/Library**. The current workspace photo is the Costa Rica rainforest image by Katherina Lipatnikova; the earlier Martina Nette misty-evergreen image is retired from the current route selection. Route-specific pearl/opal/sage gradients remain on other screens and as the offline/error fallback. Messaging, profile, device and security views remain gradient-only; the protected Reader is deliberately photo-free. The source photographs are not bundled as local app resources yet.
 
 FolioVault requires authentic natural-scene photography, not AI-generated scenery. These candidate images match the existing visual research: calm mist, forest layers, lake reflections, low visual complexity, and broad text-safe regions.
 
@@ -56,3 +56,22 @@ Current implementation uses `FolioExperienceNaturalPhoto.kt` to select one of th
 - **Implementation:** `FolioExperienceNaturalPhoto.kt` performs one HTTPS request without following redirects, enforces a 12 MiB encoded-response cap even when Content-Length is absent, decodes to a maximum 1600-pixel edge with RGB_565, stores the bitmap only in RAM, and recycles it when the composable is disposed. No Coil disk cache or app-file write is used.
 - **Fallback:** the underlying pearl/opal gradient remains when the network, response validation or decode fails.
 - **Not yet accepted:** device-level crop, contrast, memory and network review remain pending. The source photo is not bundled, so the photo itself is unavailable offline; the native fallback remains available.
+
+
+## Current asset update — 2026-12-09
+
+### Candidate 3 — Costa Rica rainforest canopy (current Owner/Recipient workspace photo)
+
+- Photographer: Katherina Lipatnikova (@kate_lipa).
+- Photo page: https://unsplash.com/photos/dense-jungle-foliage-is-illuminated-by-sunlight-imP7jI79ySo
+- Subject/location: dense jungle foliage illuminated by sunlight, Manuel Antonio, Puntarenas Province, Quepos, Costa Rica.
+- Publication date: 18 June 2025 (UTC).
+- License statement on the source page: free to use under the Unsplash License.
+- CDN URL: `https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82`
+- Current route use: Owner Overview/Documents and Recipient Home/Library only, with route-specific opacity and the page-matched sage/emerald-to-pearl gradient. The photo is bounded to the G0 atmosphere layer; G3 content stays stable and readable. Reader remains photo-free.
+- Attribution recorded in `FolioExperienceNaturalPhoto.kt`: “Katherina Lipatnikova (Costa Rica rainforest) · Unsplash License”.
+- The user's `RefImg/fav.jpeg` remains a design reference, not a production image. The screenshot's embedded desktop UI and unknown background-photo provenance make it unsuitable as a wallpaper asset.
+- Current route photo visibility source values: Owner 0.40 alpha; Recipient 0.30 alpha. These are source parameters, not device-accepted values.
+- Runtime contrast, crop/focal point, lower-end decode/memory, network and offline behavior remain pending Gate 3 acceptance.
+
+The Welcome lake continues to use Sergey Pesterev's Banff photograph. The older Martina Nette misty-evergreen URL is no longer selected by the active route code; retain its candidate record for historical provenance only.
