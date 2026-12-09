@@ -89,6 +89,8 @@ fun FolioOwnerDevicesScreen(
     var selectedBindingKey by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRevoke by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPolicyReset by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDocumentBan by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingGlobalBan by rememberSaveable { mutableStateOf<String?>(null) }
     var showPolicyFeedback by rememberSaveable { mutableStateOf(false) }
     val paneStateHolder = rememberSaveableStateHolder()
 
@@ -210,6 +212,8 @@ fun FolioOwnerDevicesScreen(
                                         onResetPolicy = {
                                             pendingPolicyReset = selectedBinding.device.deviceId
                                         },
+                                        onDocumentBan = { pendingDocumentBan = selectedBinding.device.deviceId },
+                                        onGlobalBan = { pendingGlobalBan = selectedBinding.device.deviceId },
                                         modifier = Modifier.weight(1.08f).fillMaxHeight(),
                                     )
                                 }
@@ -238,6 +242,8 @@ fun FolioOwnerDevicesScreen(
                                 onResetPolicy = {
                                     pendingPolicyReset = selectedBinding.device.deviceId
                                 },
+                                onDocumentBan = { pendingDocumentBan = selectedBinding.device.deviceId },
+                                onGlobalBan = { pendingGlobalBan = selectedBinding.device.deviceId },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -296,6 +302,54 @@ fun FolioOwnerDevicesScreen(
                 val deviceId = pendingRevoke
                 pendingRevoke = null
                 if (deviceId != null) viewModel.revokeDevice(deviceId)
+            },
+        )
+    }
+
+    val pendingDocumentBanDevice = allDevices.firstOrNull {
+        it.device.deviceId == pendingDocumentBan
+    }?.device
+    if (pendingDocumentBanDevice != null) {
+        FolioExperienceConfirmDialog(
+            title = if (pendingDocumentBanDevice.isDocumentBanned) "Remove document ban?" else "Ban this recipient for this document?",
+            body = if (pendingDocumentBanDevice.isDocumentBanned) {
+                "The recipient's grant ban for this one PDF will be removed. Any separate device-wide ban or revocation remains in force."
+            } else {
+                "The recipient will lose access to this PDF only, including metadata, preparation, pages and renewal. Other document grants remain unaffected."
+            },
+            confirmLabel = if (pendingDocumentBanDevice.isDocumentBanned) "Remove document ban" else "Ban this document grant",
+            destructive = !pendingDocumentBanDevice.isDocumentBanned,
+            busy = state.isBusy,
+            onDismiss = { if (!state.isBusy) pendingDocumentBan = null },
+            onConfirm = {
+                val id = pendingDocumentBanDevice.deviceId
+                val banned = !pendingDocumentBanDevice.isDocumentBanned
+                pendingDocumentBan = null
+                viewModel.setDocumentGrantBanned(id, banned)
+            },
+        )
+    }
+
+    val pendingGlobalBanDevice = allDevices.firstOrNull {
+        it.device.deviceId == pendingGlobalBan
+    }?.device
+    if (pendingGlobalBanDevice != null) {
+        FolioExperienceConfirmDialog(
+            title = if (pendingGlobalBanDevice.isGlobalDeviceBanned) "Remove global device ban?" else "Ban this device across FolioVault?",
+            body = if (pendingGlobalBanDevice.isGlobalDeviceBanned) {
+                "The global ban for this registered cryptographic device key will be removed. Document-specific bans and revoked grants remain unchanged."
+            } else {
+                "Every FolioVault account and protected route using this registered device key will be denied, including activation and token renewal. Replacing app data or its key may create a different identity; this is not an immutable hardware identifier."
+            },
+            confirmLabel = if (pendingGlobalBanDevice.isGlobalDeviceBanned) "Remove global ban" else "Ban device globally",
+            destructive = !pendingGlobalBanDevice.isGlobalDeviceBanned,
+            busy = state.isBusy,
+            onDismiss = { if (!state.isBusy) pendingGlobalBan = null },
+            onConfirm = {
+                val id = pendingGlobalBanDevice.deviceId
+                val banned = !pendingGlobalBanDevice.isGlobalDeviceBanned
+                pendingGlobalBan = null
+                viewModel.setGlobalDeviceBanned(id, banned)
             },
         )
     }
@@ -390,6 +444,8 @@ private fun FolioOwnerDeviceDetailPane(
     onBack: (() -> Unit)? = null,
     onRevoke: () -> Unit,
     onResetPolicy: () -> Unit,
+    onDocumentBan: () -> Unit,
+    onGlobalBan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val device = binding.device
@@ -457,6 +513,20 @@ private fun FolioOwnerDeviceDetailPane(
                 modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
             ) {
                 Text(if (policyBusy) "Resetting messaging policy…" else "Reset messaging policy")
+            }
+            OutlinedButton(
+                onClick = onDocumentBan,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (device.isDocumentBanned) "Remove document-specific ban" else "Ban recipient for this PDF")
+            }
+            OutlinedButton(
+                onClick = onGlobalBan,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = FolioExperienceSpace.MinimumTouchTarget),
+            ) {
+                Text(if (device.isGlobalDeviceBanned) "Remove global device ban" else "Ban device across FolioVault")
             }
             Button(
                 onClick = onRevoke,
