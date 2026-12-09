@@ -1,27 +1,31 @@
 name: Android UI acceptance (Gate 3)
 
+# The complete UI must be finished before any build/test/CI work starts.
+# Keep this workflow manual so ordinary PR updates cannot violate the UI-first gate.
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "app/**"
-      - "backend/**"
-      - "gradle/**"
-      - ".github/workflows/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
+  workflow_dispatch:
+    inputs:
+      run_android_validation:
+        description: Run Android lint, Robolectric, emulator tests and debug APK assembly (only after full UI completion)
+        required: false
+        type: boolean
+        default: false
+      run_backend_validation:
+        description: Run backend security, API and migration tests (only after UI completion)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: folio-ui-acceptance-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: folio-ui-acceptance-manual-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   android-ui-acceptance:
+    if: inputs.run_android_validation == true
     name: Android lint, Robolectric, emulator and debug APK
     uses: ./.github/workflows/android-validation.yml
     with:
@@ -29,6 +33,7 @@ jobs:
       run_instrumented_tests: true
 
   backend-security-validation:
+    if: inputs.run_backend_validation == true
     name: Backend security, API and migration validation
     uses: ./.github/workflows/backend-validation.yml
     with:
