@@ -56,6 +56,9 @@ class Document(Base):
     page_count: Mapped[int] = mapped_column(Integer, nullable=False)
     plaintext_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_recipient_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    recipient_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    recipient_ban_reason: Mapped[str | None] = mapped_column(String(240), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     activation_codes: Mapped[list["ActivationCode"]] = relationship(
