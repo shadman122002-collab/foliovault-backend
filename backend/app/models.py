@@ -286,3 +286,24 @@ class GlobalDeviceBan(Base):
     banned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     unbanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     banned_by_owner_session_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True)
+
+
+class SecurityAuditEvent(Base):
+    """Minimal Owner-attributed audit record for security-policy changes."""
+
+    __tablename__ = "security_audit_events"
+    __table_args__ = (
+        Index("ix_security_audit_events_created_at", "created_at"),
+        Index("ix_security_audit_events_subject", "subject_type", "subject_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    subject_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    subject_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    key_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reason: Mapped[str] = mapped_column(String(240), nullable=False)
+    owner_session_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
