@@ -45,7 +45,7 @@ fun rememberFolioExperienceAnimationsEnabled(): Boolean {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             Settings.Global.TRANSITION_ANIMATION_SCALE,
             Settings.Global.WINDOW_ANIMATION_SCALE,
-        ).map(Settings.Global::getUriFor)
+        ).map { setting -> Settings.Global.getUriFor(setting) }
         refreshPreference()
         preferenceUris.forEach { uri ->
             context.contentResolver.registerContentObserver(uri, false, observer)
