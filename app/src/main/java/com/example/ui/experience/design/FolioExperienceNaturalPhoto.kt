@@ -28,15 +28,17 @@ import java.util.concurrent.atomic.AtomicReference
 
 enum class FolioNaturalPhotoVariant {
     WELCOME_LAKE,
-    MISTY_FOREST,
+    RAINFOREST_CANOPY,
 }
 
-internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev and Martina Nette · Unsplash"
+internal const val FOLIO_NATURAL_PHOTO_CREDITS = "Photography: Sergey Pesterev (Welcome lake) and Katherina Lipatnikova (Costa Rica rainforest) · Unsplash License"
 
 private const val WELCOME_LAKE_PHOTO_URL =
     "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
-private const val MISTY_FOREST_PHOTO_URL =
-    "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
+// Katherina Lipatnikova — dense jungle foliage, Manuel Antonio, Costa Rica.
+// Published on Unsplash under the Unsplash License (18 June 2025).
+private const val RAINFOREST_CANOPY_PHOTO_URL =
+    "https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"
 private const val MAX_NATURAL_PHOTO_BYTES = 12 * 1024 * 1024
 
 /**
@@ -52,7 +54,7 @@ fun FolioExperienceNaturalPhoto(
 ) {
     val sourceUrl = when (variant) {
         FolioNaturalPhotoVariant.WELCOME_LAKE -> WELCOME_LAKE_PHOTO_URL
-        FolioNaturalPhotoVariant.MISTY_FOREST -> MISTY_FOREST_PHOTO_URL
+        FolioNaturalPhotoVariant.RAINFOREST_CANOPY -> RAINFOREST_CANOPY_PHOTO_URL
     }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     val latestBitmap = rememberUpdatedState(bitmap)
