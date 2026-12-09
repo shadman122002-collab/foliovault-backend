@@ -200,7 +200,7 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 
 - The actual active destination inventory is 20 themes. Recipient's PROFILE navigation destination presents a local bound-device profile; it is themed as `RECIPIENT_DEVICES`. The unused `RECIPIENT_PROFILE` theme was removed.
 - Every one of the 20 enum destinations is now mapped to its own Material palette, gradient triplet and functional-glass accent, and each is selected by the root route.
-- Four secondary accent colors were darkened after sRGB contrast calculations found inadequate contrast with white button/control labels. Recalculation found no page palette primary/secondary/tertiary or principal foreground/surface/container pairing below 4.5:1. These calculations do not prove rendered contrast over the photo/gradient composite.
+- All 23 page secondary accents were darkened and two primary-container surfaces were adjusted after sRGB calculations found inadequate pairings. The latest source audit covers white labels, secondary text on each page's surfaces/variants/containers, primary on containers, tertiary ink and principal content surfaces; no tested pair remains below 4.5:1. These calculations do not prove rendered contrast over the photo/gradient composite.
 - The Owner Devices list now allows long document names to wrap beyond two lines.
 - A complete static scan of all 28 `ui/experience/` Kotlin files found no TODO/FIXME/NotImplemented markers, empty click callbacks or duplicate imports. This does not replace compilation, runtime, TalkBack, visual or device acceptance.
 
@@ -211,3 +211,9 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 - Owner gold authorization styling is withheld while document hydration is pending or failed; it appears only after the verified Owner document state is ready.
 - Recipient authorization styling follows the successful activation-reveal state; preparation uses a dedicated blue-core theme. Natural-photo scenery is suppressed during authorization reveal so the full-screen vault composition remains clear.
 - 23/23 destination and route-state themes now have distinct palette, gradient and glass-accent mappings. This is source-only evidence.
+
+
+## 13. All-page source contrast regression — 9 Dec 2026
+- The contrast regression source now runs through every one of the 23 active route/state themes and defines 14 semantic foreground/background pair checks per page.
+- Static sRGB calculations of the current palette show every checked pair at 4.5:1 or higher. The test source has not been executed; no CI/test pass is claimed. Actual photo/gradient composite, rendered contrast and TalkBack/device acceptance remain Gate 3 evidence.
+- Latest branch head for the source-test expansion: `99347136ac18603c2fd9dd119fa2e5165d83dc2a`.
