@@ -395,3 +395,15 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 - Navigation source regression now covers compact, medium, expanded, book-fold, tabletop-fold and short-landscape hit targets plus a 2.0 font-scale compact case.
 - No build or test was run; these are not passing test results. No CI workflow was dispatched; APK/deployment/device acceptance remain outstanding.
 - Active `ui/experience/` directory remains 28 Kotlin files; rejected old UI directories remain absent.
+
+
+## 2026-12-10 verification-log correction and resume checkpoint
+
+- Repository ownership now resolves to `shadman122007/foliovault-backend` (the prior `shadman122001/foliovault-backend` URL redirects to this repository). Active branch remains `work/folio-ui-source-completion-20261209`; PR #8 is open, draft and unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`. Latest recorded branch head at this checkpoint: `b9840cac0c168c8b668084d55ba8ebdca925a9d9`.
+
+- Corrected the earlier statement that Gate 3 run #83 failed before runner allocation. Run #83 (head `8f631c7322ddcf8ba5e61a76fd60da5dff6e375b`) did allocate GitHub-hosted runners. Backend validation completed successfully: Python modules compiled, backend tests passed, and the Alembic migration chain validated against temporary SQLite.
+- Android job installed the configured SDK/toolchain, completed Kotlin compilation and `:app:assembleDebug`, then failed in `:app:testDebugUnitTest`: 24 tests completed, 1 failed. The failing test was the earlier seven-pair contrast check, specifically the page-secondary/primary-container pairing (old Welcome secondary `#80677D` against `#E5E9ED`, ratio approximately 4.14:1). Instrumented emulator tests and APK upload were skipped because the unit-test task failed. This was a real test failure, not a runner-allocation failure.
+- Source correction already exists after that failed run: commit `8647acf982` (“Increase page accent text contrast on glass and container surfaces”) darkened page accent text. Later source commits expanded the regression test to 14 semantic pairs across all 23 active page/state themes.
+- Independently recalculated the current `b9840cac0c168c8b668084d55ba8ebdca925a9d9` theme source: 23/23 palettes, 23 unique primary accents, 14 contrast pairs per palette, and no source-calculated pair below 4.5:1. This is static verification only; it does not establish that the updated Robolectric test passes on the current head or that photo/gradient composites pass rendered contrast.
+- The current branch workflow file is `workflow_dispatch` only. No current-head rerun/dispatch has been performed; the available GitHub connection exposes job rerun but no workflow-dispatch action. Do not describe the current-head build, tests, lint, emulator, APK or visual acceptance as passed.
+- Resume at Gate 3: obtain a current-head Android validation run when workflow dispatch is available, then inspect screenshots and complete runtime accessibility, adaptive layout, motion and performance acceptance. Keep PR #8 draft/unmerged; do not alter `main`, production or migrations.
