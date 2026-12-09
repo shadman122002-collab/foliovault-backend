@@ -32,10 +32,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.7.0
+      - name: Set up checked-in Gradle wrapper
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.7.0"
+          gradle-version: "wrapper"
           validate-wrappers: true
 
       - name: Create ephemeral CI debug signing key
@@ -50,9 +50,26 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
           java -version
 
-      - name: Install Android 36 SDK components
+      - name: Install Android 17 SDK components
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-37"
+          build_tools_package="$(
+            sdkmanager --list |
+              awk -F'|' '/build-tools;37\./ {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1)
+                print $1
+              }' |
+              sort -V |
+              tail -n 1
+          )"
+          if [[ -z "$build_tools_package" ]]; then
+            echo "No Android SDK Build-Tools 37 package was listed by sdkmanager." >&2
+            exit 1
+          fi
+          echo "Installing $build_tools_package"
+          sdkmanager --install "$build_tools_package"
           yes | sdkmanager --licenses
 
       - name: Check toolchain
@@ -116,16 +133,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Run instrumented tests on Android emulator
+      - name: Run instrumented tests on Android 17 emulator
         if: inputs.run_instrumented_tests == true
         uses: ReactiveCircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 36
+          api-level: 37
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_7
           disk-size: 2048M
           disable-linux-hw-accel: false
           # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
