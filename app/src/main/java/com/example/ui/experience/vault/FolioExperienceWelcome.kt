@@ -31,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.experience.design.FolioExperienceColors
@@ -99,6 +101,7 @@ fun FolioExperienceWelcome(
                         style = MaterialTheme.typography.titleLarge,
                         color = FolioExperienceColors.InkPrimary,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
                     )
                     if (renderVaultPortal && FOLIO_NATURAL_PHOTO_CREDITS.isNotBlank()) {
                         Spacer(Modifier.height(FolioExperienceSpace.Xxs))
