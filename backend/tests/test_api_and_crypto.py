@@ -1223,7 +1223,7 @@ def test_chat_policy_ban_blocks_device_and_owner_can_reset_policy():
 def test_activation_code_expires_24_hours_after_issuance():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
-        pdf_bytes = _make_sample_pdf(pages=1)
+        pdf_bytes = _make_sample_pdf(num_pages=1)
         uploaded = client.post(
             "/api/v1/owner/documents",
             headers={"Authorization": f"Bearer {owner_token}"},
