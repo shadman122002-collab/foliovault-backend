@@ -113,9 +113,9 @@ Upload behavior is explicitly bounded by the current contract: the selected PDF 
 
 These are source-level checks only. They do **not** establish compilation, rendered fidelity, runtime interaction, accessibility compliance, responsiveness, performance, deployment integration or physical-device acceptance.
 
-**Gate 3 remains outstanding:** rendered comparisons against the saved references; actual compact/medium/expanded, landscape, tablet and fold behavior; font-scale and contrast checks; keyboard/focus navigation; screenshot/recents privacy validation; interaction/performance and Reader lamp/page separation on real rendered output.
+**Gate 3 remains not accepted:** source-level contrast, semantics, explicit touch-target, responsive-layout and reduced-motion checks have been reviewed and executable contrast/touch-target assertions plus Welcome screenshot capture have been added. However, rendered comparisons against the saved references; actual compact/medium/expanded, landscape, tablet and fold behavior; font-scale; TalkBack/focus; screenshot/recents privacy; runtime performance/frame-time/RAM; and Reader lamp/page clearance remain unverified.
 
-No Gradle build, Kotlin compilation, lint, Android/backend tests, CI, emulator screenshots, APK build, deployment or production migration was run in this source-review phase. Those are subsequent verification steps, not evidence implied by this source milestone. The seven-gate release order remains controlling.
+No successful Gradle build, Kotlin compilation, lint, Android unit/Robolectric/instrumented test, backend test, emulator screenshot, APK build, deployment or production migration has been produced. The Gate 3 workflow was triggered twice (run IDs `48247444577`, `48248264642`); both executions ended after approximately three seconds with `runner_id=0`, no runner name, no steps, no logs and no artifacts. This is a pre-runner allocation/scheduling failure, not evidence of an app compilation failure. The seven-gate release order remains controlling.
 
 
 
@@ -141,7 +141,28 @@ No Gradle build, Kotlin compilation, lint, Android/backend tests, CI, emulator s
 - `reader/FolioProtectedDocumentReaderScreen.kt`: optional in-app break reminder added; Off by default, intervals 20/30/45/60 minutes, pauses while the privacy veil is active, supports restart/disable, never modifies/obscures/stops PDF content and does not create OS notifications. The numeric intervals are implementation defaults because the master source truncates before the detailed Reader timing rules.
 - Latest source review confirmed unique imports and balanced delimiter counts in these changed Kotlin files. This is not compilation or runtime verification.
 
+
+### Gate 3 source-level review and CI preparation (9 December 2026)
+
+- Theme and banner colors were measured with the WCAG sRGB relative-luminance formula. Current ratios include primary text/porcelain 12.56:1, secondary text/variant 7.99:1, success banner 5.90:1, warning banner 5.68:1, danger banner 5.60:1 and tertiary Reader ink/Reader matte canvas 4.99:1. These are source-token calculations; background image rendering and contrast in all states still require screenshot/device measurement.
+- Status banners now use opaque semantic G3 surfaces; loading/empty/error headings expose heading semantics.
+- Explicit 48 dp minimum touch regions were added to the Owner passphrase visibility, Owner overview activity, Owner document refresh, Owner device refresh and Recipient notification refresh actions. Icon descriptions were checked for the custom icon-only actions.
+- `FolioVaultRobolectricTest.kt` now contains actual Compose token contrast assertions and a measured compact-navigation semantic target check of at least 48 dp. Tests have not executed yet.
+- `FolioVaultRendererInstrumentedTest.kt` now captures the rendered Welcome scene from Android `UiAutomation.takeScreenshot()` into the app cache. The CI workflow pulls this file from the emulator into the artifact path.
+- The Android validation workflow installs compile platform API 37 and Build-Tools 37.x, uses the checked-in Gradle 9.9.2 wrapper, and uses API 36 emulator to match `targetSdk 36`. The PR-scoped `ui-acceptance.yml` calls the existing Android validation workflow without enabling backend A-to-Z.
+- `FolioExperienceNaturalPhoto.kt` now temporarily owns decoded native bitmaps with an `AtomicReference` until Compose state accepts them; cancellation before transfer recycles the bitmap. The bounded HTTPS/RAM-only/no-disk-cache policy is unchanged.
+- Reduced-motion source paths were traced: Reader lamp, vault camera approach, authorization reveal and workspace transitions snap to the end state when Android animator duration is zero. Filament materials are destroyed when their remembered composables leave composition.
+- Two workflow runs were returned for these changes and each failed before runner allocation. Job metadata had no runner ID, no runner name, no executed steps, no log or artifacts. The tool could not return the precise GitHub scheduler reason. Do not describe this as an Android compile/test failure.
+
 ### Latest reviewed blob identifiers
+| `FolioExperienceNaturalPhoto.kt` | `04e7c5e82f2f21f5d52e0d0d3ea76b54f0fdd545` |
+| `FolioVaultExperienceTokens.kt` | `06596d13adbd80362dc4053c81fdc7095aa3fd42` |
+| `shared/FolioExperienceStateSurfaces.kt` | `b6fc89c2a4616af3a7eadce7217270954b1a071c` |
+| `test/FolioVaultRobolectricTest.kt` | `ca038415e5b6a57a7df22d156d93f48ee9c76975` |
+| `androidTest/FolioVaultRendererInstrumentedTest.kt` | `3e257319eedd67b3640a6cec106d4fcabb03c9be` |
+| `.github/workflows/android-validation.yml` | `5529e41a0aaa8169edb6dea7c5216b61111dfc2e` |
+| `.github/workflows/ui-acceptance.yml` | `52cf3514f9ee2e7b17ba23fc9e84be0e1490632e` |
+
 | Source | Blob SHA |
 |---|---|
 | `FolioVaultExperienceRoot.kt` | `490ab2b3b9b6008dfc9878b8acb7ba9dc201da84` |
