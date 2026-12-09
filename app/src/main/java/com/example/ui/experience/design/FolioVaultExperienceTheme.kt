@@ -80,7 +80,6 @@ private fun folioPagePalette(theme: FolioExperiencePageTheme): FolioPagePalette 
     FolioExperiencePageTheme.RECIPIENT_DOCUMENT -> FolioPagePalette(Color(0xFF3D6982), Color(0xFF557B91), Color(0xFF9ABACB), Color(0xFFF0F5F7), Color(0xFFFCFEFF), Color(0xFFE4EDF2), Color(0xFFDCEAF0))
     FolioExperiencePageTheme.RECIPIENT_DEVICES -> FolioPagePalette(Color(0xFF496985), Color(0xFF607E97), Color(0xFFA4BDCE), Color(0xFFF2F5F7), Color(0xFFFCFEFF), Color(0xFFE7EEF2), Color(0xFFDFEAF0))
     FolioExperiencePageTheme.RECIPIENT_ACTIVITY -> FolioPagePalette(Color(0xFF846342), Color(0xFF8D755B), Color(0xFFC8B18A), Color(0xFFF7F4EE), Color(0xFFFFFDF9), Color(0xFFF0EBDD), Color(0xFFEFE5D1))
-    FolioExperiencePageTheme.RECIPIENT_PROFILE -> FolioPagePalette(Color(0xFF865D77), Color(0xFF90738F), Color(0xFFC5AFC4), Color(0xFFF7F2F5), Color(0xFFFFFCFE), Color(0xFFF1E9F0), Color(0xFFEEDFEA))
     FolioExperiencePageTheme.RECIPIENT_MESSAGES -> FolioPagePalette(Color(0xFF665F8A), Color(0xFF7A7197), Color(0xFFB8AFD0), Color(0xFFF4F2F8), Color(0xFFFDFCFF), Color(0xFFEBE9F3), Color(0xFFE4E1F0))
     FolioExperiencePageTheme.READER -> FolioPagePalette(Color(0xFF425D6B), Color(0xFF5A6D76), Color(0xFF9BAAB0), Color(0xFFE8ECEB), Color(0xFFF4F6F5), Color(0xFFE0E6E5), Color(0xFFDCE3E2))
 }
