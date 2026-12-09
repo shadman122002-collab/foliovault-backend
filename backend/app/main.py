@@ -576,6 +576,13 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                         key_security_level=d.key_security_level,  # type: ignore[arg-type]
                         device_label=d.device_label,
                         is_revoked=d.is_revoked,
+                        is_document_banned=d.is_document_banned,
+                        is_global_device_banned=db.scalar(
+                            select(GlobalDeviceBan.id).where(
+                                GlobalDeviceBan.key_fingerprint == d.key_fingerprint.upper(),
+                                GlobalDeviceBan.unbanned_at.is_(None),
+                            ).limit(1)
+                        ) is not None,
                         revoked_at=ensure_utc(d.revoked_at) if d.revoked_at else None,
                         last_seen_at=ensure_utc(d.last_seen_at) if d.last_seen_at else None,
                         created_at=ensure_utc(d.created_at),
@@ -859,6 +866,13 @@ def revoke_device(
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
         device_label=device.device_label,
         is_revoked=device.is_revoked,
+        is_document_banned=device.is_document_banned,
+        is_global_device_banned=db.scalar(
+            select(GlobalDeviceBan.id).where(
+                GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper(),
+                GlobalDeviceBan.unbanned_at.is_(None),
+            ).limit(1)
+        ) is not None,
         revoked_at=ensure_utc(device.revoked_at) if device.revoked_at else None,
         last_seen_at=ensure_utc(device.last_seen_at) if device.last_seen_at else None,
         created_at=ensure_utc(device.created_at),
