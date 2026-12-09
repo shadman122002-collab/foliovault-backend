@@ -43,6 +43,7 @@ from app.models import (
     PreparedPage,
     PreparedPageCleanup,
     GlobalDeviceBan,
+    SecurityAuditEvent,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
@@ -893,9 +894,19 @@ def owner_ban_document_grant(
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     if not device.is_document_banned:
+        now = datetime.now(timezone.utc)
         device.is_document_banned = True
-        device.document_banned_at = datetime.now(timezone.utc)
+        device.document_banned_at = now
         device.document_ban_reason = "Owner security policy"
+        db.add(SecurityAuditEvent(
+            event_type="DOCUMENT_GRANT_BANNED",
+            subject_type="device_grant",
+            subject_id=device.id,
+            key_fingerprint=device.key_fingerprint,
+            reason=device.document_ban_reason,
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         db.commit()
     return OwnerActionResponse(status="document_grant_banned", affected_records=1)
 
@@ -913,6 +924,17 @@ def owner_unban_document_grant(
     )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    if device.is_document_banned:
+        now = datetime.now(timezone.utc)
+        db.add(SecurityAuditEvent(
+            event_type="DOCUMENT_GRANT_UNBANNED",
+            subject_type="device_grant",
+            subject_id=device.id,
+            key_fingerprint=device.key_fingerprint,
+            reason="Owner security policy recovery",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
     device.is_document_banned = False
     device.document_banned_at = None
     device.document_ban_reason = None
@@ -951,6 +973,15 @@ def owner_ban_device_globally(
         ban.banned_at = now
         ban.unbanned_at = None
         ban.banned_by_owner_session_id = owner.session.id
+    db.add(SecurityAuditEvent(
+        event_type="GLOBAL_DEVICE_BANNED",
+        subject_type="device_key",
+        subject_id=device.id,
+        key_fingerprint=fingerprint,
+        reason=ban.reason,
+        owner_session_id=owner.session.id,
+        created_at=now,
+    ))
     db.commit()
     return OwnerActionResponse(status="global_device_banned", affected_records=1)
 
@@ -972,7 +1003,17 @@ def owner_unban_device_globally(
         .with_for_update()
     )
     if ban is not None and ban.unbanned_at is None:
-        ban.unbanned_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        ban.unbanned_at = now
+        db.add(SecurityAuditEvent(
+            event_type="GLOBAL_DEVICE_UNBANNED",
+            subject_type="device_key",
+            subject_id=device.id,
+            key_fingerprint=device.key_fingerprint,
+            reason="Owner security policy recovery",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         db.commit()
     return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
 
