@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.VaultRepository
 import com.example.ui.experience.design.FolioExperienceColors
+import com.example.ui.experience.design.FolioVaultExperienceTheme
 import com.example.ui.experience.design.FolioExperienceSpace
 import com.example.ui.experience.design.FolioExperienceMotion
 import com.example.ui.experience.design.FolioG1SignatureSurface
