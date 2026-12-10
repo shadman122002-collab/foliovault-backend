@@ -344,6 +344,14 @@ def owner_login(
             detail={"code": "OWNER_AUTH_NOT_CONFIGURED", "message": "Owner bootstrap credential is not configured on the server."},
         )
     if not verify_owner_secret(body.passphrase, cred.password_hash):
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_LOGIN_FAILED",
+            subject_type="owner_credential",
+            subject_id=cred.id,
+            reason="Owner login rejected; credentials did not verify.",
+            created_at=datetime.now(timezone.utc),
+        ))
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "INVALID_OWNER_CREDENTIALS", "message": "Invalid owner passphrase."},
@@ -359,6 +367,15 @@ def owner_login(
         is_revoked=False,
     )
     db.add(session)
+    db.flush()
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_LOGIN_SUCCEEDED",
+        subject_type="owner_session",
+        subject_id=session.id,
+        reason="Owner authenticated and a new session was issued.",
+        owner_session_id=session.id,
+        created_at=now,
+    ))
     db.commit()
 
     return OwnerSessionResponse(
@@ -374,6 +391,14 @@ def owner_logout(
     db: Session = Depends(get_db),
 ):
     owner.session.is_revoked = True
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_LOGOUT",
+        subject_type="owner_session",
+        subject_id=owner.session.id,
+        reason="Owner ended the current session.",
+        owner_session_id=owner.session.id,
+        created_at=datetime.now(timezone.utc),
+    ))
     db.commit()
     return OwnerActionResponse(status="logged_out", revoked_sessions=1)
 
@@ -388,6 +413,14 @@ def owner_revoke_all_sessions(
         .where(OwnerSession.is_revoked.is_(False))
         .values(is_revoked=True)
     )
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_SESSIONS_REVOKED",
+        subject_type="owner_credential",
+        subject_id=owner.credential.id,
+        reason=f"Owner revoked {res.rowcount or 0} active session(s).",
+        owner_session_id=owner.session.id,
+        created_at=datetime.now(timezone.utc),
+    ))
     db.commit()
     return OwnerActionResponse(status="sessions_revoked", revoked_sessions=res.rowcount or 0)
 
@@ -447,6 +480,14 @@ def owner_rotate_credential(
         created_at=now,
     )
     db.add(new_session)
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_CREDENTIAL_ROTATED",
+        subject_type="owner_credential",
+        subject_id=new_cred.id,
+        reason="Owner credential was rotated; prior active sessions were revoked.",
+        owner_session_id=owner.session.id,
+        created_at=now,
+    ))
     db.commit()
 
     return OwnerSessionResponse(
