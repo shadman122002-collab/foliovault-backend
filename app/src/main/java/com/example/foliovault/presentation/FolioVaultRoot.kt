@@ -674,7 +674,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                     OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Document title") }, singleLine = true)
                     OutlinedTextField(value = recipient, onValueChange = { recipient = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recipient name") }, singleLine = true)
                     OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Private note (optional)") }, minLines = 2)
-                    localError?.let { Text(it, color = FolioPalette.Danger) }
+                    localError?.let { LiveStatusText(it, FolioPalette.Danger) }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     Button(
                         onClick = {
@@ -795,7 +795,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
             }
         }
         state.errorBanner?.let { item { Text(it, color = FolioPalette.Danger) } }
-        state.statusBanner?.let { item { Text(it, color = FolioPalette.Success) } }
+        state.statusBanner?.let { item { LiveStatusText(it, FolioPalette.Success) } }
     }
 }
 
@@ -2059,7 +2059,8 @@ private fun AuthorizationReveal(
     }
     FolioAtmosphere(scene = null) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
+                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -2105,6 +2106,8 @@ private fun RecipientLibraryContent(
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        state.errorBanner?.let { item { LiveStatusText(it, FolioPalette.Danger) } }
+        state.statusBanner?.let { item { LiveStatusText(it, FolioPalette.Success) } }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -2189,9 +2192,9 @@ private fun RecipientLibraryContent(
                 }
             }
         }
-        state.preparationError?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
+        state.preparationError?.let { error -> item { LiveStatusText(error, FolioPalette.Danger) } }
         state.errorBanner?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
-        state.statusBanner?.let { status -> item { Text(status, color = FolioPalette.Success) } }
+        state.statusBanner?.let { status -> item { LiveStatusText(status, FolioPalette.Success) } }
     }
 }
 
