@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -1304,6 +1305,26 @@ private fun OwnerProfile(state: OwnerUiState) {
                             )
                         }
                         Text("Drag to reposition")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(
+                                onClick = { cropOffsetX = (cropOffsetX - 12f).coerceAtLeast(-cropViewportDp * (cropScale - 1f) / 2f) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("Left") }
+                            OutlinedButton(
+                                onClick = { cropOffsetX = (cropOffsetX + 12f).coerceAtMost(cropViewportDp * (cropScale - 1f) / 2f) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("Right") }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(
+                                onClick = { cropOffsetY = (cropOffsetY - 12f).coerceAtLeast(-cropViewportDp * (cropScale - 1f) / 2f) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("Up") }
+                            OutlinedButton(
+                                onClick = { cropOffsetY = (cropOffsetY + 12f).coerceAtMost(cropViewportDp * (cropScale - 1f) / 2f) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("Down") }
+                        }
                         Text("Zoom", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
                         Slider(
                             value = cropScale,
@@ -1314,6 +1335,10 @@ private fun OwnerProfile(state: OwnerUiState) {
                                 cropOffsetY = cropOffsetY.coerceIn(-maxOffset, maxOffset)
                             },
                             valueRange = 1f..3f,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Portrait crop zoom"
+                                stateDescription = "${(cropScale * 100f).roundToInt()} percent"
+                            },
                         )
                         Button(
                             onClick = {
