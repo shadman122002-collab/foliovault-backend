@@ -1620,3 +1620,78 @@ def test_chat_report_review_block_close_and_reopen_lifecycle():
         empty_queue = client.get("/api/v1/owner/chat/reports", headers=owner_headers)
         assert empty_queue.status_code == 200, empty_queue.text
         assert empty_queue.json()["reports"] == []
+
+
+def test_owner_folder_rejects_mixed_recipient_upload_and_move():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        def create_folder(name: str) -> str:
+            response = client.post(
+                "/api/v1/owner/folders",
+                headers=owner_headers,
+                json={"name": name},
+            )
+            assert response.status_code == 201, response.text
+            return response.json()["folder_id"]
+
+        def upload(title: str, recipient: str, folder_id: str):
+            return client.post(
+                "/api/v1/owner/documents",
+                headers=owner_headers,
+                files={"file": (f"{title}.pdf", _make_sample_pdf(1), "application/pdf")},
+                data={
+                    "title": title,
+                    "recipient_label": recipient,
+                    "owner_note": "",
+                    "folder_id": folder_id,
+                },
+            )
+
+        alex_folder = create_folder("Alex's documents")
+        alex_upload = upload("Alex brief", "Alex Rivera", alex_folder)
+        assert alex_upload.status_code == 201, alex_upload.text
+
+        # Case-insensitive matching is allowed for the same Recipient.
+        alex_second = upload("Alex notes", "alex rivera", alex_folder)
+        assert alex_second.status_code == 201, alex_second.text
+
+        mixed_upload = upload("Morgan brief", "Morgan Lee", alex_folder)
+        assert mixed_upload.status_code == 409
+        assert mixed_upload.json()["detail"]["code"] == "FOLDER_RECIPIENT_MISMATCH"
+
+        morgan_folder = create_folder("Morgan's documents")
+        morgan_upload = upload("Morgan notes", "Morgan Lee", morgan_folder)
+        assert morgan_upload.status_code == 201, morgan_upload.text
+        morgan_document_id = morgan_upload.json()["document_id"]
+
+        rejected_move = client.patch(
+            f"/api/v1/owner/documents/{morgan_document_id}/folder",
+            headers=owner_headers,
+            json={"folder_id": alex_folder},
+        )
+        assert rejected_move.status_code == 409
+        assert rejected_move.json()["detail"]["code"] == "FOLDER_RECIPIENT_MISMATCH"
+
+        empty_folder = create_folder("Unassigned documents")
+        allowed_move = client.patch(
+            f"/api/v1/owner/documents/{morgan_document_id}/folder",
+            headers=owner_headers,
+            json={"folder_id": empty_folder},
+        )
+        assert allowed_move.status_code == 200, allowed_move.text
+        assert allowed_move.json()["folder_id"] == empty_folder
+
+        blank_recipient = client.post(
+            "/api/v1/owner/documents",
+            headers=owner_headers,
+            files={"file": ("blank-recipient.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Blank recipient",
+                "recipient_label": "   ",
+                "owner_note": "",
+            },
+        )
+        assert blank_recipient.status_code == 422
+        assert blank_recipient.json()["detail"]["code"] == "INVALID_RECIPIENT_LABEL"
