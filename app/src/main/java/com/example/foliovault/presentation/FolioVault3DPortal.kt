@@ -1,9 +1,18 @@
 package com.example.foliovault.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +32,9 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
 
+/** Debug launches can bypass Filament; release builds retain the full 3D vault. */
+val LocalFolioVault3DEnabled = staticCompositionLocalOf { true }
+
 @Composable
 fun FolioVault3DPortal(
     modifier: Modifier = Modifier.fillMaxWidth(),
@@ -33,21 +45,23 @@ fun FolioVault3DPortal(
     val approach = approachProgress.coerceIn(0f, 1f)
     val dial = dialProgress.coerceIn(0f, 1f)
     val door = doorProgress.coerceIn(0f, 1f)
-    val engine = rememberEngine()
-    val cameraNode = rememberCameraNode(engine) {
-        lookAt(
-            eye = Position(x = 0f, y = 0f, z = 4.0f),
-            center = Position(x = 0f, y = 0f, z = 0f),
-            up = Direction(0f, 1f, 0f),
-        )
-    }
+    val use3DRenderer = LocalFolioVault3DEnabled.current
 
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
             .semantics { contentDescription = "Procedural 3D Milky Opal vault with a rotating mechanical lock" },
     ) {
         val sceneHeight = (maxWidth * 0.73f).coerceIn(240.dp, 380.dp)
-        SceneView(
+        if (use3DRenderer) {
+            val engine = rememberEngine()
+            val cameraNode = rememberCameraNode(engine) {
+                lookAt(
+                    eye = Position(x = 0f, y = 0f, z = 4.0f),
+                    center = Position(x = 0f, y = 0f, z = 0f),
+                    up = Direction(0f, 1f, 0f),
+                )
+            }
+            SceneView(
         modifier = Modifier.fillMaxWidth().height(sceneHeight),
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
@@ -306,6 +320,32 @@ fun FolioVault3DPortal(
                 SphereNode(radius = 0.045f, position = stud, materialInstance = gold)
             }
         }
+            }
+        } else {
+            val outerShape = RoundedCornerShape(30.dp)
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(sceneHeight)
+                    .clip(outerShape)
+                    .background(Color(0xFFEDE9EF), outerShape)
+                    .border(1.dp, Color(0xA8FFFFFF), outerShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(156.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(Color(0xDDF7F3F7))
+                        .border(2.dp, Color(0xFFB8CDD7), RoundedCornerShape(28.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(92.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xD95FA7C6))
+                            .border(3.dp, Color(0xFFE4C17C), CircleShape),
+                    )
+                }
+            }
         }
     }
 }
