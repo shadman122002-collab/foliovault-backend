@@ -2077,6 +2077,9 @@ private fun RecipientMessages(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Messages", style = MaterialTheme.typography.headlineSmall) }
+        if (bindings.isEmpty()) {
+            item { EmptySurface("No linked document grants are available for messaging.") }
+        }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bindings.forEach { binding ->
