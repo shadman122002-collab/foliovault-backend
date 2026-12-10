@@ -127,3 +127,10 @@ The above are source-level implementations and static calculations only. Real ph
 - Owner/Recipient library search remains local-only against already returned document/grant records. Owner Active grants count now excludes disabled, revoked, document-banned and globally banned records. Chat send actions require accepted request status; status and unread counts are API-derived.
 - A source-level custom-composable resolution pass now finds all referenced FolioVault presentation composables defined in the new presentation/design sources, including RecipientActivation. A seven-file static source-shape scan reports balanced delimiters, no duplicate/unused imports (excluding Kotlin delegated getValue/setValue), no empty click handlers and no unfinished markers. This is not Kotlin compilation.
 - No Gradle build, lint, unit/Robolectric/UI/instrumentation test, CI, APK, install, deployment or migration was run. The verification freeze remains active until the complete UI source milestone and later authorization.
+
+## 10 December 2026 — authentication reference reconciliation
+
+- The 29-image traceability matrix explicitly maps images 16 and 21 (forest-backed authentication compositions) to Owner sign-in and Recipient activation. That direct image mapping takes precedence over the earlier assistant-authored route decision to keep every authentication surface gradient-only.
+- Added a dedicated AUTHENTICATION photo scene using Candidate 1, the misty evergreen forest photograph by Martina Nette, whose source page and Unsplash License are recorded above.
+- OwnerSignIn and RecipientActivation now use that scene at 0.46 photo opacity beneath stable, readable form surfaces. The Welcome Banff scene remains reserved for the Welcome route; the Costa Rica rainforest remains the workspace photo for Owner Overview/Documents and Recipient Library.
+- This is source-level reference alignment only. Composite contrast, crop/focal point, network behavior, memory and lower-end device performance remain unverified under the testing freeze.
