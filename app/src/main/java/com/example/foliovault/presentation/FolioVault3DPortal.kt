@@ -100,6 +100,14 @@ fun FolioVault3DPortal(
                 reflectance = 0.82f,
             )
         }
+        val roseMetal = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0xFFD8B5C7),
+                metallic = 0.78f,
+                roughness = 0.17f,
+                reflectance = 0.86f,
+            )
+        }
         val coreGlass = remember(materialLoader) {
             materialLoader.createColorInstance(
                 Color(0xD95FA7C6),
@@ -247,7 +255,7 @@ fun FolioVault3DPortal(
                     TorusNode(
                         majorRadius = 0.44f,
                         minorRadius = 0.036f,
-                        materialInstance = gold,
+                        materialInstance = roseMetal,
                     )
                     TorusNode(
                         majorRadius = 0.32f,
@@ -290,7 +298,7 @@ fun FolioVault3DPortal(
                 }
 
                 doorBoltPositions.forEach { bolt ->
-                    SphereNode(radius = 0.052f, position = bolt, materialInstance = gold)
+                    SphereNode(radius = 0.052f, position = bolt, materialInstance = roseMetal)
                 }
             }
 
