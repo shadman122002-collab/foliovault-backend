@@ -3,6 +3,9 @@ name: Android UI acceptance (Gate 3)
 # Gate 3 is authorized. Run only on the isolated FolioVault work branch or by
 # explicit manual dispatch; never run from main automatically.
 on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
   workflow_dispatch:
     inputs:
       run_android_validation:
