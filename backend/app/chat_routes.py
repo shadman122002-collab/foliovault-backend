@@ -4,16 +4,17 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport
 from app.chat_moderation import has_prohibited_language
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, Document
+from app.models import DeviceBinding, Document, SecurityAuditEvent
 from app.rate_limit import limiter
 from app.schemas import (
     ChatConversationItem, ChatInboxResponse, ChatMessageCreate, ChatMessageItem,
     ChatMessagePreview, ChatPresenceResponse, ChatRequestCreate, ChatRequestItem,
-    ChatTimelineResponse, OwnerActionResponse,
+    ChatTimelineResponse, OwnerActionResponse, ChatConversationStateResponse,
+    ChatReportCreate, ChatReportInboxResponse, ChatReportItem, ChatReportReview,
 )
 from app.security import (
     AuthorizedDeviceContext, AuthorizedOwnerContext, require_authorized_device_with_pop,
@@ -83,6 +84,110 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
         "code": "CHAT_LANGUAGE_WARNING",
         "message": f"Please keep messages respectful. Warning {state.violation_count} of 3.",
     })
+
+
+def _assert_chat_writable(conversation: ChatConversation, role: str) -> None:
+    if conversation.is_closed:
+        raise HTTPException(409, detail={"code": "CHAT_CONVERSATION_CLOSED", "message": "This conversation is closed. Reopen it before sending or requesting messages."})
+    if conversation.blocked_by_owner:
+        raise HTTPException(403, detail={"code": "CHAT_BLOCKED_BY_OWNER", "message": "Messaging is blocked for this conversation by the Owner."})
+    if conversation.blocked_by_recipient:
+        raise HTTPException(403, detail={"code": "CHAT_BLOCKED_BY_RECIPIENT", "message": "Messaging is blocked for this conversation by the Recipient."})
+
+
+def _latest_request_status(db: Session, conversation_id: str) -> str | None:
+    latest = db.scalar(
+        select(ChatMessageRequest)
+        .where(ChatMessageRequest.conversation_id == conversation_id)
+        .order_by(ChatMessageRequest.created_at.desc())
+        .limit(1)
+    )
+    return latest.status if latest else None
+
+
+def _state(conversation: ChatConversation) -> ChatConversationStateResponse:
+    return ChatConversationStateResponse(
+        conversation_id=conversation.id,
+        is_closed=conversation.is_closed,
+        closed_by_role=conversation.closed_by_role,
+        closed_at=ensure_utc(conversation.closed_at) if conversation.closed_at else None,
+        blocked_by_owner=conversation.blocked_by_owner,
+        blocked_by_recipient=conversation.blocked_by_recipient,
+    )
+
+
+def _reject_pending_requests(db: Session, conversation: ChatConversation, role: str, now: datetime) -> None:
+    pending = db.scalars(select(ChatMessageRequest).where(
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.status == "pending",
+    )).all()
+    for item in pending:
+        item.status = "rejected"
+        item.reviewed_by_role = role
+        item.reviewed_at = now
+        _reject_chat_request_opening_message(db, item, now)
+
+
+def _audit_chat_action(
+    db: Session,
+    owner: AuthorizedOwnerContext | None,
+    event_type: str,
+    subject_type: str,
+    subject_id: str,
+    reason: str,
+    now: datetime,
+) -> None:
+    db.add(SecurityAuditEvent(
+        event_type=event_type[:48],
+        subject_type=subject_type[:24],
+        subject_id=subject_id,
+        reason=reason[:240],
+        owner_session_id=owner.session.id if owner else None,
+        created_at=now,
+    ))
+
+
+def _close_conversation(db: Session, conversation: ChatConversation, role: str, owner: AuthorizedOwnerContext | None = None) -> ChatConversationStateResponse:
+    now = _now()
+    if not conversation.is_closed:
+        conversation.is_closed = True
+        conversation.closed_by_role = role
+        conversation.closed_at = now
+        conversation.updated_at = now
+        _reject_pending_requests(db, conversation, role, now)
+        _audit_chat_action(db, owner, "CHAT_CONVERSATION_CLOSED", "chat_conversation", conversation.id, f"Conversation closed by {role}.", now)
+        db.commit()
+        db.refresh(conversation)
+    return _state(conversation)
+
+
+def _reopen_conversation(db: Session, conversation: ChatConversation, role: str, owner: AuthorizedOwnerContext | None = None) -> ChatConversationStateResponse:
+    if conversation.is_closed:
+        now = _now()
+        conversation.is_closed = False
+        conversation.closed_by_role = None
+        conversation.closed_at = None
+        conversation.updated_at = now
+        _audit_chat_action(db, owner, "CHAT_CONVERSATION_REOPENED", "chat_conversation", conversation.id, f"Conversation reopened by {role}; any block remains in force.", now)
+        db.commit()
+        db.refresh(conversation)
+    return _state(conversation)
+
+
+def _set_conversation_block(db: Session, conversation: ChatConversation, role: str, blocked: bool, owner: AuthorizedOwnerContext | None = None) -> ChatConversationStateResponse:
+    now = _now()
+    field = "blocked_by_owner" if role == "owner" else "blocked_by_recipient"
+    current = bool(getattr(conversation, field))
+    if current != blocked:
+        setattr(conversation, field, blocked)
+        conversation.updated_at = now
+        if blocked:
+            _reject_pending_requests(db, conversation, role, now)
+        action = "BLOCKED" if blocked else "UNBLOCKED"
+        _audit_chat_action(db, owner, f"CHAT_CONVERSATION_{action}", "chat_conversation", conversation.id, f"Conversation messaging {action.lower()} by {role}.", now)
+        db.commit()
+        db.refresh(conversation)
+    return _state(conversation)
 
 
 def _get_conversation(db: Session, device: DeviceBinding, now: datetime) -> ChatConversation:
@@ -162,10 +267,15 @@ def _timeline(db: Session, conversation: ChatConversation, role: str, now: datet
         messages=[_message(m) for m in visible],
         requests=[_request(db, r) for r in requests],
         presence=_presence(conversation, now),
+        is_closed=conversation.is_closed,
+        closed_by_role=conversation.closed_by_role,
+        blocked_by_owner=conversation.blocked_by_owner,
+        blocked_by_recipient=conversation.blocked_by_recipient,
     )
 
 
 def _create_request(db: Session, conversation: ChatConversation, role: str, label: str, body: str, fingerprint: str | None):
+    _assert_chat_writable(conversation, role)
     pending = db.scalar(select(ChatMessageRequest).where(
         ChatMessageRequest.conversation_id == conversation.id,
         ChatMessageRequest.status == "pending",
@@ -359,10 +469,8 @@ def recipient_send_message(
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
 ):
     conversation = _recipient_conversation(db, auth, document_id)
-    accepted = db.scalar(select(ChatMessageRequest).where(
-        ChatMessageRequest.conversation_id == conversation.id, ChatMessageRequest.status == "accepted",
-    ))
-    if not accepted:
+    _assert_chat_writable(conversation, "recipient")
+    if _latest_request_status(db, conversation.id) != "accepted":
         raise HTTPException(403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
     _enforce_language(db, auth.device.id, "recipient", body.body, auth.device.key_fingerprint)
     now = _now()
@@ -387,10 +495,8 @@ def owner_send_message(
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
     conversation, device, _ = _owner_context(db, conversation_id)
-    accepted = db.scalar(select(ChatMessageRequest).where(
-        ChatMessageRequest.conversation_id == conversation.id, ChatMessageRequest.status == "accepted",
-    ))
-    if not accepted:
+    _assert_chat_writable(conversation, "owner")
+    if _latest_request_status(db, conversation.id) != "accepted":
         raise HTTPException(403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
     _enforce_language(db, device.id, "owner", body.body)
     now = _now()
@@ -422,3 +528,177 @@ def owner_reset_device_policy(
     ))
     db.commit()
     return OwnerActionResponse(status="device_policy_reset", affected_records=result.rowcount or 0)
+
+
+
+def _report_item(db: Session, report: ChatReport) -> ChatReportItem | None:
+    conversation = db.get(ChatConversation, report.conversation_id)
+    device = db.get(DeviceBinding, conversation.grant_id) if conversation else None
+    document = db.get(Document, device.document_id) if device else None
+    if not conversation or not device or not document:
+        return None
+    message = db.get(ChatMessage, report.message_id) if report.message_id else None
+    return ChatReportItem(
+        id=report.id,
+        conversation_id=conversation.id,
+        document_id=document.id,
+        document_title=document.title,
+        recipient_label=document.recipient_label,
+        message_id=report.message_id,
+        message_body=message.body if message else None,
+        reporter_role=report.reporter_role,
+        category=report.category,
+        details=report.details,
+        status=report.status,
+        created_at=ensure_utc(report.created_at),
+        reviewed_at=ensure_utc(report.reviewed_at) if report.reviewed_at else None,
+        review_note=report.review_note,
+    )
+
+
+@limiter.limit("5/hour")
+@router.post("/api/v1/documents/{document_id}/chat/reports", response_model=ChatReportItem, status_code=201)
+def recipient_report_chat(
+    request: Request,
+    document_id: str,
+    body: ChatReportCreate,
+    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
+):
+    conversation = _recipient_conversation(db, auth, document_id)
+    if body.message_id:
+        message = db.get(ChatMessage, body.message_id)
+        if not message or message.conversation_id != conversation.id:
+            raise HTTPException(404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "The reported message was not found in this conversation."})
+    report = ChatReport(
+        conversation_id=conversation.id,
+        message_id=body.message_id,
+        reporter_role="recipient",
+        category=body.category,
+        details=body.details.strip(),
+        status="open",
+        created_at=_now(),
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    result = _report_item(db, report)
+    if result is None:
+        raise HTTPException(500, detail={"code": "CHAT_REPORT_CONTEXT_MISSING", "message": "The report was saved but its conversation context could not be loaded."})
+    return result
+
+
+@limiter.limit("60/minute")
+@router.get("/api/v1/owner/chat/reports", response_model=ChatReportInboxResponse)
+def owner_chat_reports(
+    request: Request,
+    status_filter: str = "open",
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    if status_filter not in {"open", "resolved", "dismissed", "all"}:
+        raise HTTPException(422, detail={"code": "INVALID_REPORT_STATUS", "message": "Report status must be open, resolved, dismissed or all."})
+    query = select(ChatReport).order_by(ChatReport.created_at.desc()).limit(100)
+    if status_filter != "all":
+        query = query.where(ChatReport.status == status_filter)
+    reports = db.scalars(query).all()
+    items = [item for report in reports if (item := _report_item(db, report)) is not None]
+    return ChatReportInboxResponse(reports=items)
+
+
+@limiter.limit("30/minute")
+@router.post("/api/v1/owner/chat/reports/{report_id}/review", response_model=ChatReportItem)
+def owner_review_chat_report(
+    request: Request,
+    report_id: str,
+    body: ChatReportReview,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    report = db.scalar(select(ChatReport).where(ChatReport.id == report_id).with_for_update())
+    if report is None:
+        raise HTTPException(404, detail={"code": "CHAT_REPORT_NOT_FOUND", "message": "Chat report not found."})
+    if report.status != "open":
+        raise HTTPException(409, detail={"code": "CHAT_REPORT_ALREADY_REVIEWED", "message": "This report has already been reviewed."})
+    conversation = db.get(ChatConversation, report.conversation_id)
+    if conversation is None:
+        raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Reported conversation no longer exists."})
+    now = _now()
+    if body.decision == "hide_message":
+        if not report.message_id:
+            raise HTTPException(409, detail={"code": "CHAT_REPORT_HAS_NO_MESSAGE", "message": "This report does not target a specific message."})
+        message = db.get(ChatMessage, report.message_id)
+        if message is None or message.conversation_id != conversation.id:
+            raise HTTPException(404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "The reported message no longer exists."})
+        message.moderation_status = "rejected"
+        message.moderation_reason = "owner_moderated"
+        message.read_at = message.read_at or now
+    elif body.decision == "block_conversation":
+        conversation.blocked_by_owner = True
+        conversation.updated_at = now
+        _reject_pending_requests(db, conversation, "owner", now)
+    report.status = "dismissed" if body.decision == "dismiss" else "resolved"
+    report.review_note = body.review_note.strip()
+    report.reviewed_by_owner_session_id = owner.session.id
+    report.reviewed_at = now
+    _audit_chat_action(
+        db, owner, "CHAT_REPORT_REVIEWED", "chat_report", report.id,
+        f"Owner decision: {body.decision}. {report.review_note}",
+        now,
+    )
+    db.commit()
+    db.refresh(report)
+    result = _report_item(db, report)
+    if result is None:
+        raise HTTPException(500, detail={"code": "CHAT_REPORT_CONTEXT_MISSING", "message": "The report was reviewed but its conversation context could not be loaded."})
+    return result
+
+
+# Owner conversation lifecycle and blocking controls. Unblocking never reopens a closed conversation.
+@router.post("/api/v1/owner/chat/conversations/{conversation_id}/close", response_model=ChatConversationStateResponse)
+def owner_close_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
+    conversation, _, _ = _owner_context(db, conversation_id)
+    return _close_conversation(db, conversation, "owner", owner)
+
+
+@router.post("/api/v1/owner/chat/conversations/{conversation_id}/reopen", response_model=ChatConversationStateResponse)
+def owner_reopen_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
+    conversation, _, _ = _owner_context(db, conversation_id)
+    return _reopen_conversation(db, conversation, "owner", owner)
+
+
+@router.post("/api/v1/owner/chat/conversations/{conversation_id}/block", response_model=ChatConversationStateResponse)
+def owner_block_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
+    conversation, _, _ = _owner_context(db, conversation_id)
+    return _set_conversation_block(db, conversation, "owner", True, owner)
+
+
+@router.post("/api/v1/owner/chat/conversations/{conversation_id}/unblock", response_model=ChatConversationStateResponse)
+def owner_unblock_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
+    conversation, _, _ = _owner_context(db, conversation_id)
+    return _set_conversation_block(db, conversation, "owner", False, owner)
+
+
+# Recipient lifecycle controls are scoped to the currently proof-of-possession-authorized document grant.
+@router.post("/api/v1/documents/{document_id}/chat/close", response_model=ChatConversationStateResponse)
+def recipient_close_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    conversation = _recipient_conversation(db, auth, document_id)
+    return _close_conversation(db, conversation, "recipient")
+
+
+@router.post("/api/v1/documents/{document_id}/chat/reopen", response_model=ChatConversationStateResponse)
+def recipient_reopen_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    conversation = _recipient_conversation(db, auth, document_id)
+    return _reopen_conversation(db, conversation, "recipient")
+
+
+@router.post("/api/v1/documents/{document_id}/chat/block", response_model=ChatConversationStateResponse)
+def recipient_block_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    conversation = _recipient_conversation(db, auth, document_id)
+    return _set_conversation_block(db, conversation, "recipient", True)
+
+
+@router.post("/api/v1/documents/{document_id}/chat/unblock", response_model=ChatConversationStateResponse)
+def recipient_unblock_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
+    conversation = _recipient_conversation(db, auth, document_id)
+    return _set_conversation_block(db, conversation, "recipient", False)
