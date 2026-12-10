@@ -373,6 +373,14 @@ def test_one_active_device_per_document_and_independent_document_grants():
             ).all()
             assert sum(not row.is_revoked for row in bindings_a) == 1
             assert sum(not row.is_revoked for row in bindings_b) == 1
+            revoke_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "DEVICE_GRANT_REVOKED",
+                    SecurityAuditEvent.subject_id == device_a,
+                )
+            )
+            assert revoke_audit is not None
+            assert revoke_audit.owner_session_id is not None
 
 
 def test_pop_stolen_token_replay_nonce_replay_and_concurrent_atomicity():
