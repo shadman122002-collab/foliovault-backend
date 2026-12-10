@@ -1621,7 +1621,7 @@ private fun AuthorizationReveal(
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
