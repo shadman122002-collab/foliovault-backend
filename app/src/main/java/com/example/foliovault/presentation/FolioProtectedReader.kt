@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -174,7 +177,7 @@ internal fun FolioProtectedReaderSurface(
                 ?.coerceIn(localTop, maxHeight) ?: 0.dp
             val bottomHeight = (maxHeight - localBottom).coerceAtLeast(0.dp)
             val verticalBook = fold?.orientation == FoldingFeature.Orientation.VERTICAL &&
-                localLeft >= 200.dp && rightWidth >= 240.dp
+                localLeft >= 240.dp && rightWidth >= 260.dp
             val horizontalTabletop = fold?.orientation == FoldingFeature.Orientation.HORIZONTAL &&
                 localTop >= 180.dp && bottomHeight >= 220.dp
             val wideTablet = fold == null && maxWidth >= 840.dp && maxHeight >= 520.dp
@@ -377,7 +380,7 @@ internal fun FolioProtectedReaderSurface(
         }
     }
 
-    if (showBreakReminder) {
+    if (showBreakReminder && !viewer.isPrivacyVeilActive && !closeRequested) {
         AlertDialog(
             onDismissRequest = {
                 showBreakReminder = false
