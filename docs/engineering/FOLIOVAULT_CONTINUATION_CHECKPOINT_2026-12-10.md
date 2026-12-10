@@ -145,3 +145,17 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Gate status: Gate 2 UI source implementation is treated as complete for this checkpoint. Gate 3 rendered screenshot comparison, accessibility/runtime acceptance and physical-device acceptance remain outstanding. Source audit findings and backend integration gaps remain explicitly tracked.
 - Verification freeze unchanged: no build/compile, lint, unit/Robolectric/UI/instrumentation tests, CI, APK, install, database migration, staging/production deployment or production data/secret/storage change was run. No production changes were made.
 - Next safe action: continue source-only route/action trace and responsive/accessibility review without running verification. Open Gate 3 only after the user authorizes it; keep backend deployment/migration and production changes held for their later explicit gate.
+
+
+## 11 December 2026 — Activity, chat, security and Reader trace update
+
+- Latest source-audit documentation commit before this checkpoint update: `53837cc38c8192207abf73722329677eed60be95`.
+- Continued cross-layer source trace for Owner Activity/24-hour renewals, Owner and Recipient Messages, Owner Devices/Security, Owner Profile and the protected Reader. The audit records active composable locations, ViewModel transitions, repository/API contracts and backend route locations.
+- Confirmed renewal UI has explicit approve/deny confirmation and separate notification/renewal error handling. Backend enforces a 24-hour Owner decision deadline, serializes renewal decisions and keeps in-app notification records separate from FCM push delivery.
+- Confirmed Owner and Recipient chat source has inbox/timeline, request decisions, send gating, report/review, close/reopen/block/unblock and audit wiring. Existing language filtering remains limited and is not comprehensive moderation. Chat source/migration 0011 remains unexecuted and unverified.
+- Confirmed Owner security UI maps to server device revoke, document/global ban, credential rotation and revoke-all-session routes. Device revoke preserves revoked status when prepared-page object cleanup is pending. MFA/step-up, trusted Android Key Attestation and full security assessment remain release gaps.
+- Confirmed Reader source uses continuous vertical page flow, per-page loading/error/retry, bounded zoom/pan, privacy lifecycle, synchronized Lamp/page illumination and bedtime canvas behavior. Runtime memory/performance/accessibility acceptance remains outstanding.
+- Updated the source audit document `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md`; it now contains the Owner/Recipient folder, activity/chat/security and Reader cross-layer source trace. These are code-level observations only.
+- Gate 2 UI source implementation remains complete as source-only work. Gate 3 rendered screenshot comparison, accessibility/runtime and physical-device acceptance remain held. The verification freeze is unchanged.
+- No Gradle/Kotlin build or compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK, install, migration, staging/production deployment or production data/secret/storage change was performed.
+- Next safe action: continue source-only review of adaptive/foldable layout, profile local-image failure states, chat stale-selection/refresh semantics and reader lifecycle/error branches; then preserve the authorization boundary before any Gate 3 verification.
