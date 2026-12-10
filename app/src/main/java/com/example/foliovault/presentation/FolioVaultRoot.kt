@@ -97,6 +97,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.FolderDocumentDto
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.viewmodel.BoundGrantState
@@ -583,7 +584,7 @@ private fun OwnerWorkspace(
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (area) {
-                            OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
+                            OwnerArea.OVERVIEW -> OwnerOverview(state, viewModel) { area = OwnerArea.DOCUMENTS }
                             OwnerArea.DOCUMENTS -> {
                                 val selectedDocument = state.documents.firstOrNull { it.documentId == selectedDocumentId }
                                 if (selectedDocument == null) {
@@ -646,7 +647,11 @@ private fun OwnerWorkspace(
 }
 
 @Composable
-private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
+private fun OwnerOverview(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onDocuments: () -> Unit,
+) {
     val documents = state.documents
     val activeGrants = documents.sumOf { document ->
         if (!document.isEnabled) 0 else document.boundDevices.count {
@@ -654,6 +659,7 @@ private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
         }
     }
     val totalBytes = documents.sumOf { it.fileSizeBytes.toLong() }
+    val foldersAreKnown = state.hasLoadedDocuments && !state.isFoldersBusy && state.foldersLoadError == null
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -663,11 +669,55 @@ private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
             Text("Your vault, at a glance", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text("Only information returned by this vault is shown.", color = FolioPalette.SecondaryInk)
         }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Documents", if (state.hasLoadedDocuments) documents.size.toString() else "—", Modifier.weight(1f))
-            MetricCard("Active grants", if (state.hasLoadedDocuments) activeGrants.toString() else "—", Modifier.weight(1f))
-        } }
-        item { MetricCard("Stored PDF data", if (state.hasLoadedDocuments) formatBytes(totalBytes) else "—", Modifier.fillMaxWidth()) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Documents", if (state.hasLoadedDocuments) documents.size.toString() else "—", Modifier.weight(1f))
+                MetricCard("Active grants", if (state.hasLoadedDocuments) activeGrants.toString() else "—", Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Folders", if (foldersAreKnown) state.folders.size.toString() else "—", Modifier.weight(1f))
+                MetricCard("Source PDF size", if (state.hasLoadedDocuments) formatBytes(totalBytes) else "—", Modifier.weight(1f))
+            }
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Folder inventory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::refreshFolders, enabled = !state.isFoldersBusy) { Text("Refresh") }
+                    }
+                    if (state.isFoldersBusy) {
+                        androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    state.foldersLoadError?.let { Text(it, color = FolioPalette.Danger) }
+                    when {
+                        state.folders.isEmpty() && state.isFoldersBusy -> LoadingSurface("Loading server folders…")
+                        state.folders.isEmpty() && state.foldersLoadError == null -> EmptySurface("No server folders yet.")
+                        state.folders.isNotEmpty() -> state.folders.forEachIndexed { index, folder ->
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(folder.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                    Text("${folder.documentCount} PDFs", color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelSmall)
+                                }
+                                if (folder.documents.isEmpty()) {
+                                    Text("No PDFs in this folder.", color = FolioPalette.MutedInk, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    folder.documents.forEach { folderDocument ->
+                                        OwnerFolderDocumentSummary(
+                                            document = folderDocument,
+                                            ownerDocument = documents.firstOrNull { it.documentId == folderDocument.documentId },
+                                        )
+                                    }
+                                }
+                            }
+                            if (index < state.folders.lastIndex) androidx.compose.material3.HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -677,11 +727,38 @@ private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
                 }
             }
         }
-        item { Button(onClick = onDocuments, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.FolderOpen, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Open documents")
-        } }
+        item {
+            Button(onClick = onDocuments, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.FolderOpen, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Open documents")
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerFolderDocumentSummary(
+    document: FolderDocumentDto,
+    ownerDocument: OwnerDocumentItemDto?,
+) {
+    val activeDevices = ownerDocument?.boundDevices.orEmpty().filter {
+        !it.isRevoked && !it.isDocumentBanned && !it.isGlobalDeviceBanned
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(document.title, fontWeight = FontWeight.Medium)
+        Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.bodySmall)
+        Text(
+            if (document.isEnabled) "Access enabled" else "Access disabled",
+            color = if (document.isEnabled) FolioPalette.Success else FolioPalette.Warning,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        val deviceSummary = when {
+            activeDevices.isNotEmpty() -> "Approved device · " + activeDevices.joinToString { it.deviceLabel }
+            document.activeDeviceCount > 0 -> "Active devices · " + document.activeDeviceCount
+            else -> "No active approved device"
+        }
+        Text(deviceSummary, color = FolioPalette.MutedInk, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -883,10 +960,10 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                         Text("No documents in this folder yet.", color = FolioPalette.MutedInk)
                     } else {
                         folder.documents.forEachIndexed { index, document ->
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(document.title, fontWeight = FontWeight.Medium)
-                                Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.bodySmall)
-                            }
+                            OwnerFolderDocumentSummary(
+                                document = document,
+                                ownerDocument = state.documents.firstOrNull { it.documentId == document.documentId },
+                            )
                             if (index < folder.documents.lastIndex) androidx.compose.material3.HorizontalDivider()
                         }
                     }
