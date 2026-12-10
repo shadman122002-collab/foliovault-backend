@@ -234,7 +234,17 @@ fun FolioVaultRoot(
     BackHandler(
         enabled = role != null && !recipientState.viewer.isOpen &&
             !ownerWorkspaceVisible && !recipientWorkspaceVisible,
-    ) { role = null }
+    ) {
+        when (role) {
+            FolioRole.OWNER -> {
+                ownerViewModel.updatePassphrase("")
+                ownerViewModel.setSensitiveCredentialInputPresent(false)
+            }
+            FolioRole.RECIPIENT -> recipientViewModel.updateActivationCode("")
+            null -> Unit
+        }
+        role = null
+    }
 
     if (recipientState.viewer.isOpen) {
         FolioProtectedReaderSurface(
