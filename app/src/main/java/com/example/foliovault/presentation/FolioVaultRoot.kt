@@ -834,18 +834,18 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                 }
             }
             items(timeline.requests.filter { it.status == "pending" }, key = { it.id }) { request ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.decideChatRequest(request.id, true) }) { Text("Accept") }
-                    OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }) { Text("Reject") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.decideChatRequest(request.id, true) }, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
+                    OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }, modifier = Modifier.fillMaxWidth()) { Text("Reject") }
                 }
             }
             item {
                 var draft by rememberSaveable { mutableStateOf("") }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         label = { Text("Write a message") },
                     )
                     Button(
@@ -853,6 +853,7 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                             viewModel.sendChatMessage(draft)
                             draft = ""
                         },
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = draft.isNotBlank() && !state.isChatBusy,
                     ) { Text("Send") }
                 }
@@ -1926,11 +1927,11 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
                         contentScale = ContentScale.FillWidth,
                     )
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Page $page", modifier = Modifier.weight(1f), color = FolioPalette.SecondaryInk)
+                        Text("Page $page", color = FolioPalette.SecondaryInk)
                         TextButton(
                             onClick = {
                                 val nextZoom = (zoom / 1.25f).coerceAtLeast(1f)
