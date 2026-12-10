@@ -1266,6 +1266,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         confirmRevokeAllSessions = false
                         viewModel.revokeAllSessions()
                     },
+                    enabled = !state.isBusy,
                 ) { Text("Revoke sessions") }
             },
             dismissButton = {
@@ -1309,6 +1310,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         pendingDeviceId = null
                         pendingAction = null
                     },
+                    enabled = !state.isBusy,
                 ) {
                     Text(
                         when (pendingAction) {
