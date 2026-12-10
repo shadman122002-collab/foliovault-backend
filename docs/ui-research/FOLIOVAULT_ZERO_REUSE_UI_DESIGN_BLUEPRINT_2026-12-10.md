@@ -1,0 +1,162 @@
+# FolioVault — Zero-Reuse UI Design Blueprint
+**Date:** 10 December 2026  
+**Status:** Design baseline for the replacement UI; source implementation is not yet complete.  
+**Scope:** Android Owner + Recipient experience, shared entry/vault, protected reader and integrated Lamp.  
+**Authority:** User-approved master specification, project charter, approved Milky Opalescent Vault / Blue System Core references, and current API/ViewModel contracts.
+
+## 1. Non-negotiable design decisions
+
+- Light Mode only.
+- No reuse of rejected screens, layouts, component compositions, navigation arrangements, or visual styling.
+- Preserve only the existing API/repository, security, data models, cryptographic/device-binding behavior, and ViewModels after inspecting their contracts.
+- Owner and Recipient are mutually exclusive top-level experiences. Never display both workspaces together.
+- The visual identity is **Premium Light Glass × Natural Atmosphere**: creamy opal/pearl, restrained iridescence, authentic nature depth, soft daylight and precise glass architecture.
+- Keep the outer **Milky Opalescent Vault** distinct from the inner **Blue System Core**. The outer world is calm and pearlescent; the core is engineered blue crystal/circuitry.
+- No neon, dark industrial bank-safe, oversized combination wheel, decorative clutter, blanket blur, nested glass stacks, or AI-generated production photography.
+- Glass is a functional layer, not a universal card treatment. Information-heavy content and PDF pixels stay stable and readable.
+- No fake folders, documents, contacts, activity, unread counts, service metrics, or server capabilities.
+- Do not run Gradle, lint, tests, CI, APK builds, or deployment until the complete Owner + Recipient redesign is implemented.
+
+## 2. Material architecture
+
+| Role | Design treatment | Approved placement | Explicit exclusion |
+|---|---|---|---|
+| G0 Atmosphere | Authentic static nature photo or quiet pearl/opal gradient with a controlled tonal veil | Welcome, role selection, peripheral workspace atmosphere | Busy imagery behind small text; video/animated wallpaper |
+| G1 Signature glass | Bounded milky translucent layer, stable tint, precise edge light, readable foreground | Primary navigation, a small number of floating controls, vault/authentication layer | Dense document rows, long forms, full dashboard panels |
+| G2 Soft acrylic | Short-lived, medium-frost layer with clear opacity | Context menu, compact popover, tool palette, transient action sheet | Persistent content panels or long paragraphs |
+| G3 Stable content | Mostly opaque pearl/porcelain/sage-tinted surface with restrained border and shadow | Lists, forms, metadata, messages, settings, security, upload and error states | Blur for decoration |
+| G4 Reading canvas | Matte, low-distraction surface containing faithful server-rendered PDF page images | Protected document reader | Blur, glass, photo, reflection, tint or decorative overlay on PDF pixels |
+
+**Implementation truth:** Compose `Modifier.blur` blurs the composable's own rendered layer; it is not automatic backdrop blur. A dependable baseline is a stable tint, controlled alpha, fine border and restrained shadow. Any true backdrop effect must be separately researched and benchmarked before adoption.
+
+## 3. Semantic design-token contract
+
+Token names are established now; numeric values remain provisional until the replacement screens are composed against the full-resolution approved reference boards and real device screenshots.
+
+### Color roles
+- `canvasPearl`, `surfacePorcelain`, `surfaceOpal`, `surfaceSage`, `surfaceElevated`
+- `inkPrimary`, `inkSecondary`, `inkTertiary`, `inkOnCore`
+- `coreBlue`, `coreCyan`, `opalRose`, `opalLavender`, `opalIridescence`
+- `success`, `warning`, `danger`, `focus`, `scrim`, `outlineSubtle`
+- Separate G0/G1/G2/G3/G4 surface roles; never infer text color from a decorative gradient.
+
+### Typography roles
+- Display/brand, page title, section title, card title, body, body-emphasis, metadata, technical identifier, button and inline status.
+- One coherent family; regular/medium/semibold weights. No thin body or metadata.
+- All essential labels, recipient names, document titles, identifiers and status text must survive user font scaling without clipping.
+
+### Geometry and motion roles
+- Spacing scale, compact/comfortable content gutters, shape roles, border widths, elevation/shadow roles, icon sizes, minimum touch target, focus ring, motion duration/easing and reduced-motion equivalents.
+- Minimum interactive target: 48 dp.
+- No hard-coded fixed-height assumptions for text-bearing controls.
+- Avoid perpetual parallax, pulsing blur, animated wallpaper and decorative particles.
+
+## 4. Navigation and information architecture
+
+### Shared entry
+1. Calm atmospheric introduction with the vault silhouette in the distance.
+2. Server connection and real health check; connection state is not represented as authentication.
+3. Select exactly one role: Owner or Recipient.
+4. Only successful real authentication/activation may trigger the authorized vault reveal.
+5. A failed request remains in a truthful retry/error state; no mock workspace content appears.
+
+### Owner workspace
+- Overview: real document count, real active-grant count and only verified service health fields.
+- Documents: uploaded PDFs, title, recipient label, note, page count, size, enabled state and actual activation status.
+- Upload: PDF picker, title/recipient/note, real byte progress and server preparation status; clear byte buffers according to existing ViewModel ownership.
+- Access & devices: actual bound devices, security level, fingerprint, document-level ban, global device-key ban, revoke/unban outcomes.
+- Renewals & activity: real 24-hour renewal requests, decisions and notifications.
+- Messages: real inbox, request state, timeline, moderation status and message send/accept/reject actions.
+- Profile: local avatar only; never imply cloud sync or use avatar as Owner authorization identity.
+- Security: credential rotation, session revocation and policy actions, with confirmation and honest state.
+
+### Recipient workspace
+- Local encrypted grant library; multiple independent document grants.
+- Activation: server URL and single-use code; show only actual activation result.
+- Document detail: real title, recipient label, owner note, page count, activation reference and current access status.
+- Access renewal: actual request/approval/denial state; no promise of automatic renewal.
+- Activity: real notifications and read state.
+- Messages: real chat requests/timeline/presence fields only where returned by API.
+- Local unlink: remove only the selected local device binding, with explicit consequence copy.
+
+### Protected reader
+- Continuous vertical sequence of prepared server-rendered page images.
+- Reader controls remain separate from page pixels.
+- Per-page loading/error/retry states are explicit; no generic infinite spinner in place of server preparation progress.
+- Privacy veil remains active on pause/background and clears only through the existing ViewModel resume lifecycle.
+- Lamp is one coordinated state machine: lamp body, suspension cable, bulb, position and page-region illumination must move in sync. The page image itself remains unmodified. Descend/retract is physical position motion, not just a bulb toggle.
+- The supplied master file is truncated before all exact Lamp interactions are specified. Exact timing, placement, persistence and edge cases remain unresolved; do not invent those rules. Keep this as a documented implementation blocker until the complete source/approved reference details are recovered.
+
+### Explicitly absent unless a future API contract proves otherwise
+Remote folder CRUD, cloud profile sync, favourites, trash/recycle bin, cloud sync, storage quotas, fabricated progress percentages, and unsupported cross-user discovery.
+
+## 5. Adaptive composition
+
+Adapt from the app window and fold posture, not a device-name or `isTablet` Boolean.
+
+| Available window | Composition |
+|---|---|
+| Compact | One pane, clear vertical task flow, reachable compact navigation |
+| Medium | Wider single pane unless a real split improves the task |
+| Expanded | Persistent side navigation and purposeful list/detail or inbox/thread panes |
+| Folded/unfolded | Preserve selection and scroll state while reflowing; respect hinge/occlusion |
+| Landscape/short height | Reduce secondary chrome, preserve scroll and critical actions; do not force unusable side-by-side panes |
+| Large font | Wrap content, grow containers, keep 48 dp targets and logical focus order |
+
+Canonical split candidates: library/detail, inbox/conversation and device list/detail. Compact layouts navigate between list and detail instead of compressing both.
+
+## 6. Motion and vault authorization
+
+- Motion communicates hierarchy, state, focus or spatial transition; it is not proof of authorization.
+- Initial vault approach is reserved for the entry/authorization moment.
+- A successful Owner session or Recipient activation may trigger the refined aperture/core reveal.
+- Real document labels appear only after the authorized data state exists.
+- Reduced-motion mode replaces depth/camera travel with direct/fade transitions without removing information or function.
+- Performance-sensitive animation should update draw/layer properties where appropriate and avoid expensive work inside composable bodies.
+
+## 7. Accessibility and quality contract
+
+- WCAG AA contrast baseline: 4.5:1 normal text, 3:1 large text; evaluate the final composite including photo, veil, gradient and transparency.
+- 48 dp minimum touch targets, visible focus, logical keyboard/pointer traversal and TalkBack labels/roles/state descriptions.
+- Do not communicate status by color alone.
+- Reader controls must not depend only on pinch/drag.
+- Privacy veil and Lamp state must be announced accessibly.
+- No protected PDF page alteration from visual decoration.
+- Verify text scaling, compact/medium/expanded, fold postures, landscape, reduced motion and low-end performance after the UI milestone.
+
+## 8. Preserved client contracts and lifecycle
+
+- Preserve `OwnerViewModel`, `RecipientViewModel`, `VaultRepository`, API DTOs, Retrofit interface, Android Keystore key manager, request proof signer, encrypted binding store and memory-only token vault.
+- Preserve `FLAG_SECURE` for sensitive Owner credentials/generated codes and Recipient activation/reader states.
+- Preserve pause/background privacy veil callbacks and resume behavior.
+- Owner session token and Recipient access tokens remain RAM-only; never put them in UI state persistence, DataStore, preferences, logs or saved state.
+- Recipient bindings remain encrypted with Android Keystore AES-GCM.
+- The protected PDF remains server-rendered pages; never introduce original PDF bytes, export/share, unprotected disk cache or client-side PDF source access.
+- UI must expose only operations actually present in current ViewModel/API contracts.
+
+## 9. New package plan
+
+- `com.example.foliovault.design`: semantic tokens, light theme, G0–G4 materials, typography, shape and motion roles.
+- `com.example.foliovault.components`: buttons, fields, stable information surfaces, status indicators, glass navigation and confirmation patterns.
+- `com.example.foliovault.navigation`: role boundary, adaptive navigation and state-preserving destination model.
+- `com.example.foliovault.entry`: welcome, server connection, role selection and authorization reveal.
+- `com.example.foliovault.owner`: overview, documents, upload, devices/security, renewals/activity, messages and local profile.
+- `com.example.foliovault.recipient`: activation, grant library/detail, activity and messages.
+- `com.example.foliovault.reader`: continuous protected reader, privacy veil and integrated Lamp state machine.
+- `MainActivity` becomes a thin lifecycle/security host and instantiates the preserved ViewModels.
+
+No old `ui/experience` source is a dependency or design template.
+
+## 10. Implementation sequence and acceptance
+
+1. Establish the new token/material/component foundation.
+2. Rebuild the shared entry, connection, role selection and truthful authorization reveal.
+3. Complete every Owner destination and state.
+4. Complete every Recipient destination and state.
+5. Complete protected reader, privacy veil and integrated Lamp.
+6. Complete adaptive phone/foldable/tablet/landscape/large-font compositions.
+7. Source audit: all ViewModel/API actions connected; no fake data; no old UI source reuse; no weakened security/lifecycle behavior.
+8. Review all screens against the approved reference boards and accessibility/performance contract.
+9. Only after the full UI is complete, resume section-wise tests/build/CI and APK acceptance.
+
+**Current state:** old experience UI source has been removed from the isolated working branch. `MainActivity` still imports the removed root/theme and must be migrated as part of the replacement entry stage. The new UI source has not yet been implemented. Build/test/lint/CI/APK remain frozen.
