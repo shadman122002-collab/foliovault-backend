@@ -270,3 +270,10 @@ The current source was re-inspected before continuing; several items listed as o
 - The Reader and Root files have no compilation evidence. In particular, semantics merging/announcement behavior, TalkBack focus order, keyboard navigation and 2.0 font-scale rendering remain Gate 3 checks.
 - Latest source commit for the Reader accessibility change: 31fe9e92756fa6a6dac2cc10eab74d80859b4e4a. Branch comparison after this change: 354 commits ahead / 0 behind main; merge base remains 0a725c339863fe0894871da14d546380b64aba87. main remains untouched.
 - Verification freeze remains active: no Gradle build, lint, unit/Robolectric/UI/instrumentation tests, CI, APK, installation, deployment or migration was run.
+## 10 December 2026 — Reader controls and vault semantics follow-up
+
+- The fallback vault renderer no longer advertises itself to accessibility services as a procedural 3D scene. Its semantic description now distinguishes the lightweight illustration from the actual 3D renderer.
+- Reader break-interval chips now also declare 48 dp minimum height, matching page navigation, zoom and Bedtime controls.
+- Source commits: portal semantic correction 9f77aea6646adb030acf34347e62464cb41901f5; Reader break-control sizing b96eac06a3254e3bf9de6e63b5e1f22f57252954.
+- PR #8 description has been reconciled with the latest source status; it remains open, draft and unmerged. Its base SHA remains 0a725c339863fe0894871da14d546380b64aba87.
+- Branch comparison: 357 ahead / 0 behind main. No build, test, lint, CI, APK, install, deployment or migration was run.
