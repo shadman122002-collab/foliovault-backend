@@ -1094,6 +1094,10 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                 Column(Modifier.padding(14.dp)) {
                     Text(conversation.documentTitle, fontWeight = FontWeight.SemiBold)
                     Text(conversation.recipientLabel, color = FolioPalette.SecondaryInk)
+                    Text("Status · " + conversation.status, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
+                    if (conversation.unreadCount > 0) {
+                        Text("${conversation.unreadCount} unread message(s)", style = MaterialTheme.typography.labelSmall, color = FolioPalette.CoreBlue)
+                    }
                     Text(conversation.lastMessage?.body ?: "No message preview", maxLines = 2, color = FolioPalette.SecondaryInk)
                     TextButton(onClick = { viewModel.openChatConversation(conversation.id) }) { Text("Open conversation") }
                 }
@@ -1107,6 +1111,11 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Conversation", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::clearSelectedChat) { Text("Back to inbox") }
+                }
+            }
+            timeline.requestStatus?.let { status ->
+                item {
+                    Text("Chat request status · " + status, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelMedium)
                 }
             }
             if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
@@ -2261,6 +2270,11 @@ private fun RecipientMessages(
             item { LoadingSurface("Loading this document's conversation…") }
         }
         state.chatTimeline?.let { timeline ->
+            timeline.requestStatus?.let { status ->
+                item {
+                    Text("Chat request status · " + status, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelMedium)
+                }
+            }
             if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
                 item { EmptySurface("No messages or pending chat requests for this grant yet.") }
             }
