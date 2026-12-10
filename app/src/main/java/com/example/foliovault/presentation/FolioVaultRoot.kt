@@ -1980,7 +1980,7 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
     }
     LaunchedEffect(page) { onRequest() }
     Column(
-        Modifier.fillMaxWidth().background(FolioPalette.Pearl),
+        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         when {
@@ -1989,6 +1989,7 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
                     bitmap.asImageBitmap(),
                     contentDescription = "Protected PDF page $page, zoom ${(zoom * 100).roundToInt()} percent",
                     modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 8.dp)
                         .heightIn(min = 240.dp)
                         .onSizeChanged { pageSize = it }
                         .graphicsLayer {
