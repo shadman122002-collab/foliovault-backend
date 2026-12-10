@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,7 @@ import com.example.foliovault.design.FolioAtmosphere
 import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
+import com.example.foliovault.design.FolioNatureScene
 
 private enum class FolioRole { OWNER, RECIPIENT }
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY }
@@ -146,11 +149,12 @@ private fun VaultWelcome(
     onCheckServer: () -> Unit,
     onChooseRole: (FolioRole) -> Unit,
 ) {
-    FolioAtmosphere {
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.20f) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
+            CoreGlyph()
             Text("FOLIOVAULT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             Text("A quieter place for\nimportant documents.", style = MaterialTheme.typography.headlineLarge, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
@@ -183,6 +187,7 @@ private fun VaultWelcome(
             }
             Spacer(Modifier.height(22.dp))
             Text("Light Glass · Natural Atmosphere", style = MaterialTheme.typography.labelMedium, color = FolioPalette.MutedInk)
+            Text("Photography: Sergey Pesterev · Unsplash", style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
         }
     }
 }
@@ -221,10 +226,10 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
-    FolioAtmosphere {
+    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Owner workspace", onExit)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OwnerArea.entries.forEach { item ->
                     FilterChip(
                         selected = area == item,
@@ -605,7 +610,7 @@ private fun RecipientWorkspace(
 ) {
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
     LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
-    FolioAtmosphere {
+    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Recipient vault", onExit)
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -843,6 +848,25 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
                 Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
             }
         }
+    }
+}
+
+@Composable
+private fun CoreGlyph() {
+    androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        drawRoundRect(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(FolioPalette.CoreBlueDeep, FolioPalette.CoreCyan)),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.16f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.68f, size.height * 0.68f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.12f),
+        )
+        drawCircle(Color(0xFFDBEFF3), radius = size.minDimension * 0.18f, center = center)
+        drawCircle(FolioPalette.CoreBlueDeep, radius = size.minDimension * 0.08f, center = center)
+        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.02f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.16f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.84f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.98f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.02f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.98f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
     }
 }
 
