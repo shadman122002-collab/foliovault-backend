@@ -169,7 +169,7 @@ private fun VaultWelcome(
             Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
-            CoreGlyph()
+            OpalVaultEmblem()
             Text("FOLIOVAULT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             Text("A quieter place for\nimportant documents.", style = MaterialTheme.typography.headlineLarge, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
@@ -1146,6 +1146,52 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
                 Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
             }
         }
+    }
+}
+
+@Composable
+private fun OpalVaultEmblem() {
+    val tilt by animateFloatAsState(1f, animationSpec = tween(900), label = "opal-vault-settle")
+    androidx.compose.foundation.Canvas(
+        Modifier.size(164.dp).graphicsLayer {
+            rotationX = 14f * tilt
+            rotationY = -13f * tilt
+            rotationZ = -2f * tilt
+            shadowElevation = 18.dp.toPx()
+        },
+    ) {
+        val left = size.width * 0.12f
+        val top = size.height * 0.10f
+        val width = size.width * 0.76f
+        val height = size.height * 0.78f
+        drawRoundRect(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFEDE4EC), Color(0xFFDDE8EC), Color(0xFFF6E9E8), Color(0xFFE8E4F0)),
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(left, top),
+            size = androidx.compose.ui.geometry.Size(width, height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.16f),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.62f),
+            topLeft = androidx.compose.ui.geometry.Offset(left + 5.dp.toPx(), top + 5.dp.toPx()),
+            size = androidx.compose.ui.geometry.Size(width - 10.dp.toPx(), height - 10.dp.toPx()),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.13f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+        )
+        drawCircle(
+            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(Color(0xFFB7D6E4), Color(0xFF5D8FA9), Color(0xFF315D7B)),
+            ),
+            radius = size.minDimension * 0.22f,
+            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
+        )
+        drawCircle(Color(0xFFEAF6F7), radius = size.minDimension * 0.085f, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f))
+        drawCircle(Color(0xFF315D7B), radius = size.minDimension * 0.035f, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f))
+        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.04f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.25f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.75f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.96f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.04f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.25f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.75f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.96f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
     }
 }
 
