@@ -1,6 +1,6 @@
 # FolioVault — Natural Background Photo Asset Manifest
 
-Status: **wired into the zero-based Android experience as bounded, RAM-only Unsplash CDN images on Welcome, Owner Overview/Documents and Recipient Home/Library**. The current workspace photo is the Costa Rica rainforest image by Katherina Lipatnikova; the earlier Martina Nette misty-evergreen image is retired from the current route selection. Route-specific pearl/opal/sage gradients remain on other screens and as the offline/error fallback. Messaging, profile, device and security views remain gradient-only; the protected Reader is deliberately photo-free. The source photographs are not bundled as local app resources yet.
+Status (current route selection, 10 Dec 2026): **bounded, RAM-only Unsplash CDN photography is used on Welcome, Owner sign-in, Recipient activation, Owner Overview/Documents and Recipient Home/Library**. Welcome uses Sergey Pesterev's Banff lake; both authentication surfaces use Martina Nette's misty evergreen forest (dedicated AUTHENTICATION scene, 0.46 alpha); Owner Overview/Documents and Recipient Home/Library use Katherina Lipatnikova's Costa Rica rainforest. Other routes use native pearl/opal/sage gradients; the protected Reader is deliberately photo-free. Source photographs are not bundled as local app resources.
 
 FolioVault requires authentic natural-scene photography, not AI-generated scenery. These candidate images match the existing visual research: calm mist, forest layers, lake reflections, low visual complexity, and broad text-safe regions.
 
@@ -134,3 +134,8 @@ The above are source-level implementations and static calculations only. Real ph
 - Added a dedicated AUTHENTICATION photo scene using Candidate 1, the misty evergreen forest photograph by Martina Nette, whose source page and Unsplash License are recorded above.
 - OwnerSignIn and RecipientActivation now use that scene at 0.46 photo opacity beneath stable, readable form surfaces. The Welcome Banff scene remains reserved for the Welcome route; the Costa Rica rainforest remains the workspace photo for Owner Overview/Documents and Recipient Library.
 - This is source-level reference alignment only. Composite contrast, crop/focal point, network behavior, memory and lower-end device performance remain unverified under the testing freeze.
+
+
+## Current route-selection correction — 10 December 2026 (authoritative)
+
+The older historical paragraphs above that say authentication routes are gradient-only or that Martina Nette's forest is retired are superseded. The current Compose root selects `FolioNatureScene.AUTHENTICATION` for both `OwnerSignIn` and `RecipientActivation`, with `photoAlpha = 0.46f`, matching reference images 16 and 21. Candidate 1 (Martina Nette misty evergreen forest) is therefore active on authentication routes. The current Costa Rica workspace photo remains on Owner Overview/Documents and Recipient Home/Library; the Banff photo remains on Welcome. This correction is source-traceability only, not rendered contrast/crop acceptance.
