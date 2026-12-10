@@ -381,7 +381,10 @@ private fun VaultWelcome(
 private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Unit, onSignIn: () -> Unit, onExit: () -> Unit) {
     FolioAtmosphere {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
-                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()), verticalArrangement = Arrangement.Center) {
+                .padding(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onExit) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
             Text("Owner access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("Sign in with the Owner passphrase configured for this vault.", color = FolioPalette.SecondaryInk)
@@ -433,7 +436,11 @@ private fun OwnerAuthorizationReveal(
     val progress = (rotation.value / 360f).coerceIn(0f, 1f)
     FolioAtmosphere(scene = null) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
+                .padding(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -2537,7 +2544,11 @@ private fun LoadingSurface(message: String) {
 @Composable
 private fun MessageSurface(title: String, message: String, action: String, onAction: () -> Unit, onBack: () -> Unit) {
     FolioAtmosphere {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
+            .padding(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            ), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
