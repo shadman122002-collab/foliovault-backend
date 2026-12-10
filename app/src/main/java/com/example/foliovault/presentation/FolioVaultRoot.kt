@@ -1129,6 +1129,16 @@ private fun RecipientWorkspace(
         )
         return
     }
+    if (state.isPreparingDocument) {
+        RecipientPreparationSurface(
+            state = state,
+            onContinueLater = viewModel::cancelPreparationWait,
+            onRetry = {
+                state.preparingBinding?.let(viewModel::retryProtectedDocumentPreparation)
+            },
+        )
+        return
+    }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxWidth >= 840.dp
@@ -1175,6 +1185,58 @@ private fun RecipientWorkspace(
                         RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
                         RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientPreparationSurface(
+    state: RecipientUiState,
+    onContinueLater: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.12f) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val horizontalPadding = if (maxWidth >= 700.dp) 64.dp else 22.dp
+            FolioGlassSurface(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    OpalVaultPortal(cameraProgress = 1f)
+                    Text("Preparing your protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    state.preparingBinding?.let {
+                        Text(it.documentTitle, color = FolioPalette.SecondaryInk)
+                        Text(it.pageCount.toString() + " pages · encrypted grant verified", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
+                    }
+                    Text(
+                        state.preparationPercent.coerceIn(0, 100).toString() + "% · " +
+                            state.preparationPreparedPages + "/" + state.preparationTotalPages + " pages prepared",
+                        color = FolioPalette.SecondaryInk,
+                    )
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { state.preparationPercent.coerceIn(0, 100) / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    state.preparationError?.let { Text(it, color = FolioPalette.Danger) }
+                    if (state.preparationError != null && state.preparingBinding != null) {
+                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), enabled = !state.isBusy) {
+                            Text(if (state.isBusy) "Retrying…" else "Retry preparation")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onContinueLater,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy,
+                    ) { Text("Return to library") }
+                    Text(
+                        "The vault server prepares protected pages before the reader opens. You can return later without stopping server-side preparation.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioPalette.MutedInk,
+                    )
                 }
             }
         }
@@ -1256,6 +1318,12 @@ private fun RecipientLibraryContent(
                             enabled = !state.isBusy,
                         ) { Text("Refresh access") }
                         TextButton(onClick = { viewModel.unlinkDevice(binding) }) { Text("Unlink") }
+                    }
+                    if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
+                        TextButton(
+                            onClick = { viewModel.openProtectedDocument(binding) },
+                            enabled = !state.isBusy,
+                        ) { Text("Resume server preparation") }
                     }
                 }
             }
