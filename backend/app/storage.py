@@ -25,6 +25,35 @@ class EncryptedBlobStore(ABC):
     def delete_encrypted_blob(self, blob_key: str) -> None:
         raise NotImplementedError
 
+    @abstractmethod
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+        """Return (object_count, stored_bytes) for each managed key prefix."""
+        raise NotImplementedError
+
+
+def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+    inventory: dict[str, tuple[int, int]] = {}
+    for prefix in prefixes:
+        object_count = 0
+        stored_bytes = 0
+        continuation_token: str | None = None
+        while True:
+            request = {"Bucket": bucket, "Prefix": prefix}
+            if continuation_token:
+                request["ContinuationToken"] = continuation_token
+            page = client.list_objects_v2(**request)
+            for item in page.get("Contents", []):
+                object_count += 1
+                stored_bytes += int(item.get("Size", 0))
+            if not page.get("IsTruncated", False):
+                break
+            next_token = page.get("NextContinuationToken")
+            if not next_token or next_token == continuation_token:
+                raise RuntimeError("Object storage returned an invalid inventory continuation token.")
+            continuation_token = next_token
+        inventory[prefix] = (object_count, stored_bytes)
+    return inventory
+
 
 class LocalEncryptedBlobStore(EncryptedBlobStore):
     def __init__(self, base_dir: str) -> None:
@@ -53,6 +82,19 @@ class LocalEncryptedBlobStore(EncryptedBlobStore):
     def delete_encrypted_blob(self, blob_key: str) -> None:
         target = self._resolve_safe_path(blob_key)
         target.unlink(missing_ok=True)
+
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+        totals = {prefix: [0, 0] for prefix in prefixes}
+        for path in self.base_path.rglob("*"):
+            if path.is_symlink() or not path.is_file():
+                continue
+            key = path.relative_to(self.base_path).as_posix()
+            for prefix in prefixes:
+                if key.startswith(prefix):
+                    totals[prefix][0] += 1
+                    totals[prefix][1] += path.stat().st_size
+                    break
+        return {prefix: (values[0], values[1]) for prefix, values in totals.items()}
 
 
 class CloudflareR2BlobStore(EncryptedBlobStore):
@@ -89,6 +131,9 @@ class CloudflareR2BlobStore(EncryptedBlobStore):
 
     def delete_encrypted_blob(self, blob_key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=blob_key)
+
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+        return _s3_inventory(self.client, self.bucket, prefixes)
 
 
 class NeonObjectBlobStore(EncryptedBlobStore):
@@ -133,6 +178,9 @@ class NeonObjectBlobStore(EncryptedBlobStore):
 
     def delete_encrypted_blob(self, blob_key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=blob_key)
+
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+        return _s3_inventory(self.client, self.bucket, prefixes)
 
 
 def get_blob_store(settings: Settings) -> EncryptedBlobStore:
