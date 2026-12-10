@@ -181,15 +181,24 @@ private fun VaultWelcome(
     onCheckServer: () -> Unit,
     onChooseRole: (FolioRole) -> Unit,
 ) {
+    val animatedCameraProgress by animateFloatAsState(
+        targetValue = if (ownerState.serviceHealth != null && renderHeavyVisuals) 1f else 0f,
+        animationSpec = tween(durationMillis = 1_250),
+        label = "vault-camera-approach",
+    )
+    val vaultCameraProgress = if (renderHeavyVisuals) {
+        animatedCameraProgress
+    } else if (ownerState.serviceHealth != null) {
+        1f
+    } else {
+        0f
+    }
     FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.20f) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
-            OpalVaultPortal(
-                isApproached = ownerState.serviceHealth != null,
-                renderHeavyVisuals = renderHeavyVisuals,
-            )
+            OpalVaultPortal(cameraProgress = vaultCameraProgress)
             Text("FOLIOVAULT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             Text("A quieter place for\nimportant documents.", style = MaterialTheme.typography.headlineLarge, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
@@ -211,8 +220,7 @@ private fun VaultWelcome(
                         else Text("Check connection")
                     }
                     ownerState.healthError?.let { Text(it, color = FolioPalette.Danger, style = MaterialTheme.typography.bodySmall) }
-                    val cameraReady = ownerState.serviceHealth != null &&
-                        (!renderHeavyVisuals || vaultCameraProgress >= 0.98f)
+                    val cameraReady = ownerState.serviceHealth != null && vaultCameraProgress >= 0.98f
                     if (cameraReady) {
                         val health = ownerState.serviceHealth
                         if (health != null) {
@@ -1331,16 +1339,8 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
 }
 
 @Composable
-private var vaultCameraProgress: Float = 0f
-
 @Composable
-private fun OpalVaultPortal(isApproached: Boolean, renderHeavyVisuals: Boolean) {
-    val cameraProgress by animateFloatAsState(
-        targetValue = if (isApproached && renderHeavyVisuals) 1f else 0f,
-        animationSpec = tween(durationMillis = 1_250),
-        label = "vault-camera-approach",
-    )
-    vaultCameraProgress = if (renderHeavyVisuals) cameraProgress else if (isApproached) 1f else 0f
+private fun OpalVaultPortal(cameraProgress: Float) {
     Box(
         Modifier.fillMaxWidth().height(236.dp),
         contentAlignment = Alignment.Center,
