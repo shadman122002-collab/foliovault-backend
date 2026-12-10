@@ -214,7 +214,7 @@ No old `ui/experience` source is a dependency or design template.
 
 ## 10 December 2026 — continued implementation checkpoint
 
-- Added system-aware Light and Dark palettes in FolioVaultTheme.kt. The palette is now provided through a Compose local, M3 color schemes are distinct, and MainActivity chooses matching edge-to-edge system-bar icon styles from the active Android night configuration.
+- The master brief explicitly specifies LIGHT MODE ONLY for this redesign. The exploratory Dark palette/system-night variant was removed; FolioVaultTheme.kt now exposes one Light palette and MainActivity retains Light system-bar styling. Do not add a Dark mode unless the user changes this source-of-truth requirement.
 - Added reduced-motion detection from Android global animator/transition/window animation scales. Vault approach, authorization reveal and Reader lamp transitions now use zero-duration/snap paths when motion is disabled; the authorization label remains visible briefly before the static reveal completes.
 - Reworked glass surfaces with translucent opal fill, gradient edge treatment and a subtle top sheen. This is a Compose acrylic/glass treatment; it is not a true backdrop-blur implementation.
 - Added weak-reference in-memory caching for downloaded nature scenes, bounded 12 MiB source reads, RGB_565 decode and a 1600 px decode ceiling. A cleared weak reference naturally triggers a fresh background fetch; the gradient fallback remains available.
@@ -232,3 +232,7 @@ No old `ui/experience` source is a dependency or design template.
 - No Gradle build, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, install, deployment or database migration was run. The old Robolectric test file still contains pre-reset UI references and must be reconciled after the complete replacement UI source is finished.
 - Gate 2 remains in progress. Outstanding source work: complete screen-by-screen traceability against the 29 reference images and user-provided master brief; inspect all ViewModel actions/error/loading/empty states; finish TalkBack, keyboard/focus, contrast and reduced-motion review; validate large-font and both fold postures on actual renders later; refine the full-screen vault composition and decide whether true backdrop blur is feasible without harming low-end performance; audit network-image provenance/cache lifecycle; then complete the final Owner/Recipient/API/security action review.
 - Keep the testing freeze active until the entire replacement UI source is complete. Keep PR #8 draft/unmerged and main untouched.
+
+
+### Master-brief correction — Light-only requirement
+The saved canonical Pasted text(2).txt explicitly states “LIGHT MODE ONLY for this redesign.” The temporary system-dark experiment has been removed from FolioVaultTheme.kt, Reader colors and MainActivity system bars. All further visual implementation and acceptance must target the Light design only; do not add a Dark variant unless the user explicitly revises the requirement.
