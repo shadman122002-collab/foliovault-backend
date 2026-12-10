@@ -392,6 +392,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     )
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
+                    state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
                     Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth(), enabled = !state.isBusy && state.passphraseInput.length >= 8) {
                         if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Text("Unlock Owner workspace")
@@ -923,6 +924,11 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
             }
         }
         state.renewalRequestsError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        if (state.isActivityBusy && state.renewalRequests.isEmpty() && state.activityNotifications.isEmpty()) {
+            item { LoadingSurface("Loading renewals and activity…") }
+        } else if (!state.isActivityBusy && state.renewalRequests.isEmpty()) {
+            item { EmptySurface("There are no pending renewal requests.") }
+        }
         items(state.renewalRequests, key = { it.id }) { renewal ->
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -938,6 +944,9 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
         }
         item { Text("Notifications", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         state.activityNotificationsError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        if (!state.isActivityBusy && state.activityNotifications.isEmpty() && state.activityNotificationsError == null) {
+            item { EmptySurface("No Owner notifications yet.") }
+        }
         items(state.activityNotifications, key = { it.id }) { notification ->
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
@@ -961,6 +970,12 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
             }
         }
         state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
+        if (state.isChatBusy && state.chatConversations.isEmpty()) {
+            item { LoadingSurface("Loading conversations…") }
+        } else if (!state.isChatBusy && state.chatConversations.isEmpty() && state.chatError == null) {
+            item { EmptySurface("No conversations or chat requests yet.") }
+        }
         items(state.chatConversations, key = { it.id }) { conversation ->
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
@@ -973,6 +988,9 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
         }
         if (timeline != null) {
             item { Text("Conversation", style = MaterialTheme.typography.titleLarge) }
+            if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
+                item { EmptySurface("This conversation has no messages yet.") }
+            }
             items(timeline.messages, key = { it.id }) { message ->
                 FolioContentSurface(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
@@ -1348,12 +1366,18 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
     var pendingDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmRevokeAllSessions by rememberSaveable { mutableStateOf(false) }
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val allDevices = state.documents.flatMap { document -> document.boundDevices.map { document to it } }
     val pendingDevice = allDevices.firstOrNull {
         it.second.deviceId == pendingDeviceId && it.first.documentId == pendingDocumentId
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Devices & security", style = MaterialTheme.typography.headlineSmall) }
+        if (allDevices.isEmpty()) {
+            item {
+                EmptySurface("No recipient device grants have been registered yet.")
+            }
+        }
         items(allDevices, key = { it.first.documentId + ":" + it.second.deviceId }) { pair ->
             val document = pair.first
             val device = pair.second
@@ -1423,11 +1447,37 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         enabled = !state.isBusy && state.rotationCurrentPassphraseInput.isNotBlank() && state.rotationNewPassphraseInput.length >= 14,
                     ) { Text("Rotate Owner credential") }
                     TextButton(onClick = { confirmRevokeAllSessions = true }, enabled = !state.isBusy) { Text("Revoke all sessions") }
+                    OutlinedButton(
+                        onClick = { confirmSignOut = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy,
+                    ) { Text("Sign out on this device") }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
                 }
             }
         }
+    }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text("Sign out of this Owner device?") },
+            text = {
+                Text("This clears the Owner session on this device and asks the vault server to end the remote session. Other Owner sessions remain active.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmSignOut = false
+                        viewModel.signOut()
+                    },
+                    enabled = !state.isBusy,
+                ) { Text("Sign out") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") }
+            },
+        )
     }
     if (confirmRevokeAllSessions) {
         AlertDialog(
@@ -2017,7 +2067,13 @@ private fun RecipientMessages(
         }
         state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
         state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
+        if (state.isChatBusy && state.chatTimeline == null) {
+            item { LoadingSurface("Loading this document's conversation…") }
+        }
         state.chatTimeline?.let { timeline ->
+            if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
+                item { EmptySurface("No messages or pending chat requests for this grant yet.") }
+            }
             items(timeline.messages, key = { it.id }) { message ->
                 FolioContentSurface(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
