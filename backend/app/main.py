@@ -598,7 +598,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
 @app.post(
     "/api/v1/owner/documents/{document_id}/activation-code",
     response_model=GenerateActivationCodeResponse,
- )
+)
 @limiter.limit("30/hour")
 def generate_document_activation_code(
     request: Request,
@@ -659,6 +659,7 @@ def generate_document_activation_code(
         expires_at=expires_at,
     )
     db.add(entry)
+    db.flush()
     db.add(SecurityAuditEvent(
         event_type="ACTIVATION_CODE_ISSUED",
         subject_type="activation_code",
@@ -754,7 +755,7 @@ def update_document_access(
 @app.post(
     "/api/v1/owner/devices/{device_id}/revoke",
     response_model=DeviceSummary,
- )
+)
 @limiter.limit("60/minute")
 def revoke_device(
     request: Request,
