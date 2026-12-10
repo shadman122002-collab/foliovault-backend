@@ -188,3 +188,10 @@ No old `ui/experience` source is a dependency or design template.
 - Added the multi-document Recipient path: the library can enter the existing add-another-document state, activate a separate grant and return to the local library; activation remains tied to the existing ViewModel and encrypted binding store.
 - Owner upload completion now stays on the upload surface while the ViewModel reports progress and offers a deliberate transition to Documents only after the real success status appears. Temporary PDF bytes are bounded and cleared or transferred to the ViewModel for its existing zeroization lifecycle.
 - Source inspection only; no Gradle, lint, tests, CI, APK or deployment. The full Owner + Recipient redesign is not yet complete.
+
+
+## 10 December 2026 — adaptive and identity composition
+
+- Added width-aware Owner and Recipient navigation: compact/medium windows retain reachable horizontal destinations; expanded windows (840 dp and above) receive a dedicated vertical navigation column.
+- Added a Compose-drawn Milky Opal Vault shell with a separate Blue System Core center, avoiding AI-generated production imagery. The Welcome's authentic lake photograph and workspace rainforest photo remain optional atmosphere layers with a quiet gradient fallback.
+- The adaptive work is source-level only. Fold-hinge posture, split list/detail panes, large-font acceptance, touch/focus/TalkBack and actual device visual calibration remain outstanding.
