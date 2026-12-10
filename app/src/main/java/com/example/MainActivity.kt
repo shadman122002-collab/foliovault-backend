@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS =
             "com.example.extra.DISABLE_HEAVY_VISUALS_FOR_TESTS"
+        const val EXTRA_START_AT_WELCOME_FOR_TESTS =
+            "com.example.extra.START_AT_WELCOME_FOR_TESTS"
     }
 
     private var onFocusLostCallback: (() -> Unit)? = null
