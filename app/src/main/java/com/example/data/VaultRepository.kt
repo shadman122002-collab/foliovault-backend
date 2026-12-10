@@ -563,6 +563,15 @@ class VaultRepository(
         }
 
 
+    suspend fun ownerStorageInventory(serverUrl: String): VaultResult<OwnerStorageInventoryDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerStorageInventory("Bearer $token") }
+    }
+
     suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderDto>> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
