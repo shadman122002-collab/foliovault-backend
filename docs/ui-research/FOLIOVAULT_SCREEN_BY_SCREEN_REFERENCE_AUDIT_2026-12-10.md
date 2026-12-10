@@ -1,0 +1,59 @@
+# FolioVault screen-by-screen reference and source audit — 10 December 2026
+
+## Audit scope and evidence boundary
+
+- Repository: `shadman122007/foliovault-backend`
+- Branch: `work/folio-ui-source-completion-20261209`
+- Audited PR head before this document: `5d9c89a2d71b6cd5f6628c056907d221ae18e021`
+- Sources inspected: 29-image reference implementation matrix, natural-photo asset manifest, replacement Compose root and Reader, Owner/Recipient ViewModels, chat API routes/models/schemas, Android API/Repository contracts, and the active incomplete-task checklist.
+- This is a source/reference audit. It does not establish rendered fidelity, compilation, runtime behavior, accessibility acceptance, network performance, device acceptance or deployment.
+- The saved `Pasted text(2).txt` source is visibly truncated at “Context window full”. Requirements absent beyond that marker—especially exact Reader Lamp timing, interaction and persistence—must not be invented.
+
+## Screen-by-screen traceability
+
+| Screen / flow | Reference target | Current source evidence | Source audit result | Remaining acceptance / gap |
+|---|---|---|---|---|
+| Welcome / server connection | 02, 03, 09, 10, 12, 19, 23, 26, 29 | `FolioVaultRoot.kt:334-403`; `FolioVault3DPortal.kt` | Banff natural atmosphere, vault approach, server URL/health check, delayed role selection and Owner/Recipient entry are wired. | Rendered crop, vault depth, reduced-motion and real service failure behavior remain unverified. |
+| Owner sign-in | 16, 21, 25, 28 | `FolioVaultRoot.kt:406-439`; `FolioVaultTheme.kt` | Dedicated authentication forest scene at 0.46 alpha; stable content surface; passphrase field, password keyboard, busy/error/status and explicit back cleanup. | Rendered forest crop/composite contrast, bot challenge and privileged MFA are not implemented/accepted. |
+| Recipient activation | 16, 21, 25, 28 | `FolioVaultRoot.kt:2473-2549`; `RecipientViewModel.kt` | Same authentication forest scene at 0.46 alpha; server URL and one-time code; busy/error/status; add-document mode; activation code cleanup on back. | Managed server-verified bot challenge and MFA/step-up remain security gaps. |
+| Owner authorization reveal | 18, 25, 26, 28 | `FolioVaultRoot.kt:441-495`; `FolioVault3DPortal.kt` | Full-screen vault/core reveal follows authenticated Owner state; no floating credential card. | Exact timing/door behavior and rendered motion require source recovery and later acceptance. |
+| Recipient authorization reveal | 18, 25, 26, 28 | `FolioVaultRoot.kt:2244-2308` | Full-screen Recipient/document/one-time-code labels precede the rotating core/door reveal; no floating popup. | Rendered alignment, code privacy and motion acceptance remain pending. |
+| Owner Overview | 01, 03, 07, 13, 19, 29 | `FolioVaultRoot.kt:651-740` | Metrics are record-derived; Active grants excludes disabled/revoked/document-banned/global-banned grants. Folder inventory shows server-returned PDF, Recipient, enabled state and approved-device details. | “Source PDF size” is correctly named; it is not total object-storage usage. True object count/bytes inventory is a backend gap. |
+| Owner upload | 06, 13, 19 | `FolioVaultRoot.kt:855-1057`; `OwnerViewModel.kt:380-630` | Sequential multi-PDF upload; one selected folder/Recipient; byte-weighted aggregate and per-file progress; exact failed file; stop-on-failure; prior successes retained; explicit retry; buffers zeroized. | No atomic server batch endpoint. Offline/reconnect/session-expiry behavior needs later backend/staging verification. |
+| Owner Documents / folders | 06, 13, 19 | `FolioVaultRoot.kt:1059-1247`; folder API and ViewModel | Search, folder grouping/management, document rows and detail navigation use API-returned records. | Complete folder edge-state and concurrent update behavior remain unverified. |
+| Owner document detail / grants | 06, 13, 17, 27 | `FolioVaultRoot.kt:1263-1486` | Document status, grant/device information, activation actions, device-level chat initiation and destructive delete confirmation are present. | Confirm every stale/disabled/banned/expired transition against live API responses. |
+| Owner Activity / renewals / notifications | 24 | `FolioVaultRoot.kt:1488-1579`; OwnerViewModel | Renewal requests and notifications have loading/error/empty states, read state and confirmed approve/deny actions. | Push delivery is not active; this is in-app/API state only. |
+| Owner Messages | 27 | `FolioVaultRoot.kt:1581-1672`; `chat_routes.py` | Inbox, conversation timeline, request accept/reject, status, unread count, refresh and accepted-request send gating are present. | Block/report/close/reopen and a moderation review queue are absent from current replacement UI/API. Phrase filtering is limited and is not comprehensive moderation. |
+| Owner Profile | 17 | `FolioVaultRoot.kt:1674-2027`; local avatar store | Local portrait selection/crop and profile presentation are present; portrait does not change Owner authorization identity. | Rendered crop, persistence and accessibility require later acceptance; no cloud profile synchronization is claimed. |
+| Owner Devices & Security | 13, 17, 27 | `FolioVaultRoot.kt:2029-2243`; OwnerViewModel/security API | Device/session controls, revoke and ban actions, local sign-out, revoke-all-sessions, confirmed messaging-policy reset and credential rotation are wired. | Privileged MFA/step-up, trusted Android Key Attestation and complete security verification remain open. |
+| Recipient Library | 06, 15, 19, 23, 29 | `FolioVaultRoot.kt:2657-2775` | Multiple independent grants, folder grouping, local search, add-document, open/detail/refresh and preparation retry are present. | Rendered library/photo contrast, large data sets and offline behavior remain unverified. |
+| Recipient grant detail / renewal | 06, 13, 24 | `FolioVaultRoot.kt:2777-2893`; RecipientViewModel | Active/expired/inactive access state and renewal request/refresh actions use grant-specific server state. | Verify stale-token, pending-renewal, denied/expired renewal and recovery transitions on staging. |
+| Recipient Activity / notifications | 24 | `FolioVaultRoot.kt:2911-2941`; RecipientViewModel | API-backed notifications, read action and activity states are wired. | FCM push delivery is not configured; in-app notification state must not be described as push delivery. |
+| Recipient Messages | 27 | `FolioVaultRoot.kt:2943-3047`; `chat_routes.py` | Per-grant timeline, request accept/reject, refresh, request status and accepted-state send gating are present. | Recipient report/block and conversation close/reopen are absent. |
+| Server preparation | 14, 26 | `FolioVaultRoot.kt:2551-2601`; RecipientViewModel | Server preparation state, progress, cancel-wait (not server cancellation), resume and retry are exposed. | Actual preparation throughput, worker saturation, cancellation races and low-memory behavior require staging measurement. |
+| Protected PDF Reader | 11, 22 | `FolioProtectedReader.kt`; RecipientViewModel | Continuous vertical page flow; no Previous/Next or page-jump controls; protected page fetch, zoom/pan, page retry, privacy veil and matte G4 canvas. Lamp presentation does not mutate PDF pixels. | Exact user-authored Lamp rules are unavailable after source truncation. Runtime smoothness, prefetch, memory and long-document behavior are unverified. |
+| Navigation / adaptive layouts | 04, 15, 23 | `FolioVaultRoot.kt`; adaptive split-pane helpers | Compact bottom navigation, medium rail, expanded rail, tablet panes and fold fallback are represented in source. | Real 360dp/600dp/landscape, hinge posture, focus, IME and 2.0 font-scale behavior require rendered/device acceptance. |
+| Shared loading / empty / error surfaces | 01, 13, 24 | `FolioVaultRoot.kt:3050-3108` | Shared loading, empty, status and retry/error surfaces are defined; primary workflows expose explicit state. | Full route × API transition coverage remains a separate action/state audit. |
+
+## Cross-reference material audit
+
+- **Images 16 and 21:** Owner sign-in and Recipient activation both select the dedicated authentication forest scene. This is a direct route mapping, not merely a gradient interpretation.
+- **Image 19 / FAV:** treated as a natural-integrated glass composition reference, not a production wallpaper asset.
+- **Images 18 and 28:** Blue System Core remains distinct from the Milky Opalescent Vault (image 25); neither is collapsed into a generic glowing icon.
+- **Images 11 and 22:** Reader controls borrow the restrained control composition; the protected page canvas remains opaque/matte and scenery-free.
+- **Image 27:** Owner/Recipient conversation surfaces exist, but moderation and conversation lifecycle controls are incomplete.
+- **Cross-OS direction:** native Android adaptive behavior and restrained material principles are mapped in the research matrix; rendered platform-specific behavior is not yet accepted.
+
+## Confirmed source gaps (not completed)
+
+1. Chat: implement report/block/close/reopen and Owner moderation review queue; current server language filter is a small token/phrase list and must not be represented as comprehensive threat/coercion/suspicious-link moderation.
+2. Storage: expose a safe server-side inventory (object count and total stored bytes, with source PDF and prepared-page categories). Do not expose raw object keys by default. Until then, Owner dashboard must retain “Source PDF size”.
+3. Notifications: FCM delivery remains inactive until a valid Firebase project/configuration is supplied and safely configured.
+4. Deployment: Render staging Dockerfile/root-context mismatch and historical production repository/branch drift remain unresolved. Production health/chat/Recipient PDF 404s are not proven fixed.
+5. Database: reconcile the historical SQLite migration 0014 foreign-key alteration blocker against the current branch migration chain before changing migration history or touching production.
+6. PDF preparation: measure and improve preparation throughput only after safe staging is available; preserve bounded worker/resource limits and storage cleanup correctness.
+7. Security: managed server-verified bot challenge, privileged MFA/step-up, trusted Android Key Attestation and complete audit/concurrency/replay/expiry coverage remain release gates.
+
+## Verification freeze
+
+No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, install, staging/production deployment or migration was run during this source audit. Gate 3 remains held for explicit user authorization. PR #8 remains draft/unmerged; `main`, production data, secrets, object storage and encryption keys remain untouched.
