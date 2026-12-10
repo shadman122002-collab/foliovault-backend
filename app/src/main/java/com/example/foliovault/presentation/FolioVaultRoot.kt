@@ -953,9 +953,9 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                         enabled = !state.isBusy && !isPreflighting,
                     )
                     val selectedFolder = state.folders.firstOrNull { it.folderId == selectedFolderId }
-                    val selectedFolderCompatible = selectedFolder?.documents?.all {
+                    val selectedFolderCompatible = selectedFolderId == null || selectedFolder?.documents?.all {
                         it.recipientLabel.trim().equals(recipient.trim(), ignoreCase = true)
-                    } ?: true
+                    } == true
                     if (selectedUris.size > 1 && selectedFolderId == null) {
                         Text("Choose a Folder before uploading multiple PDFs.", color = FolioPalette.Warning)
                     }
