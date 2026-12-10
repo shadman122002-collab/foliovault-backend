@@ -2353,7 +2353,7 @@ private fun LoadingSurface(message: String) {
 @Composable
 private fun MessageSurface(title: String, message: String, action: String, onAction: () -> Unit, onBack: () -> Unit) {
     FolioAtmosphere {
-        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
