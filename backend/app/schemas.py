@@ -181,6 +181,10 @@ class ChatConversationItem(BaseModel):
     status: str
     last_message: ChatMessagePreview | None = None
     unread_count: int = 0
+    is_closed: bool = False
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
     updated_at: datetime
 
 
@@ -221,6 +225,51 @@ class ChatTimelineResponse(BaseModel):
     messages: list[ChatMessageItem]
     requests: list[ChatRequestItem]
     presence: ChatPresenceResponse
+    is_closed: bool = False
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
+
+
+class ChatConversationStateResponse(BaseModel):
+    conversation_id: str
+    is_closed: bool
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    closed_at: datetime | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
+
+
+class ChatReportCreate(BaseModel):
+    message_id: str | None = Field(default=None, min_length=10, max_length=64)
+    category: Literal["harassment", "threat", "spam", "suspicious_link", "impersonation", "other"]
+    details: str = Field(default="", max_length=1000)
+
+
+class ChatReportReview(BaseModel):
+    decision: Literal["dismiss", "hide_message", "block_conversation"]
+    review_note: str = Field(default="", max_length=500)
+
+
+class ChatReportItem(BaseModel):
+    id: str
+    conversation_id: str
+    document_id: str
+    document_title: str
+    recipient_label: str
+    message_id: str | None = None
+    message_body: str | None = None
+    reporter_role: Literal["owner", "recipient"]
+    category: str
+    details: str
+    status: Literal["open", "resolved", "dismissed"]
+    created_at: datetime
+    reviewed_at: datetime | None = None
+    review_note: str = ""
+
+
+class ChatReportInboxResponse(BaseModel):
+    reports: list[ChatReportItem]
 
 
 class ChatMessageSendResponse(BaseModel):
