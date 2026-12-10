@@ -950,6 +950,8 @@ private fun OwnerDocumentDetail(
 
 @Composable
 private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
+    var pendingRenewalId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingRenewalApprove by rememberSaveable { mutableStateOf(true) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -970,8 +972,22 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
                     Text(renewal.recipientLabel + " · " + renewal.deviceLabel, color = FolioPalette.SecondaryInk)
                     Text("Decision deadline " + renewal.decisionDeadline, style = MaterialTheme.typography.bodySmall)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.decideRenewal(renewal.id, true) }, modifier = Modifier.fillMaxWidth()) { Text("Approve") }
-                        OutlinedButton(onClick = { viewModel.decideRenewal(renewal.id, false) }, modifier = Modifier.fillMaxWidth()) { Text("Deny") }
+                        Button(
+                            onClick = {
+                                pendingRenewalId = renewal.id
+                                pendingRenewalApprove = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isActivityBusy,
+                        ) { Text("Approve") }
+                        OutlinedButton(
+                            onClick = {
+                                pendingRenewalId = renewal.id
+                                pendingRenewalApprove = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isActivityBusy,
+                        ) { Text("Deny") }
                     }
                 }
             }
@@ -990,6 +1006,33 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
                 }
             }
         }
+    }
+    val pendingRenewal = state.renewalRequests.firstOrNull { it.id == pendingRenewalId }
+    if (pendingRenewal != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRenewalId = null },
+            title = { Text(if (pendingRenewalApprove) "Approve access renewal?" else "Deny access renewal?") },
+            text = {
+                Text(
+                    (if (pendingRenewalApprove) "This grants a new approved access window for " else "This declines the requested access renewal for ") +
+                        pendingRenewal.documentTitle + " assigned to " + pendingRenewal.recipientLabel +
+                        ". Confirm that this is the intended Recipient and document.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val requestId = pendingRenewal.id
+                        pendingRenewalId = null
+                        viewModel.decideRenewal(requestId, pendingRenewalApprove)
+                    },
+                    enabled = !state.isActivityBusy,
+                ) { Text(if (pendingRenewalApprove) "Approve renewal" else "Deny renewal") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRenewalId = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 
