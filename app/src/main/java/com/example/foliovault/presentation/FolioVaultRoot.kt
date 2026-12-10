@@ -661,6 +661,7 @@ private fun OwnerDocumentDetail(
     viewModel: OwnerViewModel,
     onBack: () -> Unit,
 ) {
+    var confirmToggle by rememberSaveable(document.documentId) { mutableStateOf(false) }
     val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -749,7 +750,7 @@ private fun OwnerDocumentDetail(
                     enabled = document.isEnabled && !state.isBusy,
                 ) { Text("Issue new one-time code") }
                 OutlinedButton(
-                    onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) },
+                    onClick = { confirmToggle = true },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isBusy,
                 ) { Text(if (document.isEnabled) "Disable this grant" else "Enable this grant") }
@@ -757,7 +758,26 @@ private fun OwnerDocumentDetail(
                 state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
             }
         }
-        generatedCode?.let { code ->
+        if (confirmToggle) {
+        AlertDialog(
+            onDismissRequest = { confirmToggle = false },
+            title = { Text(if (document.isEnabled) "Disable this grant?" else "Enable this grant?") },
+            text = { Text("This changes the server access policy for " + document.title + " and its assigned Recipient. Confirm only if this is the intended document grant.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmToggle = false
+                        viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled)
+                    },
+                    enabled = !state.isBusy,
+                ) { Text(if (document.isEnabled) "Disable grant" else "Enable grant") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmToggle = false }) { Text("Cancel") }
+            },
+        )
+    }
+    generatedCode?.let { code ->
             item {
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
