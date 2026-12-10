@@ -291,3 +291,31 @@ The current source was re-inspected before continuing; several items listed as o
 ### Static source-shape recheck — 10 December 2026
 
 After the Reader correction, a read-only source-shape scan covered the new Root, Reader, 3D portal, design theme, MainActivity and both preserved Owner/Recipient ViewModels. All seven files had balanced brace/parenthesis counts, no duplicate imports, no empty `onClick = {}` handlers and no TODO/FIXME/NotImplemented markers. Every file using `.semantics { ... }` had the corresponding Compose semantics import. This scan does not establish Kotlin compilation, dependency/API compatibility, runtime behavior or UI acceptance.
+
+
+## 10 December 2026 — Owner/Recipient action and state traceability continuation
+
+The current replacement UI source was reviewed against both ViewModel method surfaces and the existing API contracts. The following previously underrepresented paths are now connected in the UI:
+
+- Owner local sign-out is exposed in Devices & Security behind a confirmation dialog; the sign-in screen displays the resulting local/remote logout status. Revoke-all-sessions remains a separate, more consequential action.
+- Owner can initiate a first-contact chat request from an active Recipient device on a document detail screen. The identifier passed is the existing `DeviceBinding.id` / `deviceId`, verified against the backend chat route where `grant_id` resolves to the `DeviceBinding`; no identifier substitution or API change was made.
+- Owner messaging-policy reset is exposed per bound device behind an explicit confirmation. Its description clarifies that it clears messaging moderation policy records for the device key, not document access or revoked grants.
+- Owner can return from a selected conversation to the inbox; leaving the Owner Messages destination clears the selected timeline.
+- Recipient chat state is cleared when leaving the Messages destination, avoiding a stale timeline when returning to another grant or area.
+- Owner renewal approve/deny actions now require confirmation identifying the document and Recipient before the ViewModel mutation is called.
+- Added explicit loading/empty/error/status presentation for Owner renewals, notifications, inbox/conversation and Recipient library/messages, including the no-linked-grants state.
+
+### Action coverage review
+
+The public OwnerViewModel actions are now all referenced from the replacement Root; only internal helper methods remain without direct UI calls. RecipientViewModel actions are also referenced across Root, Reader and MainActivity; navigation/reader lifecycle helpers are called by their appropriate presentation/lifecycle layer. Existing ViewModel, repository and backend authorization logic remains authoritative.
+
+### Verification boundary
+
+A static source-shape scan after these edits found balanced brace/parenthesis counts, no duplicate imports, no empty click handlers, no TODO/FIXME/NotImplemented markers and required Compose semantics imports in the scanned presentation/theme/activity/ViewModel sources. This does not prove Kotlin compilation, runtime correctness, accessibility acceptance, or device behavior. No Gradle/build, lint, tests, CI, APK, installation, deployment or migration was run; the verification freeze remains active.
+
+### Remaining Gate 2 acceptance work
+
+- Complete final visual/source traceability against the full master brief; recover the untruncated source for exact Lamp timing/placement/persistence requirements rather than inventing them.
+- Finish contrast checks over actual nature-photo/glass composites, TalkBack traversal and announcements, keyboard/focus order, large font scale, reduced-motion coverage and all adaptive/fold branches.
+- Audit network-photo cancellation, cache/recomposition lifecycle and low-memory behavior; inspect screen-level error/retry/confirmation transitions and PDF preparation truthfulness.
+- Complete the final source audit before requesting the user's approval to lift the build/test freeze.
