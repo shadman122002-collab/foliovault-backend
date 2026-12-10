@@ -337,7 +337,7 @@ fun FolioOwnerDevicesScreen(
         FolioExperienceConfirmDialog(
             title = if (pendingGlobalBanDevice.isGlobalDeviceBanned) "Remove global device ban?" else "Ban this device across FolioVault?",
             body = if (pendingGlobalBanDevice.isGlobalDeviceBanned) {
-                "The global ban for this registered cryptographic device key will be removed. Document-specific bans and revoked grants remain unchanged."
+                "The global policy block will be removed, but every grant revoked by the ban stays revoked. The Owner must issue a fresh one-time code for a new device-key registration; old tokens and grants will not return."
             } else {
                 "Every FolioVault account and protected route using this registered device key will be denied, including activation and token renewal. Replacing app data or its key may create a different identity; this is not an immutable hardware identifier."
             },
