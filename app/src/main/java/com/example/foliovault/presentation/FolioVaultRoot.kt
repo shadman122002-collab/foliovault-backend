@@ -525,7 +525,7 @@ private fun OwnerWorkspace(
                             FilterChip(
                                 selected = area == item,
                                 onClick = { selectArea(item) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                             )
                         }
@@ -582,6 +582,7 @@ private fun OwnerWorkspace(
                                 FilterChip(
                                     selected = area == item,
                                     onClick = { selectArea(item) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                                 )
                             }
