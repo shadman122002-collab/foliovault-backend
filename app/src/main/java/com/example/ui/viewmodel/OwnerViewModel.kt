@@ -11,6 +11,7 @@ import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.FolderAssignmentResponseDto
 import com.example.data.OwnerFolderDto
+import com.example.data.OwnerStorageInventoryDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.RenewalRequestDto
@@ -38,6 +39,9 @@ data class OwnerUiState(
     val folders: List<OwnerFolderDto> = emptyList(),
     val isFoldersBusy: Boolean = false,
     val foldersLoadError: String? = null,
+    val storageInventory: OwnerStorageInventoryDto? = null,
+    val isStorageInventoryBusy: Boolean = false,
+    val storageInventoryError: String? = null,
     val latestFolderAssignment: FolderAssignmentResponseDto? = null,
     val serviceHealth: HealthDto? = null,
     val isHealthBusy: Boolean = false,
@@ -321,6 +325,7 @@ class OwnerViewModel(
                         )
                     }
                     refreshFolders()
+                    refreshStorageInventory()
                 }
             }
         
@@ -687,6 +692,34 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     _uiState.update {
                         it.copy(isFoldersBusy = false, folders = result.data, foldersLoadError = null)
+                    }
+                }
+            }
+        }
+    }
+
+    fun refreshStorageInventory() {
+        if (_uiState.value.isStorageInventoryBusy || !_uiState.value.isAuthenticated) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isStorageInventoryBusy = true, storageInventoryError = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerStorageInventory(serverUrl)) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update {
+                        it.copy(
+                            isStorageInventoryBusy = false,
+                            storageInventoryError = result.message,
+                        )
+                    }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isStorageInventoryBusy = false,
+                            storageInventory = result.data,
+                            storageInventoryError = null,
+                        )
                     }
                 }
             }
@@ -1750,6 +1783,9 @@ class OwnerViewModel(
                 latestFolderAssignment = if (sessionExpired) null else it.latestFolderAssignment,
                 isFoldersBusy = if (sessionExpired) false else it.isFoldersBusy,
                 foldersLoadError = if (sessionExpired) null else it.foldersLoadError,
+                storageInventory = if (sessionExpired) null else it.storageInventory,
+                isStorageInventoryBusy = if (sessionExpired) false else it.isStorageInventoryBusy,
+                storageInventoryError = if (sessionExpired) null else it.storageInventoryError,
                 hasLoadedDocuments = if (sessionExpired) false else it.hasLoadedDocuments,
                 isLoadingDocuments = if (sessionExpired) false else it.isLoadingDocuments,
                 documentsLoadError = if (sessionExpired) null else it.documentsLoadError,
