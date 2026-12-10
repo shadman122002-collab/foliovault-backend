@@ -1717,6 +1717,7 @@ private fun ProtectedReaderSurface(
 ) {
     BackHandler(enabled = true, onBack = onClose)
     val viewer = state.viewer
+    val isDarkAppearance = MaterialTheme.colorScheme.background == FolioPalette.Pearl
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index?.plus(1) }
@@ -1793,8 +1794,14 @@ private fun ProtectedReaderSurface(
                 modifier = Modifier.fillMaxSize().background(
                     androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFFFE7B8).copy(alpha = lampGlow),
-                            if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0),
+                            if (isDarkAppearance) Color(0xFFB98A55).copy(alpha = lampGlow * 0.65f)
+                            else Color(0xFFFFE7B8).copy(alpha = lampGlow),
+                            when {
+                                isDarkAppearance && bedtimeMode -> Color(0xFF1B1A19)
+                                isDarkAppearance -> Color(0xFF10181E)
+                                bedtimeMode -> Color(0xFFF0E7D8)
+                                else -> Color(0xFFE8E5E0)
+                            },
                         ),
                     ),
                 ),
