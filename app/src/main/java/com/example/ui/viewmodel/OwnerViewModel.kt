@@ -385,6 +385,7 @@ class OwnerViewModel(
         ownerNote: String,
         folderId: String? = null,
     ): Boolean {
+        activeUploadBuffer = pdfBytes
         val accepted = uploadPdfBatch(
             files = listOf(
                 OwnerPdfUploadSource(
@@ -398,7 +399,10 @@ class OwnerViewModel(
             ownerNote = ownerNote,
             folderId = folderId,
         )
-        if (!accepted) pdfBytes.fill(0)
+        if (!accepted) {
+            pdfBytes.fill(0)
+            if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
+        }
         return accepted
     }
 
