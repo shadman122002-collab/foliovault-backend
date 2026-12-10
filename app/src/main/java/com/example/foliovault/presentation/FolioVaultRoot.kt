@@ -1967,8 +1967,8 @@ private fun RecipientMessages(
             }
             items(timeline.requests.filter { it.status == "pending" }, key = { it.id }) { request ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) }, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
-                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) }, modifier = Modifier.fillMaxWidth()) { Text("Reject") }
+                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) } }, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
+                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) } }, modifier = Modifier.fillMaxWidth()) { Text("Reject") }
                 }
             }
         }
