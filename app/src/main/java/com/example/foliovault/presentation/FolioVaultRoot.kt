@@ -286,7 +286,7 @@ private fun VaultWelcome(
 ) {
     val animatedCameraProgress by animateFloatAsState(
         targetValue = if (ownerState.serviceHealth != null) 1f else 0f,
-        animationSpec = tween(durationMillis = if (motionEnabled) 1_250 else 0),
+        animationSpec = tween(durationMillis = if (motionEnabled) 2_600 else 0),
         label = "vault-camera-approach",
     )
     val vaultCameraProgress = animatedCameraProgress
@@ -295,7 +295,11 @@ private fun VaultWelcome(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
-            OpalVaultPortal(cameraProgress = vaultCameraProgress)
+            FolioVault3DPortal(
+                approachProgress = vaultCameraProgress,
+                dialProgress = 0f,
+                doorProgress = 0f,
+            )
             Text("FOLIOVAULT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             Text("A quieter place for\nimportant documents.", style = MaterialTheme.typography.headlineLarge, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
@@ -1535,7 +1539,7 @@ private fun RecipientPreparationSurface(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    OpalVaultPortal(cameraProgress = 1f)
+                    FolioVault3DPortal(approachProgress = 1f)
                     Text("Preparing your protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                     state.preparingBinding?.let {
                         Text(it.documentTitle, color = FolioPalette.SecondaryInk)
@@ -1571,87 +1575,6 @@ private fun RecipientPreparationSurface(
     }
 }
 
-@Composable
-private fun VaultOpeningAssembly(progress: Float) {
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(236.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        val shellWidth = (maxWidth * 0.74f).coerceAtMost(300.dp)
-        val shellHeight = shellWidth * 0.82f
-        val panelWidth = shellWidth / 2f
-        Box(
-            Modifier.size(shellWidth, shellHeight)
-                .shadow(22.dp, RoundedCornerShape(34.dp))
-                .clip(RoundedCornerShape(34.dp))
-                .background(
-                    Brush.linearGradient(listOf(Color(0xFFE9F0F2), Color(0xFFB9D2DB), Color(0xFFEDE4EA))),
-                )
-                .border(
-                    1.5.dp,
-                    Brush.linearGradient(listOf(Color.White, Color(0xFFB9D5DE), Color.White)),
-                    RoundedCornerShape(34.dp),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.size(shellWidth * 0.42f)
-                    .background(
-                        Brush.radialGradient(listOf(Color(0xFFE9F8FA), Color(0xFF79AFC2), Color(0xFF294F6A))),
-                        CircleShape,
-                    )
-                    .border(3.dp, Color.White.copy(alpha = 0.9f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.graphicsLayer { rotationY = 540f * progress }) {
-                    CoreGlyph(size = shellWidth * 0.25f)
-                }
-            }
-            Box(
-                Modifier.align(Alignment.CenterStart)
-                    .width(panelWidth)
-                    .fillMaxHeight(0.86f)
-                    .graphicsLayer {
-                        rotationY = -76f * progress
-                        translationX = -panelWidth.toPx() * 0.72f * progress
-                        cameraDistance = 16f * density
-                    }
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFFF8F3F5), Color(0xFFD4E3E9), Color(0xFFE6D9E2))),
-                        RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                    )
-                    .border(
-                        1.dp,
-                        Color.White.copy(alpha = 0.92f),
-                        RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                    ),
-            ) {
-                Box(Modifier.align(Alignment.Center).size(12.dp).background(Color(0xFFE2C17A), CircleShape))
-            }
-            Box(
-                Modifier.align(Alignment.CenterEnd)
-                    .width(panelWidth)
-                    .fillMaxHeight(0.86f)
-                    .graphicsLayer {
-                        rotationY = 76f * progress
-                        translationX = panelWidth.toPx() * 0.72f * progress
-                        cameraDistance = 16f * density
-                    }
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFFE6D9E2), Color(0xFFD4E3E9), Color(0xFFF8F3F5))),
-                        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 26.dp, bottomEnd = 26.dp),
-                    )
-                    .border(
-                        1.dp,
-                        Color.White.copy(alpha = 0.92f),
-                        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 26.dp, bottomEnd = 26.dp),
-                    ),
-            ) {
-                Box(Modifier.align(Alignment.Center).size(12.dp).background(Color(0xFFE2C17A), CircleShape))
-            }
-        }
-    }
-}
 
 @Composable
 private fun AuthorizationReveal(
@@ -1670,7 +1593,7 @@ private fun AuthorizationReveal(
     }
     LaunchedEffect(code, motionEnabled) {
         if (motionEnabled) delay(720L) else delay(420L)
-        if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(1_650))
+        if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(2_400))
         else rotation.snapTo(360f)
         if (motionEnabled) delay(250L) else delay(80L)
         completeReveal()
@@ -1683,7 +1606,12 @@ private fun AuthorizationReveal(
         ) {
             Text("ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(24.dp))
-            VaultOpeningAssembly(progress = (rotation.value / 360f).coerceIn(0f, 1f))
+            val revealProgress = (rotation.value / 360f).coerceIn(0f, 1f)
+            FolioVault3DPortal(
+                approachProgress = 1f,
+                dialProgress = (revealProgress / 0.58f).coerceIn(0f, 1f),
+                doorProgress = ((revealProgress - 0.58f) / 0.42f).coerceIn(0f, 1f),
+            )
             Spacer(Modifier.height(24.dp))
             Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(binding?.recipientLabel ?: "Recipient", color = FolioPalette.SecondaryInk)
@@ -2253,103 +2181,6 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
                 Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
             }
         }
-    }
-}
-@Composable
-private fun OpalVaultPortal(cameraProgress: Float) {
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(280.dp)
-            .semantics { contentDescription = "Milky Opal vault portal" },
-        contentAlignment = Alignment.Center,
-    ) {
-        val shellWidth = (maxWidth * 0.82f).coerceAtMost(320.dp)
-        val shellHeight = shellWidth * 0.876f
-        val scale = shellWidth / 258.dp
-        val corner = 42.dp * scale
-        Box(
-            Modifier.size(shellWidth * 1.26f)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0x99B9DCE7), Color(0x55D8CBE0), Color.Transparent),
-                    ),
-                    CircleShape,
-                ),
-        )
-        Box(
-            Modifier.size(shellWidth, shellHeight)
-                .graphicsLayer {
-                    rotationX = 19f - 10f * cameraProgress
-                    rotationY = -25f + 25f * cameraProgress
-                    rotationZ = -3f + 3f * cameraProgress
-                    scaleX = 0.64f + 0.36f * cameraProgress
-                    scaleY = 0.64f + 0.36f * cameraProgress
-                    cameraDistance = 17f * density
-                    shadowElevation = (24.dp * scale).toPx()
-                }
-                .shadow(22.dp * scale, RoundedCornerShape(corner))
-                .clip(RoundedCornerShape(corner))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFF7F1F4), Color(0xFFDDEAF0), Color(0xFFF8E9EA), Color(0xFFE5E1F0)),
-                    ),
-                )
-                .border(
-                    1.5.dp * scale,
-                    Brush.linearGradient(listOf(Color.White, Color(0xFFB8D5E0), Color.White, Color(0xFFD9C6DB))),
-                    RoundedCornerShape(corner),
-                ),
-        ) {
-            Box(
-                Modifier.fillMaxSize().padding(11.dp * scale)
-                    .border(
-                        1.dp * scale,
-                        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFF9EBFCE), Color.White.copy(alpha = 0.8f))),
-                        RoundedCornerShape(34.dp * scale),
-                    ),
-            )
-            Box(
-                Modifier.align(Alignment.Center).size(shellWidth * 0.574f)
-                    .background(
-                        Brush.radialGradient(listOf(Color(0xFFEAF8FA), Color(0xFF9DC8D8), Color(0xFF4F819D))),
-                        CircleShape,
-                    )
-                    .border(3.dp * scale, Color.White.copy(alpha = 0.82f), CircleShape),
-            )
-            Box(
-                Modifier.align(Alignment.Center).size(shellWidth * 0.349f)
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFF315E7A), Color(0xFF79B4C5), Color(0xFF244E6B))),
-                        RoundedCornerShape(24.dp * scale),
-                    )
-                    .border(1.5.dp * scale, Color.White.copy(alpha = 0.86f), RoundedCornerShape(24.dp * scale)),
-                contentAlignment = Alignment.Center,
-            ) {
-                CoreGlyph(size = shellWidth * 0.28f)
-            }
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp * scale).width(2.dp * scale).height(24.dp * scale).background(Color.White.copy(alpha = 0.86f)))
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp * scale).width(2.dp * scale).height(24.dp * scale).background(Color.White.copy(alpha = 0.86f)))
-        }
-    }
-}
-
-@Composable
-private fun CoreGlyph(size: androidx.compose.ui.unit.Dp = 72.dp) {
-    androidx.compose.foundation.Canvas(Modifier.size(size)) {
-        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-        drawRoundRect(
-            brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(FolioPalette.CoreBlueDeep, FolioPalette.CoreCyan)),
-            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.16f),
-            size = androidx.compose.ui.geometry.Size(size.width * 0.68f, size.height * 0.68f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.12f),
-        )
-        drawCircle(Color(0xFFDBEFF3), radius = size.minDimension * 0.18f, center = center)
-        drawCircle(FolioPalette.CoreBlueDeep, radius = size.minDimension * 0.08f, center = center)
-        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.02f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.16f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.84f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.98f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.02f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.98f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
     }
 }
 
