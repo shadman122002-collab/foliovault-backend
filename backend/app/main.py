@@ -648,7 +648,9 @@ def generate_document_activation_code(
     plaintext_code = generate_activation_code()
     code_hash = hash_activation_code(plaintext_code, settings.activation_pepper_bytes)
     activation_ref = generate_activation_ref()
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=settings.ACTIVATION_CODE_TTL_HOURS)
+    # Product invariant: activation codes expire exactly 24 hours after issuance.
+    # Do not allow deployment environment overrides to extend this security window.
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
 
     entry = ActivationCode(
         document_id=document_id,
