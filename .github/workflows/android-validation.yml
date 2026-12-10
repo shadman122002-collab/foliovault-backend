@@ -138,19 +138,7 @@ jobs:
           # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
-            test_status=$?
-            mkdir -p app/build/outputs/connected_android_test_additional_output app/build/reports/ui-acceptance
-            adb exec-out run-as com.aistudio.foliovault.x7m4k9 cat cache/ui-acceptance/welcome-api36.png > app/build/reports/ui-acceptance/welcome-api36.png 2> app/build/reports/ui-acceptance/screenshot-pull-error.txt
-            screenshot_status=$?
-            if [ "$screenshot_status" -ne 0 ] || [ ! -s app/build/reports/ui-acceptance/welcome-api36.png ]; then
-              echo "The instrumented test did not produce a readable Welcome screenshot artifact."
-              if [ "$test_status" -eq 0 ]; then test_status=1; fi
-            fi
-            adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1
-            adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1
-            adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1
-            exit "$test_status"
+            bash .github/scripts/android-emulator-validation.sh
 
       - name: Print instrumented Android test failures
         if: always() && inputs.run_instrumented_tests == true
