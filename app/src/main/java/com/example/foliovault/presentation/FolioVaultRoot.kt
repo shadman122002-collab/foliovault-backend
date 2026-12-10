@@ -986,6 +986,9 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                 }
             }
         }
+        if (state.isChatBusy && state.selectedChatConversationId != null && timeline == null) {
+            item { LoadingSurface("Loading the selected conversation…") }
+        }
         if (timeline != null) {
             item { Text("Conversation", style = MaterialTheme.typography.titleLarge) }
             if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
@@ -1823,6 +1826,11 @@ private fun RecipientLibraryContent(
                     Text("Each item is an independent protected grant on this device.", color = FolioPalette.SecondaryInk)
                 }
                 TextButton(onClick = viewModel::addAnotherDocument) { Text("Add document") }
+            }
+        }
+        if (bindings.isEmpty()) {
+            item {
+                EmptySurface("No protected documents are linked to this device yet. Use Add document when the Owner gives you a new activation code.")
             }
         }
         items(bindings, key = { it.deviceId }) { binding ->
