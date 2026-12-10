@@ -649,17 +649,6 @@ private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerVi
             Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk)
             Text(document.pageCount.toString() + " pages · " + formatBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
             Text(if (document.isEnabled) "Access enabled" else "Access disabled", color = if (document.isEnabled) FolioPalette.Success else FolioPalette.Warning)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { viewModel.generateActivationCode(document.documentId) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = document.isEnabled,
-                ) { Text("Issue code") }
-                OutlinedButton(
-                    onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (document.isEnabled) "Disable" else "Enable") }
-            }
             TextButton(onClick = { onOpenDetails(document.documentId) }) { Text("View grant details") }
         }
     }
