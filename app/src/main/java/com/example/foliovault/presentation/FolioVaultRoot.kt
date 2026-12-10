@@ -274,7 +274,11 @@ fun FolioVaultRoot(
                     ownerViewModel.setSensitiveCredentialInputPresent(value.isNotBlank())
                 },
                 onSignIn = ownerViewModel::signIn,
-                onExit = { role = null },
+                onExit = {
+                    ownerViewModel.updatePassphrase("")
+                    ownerViewModel.setSensitiveCredentialInputPresent(false)
+                    role = null
+                },
             )
         }
         FolioRole.RECIPIENT -> when (val screen = recipientState.screenState) {
@@ -285,7 +289,10 @@ fun FolioVaultRoot(
                 recipientViewModel::updateServerUrl,
                 recipientViewModel::updateActivationCode,
                 recipientViewModel::activateDevice,
-            ) { role = null }
+            ) {
+                recipientViewModel.updateActivationCode("")
+                role = null
+            }
             is RecipientScreenState.BoundVault -> RecipientWorkspace(
                 state = recipientState,
                 grants = screen.grants,
