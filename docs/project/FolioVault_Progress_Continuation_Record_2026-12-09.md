@@ -357,7 +357,7 @@ Continue the new UI source to completion, not tests. Prioritize final full-scree
 - Current-head workflow runs and combined CI status were both empty at that checkpoint. No workflow was started.
 
 ### Additional source changes
-- Implemented system-aware Light/Dark palettes using a Compose-local token set, distinct Material 3 schemes and matching edge-to-edge system-bar styles. The active Android system appearance selects the palette.
+- The master brief specifies LIGHT MODE ONLY. A temporary Dark variant was removed; FolioVaultTheme.kt now uses one Light palette, and MainActivity retains Light system-bar styling. Do not implement Dark mode unless the user changes this requirement.
 - Added Android reduced-motion detection from global animator, transition and window animation scales. Vault approach, authorization door opening and Reader lamp transitions now skip motion when system animations are disabled.
 - Refined acrylic surfaces with translucent opal fill, gradient edge border and a subtle top sheen. This is a translucent Compose surface treatment, not true backdrop blur.
 - Added weak-reference in-memory caching for nature-scene bitmaps. Image loading remains non-blocking, with bounded response size, RGB_565 decode, a 1600 px ceiling and gradient fallback.
@@ -377,3 +377,7 @@ Continue the new UI source to completion, not tests. Prioritize final full-scree
 
 ### Exact next resume point
 Continue Gate 2 source completion. Do not start tests/build/CI/APK yet. Next: finish traceability against all 29 supplied reference images and the master brief; inspect each Owner/Recipient screen and ViewModel action for correct loading/error/empty/success state; complete TalkBack, keyboard/focus, contrast and reduced-motion audit; review large-font and vertical/horizontal fold layouts; refine the vault scene and evaluate true backdrop blur without harming low-end performance; audit image provenance/cache lifecycle; then do the final API/security action review. Only after the entire replacement UI source is complete should section-wise verification and Gate 3 resume.
+
+
+### Master-brief correction — Light-only requirement
+The saved canonical Pasted text(2).txt explicitly states “LIGHT MODE ONLY for this redesign.” The temporary system-dark experiment has been removed from FolioVaultTheme.kt, Reader colors and MainActivity system bars. All further visual implementation and acceptance must target the Light design only; do not add a Dark variant unless the user explicitly revises the requirement.
