@@ -59,6 +59,7 @@ data class RecipientUiState(
     val preparationPercent: Int = 0,
     val preparationPreparedPages: Int = 0,
     val preparationTotalPages: Int = 0,
+    val preparingBinding: PersistedDeviceBinding? = null,
     val preparationError: String? = null,
     val isAddingDocument: Boolean = false,
     val statusBanner: String? = null,
@@ -360,6 +361,7 @@ class RecipientViewModel(
                     preparationPercent = 0,
                     preparationPreparedPages = 0,
                     preparationTotalPages = binding.pageCount,
+                    preparingBinding = binding,
                     preparationError = null,
                     errorBanner = null,
                     statusBanner = null,
@@ -372,6 +374,7 @@ class RecipientViewModel(
                             it.copy(
                                 isBusy = false,
                                 isPreparingDocument = false,
+                                preparingBinding = null,
                                 preparationError = null,
                             )
                         }
@@ -438,6 +441,7 @@ class RecipientViewModel(
                             it.copy(
                                 isBusy = false,
                                 isPreparingDocument = false,
+                                preparingBinding = null,
                                 preparationPercent = 100,
                                 preparationPreparedPages = updatedBinding.pageCount,
                                 preparationTotalPages = updatedBinding.pageCount,
