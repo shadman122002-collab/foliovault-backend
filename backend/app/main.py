@@ -542,6 +542,7 @@ async def upload_document(
         )
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
+    folder = None
     if folder_id:
         # Serialize every write into this folder on its row before inspecting
         # current members. This closes the concurrent-upload/move race.
@@ -587,6 +588,8 @@ async def upload_document(
         is_enabled=True,
     )
     db.add(doc)
+    if folder is not None:
+        folder.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(doc)
 
