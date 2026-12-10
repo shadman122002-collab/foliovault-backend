@@ -92,7 +92,7 @@ class FolioVaultRendererInstrumentedTest {
         val screenshot = instrumentation.uiAutomation.takeScreenshot() ?: captureWindowWithPixelCopy()
         try {
             val screenshotFile = File(
-                File(instrumentation.targetContext.getExternalFilesDir(null), "ui-acceptance"),
+                File(instrumentation.targetContext.filesDir, "ui-acceptance"),
                 "welcome-api36.png",
             )
             checkNotNull(screenshotFile.parentFile).mkdirs()

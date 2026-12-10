@@ -12,9 +12,19 @@ mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
 }
 
 SCREENSHOT_STATUS=0
-SCREENSHOT_SOURCE="/sdcard/Android/data/com.aistudio.foliovault.x7m4k9/files/ui-acceptance/welcome-api36.png"
-adb pull "$SCREENSHOT_SOURCE" "$SCREENSHOT_DIR/welcome-api36.png" \
-  > "$SCREENSHOT_DIR/screenshot-pull-error.txt" 2>&1 || SCREENSHOT_STATUS=$?
+# Read the screenshot from the debuggable app's private files directory.
+# Derive the package id from Gradle so the collector cannot drift from the APK.
+APP_ID="$(sed -nE 's/^[[:space:]]*applicationId = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+SCREENSHOT_RELATIVE_PATH="files/ui-acceptance/welcome-api36.png"
+if [[ -z "$APP_ID" ]]; then
+  printf '%s\n' "Could not resolve applicationId from app/build.gradle.kts." \
+    > "$SCREENSHOT_DIR/screenshot-pull-error.txt"
+  SCREENSHOT_STATUS=1
+else
+  adb exec-out run-as "$APP_ID" cat "$SCREENSHOT_RELATIVE_PATH" \
+    > "$SCREENSHOT_DIR/welcome-api36.png" \
+    2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
+fi
 
 if [[ "$SCREENSHOT_STATUS" -ne 0 || ! -s "$SCREENSHOT_DIR/welcome-api36.png" ]]; then
   echo "The instrumented test did not produce a readable Welcome screenshot artifact."
