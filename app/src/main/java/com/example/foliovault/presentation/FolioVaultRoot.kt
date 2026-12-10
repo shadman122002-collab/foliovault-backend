@@ -1949,6 +1949,15 @@ private fun RecipientLibraryContent(
     viewModel: RecipientViewModel,
     onOpenDetails: (String) -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filteredBindings = remember(bindings, query) {
+        val normalized = query.trim().lowercase()
+        if (normalized.isEmpty()) bindings else bindings.filter {
+            it.documentTitle.lowercase().contains(normalized) ||
+                it.recipientLabel.lowercase().contains(normalized) ||
+                it.documentId.lowercase().contains(normalized)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1964,7 +1973,19 @@ private fun RecipientLibraryContent(
                 EmptySurface("No protected documents are linked to this device yet. Use Add document when the Owner gives you a new activation code.")
             }
         }
-        items(bindings, key = { it.deviceId }) { binding ->
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search title, Recipient or document ID") },
+                singleLine = true,
+            )
+        }
+        if (bindings.isNotEmpty() && filteredBindings.isEmpty()) {
+            item { EmptySurface("No protected documents match this search.") }
+        }
+        items(filteredBindings, key = { it.deviceId }) { binding ->
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
