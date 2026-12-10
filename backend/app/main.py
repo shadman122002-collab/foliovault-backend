@@ -534,12 +534,35 @@ async def upload_document(
             detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
         )
 
-    page_count = await inspect_pdf_page_count(raw_bytes, settings)
-    if folder_id and db.get(Folder, folder_id) is None:
+    normalized_recipient_label = recipient_label.strip()
+    if not normalized_recipient_label:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "INVALID_RECIPIENT_LABEL", "message": "Recipient name cannot be blank."},
         )
+
+    page_count = await inspect_pdf_page_count(raw_bytes, settings)
+    if folder_id:
+        # Serialize every write into this folder on its row before inspecting
+        # current members. This closes the concurrent-upload/move race.
+        folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+        if folder is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+            )
+        folder_documents = db.scalars(
+            select(Document).where(Document.folder_id == folder_id).order_by(Document.id).with_for_update()
+        ).all()
+        recipient_key = normalized_recipient_label.casefold()
+        if any(document.recipient_label.strip().casefold() != recipient_key for document in folder_documents):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "FOLDER_RECIPIENT_MISMATCH",
+                    "message": "All PDFs in a folder must belong to the same Recipient. Choose a folder for this Recipient or create a new folder.",
+                },
+            )
 
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
@@ -552,7 +575,7 @@ async def upload_document(
         id=document_id,
         folder_id=folder_id,
         title=title.strip(),
-        recipient_label=recipient_label.strip(),
+        recipient_label=normalized_recipient_label,
         owner_note=owner_note.strip(),
         blob_key=blob_key,
         wrapped_dek_b64=envelope.wrapped_dek_b64,
