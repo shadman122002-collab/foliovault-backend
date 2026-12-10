@@ -59,6 +59,11 @@ interface FolioVaultApi {
     ): Response<DocumentMetaResponseDto>
 
     // Owner Console endpoints
+    @GET("api/v1/owner/storage/inventory")
+    suspend fun ownerStorageInventory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerStorageInventoryDto>
+
     @POST("api/v1/owner/auth/login")
     suspend fun ownerLogin(@Body body: OwnerLoginRequestDto): Response<OwnerSessionResponseDto>
 
