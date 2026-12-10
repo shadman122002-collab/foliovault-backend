@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
@@ -513,7 +514,7 @@ private fun FolioCompactNavigationTab(
 ) {
     Surface(
         modifier = modifier
-            .heightIn(min = FolioExperienceSpace.MinimumTouchTarget + 8.dp)
+            .requiredHeightIn(min = FolioExperienceSpace.MinimumTouchTarget)
             .clip(RoundedCornerShape(FolioExperienceCorners.Control))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics(mergeDescendants = true) {
@@ -613,7 +614,7 @@ private fun FolioExpandedNavigation(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = FolioExperienceSpace.MinimumTouchTarget)
+                        .requiredHeightIn(min = FolioExperienceSpace.MinimumTouchTarget)
                         .clip(RoundedCornerShape(FolioExperienceCorners.Control))
                         .clickable(role = Role.Tab, onClick = { onItemSelected(item.id) })
                         .semantics(mergeDescendants = true) {
