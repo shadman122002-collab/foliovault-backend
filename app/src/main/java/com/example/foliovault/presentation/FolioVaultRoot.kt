@@ -1427,6 +1427,8 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                 }
             }
         }
+        state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1548,7 +1550,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         pendingDocumentId = null
                         pendingAction = null
                     },
-                    enabled = !state.isBusy,
+                    enabled = !state.isBusy && (pendingAction != "chat" || !state.isChatBusy),
                 ) {
                     Text(
                         when (pendingAction) {
