@@ -1,5 +1,8 @@
 package com.example.foliovault.design
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -10,11 +13,24 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 object FolioPalette {
     val Pearl = Color(0xFFF5F2EF)
@@ -66,17 +82,93 @@ fun FolioVaultTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = FolioLightScheme, typography = Typography(), content = content)
 }
 
+enum class FolioNatureScene(val url: String) {
+    WELCOME("https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"),
+    WORKSPACE("https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"),
+}
+
 @Composable
 fun FolioAtmosphere(
     modifier: Modifier = Modifier,
+    scene: FolioNatureScene? = null,
+    photoAlpha: Float = 0.24f,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    var photo by remember(scene) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(scene) {
+        photo = scene?.let { selected ->
+            try {
+                withContext(Dispatchers.IO) { downloadAtmospherePhoto(selected.url) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    DisposableEffect(photo) {
+        onDispose { photo?.let { if (!it.isRecycled) it.recycle() } }
+    }
     Box(
         modifier = modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(FolioPalette.Pearl, Color(0xFFF7F4F2), FolioPalette.Opal, FolioPalette.Sage)),
         ),
-        content = content,
-    )
+    ) {
+        photo?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = photoAlpha,
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x44F5F2EF), Color(0x77FCFBF9))),
+            ),
+        )
+        content()
+    }
+}
+
+private fun downloadAtmospherePhoto(url: String): Bitmap? {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 7_000
+        readTimeout = 8_000
+        instanceFollowRedirects = false
+        requestMethod = "GET"
+        setRequestProperty("Accept", "image/jpeg,image/*;q=0.8")
+    }
+    val maxBytes = 12 * 1024 * 1024
+    val scratch = ByteArray(maxBytes + 1)
+    return try {
+        connection.connect()
+        if (connection.responseCode !in 200..299) return null
+        if (connection.contentLengthLong > maxBytes) return null
+        var total = 0
+        connection.inputStream.use { input ->
+            while (total < scratch.size) {
+                val count = input.read(scratch, total, scratch.size - total)
+                if (count < 0) break
+                total += count
+            }
+        }
+        if (total == 0 || total > maxBytes) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(scratch, 0, total, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        BitmapFactory.decodeByteArray(scratch, 0, total, options)
+    } finally {
+        scratch.fill(0)
+        connection.disconnect()
+    }
 }
 
 @Composable
