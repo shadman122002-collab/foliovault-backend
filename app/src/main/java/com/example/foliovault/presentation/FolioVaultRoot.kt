@@ -1522,6 +1522,88 @@ private fun RecipientPreparationSurface(
 }
 
 @Composable
+private fun VaultOpeningAssembly(progress: Float) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(236.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val shellWidth = (maxWidth * 0.74f).coerceAtMost(300.dp)
+        val shellHeight = shellWidth * 0.82f
+        val panelWidth = shellWidth / 2f
+        Box(
+            Modifier.size(shellWidth, shellHeight)
+                .shadow(22.dp, RoundedCornerShape(34.dp))
+                .clip(RoundedCornerShape(34.dp))
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFFE9F0F2), Color(0xFFB9D2DB), Color(0xFFEDE4EA))),
+                )
+                .border(
+                    1.5.dp,
+                    Brush.linearGradient(listOf(Color.White, Color(0xFFB9D5DE), Color.White)),
+                    RoundedCornerShape(34.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(shellWidth * 0.42f)
+                    .background(
+                        Brush.radialGradient(listOf(Color(0xFFE9F8FA), Color(0xFF79AFC2), Color(0xFF294F6A))),
+                        CircleShape,
+                    )
+                    .border(3.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.graphicsLayer { rotationY = 540f * progress }) {
+                    CoreGlyph(size = shellWidth * 0.25f)
+                }
+            }
+            Box(
+                Modifier.align(Alignment.CenterStart)
+                    .width(panelWidth)
+                    .fillMaxHeight(0.86f)
+                    .graphicsLayer {
+                        rotationY = -76f * progress
+                        translationX = -panelWidth.toPx() * 0.72f * progress
+                        cameraDistance = 16f * density
+                    }
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFFF8F3F5), Color(0xFFD4E3E9), Color(0xFFE6D9E2))),
+                        RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                    )
+                    .border(
+                        1.dp,
+                        Color.White.copy(alpha = 0.92f),
+                        RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                    ),
+            ) {
+                Box(Modifier.align(Alignment.Center).size(12.dp).background(Color(0xFFE2C17A), CircleShape))
+            }
+            Box(
+                Modifier.align(Alignment.CenterEnd)
+                    .width(panelWidth)
+                    .fillMaxHeight(0.86f)
+                    .graphicsLayer {
+                        rotationY = 76f * progress
+                        translationX = panelWidth.toPx() * 0.72f * progress
+                        cameraDistance = 16f * density
+                    }
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFFE6D9E2), Color(0xFFD4E3E9), Color(0xFFF8F3F5))),
+                        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 26.dp, bottomEnd = 26.dp),
+                    )
+                    .border(
+                        1.dp,
+                        Color.White.copy(alpha = 0.92f),
+                        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 26.dp, bottomEnd = 26.dp),
+                    ),
+            ) {
+                Box(Modifier.align(Alignment.Center).size(12.dp).background(Color(0xFFE2C17A), CircleShape))
+            }
+        }
+    }
+}
+
+@Composable
 private fun AuthorizationReveal(
     code: String,
     binding: PersistedDeviceBinding?,
@@ -1530,9 +1612,10 @@ private fun AuthorizationReveal(
 ) {
     val rotation = remember(code) { Animatable(0f) }
     LaunchedEffect(code, motionEnabled) {
+        if (motionEnabled) delay(720L) else delay(420L)
         if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(1_650))
         else rotation.snapTo(360f)
-        if (motionEnabled) delay(250) else delay(80)
+        if (motionEnabled) delay(250L) else delay(80L)
         onComplete()
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
@@ -1543,7 +1626,7 @@ private fun AuthorizationReveal(
         ) {
             Text("ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(24.dp))
-            Box(Modifier.graphicsLayer { rotationY = rotation.value }) { CoreGlyph() }
+            VaultOpeningAssembly(progress = (rotation.value / 360f).coerceIn(0f, 1f))
             Spacer(Modifier.height(24.dp))
             Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(binding?.recipientLabel ?: "Recipient", color = FolioPalette.SecondaryInk)
