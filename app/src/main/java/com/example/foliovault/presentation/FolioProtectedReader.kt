@@ -163,7 +163,7 @@ internal fun FolioProtectedReaderSurface(
         }
     }
 
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.12f) {
+    FolioAtmosphere(scene = null) {
         var readerOriginInWindow by remember { mutableStateOf(Offset.Zero) }
         BoxWithConstraints(
             Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
