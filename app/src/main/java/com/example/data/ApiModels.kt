@@ -258,6 +258,10 @@ data class ChatConversationItemDto(
     val status: String,
     @Json(name = "last_message") val lastMessage: ChatMessagePreviewDto? = null,
     @Json(name = "unread_count") val unreadCount: Int = 0,
+    @Json(name = "is_closed") val isClosed: Boolean = false,
+    @Json(name = "closed_by_role") val closedByRole: String? = null,
+    @Json(name = "blocked_by_owner") val blockedByOwner: Boolean = false,
+    @Json(name = "blocked_by_recipient") val blockedByRecipient: Boolean = false,
     @Json(name = "updated_at") val updatedAt: String,
 )
 
@@ -304,6 +308,10 @@ data class ChatTimelineResponseDto(
     val messages: List<ChatMessageItemDto>,
     val requests: List<ChatRequestItemDto>,
     val presence: ChatPresenceDto,
+    @Json(name = "is_closed") val isClosed: Boolean = false,
+    @Json(name = "closed_by_role") val closedByRole: String? = null,
+    @Json(name = "blocked_by_owner") val blockedByOwner: Boolean = false,
+    @Json(name = "blocked_by_recipient") val blockedByRecipient: Boolean = false,
 )
 
 
@@ -351,4 +359,52 @@ data class DocumentPreparationStatusDto(
     @Json(name = "progress_percent") val progressPercent: Int,
     @Json(name = "last_error") val lastError: String? = null,
     @Json(name = "updated_at") val updatedAt: String,
+)
+
+
+
+@JsonClass(generateAdapter = true)
+data class ChatConversationStateDto(
+    @Json(name = "conversation_id") val conversationId: String,
+    @Json(name = "is_closed") val isClosed: Boolean,
+    @Json(name = "closed_by_role") val closedByRole: String? = null,
+    @Json(name = "closed_at") val closedAt: String? = null,
+    @Json(name = "blocked_by_owner") val blockedByOwner: Boolean = false,
+    @Json(name = "blocked_by_recipient") val blockedByRecipient: Boolean = false,
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportCreateDto(
+    @Json(name = "message_id") val messageId: String? = null,
+    val category: String,
+    val details: String = "",
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportReviewDto(
+    val decision: String,
+    @Json(name = "review_note") val reviewNote: String = "",
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportDto(
+    val id: String,
+    @Json(name = "conversation_id") val conversationId: String,
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "message_id") val messageId: String? = null,
+    @Json(name = "message_body") val messageBody: String? = null,
+    @Json(name = "reporter_role") val reporterRole: String,
+    val category: String,
+    val details: String,
+    val status: String,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "reviewed_at") val reviewedAt: String? = null,
+    @Json(name = "review_note") val reviewNote: String = "",
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatReportInboxResponseDto(
+    val reports: List<ChatReportDto>,
 )
