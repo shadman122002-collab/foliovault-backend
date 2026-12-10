@@ -66,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -252,7 +253,8 @@ fun FolioVaultRoot(
         return
     }
 
-    when (role) {
+    CompositionLocalProvider(LocalFolioVault3DEnabled provides renderHeavyVisuals) {
+        when (role) {
         null -> VaultWelcome(
             ownerState = ownerState,
             motionEnabled = motionEnabled,
@@ -297,6 +299,7 @@ fun FolioVaultRoot(
             ) { role = null }
             is RecipientScreenState.Disabled -> MessageSurface("Access disabled", screen.reason, "Return", { role = null }) { role = null }
             is RecipientScreenState.Revoked -> MessageSurface("Access revoked", screen.reason, "Return", { role = null }) { role = null }
+        }
         }
     }
 }
