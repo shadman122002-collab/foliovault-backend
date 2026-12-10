@@ -199,6 +199,9 @@ class OwnerViewModel(
                         selectedChatConversationId = null,
                         isChatBusy = false,
                         chatError = null,
+                        chatReports = if (serverChanged) emptyList() else state.chatReports,
+                        isChatReportsBusy = false,
+                        chatReportsError = null,
                         statusBanner = if (previousLogoutWarning != null) {
                             "Previous Owner session was cleared locally. The previous server did not confirm remote logout."
                         } else if (serverChanged) {
@@ -1089,6 +1092,9 @@ class OwnerViewModel(
                             selectedChatConversationId = null,
                             isChatBusy = false,
                             chatError = null,
+                            chatReports = emptyList(),
+                            isChatReportsBusy = false,
+                            chatReportsError = null,
                             sessionExpiresAtEpoch = 0L,
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
@@ -1148,6 +1154,14 @@ class OwnerViewModel(
                     latestFolderAssignment = null,
                     folders = emptyList(),
                     foldersLoadError = null,
+                    chatConversations = emptyList(),
+                    selectedChatTimeline = null,
+                    selectedChatConversationId = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatReports = emptyList(),
+                    isChatReportsBusy = false,
+                    chatReportsError = null,
                     sessionExpiresAtEpoch = 0L,
                     statusBanner = if (remoteLogoutError == null) {
                         "Signed out of Owner Console on this device."
