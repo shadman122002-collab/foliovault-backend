@@ -10,6 +10,8 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -50,6 +52,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -329,7 +333,7 @@ private fun VaultWelcome(
         label = "vault-camera-approach",
     )
     val vaultCameraProgress = animatedCameraProgress
-    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.20f) {
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.68f) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp)
                 .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
@@ -527,7 +531,7 @@ private fun OwnerWorkspace(
     }
     FolioAtmosphere(
         scene = if (area == OwnerArea.OVERVIEW || area == OwnerArea.DOCUMENTS) FolioNatureScene.WORKSPACE else null,
-        photoAlpha = 0.22f,
+        photoAlpha = 0.68f,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
@@ -678,6 +682,8 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
     var title by rememberSaveable { mutableStateOf("") }
     var recipient by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var folderMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         selectedUri = uri?.toString()
@@ -703,6 +709,31 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                     }
                     OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Document title") }, singleLine = true)
                     OutlinedTextField(value = recipient, onValueChange = { recipient = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recipient name") }, singleLine = true)
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { folderMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isFoldersBusy,
+                        ) {
+                            val selectedFolderName = state.folders.firstOrNull { it.folderId == selectedFolderId }?.name
+                            Text("Folder · " + (selectedFolderName ?: "Unfiled"))
+                        }
+                        DropdownMenu(
+                            expanded = folderMenuExpanded,
+                            onDismissRequest = { folderMenuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Unfiled") },
+                                onClick = { selectedFolderId = null; folderMenuExpanded = false },
+                            )
+                            state.folders.forEach { folder ->
+                                DropdownMenuItem(
+                                    text = { Text(folder.name + " · " + folder.documentCount + " PDFs") },
+                                    onClick = { selectedFolderId = folder.folderId; folderMenuExpanded = false },
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Private note (optional)") }, minLines = 2)
                     localError?.let { LiveStatusText(it, FolioPalette.Danger) }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
@@ -732,7 +763,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                         result
                                     } ?: throw IllegalStateException("The selected PDF could not be opened.")
                                     localBytes = bytes
-                                    val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim())
+                                    val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim(), selectedFolderId)
                                     if (accepted) {
                                         localBytes = null
                                         selectedUri = null
@@ -740,6 +771,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                         title = ""
                                         recipient = ""
                                         note = ""
+                                        selectedFolderId = null
                                         localError = null
                                     } else {
                                         localBytes?.fill(0)
@@ -775,6 +807,11 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
 
 @Composable
 private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpenDetails: (String) -> Unit) {
+    val clipboardManager = LocalClipboardManager.current
+    var newFolderName by rememberSaveable { mutableStateOf("") }
+    var renameFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renameFolderName by rememberSaveable { mutableStateOf("") }
+    var deleteFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val filteredDocuments = remember(state.documents, query) {
         val normalized = query.trim().lowercase()
@@ -792,6 +829,95 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                     Text("Each PDF has its own recipient grant.", color = FolioPalette.SecondaryInk)
                 }
                 TextButton(onClick = viewModel::refreshDocuments) { Text("Refresh") }
+            }
+        }
+        item {
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Vault folders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("Server-backed folders. Deleting a folder preserves its PDFs.", color = FolioPalette.SecondaryInk)
+                        }
+                        if (state.isFoldersBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newFolderName,
+                            onValueChange = { newFolderName = it },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("New folder name") },
+                            singleLine = true,
+                            enabled = !state.isFoldersBusy,
+                        )
+                        Button(
+                            onClick = { viewModel.createFolder(newFolderName); newFolderName = "" },
+                            enabled = newFolderName.isNotBlank() && !state.isFoldersBusy,
+                        ) { Text("Create") }
+                    }
+                    state.foldersLoadError?.let { Text(it, color = FolioPalette.Danger) }
+                }
+            }
+        }
+        items(state.folders, key = { it.folderId }) { folder ->
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(folder.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("\${folder.documentCount} PDFs · server folder", color = FolioPalette.SecondaryInk)
+                        }
+                    }
+                    if (folder.documents.isEmpty()) {
+                        Text("No documents in this folder yet.", color = FolioPalette.MutedInk)
+                    } else {
+                        folder.documents.forEachIndexed { index, document ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(document.title, fontWeight = FontWeight.Medium)
+                                Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (index < folder.documents.lastIndex) androidx.compose.material3.HorizontalDivider()
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name },
+                            enabled = !state.isFoldersBusy,
+                        ) { Text("Rename") }
+                        TextButton(
+                            onClick = { deleteFolderId = folder.folderId },
+                            enabled = !state.isFoldersBusy,
+                        ) { Text("Delete") }
+                        Button(
+                            onClick = { viewModel.issueFolderActivationCodes(folder.folderId) },
+                            enabled = folder.documentCount > 0 && !state.isFoldersBusy,
+                        ) { Text("Issue codes") }
+                    }
+                }
+            }
+        }
+        state.latestFolderAssignment?.let { assignment ->
+            item {
+                FolioGlassSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("Folder activation codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("\${assignment.folderName} · \${assignment.recipientLabel}", color = FolioPalette.SecondaryInk)
+                        Text("Each PDF has its own single-use code. Share each code only with its intended Recipient.", color = FolioPalette.SecondaryInk)
+                        assignment.codes.forEach { code ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(code.documentTitle, fontWeight = FontWeight.SemiBold)
+                                Text(code.activationCode, style = MaterialTheme.typography.titleLarge, color = FolioPalette.CoreBlue)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Ref · " + code.activationRef, modifier = Modifier.weight(1f), color = FolioPalette.MutedInk)
+                                    TextButton(onClick = { clipboardManager.setText(AnnotatedString(code.activationCode)) }) {
+                                        Text("Copy code")
+                                    }
+                                }
+                            }
+                        }
+                        TextButton(onClick = viewModel::dismissFolderAssignment) { Text("Hide codes") }
+                    }
+                }
             }
         }
         item {
@@ -817,6 +943,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("One-time activation code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(code.activationCode, style = MaterialTheme.typography.headlineSmall, color = FolioPalette.CoreBlue)
+                        TextButton(onClick = { clipboardManager.setText(AnnotatedString(code.activationCode)) }) { Text("Copy code") }
                         Text("Reference " + code.activationRef, color = FolioPalette.SecondaryInk)
                         Text("Expires " + code.expiresAt, color = FolioPalette.SecondaryInk)
                         TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Hide code") }
@@ -827,6 +954,45 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
         state.errorBanner?.let { item { Text(it, color = FolioPalette.Danger) } }
         state.statusBanner?.let { item { LiveStatusText(it, FolioPalette.Success) } }
     }
+    if (renameFolderId != null) {
+        AlertDialog(
+            onDismissRequest = { renameFolderId = null },
+            title = { Text("Rename folder") },
+            text = {
+                OutlinedTextField(
+                    value = renameFolderName,
+                    onValueChange = { renameFolderName = it },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = renameFolderId
+                        if (id != null) viewModel.renameFolder(id, renameFolderName)
+                        renameFolderId = null
+                    },
+                    enabled = renameFolderName.isNotBlank() && !state.isFoldersBusy,
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { renameFolderId = null }) { Text("Cancel") } },
+        )
+    }
+    if (deleteFolderId != null) {
+        AlertDialog(
+            onDismissRequest = { deleteFolderId = null },
+            title = { Text("Delete folder?") },
+            text = { Text("The folder will be removed from the server, but every PDF inside it will be preserved in the unfiled library.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { deleteFolderId?.let(viewModel::deleteFolder); deleteFolderId = null },
+                    enabled = !state.isFoldersBusy,
+                ) { Text("Delete folder") }
+            },
+            dismissButton = { TextButton(onClick = { deleteFolderId = null }) { Text("Cancel") } },
+        )
+    }
 }
 
 @Composable
@@ -835,6 +1001,7 @@ private fun OwnerDocumentCard(document: OwnerDocumentItemDto, onOpenDetails: (St
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk)
+            Text("Folder · " + (document.folderName ?: "Unfiled"), color = FolioPalette.MutedInk, style = MaterialTheme.typography.bodySmall)
             Text(document.pageCount.toString() + " pages · " + formatBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
             Text(if (document.isEnabled) "Access enabled" else "Access disabled", color = if (document.isEnabled) FolioPalette.Success else FolioPalette.Warning)
             TextButton(onClick = { onOpenDetails(document.documentId) }) { Text("View grant details") }
@@ -849,7 +1016,10 @@ private fun OwnerDocumentDetail(
     viewModel: OwnerViewModel,
     onBack: () -> Unit,
 ) {
+    val clipboardManager = LocalClipboardManager.current
     var confirmToggle by rememberSaveable(document.documentId) { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable(document.documentId) { mutableStateOf(false) }
+    var folderMenuExpanded by rememberSaveable(document.documentId) { mutableStateOf(false) }
     var chatRequestDeviceId by rememberSaveable(document.documentId) { mutableStateOf<String?>(null) }
     var chatRequestDraft by rememberSaveable(document.documentId) { mutableStateOf("") }
     val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
@@ -868,6 +1038,7 @@ private fun OwnerDocumentDetail(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Document", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     DetailLine("Recipient", document.recipientLabel)
+                    DetailLine("Folder", document.folderName ?: "Unfiled")
                     DetailLine("Pages", document.pageCount.toString())
                     DetailLine("Stored PDF data", formatBytes(document.fileSizeBytes.toLong()))
                     DetailLine("Created", document.createdAt)
@@ -976,6 +1147,30 @@ private fun OwnerDocumentDetail(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isBusy,
                 ) { Text(if (document.isEnabled) "Disable this grant" else "Enable this grant") }
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { folderMenuExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isFoldersBusy,
+                    ) { Text("Move to folder · " + (document.folderName ?: "Unfiled")) }
+                    DropdownMenu(expanded = folderMenuExpanded, onDismissRequest = { folderMenuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Unfiled") },
+                            onClick = { viewModel.moveDocumentToFolder(document.documentId, null); folderMenuExpanded = false },
+                        )
+                        state.folders.forEach { folder ->
+                            DropdownMenuItem(
+                                text = { Text(folder.name) },
+                                onClick = { viewModel.moveDocumentToFolder(document.documentId, folder.folderId); folderMenuExpanded = false },
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy,
+                ) { Text("Delete PDF from server", color = FolioPalette.Danger) }
                 state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                 state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
             }
@@ -1010,11 +1205,32 @@ private fun OwnerDocumentDetail(
                         DetailLine("Reference", code.activationRef)
                         DetailLine("Expires", code.expiresAt)
                         Text("Share this code only with the intended Recipient.", color = FolioPalette.SecondaryInk)
+                        TextButton(onClick = { clipboardManager.setText(AnnotatedString(code.activationCode)) }) { Text("Copy code") }
                         TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Hide code") }
                     }
                 }
             }
         }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Permanently delete this PDF?") },
+            text = {
+                Text("The encrypted source PDF and prepared server pages will be deleted. All access for this document will be revoked, and its document-scoped chat and renewal records will be removed. Other PDFs and folders are not affected.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        viewModel.deleteDocument(document.documentId)
+                        onBack()
+                    },
+                    enabled = !state.isBusy,
+                ) { Text("Delete permanently", color = FolioPalette.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
     }
 }
 
@@ -1831,7 +2047,7 @@ private fun RecipientWorkspace(
     }
     FolioAtmosphere(
         scene = if (area == RecipientArea.LIBRARY) FolioNatureScene.WORKSPACE else null,
-        photoAlpha = 0.18f,
+        photoAlpha = 0.68f,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
@@ -2137,6 +2353,9 @@ private fun RecipientLibraryContent(
                 it.documentId.lowercase().contains(normalized)
         }
     }
+    val groupedBindings = remember(filteredBindings) {
+        filteredBindings.groupBy { it.folderName?.takeIf { name -> name.isNotBlank() } ?: "Unfiled" }.toSortedMap()
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.errorBanner?.let { item { LiveStatusText(it, FolioPalette.Danger) } }
         state.statusBanner?.let { item { LiveStatusText(it, FolioPalette.Success) } }
@@ -2166,45 +2385,53 @@ private fun RecipientLibraryContent(
         if (bindings.isNotEmpty() && filteredBindings.isEmpty()) {
             item { EmptySurface("No protected documents match this search.") }
         }
-        items(filteredBindings, key = { it.deviceId }) { binding ->
-            FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("For " + binding.recipientLabel, color = FolioPalette.SecondaryInk)
-                    Text(binding.pageCount.toString() + " pages · " + binding.keySecurityLevel, style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { viewModel.openProtectedDocument(binding) },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !state.isBusy && !state.isPreparingDocument,
-                        ) {
-                            Icon(Icons.Outlined.Lock, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Open protected document")
-                        }
-                        OutlinedButton(
-                            onClick = { onOpenDetails(binding.deviceId) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Grant details") }
-                        OutlinedButton(
-                            onClick = { viewModel.renewTokenManually(binding) },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !state.isBusy,
-                        ) { Text("Refresh access") }
-                    }
-                    if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
-                        state.preparationError?.let { Text(it, color = FolioPalette.Danger) }
-                        TextButton(
-                            onClick = {
-                                if (state.preparationError != null) {
-                                    viewModel.retryProtectedDocumentPreparation(binding)
-                                } else {
-                                    viewModel.openProtectedDocument(binding)
+        items(groupedBindings.entries.toList(), key = { it.key }) { group ->
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(group.key, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(group.value.size.toString() + " PDFs", color = FolioPalette.MutedInk, style = MaterialTheme.typography.labelSmall)
+                }
+                group.value.forEach { binding ->
+                    FolioContentSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("For " + binding.recipientLabel, color = FolioPalette.SecondaryInk)
+                            Text(binding.pageCount.toString() + " pages · " + binding.keySecurityLevel, style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { viewModel.openProtectedDocument(binding) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !state.isBusy && !state.isPreparingDocument,
+                                ) {
+                                    Icon(Icons.Outlined.Lock, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Open protected document")
                                 }
-                            },
-                            enabled = !state.isBusy,
-                        ) {
-                            Text(if (state.preparationError != null) "Retry server preparation" else "Resume server preparation")
+                                OutlinedButton(
+                                    onClick = { onOpenDetails(binding.deviceId) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Grant details") }
+                                OutlinedButton(
+                                    onClick = { viewModel.renewTokenManually(binding) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !state.isBusy,
+                                ) { Text("Refresh access") }
+                            }
+                            if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
+                                state.preparationError?.let { Text(it, color = FolioPalette.Danger) }
+                                TextButton(
+                                    onClick = {
+                                        if (state.preparationError != null) {
+                                            viewModel.retryProtectedDocumentPreparation(binding)
+                                        } else {
+                                            viewModel.openProtectedDocument(binding)
+                                        }
+                                    },
+                                    enabled = !state.isBusy,
+                                ) {
+                                    Text(if (state.preparationError != null) "Retry server preparation" else "Resume server preparation")
+                                }
+                            }
                         }
                     }
                 }

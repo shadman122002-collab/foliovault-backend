@@ -56,7 +56,7 @@ object FolioPalette {
     val Warning = Color(0xFF765226)
     val Danger = Color(0xFF984343)
     val Outline = Color(0xFFD8D8D4)
-    val GlassWhite = Color(0xDFFFFFFF)
+    val GlassWhite = Color(0xB8FFFFFF)
     val Scrim = Color(0x6625343D)
 }
 
@@ -133,7 +133,7 @@ private object FolioAtmosphereCache {
 fun FolioAtmosphere(
     modifier: Modifier = Modifier,
     scene: FolioNatureScene? = null,
-    photoAlpha: Float = 0.24f,
+    photoAlpha: Float = 0.76f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val (photo, setPhoto) = remember(scene) { mutableStateOf<Bitmap?>(null) }
@@ -168,10 +168,25 @@ fun FolioAtmosphere(
                 alpha = photoAlpha,
             )
         }
+        // FAV reference treatment: keep the natural photograph perceptible,
+        // then blend a restrained scene-matched fern / moss / mist gradient over it.
+        // This is deliberately neither a white veil nor an opaque gradient fill.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    listOf(
+                        Color(0x1C355F49),
+                        Color(0x267E9452),
+                        Color(0x1D43867C),
+                        Color(0x18D5C58B),
+                    ),
+                ),
+            ),
+        )
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0x33FFFFFF), Color(0x44F5F2EF), Color(0x77FCFBF9)),
+                    listOf(Color(0x08FFFFFF), Color(0x10F5F2EF), Color(0x2B203D34)),
                 ),
             ),
         )
@@ -266,6 +281,17 @@ fun FolioGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> 
         shadowElevation = 8.dp,
     ) {
         Box(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0x168AA56A),
+                            Color(0x124E8C82),
+                            Color(0x18E0CB91),
+                        ),
+                    ),
+                ),
+            )
             content()
             Box(
                 Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter)
