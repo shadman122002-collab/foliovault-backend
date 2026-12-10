@@ -2191,7 +2191,7 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                     .border(1.5.dp * scale, Color.White.copy(alpha = 0.86f), RoundedCornerShape(24.dp * scale)),
                 contentAlignment = Alignment.Center,
             ) {
-                CoreGlyph()
+                CoreGlyph(size = shellWidth * 0.28f)
             }
             Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
@@ -2202,8 +2202,8 @@ private fun OpalVaultPortal(cameraProgress: Float) {
 }
 
 @Composable
-private fun CoreGlyph() {
-    androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
+private fun CoreGlyph(size: androidx.compose.ui.unit.Dp = 72.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
         drawRoundRect(
             brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(FolioPalette.CoreBlueDeep, FolioPalette.CoreCyan)),
