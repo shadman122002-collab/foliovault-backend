@@ -304,7 +304,7 @@ def move_document_to_folder(
     document_folder_reason = "Owner moved a document into a folder." if folder else "Owner removed a document from its folder."
     _audit(db, owner, "DOCUMENT_FOLDER_CHANGED", "document", document.id, document_folder_reason, now)
     if previous_folder_id:
-        previous = db.get(Folder, previous_folder_id)
+        previous = folders_by_id.get(previous_folder_id)
         if previous:
             previous.updated_at = now
     if folder:
