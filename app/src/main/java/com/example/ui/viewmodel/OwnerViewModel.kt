@@ -1808,7 +1808,6 @@ class OwnerViewModel(
                 chatReports = if (sessionExpired) emptyList() else it.chatReports,
                 isChatReportsBusy = if (sessionExpired) false else it.isChatReportsBusy,
                 chatReportsError = if (sessionExpired) null else it.chatReportsError,
-                latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
                 sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
                 errorBanner = failure.message,
             )
