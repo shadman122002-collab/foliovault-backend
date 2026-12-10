@@ -96,6 +96,7 @@ import com.example.foliovault.design.FolioAtmosphere
 import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -785,7 +786,8 @@ private fun OwnerProfile() {
             isWorking = true
             status = "Preparing a private crop preview…"
             scope.launch {
-                val decoded = withContext(Dispatchers.IO) {
+                val decoded = try {
+                    withContext(Dispatchers.IO) {
                     val maxBytes = 8 * 1024 * 1024
                     val scratch = ByteArray(maxBytes + 1)
                     try {
@@ -816,6 +818,11 @@ private fun OwnerProfile() {
                     } finally {
                         scratch.fill(0)
                     }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
                 }
                 isWorking = false
                 if (decoded != null) {
@@ -900,26 +907,35 @@ private fun OwnerProfile() {
                         Button(
                             onClick = {
                                 val source = cropSource ?: return@Button
+                                val sourceSnapshot = source.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
                                 val selectedScale = cropScale
                                 val selectedOffsetX = cropOffsetX
                                 val selectedOffsetY = cropOffsetY
                                 isWorking = true
                                 status = "Saving your local portrait…"
                                 scope.launch {
-                                    val savedBitmap = withContext(Dispatchers.IO) {
-                                        val minDimension = minOf(source.width, source.height)
-                                        val side = (minDimension / selectedScale).roundToInt().coerceIn(1, minDimension)
-                                        val viewportPx = cropViewportDp * density
-                                        val centerX = source.width / 2f - selectedOffsetX * density * side / viewportPx
-                                        val centerY = source.height / 2f - selectedOffsetY * density * side / viewportPx
-                                        val left = (centerX - side / 2f).roundToInt().coerceIn(0, source.width - side)
-                                        val top = (centerY - side / 2f).roundToInt().coerceIn(0, source.height - side)
-                                        val cropped = Bitmap.createBitmap(source, left, top, side, side)
-                                        try {
-                                            if (store.save(cropped)) cropped.copy(Bitmap.Config.ARGB_8888, false) else null
-                                        } finally {
-                                            if (cropped !== source && !cropped.isRecycled) cropped.recycle()
+                                    val savedBitmap = try {
+                                        withContext(Dispatchers.IO) {
+                                            val minDimension = minOf(sourceSnapshot.width, sourceSnapshot.height)
+                                            val side = (minDimension / selectedScale).roundToInt().coerceIn(1, minDimension)
+                                            val viewportPx = cropViewportDp * density
+                                            val centerX = sourceSnapshot.width / 2f - selectedOffsetX * density * side / viewportPx
+                                            val centerY = sourceSnapshot.height / 2f - selectedOffsetY * density * side / viewportPx
+                                            val left = (centerX - side / 2f).roundToInt().coerceIn(0, sourceSnapshot.width - side)
+                                            val top = (centerY - side / 2f).roundToInt().coerceIn(0, sourceSnapshot.height - side)
+                                            val cropped = Bitmap.createBitmap(sourceSnapshot, left, top, side, side)
+                                            try {
+                                                if (store.save(cropped)) cropped.copy(Bitmap.Config.ARGB_8888, false) else null
+                                            } finally {
+                                                if (cropped !== sourceSnapshot && !cropped.isRecycled) cropped.recycle()
+                                                if (!sourceSnapshot.isRecycled) sourceSnapshot.recycle()
+                                            }
                                         }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        if (!sourceSnapshot.isRecycled) sourceSnapshot.recycle()
+                                        null
                                     }
                                     isWorking = false
                                     cropSource?.let { if (!it.isRecycled) it.recycle() }
