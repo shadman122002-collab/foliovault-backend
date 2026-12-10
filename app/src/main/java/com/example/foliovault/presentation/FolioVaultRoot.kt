@@ -1,5 +1,8 @@
 package com.example.foliovault.presentation
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -67,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -112,10 +116,63 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 
 private enum class FolioRole { OWNER, RECIPIENT }
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY, PROFILE }
 private enum class RecipientArea { LIBRARY, ACTIVITY, MESSAGES }
+
+@Composable
+private fun rememberVerticalSeparatingFold(): FoldingFeature? {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val feature by produceState<FoldingFeature?>(initialValue = null, key1 = activity) {
+        if (activity != null) {
+            WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { layout ->
+                value = layout.displayFeatures
+                    .filterIsInstance<FoldingFeature>()
+                    .firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
+            }
+        } else {
+            value = null
+        }
+    }
+    return feature
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Composable
+private fun AdaptiveSplitPane(
+    foldingFeature: FoldingFeature?,
+    leftContent: @Composable () -> Unit,
+    rightContent: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val fold = foldingFeature
+        val leftWidth = fold?.let { with(density) { it.bounds.left.toDp() } }?.coerceIn(0.dp, maxWidth) ?: 0.dp
+        val rightStart = fold?.let { with(density) { it.bounds.right.toDp() } }?.coerceIn(leftWidth, maxWidth) ?: 0.dp
+        val rightWidth = (maxWidth - rightStart).coerceAtLeast(0.dp)
+        if (fold != null && leftWidth >= 220.dp && rightWidth >= 220.dp) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(leftWidth).fillMaxSize()) { leftContent() }
+                Spacer(Modifier.width((rightStart - leftWidth).coerceAtLeast(0.dp)))
+                Box(Modifier.width(rightWidth).fillMaxSize()) { rightContent() }
+            }
+        } else {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(0.44f).fillMaxSize()) { leftContent() }
+                Box(Modifier.weight(0.56f).fillMaxSize()) { rightContent() }
+            }
+        }
+    }
+}
 
 @Composable
 fun FolioVaultRoot(
@@ -289,12 +346,14 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    val verticalHinge = rememberVerticalSeparatingFold()
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp
+            val expanded = maxWidth >= 840.dp || verticalHinge != null
+            val showRail = maxWidth >= 840.dp && verticalHinge == null
             Row(Modifier.fillMaxSize()) {
-                if (expanded) {
+                if (showRail) {
                     Column(Modifier.width(188.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("OWNER", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
                         OwnerArea.entries.forEach { item ->
@@ -316,7 +375,7 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                 }
                 Column(Modifier.weight(1f).fillMaxSize()) {
                     WorkspaceHeader("Owner workspace", onExit)
-                    if (!expanded) {
+                    if (!showRail) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OwnerArea.entries.forEach { item ->
                                 FilterChip(
@@ -342,19 +401,18 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                             if (selectedDocument == null) {
                                 OwnerDocuments(state, viewModel) { selectedDocumentId = it }
                             } else if (expanded) {
-                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Box(Modifier.weight(0.44f).fillMaxSize()) {
-                                        OwnerDocuments(state, viewModel) { selectedDocumentId = it }
-                                    }
-                                    Box(Modifier.weight(0.56f).fillMaxSize()) {
+                                AdaptiveSplitPane(
+                                    foldingFeature = verticalHinge,
+                                    leftContent = { OwnerDocuments(state, viewModel) { selectedDocumentId = it } },
+                                    rightContent = {
                                         OwnerDocumentDetail(
                                             document = selectedDocument,
                                             state = state,
                                             viewModel = viewModel,
                                             onBack = { selectedDocumentId = null },
                                         )
-                                    }
-                                }
+                                    },
+                                )
                             } else {
                                 OwnerDocumentDetail(
                                     document = selectedDocument,
@@ -1124,6 +1182,7 @@ private fun RecipientWorkspace(
     val bindings = grants.bindings
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
     var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    val verticalHinge = rememberVerticalSeparatingFold()
     LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
     if (state.isAddingDocument) {
         RecipientActivation(
@@ -1155,9 +1214,10 @@ private fun RecipientWorkspace(
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp
+            val expanded = maxWidth >= 840.dp || verticalHinge != null
+            val showRail = maxWidth >= 840.dp && verticalHinge == null
             Row(Modifier.fillMaxSize()) {
-                if (expanded) {
+                if (showRail) {
                     Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
                         RecipientArea.entries.forEach { item ->
@@ -1167,7 +1227,7 @@ private fun RecipientWorkspace(
                 }
                 Column(Modifier.weight(1f).fillMaxSize()) {
                     WorkspaceHeader("Recipient vault", onExit)
-                    if (!expanded) {
+                    if (!showRail) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecipientArea.entries.forEach { item ->
                                 FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
@@ -1185,16 +1245,17 @@ private fun RecipientWorkspace(
                                     onOpenDetails = { selectedDeviceId = it },
                                 )
                             } else if (expanded) {
-                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Box(Modifier.weight(0.44f).fillMaxSize()) {
+                                AdaptiveSplitPane(
+                                    foldingFeature = verticalHinge,
+                                    leftContent = {
                                         RecipientLibraryContent(
                                             state = state,
                                             bindings = bindings,
                                             viewModel = viewModel,
                                             onOpenDetails = { selectedDeviceId = it },
                                         )
-                                    }
-                                    Box(Modifier.weight(0.56f).fillMaxSize()) {
+                                    },
+                                    rightContent = {
                                         RecipientDocumentDetail(
                                             binding = selectedBinding,
                                             isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
@@ -1204,8 +1265,8 @@ private fun RecipientWorkspace(
                                             viewModel = viewModel,
                                             onBack = { selectedDeviceId = null },
                                         )
-                                    }
-                                }
+                                    },
+                                )
                             } else {
                                 RecipientDocumentDetail(
                                     binding = selectedBinding,
