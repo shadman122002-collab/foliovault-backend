@@ -231,7 +231,7 @@ internal fun FolioProtectedReaderSurface(
                                 },
                                 onNext = {
                                     val targetPage = currentPage + 1
-                                    viewModel.navigateToPage(targetPage)
+                                    scrollToPage(targetPage - 1)
                                     scrollToPage(targetPage - 1)
                                 },
                                 onBreakMinutes = {
