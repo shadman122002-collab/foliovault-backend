@@ -282,6 +282,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 @Composable
 private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
+    var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
