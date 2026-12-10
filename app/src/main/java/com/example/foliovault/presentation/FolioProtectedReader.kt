@@ -243,7 +243,6 @@ internal fun FolioProtectedReaderSurface(
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 lampProgress = lampValue,
-                                lampFromLeft = true,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
                                 onRequestPage = onRequestPage,
@@ -290,7 +289,6 @@ internal fun FolioProtectedReaderSurface(
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 lampProgress = lampValue,
-                                lampFromLeft = false,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
                                 onRequestPage = onRequestPage,
@@ -381,7 +379,6 @@ internal fun FolioProtectedReaderSurface(
                             zoom = zoom,
                             onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                             lampGlow = lampGlow,
-                            lampFromLeft = false,
                             bedtimeMode = bedtimeMode,
                             canRequest = controlsEnabled,
                             onRequestPage = onRequestPage,
@@ -591,7 +588,6 @@ private fun ReaderPageStream(
     zoom: Float,
     onZoomChange: (Float) -> Unit,
     lampProgress: Float,
-    lampFromLeft: Boolean,
     bedtimeMode: Boolean,
     canRequest: Boolean,
     onRequestPage: (Int) -> Unit,
@@ -606,7 +602,7 @@ private fun ReaderPageStream(
             drawRect(base)
             drawContent()
             if (lampGlow > 0f) {
-                val lightCenter = if (lampFromLeft) Offset(0f, size.height * 0.52f) else Offset(size.width * 0.5f, 0f)
+                val lightCenter = Offset(size.width * 0.5f, 0f)
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), Color.Transparent),
