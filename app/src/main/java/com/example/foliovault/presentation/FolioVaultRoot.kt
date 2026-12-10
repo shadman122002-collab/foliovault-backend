@@ -262,8 +262,12 @@ fun FolioVaultRoot(
             },
             onCheckServer = ownerViewModel::checkServiceHealth,
             onChooseRole = { selected ->
-                ownerViewModel.persistConnectionServerUrl { error ->
-                    if (error == null) role = selected
+                if (allowRoleSelectionForTests) {
+                    role = selected
+                } else {
+                    ownerViewModel.persistConnectionServerUrl { error ->
+                        if (error == null) role = selected
+                    }
                 }
             },
         )
