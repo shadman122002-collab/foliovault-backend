@@ -66,6 +66,7 @@ import com.example.foliovault.design.FolioPalette
 
 private enum class FolioRole { OWNER, RECIPIENT }
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, ACTIVITY, MESSAGES, SECURITY }
+private enum class RecipientArea { LIBRARY, ACTIVITY, MESSAGES }
 
 @Composable
 fun FolioVaultRoot(
@@ -409,6 +410,24 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                     OutlinedButton(onClick = { viewModel.decideChatRequest(request.id, false) }) { Text("Reject") }
                 }
             }
+            item {
+                var draft by rememberSaveable { mutableStateOf("") }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Write a message") },
+                    )
+                    Button(
+                        onClick = {
+                            viewModel.sendChatMessage(draft)
+                            draft = ""
+                        },
+                        enabled = draft.isNotBlank() && !state.isChatBusy,
+                    ) { Text("Send") }
+                }
+            }
         }
     }
 }
@@ -478,55 +497,187 @@ private fun RecipientActivation(
 }
 
 @Composable
-private fun RecipientLibrary(
+private fun RecipientWorkspace(
     state: RecipientUiState,
     bindings: List<PersistedDeviceBinding>,
     viewModel: RecipientViewModel,
     onExit: () -> Unit,
 ) {
+    var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
+    LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
     FolioAtmosphere {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Recipient vault", onExit)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item {
-                    Text("Your documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Text("Each item is an independent protected grant on this device.", color = FolioPalette.SecondaryInk)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RecipientArea.entries.forEach { item ->
+                    FilterChip(
+                        selected = area == item,
+                        onClick = { area = item },
+                        label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                    )
                 }
-                items(bindings, key = { it.deviceId }) { binding ->
-                    FolioContentSurface(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("For " + binding.recipientLabel, color = FolioPalette.SecondaryInk)
-                            Text(binding.pageCount.toString() + " pages · " + binding.keySecurityLevel, style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.openProtectedDocument(binding) }) {
-                                    Icon(Icons.Outlined.Lock, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Open")
-                                }
-                                OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }) { Text("Renew") }
-                                TextButton(onClick = { viewModel.unlinkDevice(binding) }) { Text("Unlink") }
-                            }
+            }
+            when (area) {
+                RecipientArea.LIBRARY -> RecipientLibraryContent(state, bindings, viewModel)
+                RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
+                RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipientLibraryContent(
+    state: RecipientUiState,
+    bindings: List<PersistedDeviceBinding>,
+    viewModel: RecipientViewModel,
+) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Your documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("Each item is an independent protected grant on this device.", color = FolioPalette.SecondaryInk)
+        }
+        items(bindings, key = { it.deviceId }) { binding ->
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("For " + binding.recipientLabel, color = FolioPalette.SecondaryInk)
+                    Text(binding.pageCount.toString() + " pages · " + binding.keySecurityLevel, style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { viewModel.openProtectedDocument(binding) }) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Open")
+                        }
+                        OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }) { Text("Renew") }
+                        TextButton(onClick = { viewModel.unlinkDevice(binding) }) { Text("Unlink") }
+                    }
+                }
+            }
+        }
+        if (state.isPreparingDocument) {
+            item {
+                FolioContentSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Preparing protected pages", fontWeight = FontWeight.SemiBold)
+                        Text(state.preparationPercent.toString() + "% · " + state.preparationPreparedPages + "/" + state.preparationTotalPages + " pages", color = FolioPalette.SecondaryInk)
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { state.preparationPercent.coerceIn(0, 100) / 100f },
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+        state.preparationError?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
+        state.errorBanner?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
+        state.statusBanner?.let { status -> item { Text(status, color = FolioPalette.Success) } }
+    }
+}
+
+@Composable
+private fun RecipientActivity(
+    state: RecipientUiState,
+    bindings: List<PersistedDeviceBinding>,
+    viewModel: RecipientViewModel,
+) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Activity", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = { viewModel.refreshNotifications(bindings) }) { Text("Refresh") }
+            }
+        }
+        state.notificationsError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        items(state.notifications, key = { it.id }) { notification ->
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(notification.title, fontWeight = FontWeight.SemiBold)
+                    Text(notification.body, color = FolioPalette.SecondaryInk)
+                    if (!notification.isRead) {
+                        TextButton(onClick = { viewModel.markNotificationRead(bindings, notification) }) { Text("Mark read") }
+                    }
+                }
+            }
+        }
+        if (state.notifications.isEmpty() && !state.isNotificationsBusy && state.notificationsError == null) {
+            item { EmptySurface("No notifications have been returned for these grants.") }
+        }
+    }
+}
+
+@Composable
+private fun RecipientMessages(
+    state: RecipientUiState,
+    bindings: List<PersistedDeviceBinding>,
+    viewModel: RecipientViewModel,
+) {
+    var selectedBindingId by rememberSaveable { mutableStateOf(bindings.firstOrNull()?.deviceId) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    val selectedBinding = bindings.firstOrNull { it.deviceId == selectedBindingId } ?: bindings.firstOrNull()
+    LaunchedEffect(selectedBinding?.deviceId) {
+        selectedBinding?.let(viewModel::loadChatTimeline)
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("Messages", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                bindings.forEach { binding ->
+                    FilterChip(
+                        selected = selectedBinding?.deviceId == binding.deviceId,
+                        onClick = { selectedBindingId = binding.deviceId },
+                        label = { Text(binding.documentTitle, maxLines = 1) },
+                    )
+                }
+            }
+        }
+        state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
+        state.chatTimeline?.let { timeline ->
+            items(timeline.messages, key = { it.id }) { message ->
+                FolioContentSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(message.senderLabel, fontWeight = FontWeight.SemiBold)
+                        Text(message.body)
+                        Text(message.moderationStatus, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
+                    }
+                }
+            }
+            items(timeline.requests.filter { it.status == "pending" }, key = { it.id }) { request ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) } }) { Text("Accept") }
+                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) } }) { Text("Reject") }
+                }
+            }
+        }
+        if (selectedBinding != null) {
+            item {
+                FolioContentSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Message") },
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.startChatRequest(selectedBinding, draft)
+                                    draft = ""
+                                },
+                                enabled = draft.isNotBlank() && !state.isChatBusy,
+                            ) { Text("Request chat") }
+                            Button(
+                                onClick = {
+                                    viewModel.sendChatMessage(selectedBinding, draft)
+                                    draft = ""
+                                },
+                                enabled = draft.isNotBlank() && state.chatTimeline != null && !state.isChatBusy,
+                            ) { Text("Send") }
                         }
                     }
                 }
-                if (state.isPreparingDocument) {
-                    item {
-                        FolioContentSurface(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text("Preparing protected pages", fontWeight = FontWeight.SemiBold)
-                                Text(state.preparationPercent.toString() + "% · " + state.preparationPreparedPages + "/" + state.preparationTotalPages + " pages", color = FolioPalette.SecondaryInk)
-                                androidx.compose.material3.LinearProgressIndicator(
-                                    progress = { state.preparationPercent.coerceIn(0, 100) / 100f },
-                                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                state.preparationError?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
-                state.errorBanner?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
-                state.statusBanner?.let { status -> item { Text(status, color = FolioPalette.Success) } }
             }
         }
     }
