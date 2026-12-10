@@ -103,7 +103,6 @@ internal fun FolioProtectedReaderSurface(
     val pageCount = viewer.totalPages.coerceAtLeast(1)
     val currentPage = viewer.currentPage.coerceIn(1, pageCount)
     val listState = rememberLazyListState()
-    }
     val fold = rememberSeparatingFold()
     val lampProgress = remember { Animatable(0f) }
     var lampLowered by remember(documentKey) { mutableStateOf(false) }
