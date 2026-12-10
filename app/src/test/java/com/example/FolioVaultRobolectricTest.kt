@@ -535,6 +535,43 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
+    fun `replacement Material color roles meet WCAG AA contrast`() {
+        var themePairs: List<Pair<Color, Color>> = emptyList()
+
+        composeRule.setContent {
+            FolioVaultTheme {
+                val colors = MaterialTheme.colorScheme
+                SideEffect {
+                    themePairs = listOf(
+                        colors.onPrimary to colors.primary,
+                        colors.onSecondary to colors.secondary,
+                        colors.onTertiary to colors.tertiary,
+                        colors.onBackground to colors.background,
+                        colors.onSurface to colors.surface,
+                        colors.onSurfaceVariant to colors.surfaceVariant,
+                        colors.onPrimaryContainer to colors.primaryContainer,
+                        colors.onSecondaryContainer to colors.secondaryContainer,
+                        colors.onTertiaryContainer to colors.tertiaryContainer,
+                        colors.onError to colors.error,
+                    )
+                }
+                Text("Accessible FolioVault color roles")
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Accessible FolioVault color roles").assertIsDisplayed()
+        assertEquals("All standard Material text/action color roles must be captured.", 10, themePairs.size)
+        themePairs.forEachIndexed { index, (foreground, background) ->
+            val ratio = contrastRatio(foreground, background)
+            assertTrue(
+                "Material color role pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
+                ratio >= 4.5,
+            )
+        }
+    }
+
+    @Test
     fun `replacement semantic text palette meets WCAG AA on light surfaces`() {
         val pairs = listOf(
             FolioPalette.Ink to FolioPalette.Porcelain,
