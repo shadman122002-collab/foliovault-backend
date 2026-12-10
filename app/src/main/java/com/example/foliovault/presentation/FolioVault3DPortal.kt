@@ -115,6 +115,22 @@ fun FolioVault3DPortal(
                 reflectance = 0.86f,
             )
         }
+        val doorBoltPositions = remember {
+            listOf(
+                Position(x = 0.20f, y = 0.65f, z = 0.10f),
+                Position(x = 2.04f, y = 0.65f, z = 0.10f),
+                Position(x = 0.20f, y = -0.65f, z = 0.10f),
+                Position(x = 2.04f, y = -0.65f, z = 0.10f),
+            )
+        }
+        val frameStudPositions = remember {
+            listOf(
+                Position(x = -1.23f, y = 0.91f, z = 0.27f),
+                Position(x = 1.23f, y = 0.91f, z = 0.27f),
+                Position(x = -1.23f, y = -0.91f, z = 0.27f),
+                Position(x = 1.23f, y = -0.91f, z = 0.27f),
+            )
+        }
 
         Node(
             position = Position(x = 0f, y = 0f, z = 0f),
@@ -265,23 +281,13 @@ fun FolioVault3DPortal(
                     )
                 }
 
-                listOf(
-                    Position(x = 0.20f, y = 0.65f, z = 0.10f),
-                    Position(x = 2.04f, y = 0.65f, z = 0.10f),
-                    Position(x = 0.20f, y = -0.65f, z = 0.10f),
-                    Position(x = 2.04f, y = -0.65f, z = 0.10f),
-                ).forEach { bolt ->
+                doorBoltPositions.forEach { bolt ->
                     SphereNode(radius = 0.052f, position = bolt, materialInstance = gold)
                 }
             }
 
             // Four small corner studs finish the enclosure without adding visual clutter.
-            listOf(
-                Position(x = -1.23f, y = 0.91f, z = 0.27f),
-                Position(x = 1.23f, y = 0.91f, z = 0.27f),
-                Position(x = -1.23f, y = -0.91f, z = 0.27f),
-                Position(x = 1.23f, y = -0.91f, z = 0.27f),
-            ).forEach { stud ->
+            frameStudPositions.forEach { stud ->
                 SphereNode(radius = 0.045f, position = stud, materialInstance = gold)
             }
         }
