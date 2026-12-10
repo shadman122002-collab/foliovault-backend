@@ -198,6 +198,9 @@ class OwnerViewModel(
                         latestFolderAssignment = null,
                         folders = if (serverChanged) emptyList() else state.folders,
                         foldersLoadError = null,
+                        storageInventory = if (serverChanged) null else state.storageInventory,
+                        isStorageInventoryBusy = false,
+                        storageInventoryError = null,
                         chatConversations = if (serverChanged) emptyList() else state.chatConversations,
                         selectedChatTimeline = null,
                         selectedChatConversationId = null,
@@ -706,16 +709,18 @@ class OwnerViewModel(
             when (val result = repository.ownerStorageInventory(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { current ->
+                        if (!current.isAuthenticated || current.serverUrl != serverUrl) current
+                        else current.copy(
                             isStorageInventoryBusy = false,
                             storageInventoryError = result.message,
                         )
                     }
                 }
                 is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { current ->
+                        if (!current.isAuthenticated || current.serverUrl != serverUrl) current
+                        else current.copy(
                             isStorageInventoryBusy = false,
                             storageInventory = result.data,
                             storageInventoryError = null,
@@ -1120,6 +1125,9 @@ class OwnerViewModel(
                             latestFolderAssignment = null,
                             folders = emptyList(),
                             foldersLoadError = null,
+                            storageInventory = null,
+                            isStorageInventoryBusy = false,
+                            storageInventoryError = null,
                             chatConversations = emptyList(),
                             selectedChatTimeline = null,
                             selectedChatConversationId = null,
@@ -1187,6 +1195,9 @@ class OwnerViewModel(
                     latestFolderAssignment = null,
                     folders = emptyList(),
                     foldersLoadError = null,
+                    storageInventory = null,
+                    isStorageInventoryBusy = false,
+                    storageInventoryError = null,
                     chatConversations = emptyList(),
                     selectedChatTimeline = null,
                     selectedChatConversationId = null,
