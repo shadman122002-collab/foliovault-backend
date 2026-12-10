@@ -105,6 +105,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.foliovault.design.FolioNatureScene
 import java.time.Instant
@@ -1520,8 +1521,26 @@ private fun ProtectedReaderSurface(
     }
     var lampLowered by rememberSaveable { mutableStateOf(false) }
     var bedtimeMode by rememberSaveable { mutableStateOf(false) }
+    var breakReminderMinutes by rememberSaveable { mutableStateOf(0) }
+    var breakElapsedMinutes by rememberSaveable { mutableStateOf(0) }
+    var showBreakReminder by rememberSaveable { mutableStateOf(false) }
     val lampDrop by animateDpAsState(if (lampLowered) 46.dp else 8.dp, animationSpec = tween(420), label = "lamp-cable")
     val lampGlow by animateFloatAsState(if (lampLowered) 0.24f else 0.04f, animationSpec = tween(420), label = "lamp-glow")
+
+    LaunchedEffect(breakReminderMinutes, viewer.isPrivacyVeilActive, showBreakReminder) {
+        if (breakReminderMinutes <= 0 || showBreakReminder) {
+            breakElapsedMinutes = 0
+        } else {
+            while (breakElapsedMinutes < breakReminderMinutes && !showBreakReminder) {
+                delay(60_000L)
+                if (!viewer.isPrivacyVeilActive) {
+                    breakElapsedMinutes += 1
+                    if (breakElapsedMinutes >= breakReminderMinutes) showBreakReminder = true
+                }
+            }
+        }
+    }
+
     FolioAtmosphere {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1538,6 +1557,32 @@ private fun ProtectedReaderSurface(
                     LampAssembly(cableHeight = lampDrop, isLowered = lampLowered)
                 }
                 TextButton(onClick = { onRequestPage(viewer.currentPage) }) { Text("Retry") }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = breakReminderMinutes == 0,
+                    onClick = {
+                        breakReminderMinutes = 0
+                        breakElapsedMinutes = 0
+                        showBreakReminder = false
+                    },
+                    label = { Text("Breaks off") },
+                )
+                listOf(20, 30, 45, 60).forEach { minutes ->
+                    FilterChip(
+                        selected = breakReminderMinutes == minutes,
+                        onClick = {
+                            breakReminderMinutes = minutes
+                            breakElapsedMinutes = 0
+                            showBreakReminder = false
+                        },
+                        label = { Text("${minutes} min") },
+                    )
+                }
             }
             LazyColumn(
                 state = listState,
@@ -1570,8 +1615,33 @@ private fun ProtectedReaderSurface(
             }
         }
     }
+    if (showBreakReminder) {
+        AlertDialog(
+            onDismissRequest = {
+                showBreakReminder = false
+                breakElapsedMinutes = 0
+            },
+            title = { Text("A short reading break?") },
+            text = { Text("You have been reading for about $breakReminderMinutes minutes. Take a moment away from the screen whenever you are ready.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBreakReminder = false
+                        breakElapsedMinutes = 0
+                    },
+                ) { Text("Continue reading") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showBreakReminder = false
+                        breakElapsedMinutes = 0
+                    },
+                ) { Text("Remind me later") }
+            },
+        )
+    }
 }
-
 @Composable
 private fun LampAssembly(cableHeight: androidx.compose.ui.unit.Dp, isLowered: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
