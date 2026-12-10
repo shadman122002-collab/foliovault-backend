@@ -270,7 +270,12 @@ def test_activation_reuse_rejection_and_hashed_code_storage():
         code = replacement.json()["activation_code"]
 
         with SessionLocal() as db:
-            stored = db.scalar(select(ActivationCode).where(ActivationCode.document_id == doc_id))
+            stored = db.scalar(
+                select(ActivationCode)
+                .where(ActivationCode.document_id == doc_id)
+                .order_by(ActivationCode.created_at.asc())
+                .limit(1)
+            )
             assert stored is not None
             assert stored.code_hash != code
             invalidation_audit = db.scalar(
