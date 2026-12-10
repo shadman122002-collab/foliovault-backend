@@ -592,7 +592,7 @@ private fun ReaderPageStream(
         state = listState,
         modifier = modifier.drawBehind {
             val base = if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)
-            drawRect(base.copy(alpha = 0.84f))
+            drawRect(base)
             val lightCenter = if (lampFromLeft) Offset(0f, size.height * 0.52f) else Offset(size.width * 0.5f, 0f)
             drawRect(
                 brush = Brush.radialGradient(
