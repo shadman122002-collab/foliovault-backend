@@ -1530,10 +1530,19 @@ private fun RecipientLibraryContent(
                         ) { Text("Unlink") }
                     }
                     if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
+                        state.preparationError?.let { Text(it, color = FolioPalette.Danger) }
                         TextButton(
-                            onClick = { viewModel.openProtectedDocument(binding) },
+                            onClick = {
+                                if (state.preparationError != null) {
+                                    viewModel.retryProtectedDocumentPreparation(binding)
+                                } else {
+                                    viewModel.openProtectedDocument(binding)
+                                }
+                            },
                             enabled = !state.isBusy,
-                        ) { Text("Resume server preparation") }
+                        ) {
+                            Text(if (state.preparationError != null) "Retry server preparation" else "Resume server preparation")
+                        }
                     }
                 }
             }
