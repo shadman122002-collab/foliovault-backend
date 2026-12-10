@@ -2,7 +2,8 @@ package com.example.foliovault.presentation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -125,8 +126,17 @@ internal fun FolioProtectedReaderSurface(
 
     LaunchedEffect(lampLowered, viewer.isPrivacyVeilActive, closeRequested, motionEnabled) {
         val target = if (lampLowered && !viewer.isPrivacyVeilActive && !closeRequested) 1f else 0f
-        if (motionEnabled) lampProgress.animateTo(target, animationSpec = tween(420))
-        else lampProgress.snapTo(target)
+        if (motionEnabled) {
+            lampProgress.animateTo(
+                target,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
+        } else {
+            lampProgress.snapTo(target)
+        }
         if (closeRequested && !didClose) {
             didClose = true
             lampLowered = false
