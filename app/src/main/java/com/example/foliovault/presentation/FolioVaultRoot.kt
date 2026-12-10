@@ -684,6 +684,47 @@ private fun OwnerOverview(
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Encrypted storage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                state.storageInventory?.let {
+                                    formatBytes(it.totalBytes) + " · " + it.totalObjectCount + " objects"
+                                } ?: "Not measured",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = FolioPalette.SecondaryInk,
+                            )
+                        }
+                        TextButton(
+                            onClick = viewModel::refreshStorageInventory,
+                            enabled = !state.isStorageInventoryBusy,
+                        ) { Text("Refresh") }
+                    }
+                    if (state.isStorageInventoryBusy) {
+                        androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    state.storageInventoryError?.let {
+                        Text(it, color = FolioPalette.Danger, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        "Counts encrypted source PDFs and prepared reader pages in managed vault storage.",
+                        color = FolioPalette.MutedInk,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    state.storageInventory?.let {
+                        Text(
+                            "Source objects · " + it.sourceObjectCount + " · " + formatBytes(it.sourceBytes) +
+                                "    Prepared pages · " + it.preparedPageObjectCount + " · " + formatBytes(it.preparedPageBytes),
+                            color = FolioPalette.SecondaryInk,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Folder inventory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
