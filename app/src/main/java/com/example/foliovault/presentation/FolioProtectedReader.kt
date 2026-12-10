@@ -603,7 +603,7 @@ private fun ReaderPageStream(
             drawRect(base)
             drawContent()
             if (lampGlow > 0f) {
-                val lightCenter = Offset(size.width * 0.5f, 0f)
+                val lightCenter = Offset(size.width * 0.82f, 0f)
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), Color.Transparent),
@@ -635,7 +635,7 @@ private fun ReaderPageStream(
         if (lampProgress > 0f) {
             LampAssembly(
                 progress = lampProgress,
-                modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 24.dp).graphicsLayer {
                     alpha = lampProgress
                     translationY = -16.dp.toPx() * (1f - lampProgress)
                 },
