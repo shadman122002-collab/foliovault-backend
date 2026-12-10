@@ -168,6 +168,15 @@ No old `ui/experience` source is a dependency or design template.
 - Added `com.example.foliovault.presentation.FolioVaultRoot` as a new composition, not copied from the deleted experience package. It currently includes server-health-gated role entry, Owner passphrase gate, Owner overview/documents/activity/messages/security source surfaces, Recipient activation and grant library, plus a continuous protected-page reader with loading/error/retry and privacy veil.
 - Migrated `MainActivity` to the new root/theme while preserving the existing `FLAG_SECURE`, lifecycle observer, focus-loss privacy veil and memory-only token/ViewModel setup.
 - Owner document hydration now runs when a restored Owner workspace opens; overview metrics remain unknown (`—`) until real document data has loaded.
-- Still incomplete: Owner upload and local profile; complete message composition/request flows; Recipient activity and messages navigation; complete Recipient details/unlink/renewal state coverage; adaptive rail/two-pane/fold posture layouts; authentic nature-photo layer and approved Blue System Core vault composition; synchronized physical Lamp body/cable/bulb/page-light state machine; full accessibility/reduced-motion/performance review.
+- Added source surfaces: Owner PDF upload with a bounded 20 MiB RAM buffer and ViewModel-owned clearing; local-only Owner portrait selection with bounded decode, center crop and the existing compressed private store; Owner message composition; Recipient activity and chat request/message flows; a reader Lamp cable/bulb motion and a warm bedtime surround that stays behind opaque PDF pages; static licensed Unsplash nature scenes with a 12 MiB RAM-only decode cap and gradient fallback; a distinct Blue System Core mark.
+- Still incomplete: interactive avatar crop positioning; complete Recipient document-detail and renewal state presentation; Owner profile details beyond the local portrait; vault approach/authorization zoom and full Blue System Core composition; adaptive rail/two-pane/fold posture layouts; full accessibility, reduced-motion and low-end performance review; visual calibration against device screenshots; exact Lamp timing/placement/persistence details that are not present in the truncated master file.
 - The master user specification is truncated, so exact Lamp timing/placement/persistence details remain a blocker rather than invented behavior.
 - No Gradle build, lint, unit/UI/instrumentation tests, CI, APK or deployment was run. The manual-only workflow and testing freeze remain in force.
+
+
+## 10 December 2026 — second replacement source batch
+
+- Added Owner upload, local-only Owner portrait handling, Recipient activity and chat destinations, Owner message composition, reader lamp motion and bedtime surround, and licensed nature atmosphere with a RAM-only bounded fetch/decode path.
+- The reader Lamp is drawn in the reader chrome; its warm surround is behind the page surfaces. Protected PDF page bitmaps are not tinted, blurred or overlaid.
+- The Welcome uses the documented Banff lake photo; Owner/Recipient workspaces use the documented Costa Rica rainforest photo. Gradient remains the offline/error fallback. No AI-generated image is used as production scenery.
+- Source inspection only. The full UI remains incomplete and no build/lint/test/CI/APK/deployment has been run.
