@@ -2185,7 +2185,15 @@ private fun RecipientMessages(
         selectedBinding?.let(viewModel::loadChatTimeline)
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Messages", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Messages", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                TextButton(
+                    onClick = { selectedBinding?.let(viewModel::loadChatTimeline) },
+                    enabled = selectedBinding != null && !state.isChatBusy,
+                ) { Text("Refresh") }
+            }
+        }
         if (bindings.isEmpty()) {
             item { EmptySurface("No linked document grants are available for messaging.") }
         }
