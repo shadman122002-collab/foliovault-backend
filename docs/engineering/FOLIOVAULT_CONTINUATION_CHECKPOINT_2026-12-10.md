@@ -159,3 +159,13 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Gate 2 UI source implementation remains complete as source-only work. Gate 3 rendered screenshot comparison, accessibility/runtime and physical-device acceptance remain held. The verification freeze is unchanged.
 - No Gradle/Kotlin build or compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK, install, migration, staging/production deployment or production data/secret/storage change was performed.
 - Next safe action: continue source-only review of adaptive/foldable layout, profile local-image failure states, chat stale-selection/refresh semantics and reader lifecycle/error branches; then preserve the authorization boundary before any Gate 3 verification.
+
+
+## 11 December 2026 — adaptive/profile/accessibility review saved
+
+- Latest source-audit documentation commit before this checkpoint update: `e5dd28ae785fb3703162ce832978704a26b8c0d7`.
+- Reviewed adaptive Owner/Recipient workspaces, separating-fold detection, list/detail split behavior, Reader book/tabletop/wide-tablet layouts, Light-only theme and system reduced-motion detection.
+- Reviewed Owner Profile local portrait path: 8 MiB source cap, sampled decode, local crop/adjust controls, compressed private storage, failure feedback and temporary bitmap cleanup. Portrait remains presentation-only and does not affect Owner authorization.
+- Accessibility source evidence includes semantics for key Reader/profile controls and 48dp minimum navigation/control targets. Actual TalkBack, 2.0× font scale, IME, contrast, keyboard navigation, lifecycle motion and fold-posture acceptance remain unverified.
+- Updated `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md` with this review. No build, tests, CI, APK, deployment or migration was run.
+- Current source-only work remains on the isolated branch; PR #8 remains open/draft/unmerged. Gate 2 UI source implementation is complete; Gate 3 remains held.
