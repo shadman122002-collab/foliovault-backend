@@ -247,6 +247,16 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
         assert client.post("/api/v1/owner/auth/logout", headers={"Authorization": f"Bearer {token3}"}).status_code == 200
         assert client.get("/api/v1/owner/documents", headers={"Authorization": f"Bearer {token3}"}).status_code == 401
 
+    with SessionLocal() as db:
+        audit_types = {
+            event.event_type
+            for event in db.scalars(select(SecurityAuditEvent)).all()
+        }
+        assert "OWNER_LOGIN_SUCCEEDED" in audit_types
+        assert "OWNER_LOGIN_FAILED" in audit_types
+        assert "OWNER_CREDENTIAL_ROTATED" in audit_types
+        assert "OWNER_LOGOUT" in audit_types
+
 
 def test_activation_reuse_rejection_and_hashed_code_storage():
     with TestClient(app) as client:
