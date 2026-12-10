@@ -261,3 +261,12 @@ The current source was re-inspected before continuing; several items listed as o
 - Review all Owner/Recipient ViewModel action paths, empty/loading/error/retry/confirmation states, reader privacy lifecycle and server preparation behavior for truthful state display.
 - Review image source provenance, network failure/cancellation/cache lifecycle and low-end performance. The true backdrop-blur question remains an explicit performance trade-off, not a reason to blur content indiscriminately.
 - Finish the final screen/API/security/source audit. Do not begin Gate 3 until the complete UI source milestone is finished and the user authorizes verification.
+## 10 December 2026 — protected Reader accessibility source pass
+
+- The Reader's horizontal control rows now expose the current page as an explicit “Page N of M” state, with a descriptive semantic label for assistive technology.
+- Zoom controls now have explicit “Zoom out”, “Zoom in” and “Fit page to width” labels rather than relying on the visual minus/plus glyphs. The current zoom percentage exposes a spoken percentage description.
+- Reader page navigation, zoom controls and Bedtime toggle declare a 48 dp minimum height. This is a source declaration; actual hit-region dimensions still require rendered measurement.
+- Source-only static scan after this change: balanced delimiters, no duplicate imports, no empty click callbacks and no TODO/FIXME/NotImplemented markers in FolioVaultRoot.kt, FolioProtectedReader.kt, FolioVault3DPortal.kt and MainActivity.kt. FolioVaultTheme.kt also passed a corrected delimiter scan after the scanner was adjusted to avoid treating URL slashes inside string literals as comments.
+- The Reader and Root files have no compilation evidence. In particular, semantics merging/announcement behavior, TalkBack focus order, keyboard navigation and 2.0 font-scale rendering remain Gate 3 checks.
+- Latest source commit for the Reader accessibility change: 31fe9e92756fa6a6dac2cc10eab74d80859b4e4a. Branch comparison after this change: 354 commits ahead / 0 behind main; merge base remains 0a725c339863fe0894871da14d546380b64aba87. main remains untouched.
+- Verification freeze remains active: no Gradle build, lint, unit/Robolectric/UI/instrumentation tests, CI, APK, installation, deployment or migration was run.
