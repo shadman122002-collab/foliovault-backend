@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -74,7 +75,7 @@ class FolioVaultStartupInstrumentedTest {
             composeRule.onNodeWithText(
                 label,
                 useUnmergedTree = true,
-            ).assertIsDisplayed().performClick()
+            ).performScrollTo().assertIsDisplayed().performClick()
         } catch (failure: Throwable) {
             try {
                 composeRule.onRoot(useUnmergedTree = true).printToLog(diagnosticTag)
