@@ -851,7 +851,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
     var isPreflighting by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        selectedUris = uris.map { it.toString() }
+        selectedUris = uris.distinctBy { it.toString() }.map { it.toString() }
         title = ""
         localError = null
     }
@@ -950,7 +950,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                 localError = null
                                 scope.launch {
                                     try {
-                                        val uris = selectedUris.map(Uri::parse)
+                                        val uris = selectedUris.map { Uri.parse(it) }
                                         val metadata = uris.map { uri -> inspectPdfSource(context, uri) }
                                         val sources = uris.mapIndexed { index, uri ->
                                             val info = metadata[index]
