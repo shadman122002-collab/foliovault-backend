@@ -796,18 +796,25 @@ private suspend fun inspectPdfSource(context: Context, uri: Uri): PdfSourceMetad
         if (sizeBytes <= 0L) {
             val buffer = ByteArray(8 * 1024)
             var measured = 0L
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    measured += count
-                    if (measured > MAX_OWNER_PDF_BYTES) {
-                        buffer.fill(0)
-                        throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit: " + fileName)
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) {
+                            if (input.read() < 0) break
+                            measured += 1L
+                        } else {
+                            measured += count.toLong()
+                        }
+                        if (measured > MAX_OWNER_PDF_BYTES) {
+                            throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit: " + fileName)
+                        }
                     }
-                }
-            } ?: throw IllegalStateException("The selected PDF could not be opened: " + fileName)
-            buffer.fill(0)
+                } ?: throw IllegalStateException("The selected PDF could not be opened: " + fileName)
+            } finally {
+                buffer.fill(0)
+            }
             sizeBytes = measured
         }
         if (sizeBytes <= 0L) throw IllegalArgumentException("The selected PDF is empty or its size could not be verified: " + fileName)
@@ -824,7 +831,13 @@ private suspend fun readPdfSource(context: Context, uri: Uri, expectedSize: Long
                 while (total < scratch.size) {
                     val count = input.read(scratch, total, scratch.size - total)
                     if (count < 0) break
-                    total += count
+                    if (count == 0) {
+                        val single = input.read()
+                        if (single < 0) break
+                        scratch[total++] = single.toByte()
+                    } else {
+                        total += count
+                    }
                 }
             } ?: throw IllegalStateException("The selected PDF could not be opened.")
             if (total == 0) throw IllegalArgumentException("The selected PDF is empty.")
@@ -851,6 +864,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
     var isPreflighting by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        viewModel.clearUploadBatchResult()
         selectedUris = uris.distinctBy { it.toString() }.map { it.toString() }
         title = ""
         localError = null
