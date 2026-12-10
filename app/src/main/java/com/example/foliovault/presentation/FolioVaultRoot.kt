@@ -782,6 +782,8 @@ private fun OwnerDocumentDetail(
     onBack: () -> Unit,
 ) {
     var confirmToggle by rememberSaveable(document.documentId) { mutableStateOf(false) }
+    var chatRequestDeviceId by rememberSaveable(document.documentId) { mutableStateOf<String?>(null) }
+    var chatRequestDraft by rememberSaveable(document.documentId) { mutableStateOf("") }
     val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -855,6 +857,36 @@ private fun OwnerDocumentDetail(
                                     color = if (device.isRevoked || device.isGlobalDeviceBanned || device.isDocumentBanned) FolioPalette.Warning else FolioPalette.Success,
                                 )
                                 device.lastSeenAt?.let { Text("Last seen · $it", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk) }
+                                if (!device.isRevoked && !device.isGlobalDeviceBanned && !device.isDocumentBanned && document.isEnabled) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            chatRequestDeviceId = if (chatRequestDeviceId == device.deviceId) null else device.deviceId
+                                            chatRequestDraft = ""
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = !state.isChatBusy,
+                                    ) { Text(if (chatRequestDeviceId == device.deviceId) "Close chat request" else "Start chat request") }
+                                    if (chatRequestDeviceId == device.deviceId) {
+                                        OutlinedTextField(
+                                            value = chatRequestDraft,
+                                            onValueChange = { chatRequestDraft = it },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            label = { Text("Opening message to Recipient") },
+                                            minLines = 2,
+                                            enabled = !state.isChatBusy,
+                                        )
+                                        Button(
+                                            onClick = {
+                                                viewModel.createChatRequest(device.deviceId, chatRequestDraft.trim())
+                                                chatRequestDraft = ""
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            enabled = chatRequestDraft.isNotBlank() && !state.isChatBusy,
+                                        ) {
+                                            Text(if (state.isChatBusy) "Sending request…" else "Send chat request")
+                                        }
+                                    }
+                                }
                             }
                             if (index < document.boundDevices.lastIndex) androidx.compose.material3.HorizontalDivider()
                         }
@@ -862,6 +894,8 @@ private fun OwnerDocumentDetail(
                 }
             }
         }
+        state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
