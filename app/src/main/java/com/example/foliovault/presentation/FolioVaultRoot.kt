@@ -1202,7 +1202,7 @@ private fun RecipientPreparationSurface(
             val horizontalPadding = if (maxWidth >= 700.dp) 64.dp else 22.dp
             FolioGlassSurface(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
                 Column(
-                    Modifier.fillMaxWidth().padding(24.dp),
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -1230,7 +1230,6 @@ private fun RecipientPreparationSurface(
                     OutlinedButton(
                         onClick = onContinueLater,
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isBusy,
                     ) { Text("Return to library") }
                     Text(
                         "The vault server prepares protected pages before the reader opens. You can return later without stopping server-side preparation.",
