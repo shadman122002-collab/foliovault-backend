@@ -124,7 +124,7 @@ private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, 
 private enum class RecipientArea { LIBRARY, ACTIVITY, MESSAGES }
 
 @Composable
-private fun rememberVerticalSeparatingFold(): FoldingFeature? {
+private fun rememberSeparatingFold(): FoldingFeature? {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val feature by produceState<FoldingFeature?>(initialValue = null, key1 = activity) {
@@ -132,7 +132,7 @@ private fun rememberVerticalSeparatingFold(): FoldingFeature? {
             WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { layout ->
                 value = layout.displayFeatures
                     .filterIsInstance<FoldingFeature>()
-                    .firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
+                    .firstOrNull { it.isSeparating }
             }
         } else {
             value = null
@@ -156,19 +156,36 @@ private fun AdaptiveSplitPane(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val fold = foldingFeature
-        val leftWidth = fold?.let { with(density) { it.bounds.left.toDp() } }?.coerceIn(0.dp, maxWidth) ?: 0.dp
-        val rightStart = fold?.let { with(density) { it.bounds.right.toDp() } }?.coerceIn(leftWidth, maxWidth) ?: 0.dp
+        val leftWidth = fold?.takeIf { it.orientation == FoldingFeature.Orientation.VERTICAL }
+            ?.let { with(density) { it.bounds.left.toDp() } }?.coerceIn(0.dp, maxWidth) ?: 0.dp
+        val rightStart = fold?.takeIf { it.orientation == FoldingFeature.Orientation.VERTICAL }
+            ?.let { with(density) { it.bounds.right.toDp() } }?.coerceIn(leftWidth, maxWidth) ?: 0.dp
         val rightWidth = (maxWidth - rightStart).coerceAtLeast(0.dp)
-        if (fold != null && leftWidth >= 220.dp && rightWidth >= 220.dp) {
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(leftWidth).fillMaxSize()) { leftContent() }
-                Spacer(Modifier.width((rightStart - leftWidth).coerceAtLeast(0.dp)))
-                Box(Modifier.width(rightWidth).fillMaxSize()) { rightContent() }
+        val topHeight = fold?.takeIf { it.orientation == FoldingFeature.Orientation.HORIZONTAL }
+            ?.let { with(density) { it.bounds.top.toDp() } }?.coerceIn(0.dp, maxHeight) ?: 0.dp
+        val bottomStart = fold?.takeIf { it.orientation == FoldingFeature.Orientation.HORIZONTAL }
+            ?.let { with(density) { it.bounds.bottom.toDp() } }?.coerceIn(topHeight, maxHeight) ?: 0.dp
+        val bottomHeight = (maxHeight - bottomStart).coerceAtLeast(0.dp)
+        when {
+            fold?.orientation == FoldingFeature.Orientation.VERTICAL && leftWidth >= 220.dp && rightWidth >= 220.dp -> {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.width(leftWidth).fillMaxSize()) { leftContent() }
+                    Spacer(Modifier.width((rightStart - leftWidth).coerceAtLeast(0.dp)))
+                    Box(Modifier.width(rightWidth).fillMaxSize()) { rightContent() }
+                }
             }
-        } else {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(0.44f).fillMaxSize()) { leftContent() }
-                Box(Modifier.weight(0.56f).fillMaxSize()) { rightContent() }
+            fold?.orientation == FoldingFeature.Orientation.HORIZONTAL && topHeight >= 180.dp && bottomHeight >= 180.dp -> {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().height(topHeight)) { leftContent() }
+                    Spacer(Modifier.height((bottomStart - topHeight).coerceAtLeast(0.dp)))
+                    Box(Modifier.fillMaxWidth().height(bottomHeight)) { rightContent() }
+                }
+            }
+            else -> {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(0.44f).fillMaxSize()) { leftContent() }
+                    Box(Modifier.weight(0.56f).fillMaxSize()) { rightContent() }
+                }
             }
         }
     }
@@ -363,8 +380,8 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp || verticalHinge != null
-            val showRail = maxWidth >= 840.dp && verticalHinge == null
+            val expanded = maxWidth >= 840.dp || separatingFold != null
+            val showRail = maxWidth >= 840.dp && separatingFold == null
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
                     Column(Modifier.width(188.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -415,7 +432,7 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                                 OwnerDocuments(state, viewModel) { selectedDocumentId = it }
                             } else if (expanded) {
                                 AdaptiveSplitPane(
-                                    foldingFeature = verticalHinge,
+                                    foldingFeature = separatingFold,
                                     leftContent = { OwnerDocuments(state, viewModel) { selectedDocumentId = it } },
                                     rightContent = {
                                         OwnerDocumentDetail(
