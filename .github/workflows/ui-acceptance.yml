@@ -1,32 +1,34 @@
 name: Android UI acceptance (Gate 3)
 
-# Deliberately manual-only while the rejected UI implementation is removed and
-# the zero-reuse replacement is being built. Do not run acceptance before the
-# new UI source is complete and the user authorizes Gate 3.
+# Gate 3 is authorized. Run only on the isolated FolioVault work branch or by
+# explicit manual dispatch; never run from main automatically.
 on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
   workflow_dispatch:
     inputs:
       run_android_validation:
-        description: Run Android lint, Robolectric, emulator tests and debug APK assembly after the replacement UI is complete
+        description: Run Android lint, Robolectric, emulator tests and debug APK assembly
         required: false
         type: boolean
-        default: false
+        default: true
       run_backend_validation:
-        description: Run backend security, API and migration tests after the UI milestone
+        description: Run backend security, API and migration tests
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: folio-ui-acceptance-manual-${{ github.ref }}
+  group: folio-ui-acceptance-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   android-ui-acceptance:
-    if: inputs.run_android_validation == true
+    if: github.event_name == 'push' || inputs.run_android_validation == true
     name: Android lint, Robolectric, emulator and debug APK
     uses: ./.github/workflows/android-validation.yml
     with:
@@ -34,7 +36,7 @@ jobs:
       run_instrumented_tests: true
 
   backend-security-validation:
-    if: inputs.run_backend_validation == true
+    if: github.event_name == 'push' || inputs.run_backend_validation == true
     name: Backend security, API and migration validation
     uses: ./.github/workflows/backend-validation.yml
     with:
