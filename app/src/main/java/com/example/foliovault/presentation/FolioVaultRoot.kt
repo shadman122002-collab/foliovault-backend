@@ -1187,13 +1187,16 @@ private fun DefaultOwnerPortrait() {
 @Composable
 private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
     var pendingDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmRevokeAllSessions by rememberSaveable { mutableStateOf(false) }
     val allDevices = state.documents.flatMap { document -> document.boundDevices.map { document to it } }
-    val pendingDevice = allDevices.firstOrNull { it.second.deviceId == pendingDeviceId }
+    val pendingDevice = allDevices.firstOrNull {
+        it.second.deviceId == pendingDeviceId && it.first.documentId == pendingDocumentId
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Devices & security", style = MaterialTheme.typography.headlineSmall) }
-        items(allDevices, key = { it.second.deviceId }) { pair ->
+        items(allDevices, key = { it.first.documentId + ":" + it.second.deviceId }) { pair ->
             val document = pair.first
             val device = pair.second
             FolioContentSurface(Modifier.fillMaxWidth()) {
@@ -1205,6 +1208,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         OutlinedButton(
                             onClick = {
                                 pendingDeviceId = device.deviceId
+                                pendingDocumentId = document.documentId
                                 pendingAction = "revoke"
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -1213,6 +1217,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         OutlinedButton(
                             onClick = {
                                 pendingDeviceId = device.deviceId
+                                pendingDocumentId = document.documentId
                                 pendingAction = "grant"
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -1221,6 +1226,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         OutlinedButton(
                             onClick = {
                                 pendingDeviceId = device.deviceId
+                                pendingDocumentId = document.documentId
                                 pendingAction = "global"
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -1304,6 +1310,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
         AlertDialog(
             onDismissRequest = {
                 pendingDeviceId = null
+                pendingDocumentId = null
                 pendingAction = null
             },
             title = { Text(dialogTitle) },
@@ -1318,6 +1325,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                             else -> Unit
                         }
                         pendingDeviceId = null
+                        pendingDocumentId = null
                         pendingAction = null
                     },
                     enabled = !state.isBusy,
@@ -1335,6 +1343,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                 TextButton(
                     onClick = {
                         pendingDeviceId = null
+                        pendingDocumentId = null
                         pendingAction = null
                     },
                 ) { Text("Cancel") }
