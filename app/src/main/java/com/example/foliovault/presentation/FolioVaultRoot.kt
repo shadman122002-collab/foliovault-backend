@@ -341,6 +341,20 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                             val selectedDocument = state.documents.firstOrNull { it.documentId == selectedDocumentId }
                             if (selectedDocument == null) {
                                 OwnerDocuments(state, viewModel) { selectedDocumentId = it }
+                            } else if (expanded) {
+                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Box(Modifier.weight(0.44f).fillMaxSize()) {
+                                        OwnerDocuments(state, viewModel) { selectedDocumentId = it }
+                                    }
+                                    Box(Modifier.weight(0.56f).fillMaxSize()) {
+                                        OwnerDocumentDetail(
+                                            document = selectedDocument,
+                                            state = state,
+                                            viewModel = viewModel,
+                                            onBack = { selectedDocumentId = null },
+                                        )
+                                    }
+                                }
                             } else {
                                 OwnerDocumentDetail(
                                     document = selectedDocument,
@@ -1170,6 +1184,28 @@ private fun RecipientWorkspace(
                                     viewModel = viewModel,
                                     onOpenDetails = { selectedDeviceId = it },
                                 )
+                            } else if (expanded) {
+                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Box(Modifier.weight(0.44f).fillMaxSize()) {
+                                        RecipientLibraryContent(
+                                            state = state,
+                                            bindings = bindings,
+                                            viewModel = viewModel,
+                                            onOpenDetails = { selectedDeviceId = it },
+                                        )
+                                    }
+                                    Box(Modifier.weight(0.56f).fillMaxSize()) {
+                                        RecipientDocumentDetail(
+                                            binding = selectedBinding,
+                                            isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
+                                            tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
+                                            accessIssue = grants.accessIssues[selectedBinding.deviceId],
+                                            state = state,
+                                            viewModel = viewModel,
+                                            onBack = { selectedDeviceId = null },
+                                        )
+                                    }
+                                }
                             } else {
                                 RecipientDocumentDetail(
                                     binding = selectedBinding,
