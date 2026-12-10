@@ -703,6 +703,11 @@ private fun ProtectedPage(
 @Composable
 private fun LampAssembly(progress: Float) {
     val cableHeight = 52.dp * progress
+    val bulbColor = Color(
+        red = 0.60f + 0.40f * progress,
+        green = 0.52f + 0.42f * progress,
+        blue = 0.42f + 0.40f * progress,
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(2.dp).height(cableHeight).background(FolioPalette.SecondaryInk.copy(alpha = 0.58f)))
         Box(
@@ -717,7 +722,7 @@ private fun LampAssembly(progress: Float) {
             Modifier.size(13.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(Color(0xFFFFF2D6).copy(alpha = 0.38f + 0.62f * progress), Color(0xFFE6B66B).copy(alpha = 0.45f + 0.45f * progress)),
+                        listOf(Color(0xFFFFF2D6).copy(alpha = progress), bulbColor),
                     ),
                     CircleShape,
                 ),
