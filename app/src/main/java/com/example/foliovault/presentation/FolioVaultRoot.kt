@@ -82,6 +82,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -1138,6 +1140,7 @@ private fun OwnerProfile(state: OwnerUiState) {
 private fun DefaultOwnerPortrait() {
     Box(
         Modifier.size(112.dp)
+            .semantics { contentDescription = "Default Owner identity emblem" }
             .clip(CircleShape)
             .background(
                 Brush.radialGradient(
@@ -2102,7 +2105,8 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
 @Composable
 private fun OpalVaultPortal(cameraProgress: Float) {
     Box(
-        Modifier.fillMaxWidth().height(236.dp),
+        Modifier.fillMaxWidth().height(236.dp)
+            .semantics { contentDescription = "Milky Opal vault portal" },
         contentAlignment = Alignment.Center,
     ) {
         Box(
