@@ -293,3 +293,11 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Commit `baabf52aa9362df0d7ab65477181f9bf17a76706` strengthens the 24-hour expiry regression test by setting a stale 168-hour environment override and asserting the API still returns a 24-hour maximum.
 - Current latest source commit at this record update: `baabf52aa9362df0d7ab65477181f9bf17a76706`. PR #8 remains open and draft. Latest compare remains 214 commits ahead / 0 behind; no current-head Actions runs or commit status checks are available. GitHub reports mergeability as unknown while the newest commits are being processed; do not merge.
 - Remaining release blockers are unchanged: current-head backend pytest and migration validation; Android Gate 3 manual workflow dispatch, Gradle/lint/Robolectric/emulator/screenshot acceptance; server-verified managed bot challenge and privileged MFA/step-up; complete security audit coverage; APK packaging and install/physical-device acceptance. No production migration/deployment and no `main` update has occurred.
+
+
+## 10 December 2026 — Gate 3 automation follow-up
+
+- The Owner/Recipient source-coverage matrix marks Gate 2 source implementation complete and Gate 3 runtime acceptance pending. Based on that gate separation, `.github/workflows/ui-acceptance.yml` now starts Android validation on pushes to this isolated UI branch. Manual dispatch remains available for separately selected Android/backend gates. Backend validation is not auto-triggered.
+- Workflow change commit: `1e7b92de6d15e44229c9d85311e7a90eebf797ae`.
+- Immediately after the push, the GitHub connector returned no workflow run for the new head and no commit status. Therefore this workflow change is saved, but it has **not** produced a CI result yet. Do not treat the trigger configuration as a successful run.
+- Latest branch head at this record update is `1e7b92de6d15e44229c9d85311e7a90eebf797ae`; compare is 217 commits ahead / 0 behind main. PR #8 remains open/draft; no merge, main update, production migration or deployment occurred.
