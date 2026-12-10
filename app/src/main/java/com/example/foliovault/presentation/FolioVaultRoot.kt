@@ -184,7 +184,7 @@ fun FolioVaultRoot(
     @Suppress("UNUSED_PARAMETER") startAtWelcomeForTests: Boolean,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
-    val ownerWorkspaceVisible = role == FolioRole.OWNER && ownerState.isAuthenticated
+    val ownerWorkspaceVisible = role == FolioRole.OWNER && ownerState.isAuthenticated && !ownerState.isCheckingSession
     val recipientWorkspaceVisible = role == FolioRole.RECIPIENT &&
         recipientState.screenState is RecipientScreenState.BoundVault
 
