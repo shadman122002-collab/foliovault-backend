@@ -57,3 +57,15 @@
 - Implement backend data model, API enforcement, migrations, admin/owner controls, Android UX, and audit logging before release.
 - Verify with automated tests, security review, CI, and end-to-end checks before producing the final APK.
 - Preserve existing authentication, cryptography, and backend business logic unless a reviewed change is necessary.
+
+
+## 7. Implementation checkpoint — 10 December 2026
+
+The following backend enforcement is now present on the isolated working branch (source change only; tests and deployment still pending):
+
+- Activation-code issuance now hard-codes the product's 24-hour expiry window so an environment override cannot extend it. Codes remain HMAC-hashed at rest and redemption uses a conditional atomic consume update.
+- A global device-key ban now revokes every existing device binding registered with that exact cryptographic key fingerprint across documents, expires each binding's server-owned access window, consumes outstanding authentication challenges, cancels pending/processing PDF preparation, and sends a recipient notification. The action remains audited.
+- Removing the global ban removes the policy block only; previously revoked bindings remain revoked and require a fresh Owner-issued one-time activation code and a newly registered device key. It does not revive old access tokens.
+- Challenge and token-exchange paths check the active global-ban record before the per-binding revoked state so the ban reason remains explicit while the policy ban is active.
+
+Still outstanding: managed server-verified bot/challenge integration for Owner login and Recipient activation (requires provider configuration and Android client integration); privileged-action step-up/MFA; full audit coverage for issue/redeem/expiry/revocation/renewal; runtime tests, concurrency tests, migration validation, security review and deployment verification. A client-only CAPTCHA or a server-generated nonce alone is not accepted as bot protection.
