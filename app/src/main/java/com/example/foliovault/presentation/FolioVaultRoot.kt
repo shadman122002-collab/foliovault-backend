@@ -473,6 +473,7 @@ private fun OwnerWorkspace(
             selectedDocumentId != null -> selectedDocumentId = null
             area != OwnerArea.OVERVIEW -> {
                 if (area == OwnerArea.MESSAGES) viewModel.clearSelectedChat()
+                if (area == OwnerArea.SECURITY) viewModel.clearCredentialRotationInputs()
                 area = OwnerArea.OVERVIEW
             }
             else -> onExit()
@@ -515,6 +516,7 @@ private fun OwnerWorkspace(
             val railWidth = if (maxWidth >= 840.dp) 188.dp else 132.dp
             val selectArea: (OwnerArea) -> Unit = { item ->
                 if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
+                if (area == OwnerArea.SECURITY && item != OwnerArea.SECURITY) viewModel.clearCredentialRotationInputs()
                 area = item
                 when (item) {
                     OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
@@ -540,7 +542,11 @@ private fun OwnerWorkspace(
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxSize()) {
-                    WorkspaceHeader("Owner workspace", onExit)
+                    WorkspaceHeader("Owner workspace") {
+                        viewModel.clearCredentialRotationInputs()
+                        viewModel.clearSelectedChat()
+                        onExit()
+                    }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (area) {
                             OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
