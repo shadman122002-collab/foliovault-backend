@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,7 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -322,9 +326,12 @@ private fun downloadAtmospherePhoto(url: String): Bitmap? {
 
 @Composable
 fun FolioContentSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
     Surface(
-        modifier = modifier.shadow(2.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x1425343D), spotColor = Color(0x1A25343D)),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier
+            .shadow(2.dp, shape, ambientColor = Color(0x1425343D), spotColor = Color(0x1A25343D))
+            .border(1.dp, FolioPalette.Outline, shape),
+        shape = shape,
         color = FolioPalette.Porcelain,
         contentColor = FolioPalette.Ink,
         tonalElevation = 0.dp,
@@ -334,13 +341,42 @@ fun FolioContentSurface(modifier: Modifier = Modifier, content: @Composable () -
 
 @Composable
 fun FolioGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.border(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.9f),
+                    FolioPalette.CoreCyan.copy(alpha = 0.42f),
+                    Color.White.copy(alpha = 0.55f),
+                    FolioPalette.Rose.copy(alpha = 0.55f),
+                ),
+            ),
+            shape,
+        ),
+        shape = shape,
         color = FolioPalette.GlassWhite,
         contentColor = FolioPalette.Ink,
         tonalElevation = 0.dp,
         shadowElevation = 8.dp,
-        content = content,
-    )
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            content()
+            Box(
+                Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.9f),
+                                FolioPalette.CoreCyan.copy(alpha = 0.55f),
+                                Color.White.copy(alpha = 0.7f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+        }
+    }
 }
