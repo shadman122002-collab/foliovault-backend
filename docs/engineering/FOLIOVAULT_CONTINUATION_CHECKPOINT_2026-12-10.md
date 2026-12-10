@@ -200,3 +200,11 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Reviewed relevant source lock order: device → document for preparation/document deletion; folder → document for folder deletion/upload; sorted source+destination folder locks → document/member rows for moves. Move revalidates its initial folder snapshot and returns a retryable 409 if concurrent folder membership changed. This is source inspection, not a concurrency proof.
 - Updated the screen audit. Outstanding unexecuted coverage includes storage-provider failure/retry, folder-delete preservation, concurrent folder membership writes and PostgreSQL row-lock behavior. No tests/build/CI/APK/migration/deployment/production mutation was performed.
 - Next source task: continue static review of API error mapping and storage/preparation lifecycle, then document exact remaining items that cannot be closed without the held test, staging, infrastructure or security authorization gates.
+
+
+## 11 December 2026 — regression-source coverage expanded
+
+- Added folder-deletion assertions to `backend/tests/test_api_and_crypto.py`: deleting an Owner folder reports the affected document count, preserves its PDFs in the Owner document list, and sets their `folder_id` values to null.
+- Updated the screen-by-screen audit to reflect that folder-delete preservation is now represented in regression-test source. Storage-provider failure/retry, concurrent membership writes and PostgreSQL row-lock behavior remain untested.
+- Latest screen-audit commit: `7a702b8384ce7e25460d1561623559edddde9560`.
+- No tests were executed; no build, CI, APK, migration or deployment was performed.
