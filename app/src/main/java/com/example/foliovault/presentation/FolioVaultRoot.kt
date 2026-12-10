@@ -107,7 +107,15 @@ fun FolioVaultRoot(
         FolioRole.OWNER -> {
             if (ownerState.isCheckingSession) LoadingSurface("Restoring Owner session")
             else if (ownerState.isAuthenticated) OwnerWorkspace(ownerState, ownerViewModel) { role = null }
-            else OwnerSignIn(ownerState, ownerViewModel::updatePassphrase, ownerViewModel::signIn) { role = null }
+            else OwnerSignIn(
+                ownerState,
+                onPassphraseChange = { value ->
+                    ownerViewModel.updatePassphrase(value)
+                    ownerViewModel.setSensitiveCredentialInputPresent(value.isNotBlank())
+                },
+                onSignIn = ownerViewModel::signIn,
+                onExit = { role = null },
+            )
         }
         FolioRole.RECIPIENT -> when (val screen = recipientState.screenState) {
             RecipientScreenState.Bootstrapping -> LoadingSurface("Checking encrypted Recipient grants")
