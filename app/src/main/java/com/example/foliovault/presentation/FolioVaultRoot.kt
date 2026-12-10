@@ -375,7 +375,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                         recipient = ""
                                         note = ""
                                         localError = null
-                                        onUploaded()
+                                        }
                                     }
                                 } catch (error: Exception) {
                                     localError = error.message ?: "The selected PDF could not be prepared for upload."
@@ -389,6 +389,9 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                         else Text("Upload to vault")
                     }
                     state.uploadStage?.let { Text(it, color = FolioPalette.SecondaryInk) }
+                    if (state.uploadProgressPercent == null && state.statusBanner?.startsWith("Prepared") == true) {
+                        Button(onClick = onUploaded, modifier = Modifier.fillMaxWidth()) { Text("View documents") }
+                    }
                     state.uploadProgressPercent?.let { progress ->
                         androidx.compose.material3.LinearProgressIndicator(
                             progress = { progress.coerceIn(0, 100) / 100f },
@@ -763,6 +766,16 @@ private fun RecipientWorkspace(
 ) {
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
     LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
+    if (state.isAddingDocument) {
+        RecipientActivation(
+            state = state,
+            onServerUrlChange = viewModel::updateServerUrl,
+            onCodeChange = viewModel::updateActivationCode,
+            onActivate = viewModel::activateDevice,
+            onBack = viewModel::cancelAddingDocument,
+        )
+        return
+    }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Recipient vault", onExit)
@@ -792,8 +805,13 @@ private fun RecipientLibraryContent(
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Your documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text("Each item is an independent protected grant on this device.", color = FolioPalette.SecondaryInk)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Your documents", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Each item is an independent protected grant on this device.", color = FolioPalette.SecondaryInk)
+                }
+                TextButton(onClick = viewModel::addAnotherDocument) { Text("Add document") }
+            }
         }
         items(bindings, key = { it.deviceId }) { binding ->
             FolioContentSurface(Modifier.fillMaxWidth()) {
