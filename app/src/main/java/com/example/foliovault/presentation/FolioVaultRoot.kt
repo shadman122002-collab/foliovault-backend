@@ -519,15 +519,17 @@ private fun OwnerWorkspace(
             }
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
-                    Column(Modifier.width(railWidth).fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("OWNER", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
-                        OwnerArea.entries.forEach { item ->
-                            FilterChip(
-                                selected = area == item,
-                                onClick = { selectArea(item) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                            )
+                    FolioGlassSurface(Modifier.width(railWidth).fillMaxHeight().padding(14.dp)) {
+                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("OWNER", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+                            OwnerArea.entries.forEach { item ->
+                                FilterChip(
+                                    selected = area == item,
+                                    onClick = { selectArea(item) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -570,21 +572,24 @@ private fun OwnerWorkspace(
                         }
                     }
                     if (!showRail) {
-                        Row(
+                        FolioGlassSurface(
                             Modifier.fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .padding(horizontal = 10.dp)
                                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OwnerArea.entries.forEach { item ->
-                                FilterChip(
-                                    selected = area == item,
-                                    onClick = { selectArea(item) },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                                )
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OwnerArea.entries.forEach { item ->
+                                    FilterChip(
+                                        selected = area == item,
+                                        onClick = { selectArea(item) },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -1776,15 +1781,17 @@ private fun RecipientWorkspace(
             }
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
-                    Column(Modifier.width(railWidth).fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
-                        RecipientArea.entries.forEach { item ->
-                            FilterChip(
-                                selected = area == item,
-                                onClick = { selectArea(item) },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                            )
+                    FolioGlassSurface(Modifier.width(railWidth).fillMaxHeight().padding(14.dp)) {
+                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+                            RecipientArea.entries.forEach { item ->
+                                FilterChip(
+                                    selected = area == item,
+                                    onClick = { selectArea(item) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -1841,20 +1848,24 @@ private fun RecipientWorkspace(
                         }
                     }
                     if (!showRail) {
-                        Row(
+                        FolioGlassSurface(
                             Modifier.fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .padding(horizontal = 10.dp)
                                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RecipientArea.entries.forEach { item ->
-                                FilterChip(
-                                    selected = area == item,
-                                    onClick = { selectArea(item) },
-                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                                )
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RecipientArea.entries.forEach { item ->
+                                    FilterChip(
+                                        selected = area == item,
+                                        onClick = { selectArea(item) },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                    )
+                                }
                             }
                         }
                     }
