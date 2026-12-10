@@ -139,3 +139,34 @@ The active Reader source now supplements the earlier window-adaptive shell with 
 - The photo is paired with destination-specific sage/opal gradient and bounded G1 glass; G3 content remains stable and the G4 Reader remains matte/photo-free.
 - The active light theme now has 21 destination-specific palette, gradient and glass-accent mappings, including Owner and Recipient document detail.
 - This is source-level traceability only. Rendered visual comparison, photo contrast/crop, device performance, accessibility and foldable/tablet acceptance remain pending.
+
+
+## 10 December 2026 — post-reset source-path and Reader-state reconciliation
+
+This addendum supersedes source-path references in the historical matrix above. The original 29-image interpretation remains a research record, but the old `ui/experience/` implementation it names was deleted from the isolated redesign branch and must not be treated as current implementation.
+
+### Current replacement source map
+
+- Design tokens and bounded G0/G1/G2/G3 material primitives: `app/src/main/java/com/example/foliovault/design/FolioVaultTheme.kt`.
+- New Owner/Recipient entry, navigation, workspaces, profile, documents, grant details, security, messaging, adaptive panes and route state: `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`.
+- Protected continuous Reader, Lamp controls/assembly, page illumination, zoom, privacy veil, Bedtime and break reminders: `app/src/main/java/com/example/foliovault/presentation/FolioProtectedReader.kt`.
+- Procedural Milky Opal vault, Blue System Core, camera approach and authorization reveal: `app/src/main/java/com/example/foliovault/presentation/FolioVault3DPortal.kt`.
+- Activity/window integration and privacy lifecycle: `app/src/main/java/com/example/MainActivity.kt`.
+
+The replacement presentation package is a fresh implementation. Preserved ViewModels, API/repository, encrypted device binding, Keystore proof and security/business logic are not a reuse of the rejected UI foundation.
+
+### Reader Lamp source trace
+
+- One `Animatable` progress value drives the Lamp assembly and page-light intensity.
+- The toggle target is lowered only while the Reader is active; privacy veil or close request retracts it. Reduced-motion mode snaps to the target.
+- Cable length, shade/body position and bulb treatment are derived from that same progress. The page radial light alpha is now exactly proportional to progress and reaches zero when the Lamp is retracted; it no longer leaves a residual baseline glow.
+- The Lamp toggle now exposes an assistive-technology state description distinguishing lowered/illuminating from retracted/off.
+- This is a Compose-rendered assembly, not a 3D lamp model. Protected PDF bitmap pixels remain unmodified.
+- The source brief is truncated before exact Lamp travel/timing/placement/persistence limits. Current dimensions and animation duration remain implementation choices, not user-specified numeric requirements. Do not invent missing rules.
+
+### Current source-only status
+
+- The Light-only direction, Milky Opal outer environment, Blue System Core inner technology, restrained natural-photo atmosphere, opaque information surfaces and matte PDF canvas remain the approved direction.
+- Source-level 48dp minimum heights and explicit Reader labels have been added. Rendered hit-region size, TalkBack announcement order, keyboard focus, composite contrast, large-font and fold-posture alignment remain unverified.
+- The historical matrix's “Applied” labels describe design influence/source implementation only, not rendered acceptance.
+- Gate 2 remains in progress. Do not run build, lint, unit/UI/Robolectric/instrumentation tests, CI, APK, install or deployment before the complete UI source milestone and the user's verification authorization.
