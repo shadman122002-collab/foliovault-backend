@@ -57,7 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -119,7 +119,7 @@ internal fun FolioProtectedReaderSurface(
     var didClose by remember { mutableStateOf(false) }
     val controlsEnabled = !viewer.isPrivacyVeilActive && !closeRequested
     val lampValue = lampProgress.value
-    val lampGlow = 0.20f * lampValue
+    val lampGlow = 0.12f * lampValue
 
     BackHandler(enabled = !closeRequested) { closeRequested = true }
 
@@ -590,17 +590,20 @@ private fun ReaderPageStream(
 ) {
     LazyColumn(
         state = listState,
-        modifier = modifier.drawBehind {
+        modifier = modifier.drawWithContent {
             val base = if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)
             drawRect(base)
-            val lightCenter = if (lampFromLeft) Offset(0f, size.height * 0.52f) else Offset(size.width * 0.5f, 0f)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), Color.Transparent),
-                    center = lightCenter,
-                    radius = maxOf(size.width, size.height) * 0.82f,
-                ),
-            )
+            drawContent()
+            if (lampGlow > 0f) {
+                val lightCenter = if (lampFromLeft) Offset(0f, size.height * 0.52f) else Offset(size.width * 0.5f, 0f)
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), Color.Transparent),
+                        center = lightCenter,
+                        radius = maxOf(size.width, size.height) * 0.82f,
+                    ),
+                )
+            }
         },
         contentPadding = PaddingValues(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
