@@ -77,6 +77,7 @@ import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import com.example.foliovault.design.FolioNatureScene
 
 private enum class FolioRole { OWNER, RECIPIENT }
@@ -549,12 +550,70 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
 private fun OwnerProfile() {
     val context = LocalContext.current
     val store = remember(context) { LocalOwnerAvatarStore(context) }
+    val scope = rememberCoroutineScope()
     var avatar by remember { mutableStateOf<Bitmap?>(null) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var isWorking by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            status = null
-            androidx.compose.runtime.LaunchedEffect(uri) { }
+        if (uri != null && !isWorking) {
+            isWorking = true
+            status = "Preparing local portrait…"
+            scope.launch {
+                val savedBitmap = withContext(Dispatchers.IO) {
+                    val maxBytes = 8 * 1024 * 1024
+                    val scratch = ByteArray(maxBytes + 1)
+                    try {
+                        val total = context.contentResolver.openInputStream(uri)?.use { input ->
+                            var countTotal = 0
+                            while (countTotal < scratch.size) {
+                                val count = input.read(scratch, countTotal, scratch.size - countTotal)
+                                if (count < 0) break
+                                countTotal += count
+                            }
+                            countTotal
+                        } ?: return@withContext null
+                        if (total == 0 || total > maxBytes) return@withContext null
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(scratch, 0, total, bounds)
+                        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+                        var sample = 1
+                        while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+                        val decoded = BitmapFactory.decodeByteArray(
+                            scratch,
+                            0,
+                            total,
+                            BitmapFactory.Options().apply {
+                                inSampleSize = sample
+                                inPreferredConfig = Bitmap.Config.ARGB_8888
+                            },
+                        ) ?: return@withContext null
+                        val side = minOf(decoded.width, decoded.height)
+                        val cropped = Bitmap.createBitmap(
+                            decoded,
+                            (decoded.width - side) / 2,
+                            (decoded.height - side) / 2,
+                            side,
+                            side,
+                        )
+                        try {
+                            if (store.save(cropped)) cropped.copy(Bitmap.Config.ARGB_8888, false) else null
+                        } finally {
+                            if (cropped !== decoded && !cropped.isRecycled) cropped.recycle()
+                            if (!decoded.isRecycled) decoded.recycle()
+                        }
+                    } finally {
+                        scratch.fill(0)
+                    }
+                }
+                isWorking = false
+                if (savedBitmap != null) {
+                    avatar?.let { if (!it.isRecycled) it.recycle() }
+                    avatar = savedBitmap
+                    status = "Portrait saved locally. It does not change Owner authorization."
+                } else {
+                    status = "The image could not be saved. Choose a valid image under 8 MiB."
+                }
+            }
         }
     }
     androidx.compose.runtime.LaunchedEffect(store) {
@@ -579,20 +638,25 @@ private fun OwnerProfile() {
                         }
                     }
                     Text("Owner identity portrait", fontWeight = FontWeight.SemiBold)
-                    OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Choose portrait") }
+                    OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth(), enabled = !isWorking) {
+                        Text(if (isWorking) "Preparing portrait" else "Choose portrait")
+                    }
                     OutlinedButton(
                         onClick = {
-                            val removed = store.delete()
-                            if (removed) {
-                                avatar?.let { if (!it.isRecycled) it.recycle() }
-                                avatar = null
-                                status = "Local portrait removed."
-                            } else status = "The local portrait could not be removed."
+                            scope.launch {
+                                val removed = withContext(Dispatchers.IO) { store.delete() }
+                                if (removed) {
+                                    avatar?.let { if (!it.isRecycled) it.recycle() }
+                                    avatar = null
+                                    status = "Local portrait removed."
+                                } else status = "The local portrait could not be removed."
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = !isWorking,
                     ) { Text("Remove portrait") }
                     status?.let { Text(it, color = FolioPalette.SecondaryInk) }
-                    Text("Maximum stored image size: 512 KiB by default. Portrait is cosmetic only.", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
+                    Text("Center-cropped locally · compressed to the store's configured cap · no cloud upload.", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
                 }
             }
         }
