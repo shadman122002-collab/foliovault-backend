@@ -734,6 +734,15 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
 
 @Composable
 private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpenDetails: (String) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filteredDocuments = remember(state.documents, query) {
+        val normalized = query.trim().lowercase()
+        if (normalized.isEmpty()) state.documents else state.documents.filter {
+            it.title.lowercase().contains(normalized) ||
+                it.recipientLabel.lowercase().contains(normalized) ||
+                it.documentId.lowercase().contains(normalized)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -744,10 +753,23 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                 TextButton(onClick = viewModel::refreshDocuments) { Text("Refresh") }
             }
         }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search title, Recipient or document ID") },
+                singleLine = true,
+            )
+        }
         state.documentsLoadError?.let { item { Text(it, color = FolioPalette.Danger) } }
         if (state.isLoadingDocuments) item { CircularProgressIndicator() }
-        if (state.documents.isEmpty() && state.hasLoadedDocuments && !state.isLoadingDocuments) item { EmptySurface("No PDFs have been uploaded to this vault yet.") }
-        items(state.documents, key = { it.documentId }) { document -> OwnerDocumentCard(document, onOpenDetails) }
+        if (state.documents.isEmpty() && state.hasLoadedDocuments && !state.isLoadingDocuments) {
+            item { EmptySurface("No PDFs have been uploaded to this vault yet.") }
+        } else if (state.documents.isNotEmpty() && filteredDocuments.isEmpty()) {
+            item { EmptySurface("No documents match this search.") }
+        }
+        items(filteredDocuments, key = { it.documentId }) { document -> OwnerDocumentCard(document, onOpenDetails) }
         state.latestGeneratedCode?.let { code ->
             item {
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
