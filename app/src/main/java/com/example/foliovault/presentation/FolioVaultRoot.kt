@@ -932,6 +932,7 @@ private fun OwnerProfile() {
                                             }
                                         }
                                     } catch (cancelled: CancellationException) {
+                                        if (!sourceSnapshot.isRecycled) sourceSnapshot.recycle()
                                         throw cancelled
                                     } catch (_: Exception) {
                                         if (!sourceSnapshot.isRecycled) sourceSnapshot.recycle()
