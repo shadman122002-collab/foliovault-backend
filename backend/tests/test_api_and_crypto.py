@@ -1220,28 +1220,34 @@ def test_chat_policy_ban_blocks_device_and_owner_can_reset_policy():
 
 
 
-def test_activation_code_expires_24_hours_after_issuance():
-    with TestClient(app) as client:
-        owner_token = _owner_login(client)
-        pdf_bytes = _make_sample_pdf(num_pages=1)
-        uploaded = client.post(
-            "/api/v1/owner/documents",
-            headers={"Authorization": f"Bearer {owner_token}"},
-            files={"file": ("expiry-check.pdf", pdf_bytes, "application/pdf")},
-            data={"title": "Expiry Check", "recipient_label": "Test Recipient", "owner_note": ""},
-        )
-        assert uploaded.status_code == 201, uploaded.text
-        document_id = uploaded.json()["document_id"]
+def test_activation_code_expires_24_hours_after_issuance(monkeypatch):
+    # Even a stale deployment override must not extend the product's 24-hour limit.
+    monkeypatch.setenv("ACTIVATION_CODE_TTL_HOURS", "168")
+    get_settings.cache_clear()
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            pdf_bytes = _make_sample_pdf(num_pages=1)
+            uploaded = client.post(
+                "/api/v1/owner/documents",
+                headers={"Authorization": f"Bearer {owner_token}"},
+                files={"file": ("expiry-check.pdf", pdf_bytes, "application/pdf")},
+                data={"title": "Expiry Check", "recipient_label": "Test Recipient", "owner_note": ""},
+            )
+            assert uploaded.status_code == 201, uploaded.text
+            document_id = uploaded.json()["document_id"]
 
-        issued = client.post(
-            f"/api/v1/owner/documents/{document_id}/activation-code",
-            headers={"Authorization": f"Bearer {owner_token}"},
-        )
-        assert issued.status_code == 200, issued.text
-        expires_at = datetime.fromisoformat(issued.json()["expires_at"].replace("Z", "+00:00"))
-        created_at = datetime.now(timezone.utc)
-        remaining = expires_at - created_at
-        assert timedelta(hours=23, minutes=59) < remaining <= timedelta(hours=24)
+            issued = client.post(
+                f"/api/v1/owner/documents/{document_id}/activation-code",
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            assert issued.status_code == 200, issued.text
+            expires_at = datetime.fromisoformat(issued.json()["expires_at"].replace("Z", "+00:00"))
+            created_at = datetime.now(timezone.utc)
+            remaining = expires_at - created_at
+            assert timedelta(hours=23, minutes=59) < remaining <= timedelta(hours=24)
+    finally:
+        get_settings.cache_clear()
 
 
 
