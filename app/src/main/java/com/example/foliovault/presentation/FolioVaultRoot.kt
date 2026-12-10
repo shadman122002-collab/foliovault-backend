@@ -2082,14 +2082,7 @@ private fun AuthorizationReveal(
             verticalArrangement = Arrangement.Center,
         ) {
             Text("ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(24.dp))
-            val revealProgress = (rotation.value / 360f).coerceIn(0f, 1f)
-            FolioVault3DPortal(
-                approachProgress = 1f,
-                dialProgress = (revealProgress / 0.58f).coerceIn(0f, 1f),
-                doorProgress = ((revealProgress - 0.58f) / 0.42f).coerceIn(0f, 1f),
-            )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
             Text("AUTHORIZED RECIPIENT", style = MaterialTheme.typography.labelSmall, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Text(binding?.recipientLabel ?: "Recipient", style = MaterialTheme.typography.titleMedium, color = FolioPalette.Ink)
             Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -2099,7 +2092,14 @@ private fun AuthorizationReveal(
                 Text(code, style = MaterialTheme.typography.headlineMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
                 Box(Modifier.width(176.dp).height(1.dp).background(FolioPalette.Outline))
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
+            val revealProgress = (rotation.value / 360f).coerceIn(0f, 1f)
+            FolioVault3DPortal(
+                approachProgress = 1f,
+                dialProgress = (revealProgress / 0.58f).coerceIn(0f, 1f),
+                doorProgress = ((revealProgress - 0.58f) / 0.42f).coerceIn(0f, 1f),
+            )
+            Spacer(Modifier.height(16.dp))
             Text("Opening your protected space…", color = FolioPalette.SecondaryInk)
             TextButton(onClick = completeReveal) { Text("Enter now") }
         }
