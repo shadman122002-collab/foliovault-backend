@@ -1770,18 +1770,21 @@ private fun RecipientWorkspace(
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
-            val showRail = maxWidth >= 840.dp && maxHeight >= 520.dp && separatingFold == null
+            val showRail = maxWidth >= 600.dp && maxHeight >= 520.dp && separatingFold == null
+            val railWidth = if (maxWidth >= 840.dp) 180.dp else 132.dp
+            val selectArea: (RecipientArea) -> Unit = { item ->
+                if (area == RecipientArea.MESSAGES && item != RecipientArea.MESSAGES) viewModel.clearChatState()
+                area = item
+            }
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
-                    Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.width(railWidth).fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
                         RecipientArea.entries.forEach { item ->
                             FilterChip(
                                 selected = area == item,
-                                onClick = {
-                                    if (area == RecipientArea.MESSAGES && item != RecipientArea.MESSAGES) viewModel.clearChatState()
-                                    area = item
-                                },
+                                onClick = { selectArea(item) },
+                                modifier = Modifier.fillMaxWidth(),
                                 label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                             )
                         }
@@ -1789,67 +1792,73 @@ private fun RecipientWorkspace(
                 }
                 Column(Modifier.weight(1f).fillMaxSize()) {
                     WorkspaceHeader("Recipient vault", onExit)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (area) {
+                            RecipientArea.LIBRARY -> {
+                                val selectedBinding = bindings.firstOrNull { it.deviceId == selectedDeviceId }
+                                if (selectedBinding == null) {
+                                    RecipientLibraryContent(
+                                        state = state,
+                                        bindings = bindings,
+                                        viewModel = viewModel,
+                                        onOpenDetails = { selectedDeviceId = it },
+                                    )
+                                } else if (expanded) {
+                                    AdaptiveSplitPane(
+                                        foldingFeature = separatingFold,
+                                        leftContent = {
+                                            RecipientLibraryContent(
+                                                state = state,
+                                                bindings = bindings,
+                                                viewModel = viewModel,
+                                                onOpenDetails = { selectedDeviceId = it },
+                                            )
+                                        },
+                                        rightContent = {
+                                            RecipientDocumentDetail(
+                                                binding = selectedBinding,
+                                                isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
+                                                tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
+                                                accessIssue = grants.accessIssues[selectedBinding.deviceId],
+                                                state = state,
+                                                viewModel = viewModel,
+                                                onBack = { selectedDeviceId = null },
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    RecipientDocumentDetail(
+                                        binding = selectedBinding,
+                                        isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
+                                        tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
+                                        accessIssue = grants.accessIssues[selectedBinding.deviceId],
+                                        state = state,
+                                        viewModel = viewModel,
+                                        onBack = { selectedDeviceId = null },
+                                    )
+                                }
+                            }
+                            RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
+                            RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
+                        }
+                    }
                     if (!showRail) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             RecipientArea.entries.forEach { item ->
                                 FilterChip(
                                     selected = area == item,
-                                    onClick = {
-                                        if (area == RecipientArea.MESSAGES && item != RecipientArea.MESSAGES) viewModel.clearChatState()
-                                        area = item
-                                    },
+                                    onClick = { selectArea(item) },
                                     label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                                 )
                             }
                         }
-                    }
-                    when (area) {
-                        RecipientArea.LIBRARY -> {
-                            val selectedBinding = bindings.firstOrNull { it.deviceId == selectedDeviceId }
-                            if (selectedBinding == null) {
-                                RecipientLibraryContent(
-                                    state = state,
-                                    bindings = bindings,
-                                    viewModel = viewModel,
-                                    onOpenDetails = { selectedDeviceId = it },
-                                )
-                            } else if (expanded) {
-                                AdaptiveSplitPane(
-                                    foldingFeature = separatingFold,
-                                    leftContent = {
-                                        RecipientLibraryContent(
-                                            state = state,
-                                            bindings = bindings,
-                                            viewModel = viewModel,
-                                            onOpenDetails = { selectedDeviceId = it },
-                                        )
-                                    },
-                                    rightContent = {
-                                        RecipientDocumentDetail(
-                                            binding = selectedBinding,
-                                            isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
-                                            tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
-                                            accessIssue = grants.accessIssues[selectedBinding.deviceId],
-                                            state = state,
-                                            viewModel = viewModel,
-                                            onBack = { selectedDeviceId = null },
-                                        )
-                                    },
-                                )
-                            } else {
-                                RecipientDocumentDetail(
-                                    binding = selectedBinding,
-                                    isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
-                                    tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
-                                    accessIssue = grants.accessIssues[selectedBinding.deviceId],
-                                    state = state,
-                                    viewModel = viewModel,
-                                    onBack = { selectedDeviceId = null },
-                                )
-                            }
-                        }
-                        RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
-                        RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
                     }
                 }
             }
