@@ -1075,6 +1075,7 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
 @Composable
 private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
     val timeline = state.selectedChatTimeline
+    val chatAccepted = timeline?.requestStatus?.equals("accepted", ignoreCase = true) == true
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1139,6 +1140,9 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
             item {
                 var draft by rememberSaveable { mutableStateOf("") }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!chatAccepted) {
+                        Text("The chat request must be accepted before messages can be sent.", color = FolioPalette.SecondaryInk)
+                    }
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
@@ -1151,7 +1155,7 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                             draft = ""
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = draft.isNotBlank() && !state.isChatBusy,
+                        enabled = draft.isNotBlank() && chatAccepted && !state.isChatBusy,
                     ) { Text("Send") }
                 }
             }
@@ -2236,6 +2240,7 @@ private fun RecipientMessages(
 ) {
     var selectedBindingId by rememberSaveable { mutableStateOf(bindings.firstOrNull()?.deviceId) }
     var draft by rememberSaveable { mutableStateOf("") }
+    val chatAccepted = state.chatTimeline?.requestStatus?.equals("accepted", ignoreCase = true) == true
     val selectedBinding = bindings.firstOrNull { it.deviceId == selectedBindingId } ?: bindings.firstOrNull()
     LaunchedEffect(selectedBinding?.deviceId) {
         selectedBinding?.let(viewModel::loadChatTimeline)
@@ -2304,6 +2309,9 @@ private fun RecipientMessages(
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Message") },
                         )
+                        if (!chatAccepted) {
+                            Text("The chat request must be accepted before messages can be sent.", color = FolioPalette.SecondaryInk)
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
@@ -2319,7 +2327,7 @@ private fun RecipientMessages(
                                     draft = ""
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                enabled = draft.isNotBlank() && state.chatTimeline != null && !state.isChatBusy,
+                                enabled = draft.isNotBlank() && chatAccepted && !state.isChatBusy,
                             ) { Text("Send") }
                         }
                     }
