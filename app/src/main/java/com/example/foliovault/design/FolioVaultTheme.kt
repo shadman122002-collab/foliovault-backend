@@ -31,7 +31,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.currentCoroutineContext
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
@@ -138,7 +141,8 @@ fun FolioAtmosphere(
         setPhoto(
             scene?.let { selected ->
                 FolioAtmosphereCache.get(selected) ?: try {
-                    withContext(Dispatchers.IO) { downloadAtmospherePhoto(selected.url) }
+                    val parentContext = currentCoroutineContext()
+                    withContext(Dispatchers.IO) { downloadAtmospherePhoto(selected.url, parentContext) }
                         ?.also { FolioAtmosphereCache.put(selected, it) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -175,7 +179,7 @@ fun FolioAtmosphere(
     }
 }
 
-private fun downloadAtmospherePhoto(url: String): Bitmap? {
+private fun downloadAtmospherePhoto(url: String, coroutineContext: CoroutineContext): Bitmap? {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 7_000
         readTimeout = 8_000
@@ -186,12 +190,15 @@ private fun downloadAtmospherePhoto(url: String): Bitmap? {
     val maxBytes = 12 * 1024 * 1024
     val scratch = ByteArray(maxBytes + 1)
     return try {
+        coroutineContext.ensureActive()
         connection.connect()
+        coroutineContext.ensureActive()
         if (connection.responseCode !in 200..299) return null
         if (connection.contentLengthLong > maxBytes) return null
         var total = 0
         connection.inputStream.use { input ->
             while (total < scratch.size) {
+                coroutineContext.ensureActive()
                 val count = input.read(scratch, total, scratch.size - total)
                 if (count < 0) break
                 total += count
@@ -207,7 +214,14 @@ private fun downloadAtmospherePhoto(url: String): Bitmap? {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        BitmapFactory.decodeByteArray(scratch, 0, total, options)
+        val decoded = BitmapFactory.decodeByteArray(scratch, 0, total, options)
+        try {
+            coroutineContext.ensureActive()
+        } catch (cancelled: CancellationException) {
+            decoded?.recycle()
+            throw cancelled
+        }
+        decoded
     } finally {
         scratch.fill(0)
         connection.disconnect()
