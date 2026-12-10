@@ -39,6 +39,7 @@ from app.models import (  # noqa: E402
     OwnerCredential,
     PreparedPage,
     PreparedPageCleanup,
+    SecurityAuditEvent,
     VaultNotification,
 )
 
@@ -617,6 +618,18 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             page_path,
             headers=_sign_pop_headers(priv, device_id, fresh_token, "GET", page_path),
         ).status_code == 200
+
+        with SessionLocal() as db:
+            audit_types = [
+                event.event_type
+                for event in db.scalars(
+                    select(SecurityAuditEvent).order_by(SecurityAuditEvent.created_at.asc())
+                ).all()
+            ]
+            assert "ACTIVATION_CODE_ISSUED" in audit_types
+            assert "ACTIVATION_CODE_REDEEMED" in audit_types
+            assert "RENEWAL_REQUESTED" in audit_types
+            assert "RENEWAL_APPROVED" in audit_types
 
         recipient_activity_path = f"/api/v1/documents/{doc_id}/notifications"
         recipient_activity = client.get(
