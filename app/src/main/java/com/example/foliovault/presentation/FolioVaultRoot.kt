@@ -127,7 +127,7 @@ fun FolioVaultRoot(
                 recipientViewModel::updateActivationCode,
                 recipientViewModel::activateDevice,
             ) { role = null }
-            is RecipientScreenState.BoundVault -> RecipientLibrary(recipientState, screen.grants.bindings, recipientViewModel) { role = null }
+            is RecipientScreenState.BoundVault -> RecipientWorkspace(recipientState, screen.grants.bindings, recipientViewModel) { role = null }
             is RecipientScreenState.Disabled -> MessageSurface("Access disabled", screen.reason, "Return", { role = null }) { role = null }
             is RecipientScreenState.Revoked -> MessageSurface("Access revoked", screen.reason, "Return", { role = null }) { role = null }
         }
