@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -200,7 +201,7 @@ private fun VaultWelcome(
     }
     FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.20f) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
             OpalVaultPortal(cameraProgress = vaultCameraProgress)
@@ -987,7 +988,7 @@ private fun RecipientWorkspace(
                 Column(Modifier.weight(1f).fillMaxSize()) {
                     WorkspaceHeader("Recipient vault", onExit)
                     if (!expanded) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecipientArea.entries.forEach { item ->
                                 FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
                             }
