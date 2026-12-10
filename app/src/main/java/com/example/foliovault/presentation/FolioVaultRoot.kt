@@ -1582,7 +1582,7 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
     val timeline = state.selectedChatTimeline
     val chatAccepted = timeline?.requestStatus?.equals("accepted", ignoreCase = true) == true
     val chatWritable = chatAccepted && timeline?.isClosed == false &&
-        timeline.blockedByOwner.not() && timeline.blockedByRecipient.not()
+        timeline?.blockedByOwner == false && timeline?.blockedByRecipient == false
     var pendingConversationAction by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingReportId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingReportDecision by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1598,30 +1598,26 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Moderation review", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { viewModel.refreshChatReports() }, enabled = !state.isChatReportsBusy) { Text("Refresh queue") }
-                    }
-                    state.chatReportsError?.let { Text(it, color = FolioPalette.Danger) }
-                    if (state.isChatReportsBusy && state.chatReports.isEmpty()) {
-                        LoadingSurface("Loading moderation reports…")
-                    } else if (state.chatReports.isEmpty() && state.chatReportsError == null) {
-                        Text("No open chat reports.", color = FolioPalette.SecondaryInk)
-                    }
-                    items(state.chatReports, key = { "report-" + it.id }) { report ->
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(report.documentTitle + " · " + report.recipientLabel, fontWeight = FontWeight.SemiBold)
-                            Text("Category · " + report.category, color = FolioPalette.SecondaryInk)
-                            report.messageBody?.let { Text("Reported message: " + it) }
-                            if (report.details.isNotBlank()) Text("Report details: " + report.details, color = FolioPalette.SecondaryInk)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "dismiss" }, enabled = !state.isChatReportsBusy) { Text("Dismiss") }
-                                TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "hide_message" }, enabled = report.messageId != null && !state.isChatReportsBusy) { Text("Hide message") }
-                                TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "block_conversation" }, enabled = !state.isChatReportsBusy) { Text("Block chat") }
-                            }
-                        }
-                        if (report != state.chatReports.last()) androidx.compose.material3.HorizontalDivider()
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Moderation review", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { viewModel.refreshChatReports() }, enabled = !state.isChatReportsBusy) { Text("Refresh queue") }
+                }
+            }
+        }
+        state.chatReportsError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        if (state.isChatReportsBusy && state.chatReports.isEmpty()) item { LoadingSurface("Loading moderation reports…") }
+        else if (state.chatReports.isEmpty() && state.chatReportsError == null) item { EmptySurface("No open chat reports.") }
+        items(state.chatReports, key = { "report-" + it.id }) { report ->
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(report.documentTitle + " · " + report.recipientLabel, fontWeight = FontWeight.SemiBold)
+                    Text("Category · " + report.category, color = FolioPalette.SecondaryInk)
+                    report.messageBody?.let { Text("Reported message: " + it) }
+                    if (report.details.isNotBlank()) Text("Report details: " + report.details, color = FolioPalette.SecondaryInk)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "dismiss" }, enabled = !state.isChatReportsBusy) { Text("Dismiss") }
+                        TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "hide_message" }, enabled = report.messageId != null && !state.isChatReportsBusy) { Text("Hide message") }
+                        TextButton(onClick = { pendingReportId = report.id; pendingReportDecision = "block_conversation" }, enabled = !state.isChatReportsBusy) { Text("Block chat") }
                     }
                 }
             }
