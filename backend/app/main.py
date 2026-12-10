@@ -1143,14 +1143,24 @@ def activate_device(
         )
     now = datetime.now(timezone.utc)
     if ensure_utc(activation.expires_at) <= now:
-        db.add(SecurityAuditEvent(
-            event_type="ACTIVATION_CODE_EXPIRED",
-            subject_type="activation_code",
-            subject_id=activation.id,
-            reason="Single-use activation code expired before redemption.",
-            created_at=now,
-        ))
-        db.commit()
+        expiry_audit_exists = db.scalar(
+            select(SecurityAuditEvent.id)
+            .where(
+                SecurityAuditEvent.event_type == "ACTIVATION_CODE_EXPIRED",
+                SecurityAuditEvent.subject_type == "activation_code",
+                SecurityAuditEvent.subject_id == activation.id,
+            )
+            .limit(1)
+        )
+        if expiry_audit_exists is None:
+            db.add(SecurityAuditEvent(
+                event_type="ACTIVATION_CODE_EXPIRED",
+                subject_type="activation_code",
+                subject_id=activation.id,
+                reason="Single-use activation code expired before redemption.",
+                created_at=now,
+            ))
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
             detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
