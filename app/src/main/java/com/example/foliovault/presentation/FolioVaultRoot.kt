@@ -966,28 +966,24 @@ private fun ProtectedReaderSurface(
                         Icon(Icons.Outlined.Lightbulb, contentDescription = if (lampLowered) "Retract reading lamp" else "Lower reading lamp", tint = if (lampLowered) FolioPalette.Warning else FolioPalette.SecondaryInk)
                     }
                     TextButton(onClick = { bedtimeMode = !bedtimeMode }) { Text(if (bedtimeMode) "Day" else "Bedtime") }
+                    LampAssembly(cableHeight = lampDrop, isLowered = lampLowered)
                 }
                 TextButton(onClick = { onRequestPage(viewer.currentPage) }) { Text("Retry") }
             }
-            Box(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
-                            colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)),
+            LazyColumn(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFFE7B8).copy(alpha = lampGlow),
+                            if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0),
                         ),
                     ),
-                )
-                LazyColumn(
-                Modifier.fillMaxSize(),
+                ),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items((1..viewer.totalPages.coerceAtLeast(1)).toList(), key = { it }) { page ->
                     ProtectedPage(page, viewer.pageBitmaps[page], viewer.pageErrors[page], page in viewer.loadingPages, { onRequestPage(page) }, { onRetryPage(page) })
-                }
-                }
-                Box(Modifier.align(Alignment.TopEnd).padding(end = 18.dp)) {
-                    LampAssembly(cableHeight = lampDrop, isLowered = lampLowered)
                 }
             }
         }
@@ -1016,7 +1012,7 @@ private fun LampAssembly(cableHeight: androidx.compose.ui.unit.Dp, isLowered: Bo
                     androidx.compose.ui.graphics.Brush.radialGradient(
                         listOf(Color(0xFFFFF2D6), FolioPalette.Warning.copy(alpha = 0.72f)),
                     ),
-                    RoundedCornerShape(50),
+                    CircleShape,
                 ),
         )
     }
