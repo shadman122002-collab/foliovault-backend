@@ -680,11 +680,23 @@ def generate_document_activation_code(
             },
         )
 
-    db.execute(
-        update(ActivationCode)
-        .where(ActivationCode.document_id == document_id, ActivationCode.is_consumed.is_(False))
-        .values(is_invalidated=True)
-    )
+    superseded_codes = db.scalars(
+        select(ActivationCode).where(
+            ActivationCode.document_id == document_id,
+            ActivationCode.is_consumed.is_(False),
+            ActivationCode.is_invalidated.is_(False),
+        )
+    ).all()
+    for superseded_code in superseded_codes:
+        superseded_code.is_invalidated = True
+        db.add(SecurityAuditEvent(
+            event_type="ACTIVATION_CODE_INVALIDATED",
+            subject_type="activation_code",
+            subject_id=superseded_code.id,
+            reason="A newer Owner-issued activation code superseded this unused code.",
+            owner_session_id=owner.session.id,
+            created_at=datetime.now(timezone.utc),
+        ))
 
     plaintext_code = generate_activation_code()
     code_hash = hash_activation_code(plaintext_code, settings.activation_pepper_bytes)
@@ -722,13 +734,13 @@ def generate_document_activation_code(
 @app.patch(
     "/api/v1/owner/documents/{document_id}",
     response_model=OwnerDocumentUploadResponse,
-    dependencies=[Depends(require_owner_session)],
 )
 @limiter.limit("60/minute")
 def update_document_access(
     request: Request,
     document_id: str,
     body: UpdateDocumentAccessRequest,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
     doc = db.scalar(
@@ -746,6 +758,14 @@ def update_document_access(
     doc.is_enabled = body.is_enabled
     if changed:
         now = datetime.now(timezone.utc)
+        db.add(SecurityAuditEvent(
+            event_type="DOCUMENT_ACCESS_ENABLED" if body.is_enabled else "DOCUMENT_ACCESS_DISABLED",
+            subject_type="document",
+            subject_id=doc.id,
+            reason="Owner changed the document access policy.",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         if not body.is_enabled:
             jobs = db.scalars(
                 select(DocumentPreparation).where(
