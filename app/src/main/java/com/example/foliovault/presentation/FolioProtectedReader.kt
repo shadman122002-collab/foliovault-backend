@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
 import com.example.foliovault.design.FolioAtmosphere
-import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioNatureScene
 import com.example.foliovault.design.FolioPalette
@@ -126,6 +125,12 @@ internal fun FolioProtectedReaderSurface(
         else lampProgress.snapTo(target)
         if (closeRequested && !didClose) {
             didClose = true
+            lampLowered = false
+            bedtimeMode = false
+            breakReminderMinutes = 0
+            breakElapsedMinutes = 0
+            showBreakReminder = false
+            zoom = 1f
             onClose()
         }
     }
@@ -216,6 +221,8 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
+                            documentKey = documentKey,
+                                documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
                                 zoom = zoom,
@@ -263,6 +270,8 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
+                            documentKey = documentKey,
+                                documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
                                 zoom = zoom,
@@ -310,6 +319,8 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
+                            documentKey = documentKey,
+                                documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
                                 zoom = zoom,
@@ -354,6 +365,7 @@ internal fun FolioProtectedReaderSurface(
                         ReaderPageStream(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             listState = listState,
+                            documentKey = documentKey,
                             pageCount = pageCount,
                             viewer = viewer,
                             zoom = zoom,
@@ -501,6 +513,7 @@ private fun ReaderControls(
 private fun ReaderPageStream(
     modifier: Modifier,
     listState: LazyListState,
+    documentKey: String,
     pageCount: Int,
     viewer: com.example.ui.viewmodel.ProtectedViewerState,
     zoom: Float,
@@ -529,10 +542,11 @@ private fun ReaderPageStream(
         contentPadding = PaddingValues(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        items(count = pageCount, key = { it + 1 }) { index ->
+        items(count = pageCount, key = { "$documentKey:${it + 1}" }) { index ->
             val page = index + 1
             ProtectedPage(
                 page = page,
+                documentKey = documentKey,
                 bitmap = viewer.pageBitmaps[page],
                 error = viewer.pageErrors[page],
                 isLoading = page in viewer.loadingPages,
@@ -549,6 +563,7 @@ private fun ReaderPageStream(
 @Composable
 private fun ProtectedPage(
     page: Int,
+    documentKey: String,
     bitmap: android.graphics.Bitmap?,
     error: String?,
     isLoading: Boolean,
@@ -558,9 +573,9 @@ private fun ProtectedPage(
     onRequest: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    var panX by remember(page) { mutableStateOf(0f) }
-    var panY by remember(page) { mutableStateOf(0f) }
-    var pageSize by remember(page) { mutableStateOf(IntSize.Zero) }
+    var panX by remember(documentKey, page) { mutableStateOf(0f) }
+    var panY by remember(documentKey, page) { mutableStateOf(0f) }
+    var pageSize by remember(documentKey, page) { mutableStateOf(IntSize.Zero) }
     val transformState = rememberTransformableState { zoomChange, panChange, _ ->
         val nextZoom = (zoom * zoomChange).coerceIn(1f, 4f)
         onZoomChange(nextZoom)
@@ -569,7 +584,7 @@ private fun ProtectedPage(
         panX = (panX + panChange.x).coerceIn(-maxX, maxX)
         panY = (panY + panChange.y).coerceIn(-maxY, maxY)
     }
-    LaunchedEffect(page, canRequest) {
+    LaunchedEffect(documentKey, page, canRequest) {
         if (canRequest) onRequest()
     }
     LaunchedEffect(zoom) {
@@ -596,12 +611,6 @@ private fun ProtectedPage(
                         }
                         .transformable(transformState, enabled = canRequest),
                     contentScale = ContentScale.FillWidth,
-                )
-                Text(
-                    "Page $page",
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FolioPalette.SecondaryInk,
                 )
             }
             error != null -> Column(
