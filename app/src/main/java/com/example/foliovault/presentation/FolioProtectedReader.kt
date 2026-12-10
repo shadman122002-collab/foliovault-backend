@@ -471,19 +471,56 @@ private fun ReaderControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onPrevious, enabled = enabled && currentPage > 1) { Text("Previous") }
-                TextButton(onClick = onNext, enabled = enabled && currentPage < pageCount) { Text("Next") }
+                TextButton(
+                    onClick = onPrevious,
+                    enabled = enabled && currentPage > 1,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Previous") }
+                Text(
+                    "Page $currentPage of $pageCount",
+                    modifier = Modifier.semantics { contentDescription = "Current page $currentPage of $pageCount" },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FolioPalette.SecondaryInk,
+                )
+                TextButton(
+                    onClick = onNext,
+                    enabled = enabled && currentPage < pageCount,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Next") }
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { onZoomChange((zoom / 1.25f).coerceAtLeast(1f)) }, enabled = enabled && zoom > 1f) { Text("−") }
-                Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
-                TextButton(onClick = { onZoomChange((zoom * 1.25f).coerceAtMost(4f)) }, enabled = enabled && zoom < 4f) { Text("+") }
-                TextButton(onClick = { onZoomChange(1f) }, enabled = enabled && zoom != 1f) { Text("Fit") }
-                FilterChip(selected = bedtimeMode, onClick = onBedtimeToggle, enabled = enabled, label = { Text(if (bedtimeMode) "Bedtime on" else "Bedtime off") })
+                TextButton(
+                    onClick = { onZoomChange((zoom / 1.25f).coerceAtLeast(1f)) },
+                    enabled = enabled && zoom > 1f,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("−", modifier = Modifier.semantics { contentDescription = "Zoom out" }) }
+                Text(
+                    "${(zoom * 100).roundToInt()}%",
+                    modifier = Modifier.semantics { contentDescription = "Zoom level ${(zoom * 100).roundToInt()} percent" },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FolioPalette.SecondaryInk,
+                )
+                TextButton(
+                    onClick = { onZoomChange((zoom * 1.25f).coerceAtMost(4f)) },
+                    enabled = enabled && zoom < 4f,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("+", modifier = Modifier.semantics { contentDescription = "Zoom in" }) }
+                TextButton(
+                    onClick = { onZoomChange(1f) },
+                    enabled = enabled && zoom != 1f,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Fit", modifier = Modifier.semantics { contentDescription = "Fit page to width" }) }
+                FilterChip(
+                    selected = bedtimeMode,
+                    onClick = onBedtimeToggle,
+                    enabled = enabled,
+                    label = { Text(if (bedtimeMode) "Bedtime on" else "Bedtime off") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
