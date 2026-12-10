@@ -109,7 +109,7 @@ class FolioVaultStartupInstrumentedTest {
         }
         composeRule.onNodeWithText("Connect your vault").assertIsDisplayed()
         composeRule.onNodeWithText("Vault server URL").assertIsDisplayed()
-        composeRule.onNodeWithText("Continue to vault").assertIsDisplayed()
+        composeRule.onNodeWithText("Check connection").assertIsDisplayed()
 
         scenario.onActivity { activity ->
             val secureFlag = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
@@ -124,7 +124,7 @@ class FolioVaultStartupInstrumentedTest {
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithTag("experience_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("folio_owner_passphrase_input").fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
             try {
@@ -134,17 +134,17 @@ class FolioVaultStartupInstrumentedTest {
             }
             throw failure
         }
-        composeRule.onNodeWithText("OWNER AUTHENTICATION").assertIsDisplayed()
-        composeRule.onNodeWithText("Unlock Owner access").assertIsDisplayed()
-        composeRule.onNodeWithText("Owner Admin Passphrase").assertIsDisplayed()
-        composeRule.onNodeWithTag("experience_owner_passphrase_input").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner access").assertIsDisplayed()
+        composeRule.onNodeWithText("Unlock Owner workspace").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner passphrase").assertIsDisplayed()
+        composeRule.onNodeWithTag("folio_owner_passphrase_input").assertIsDisplayed()
 
         assertSecureWindow(false)
-        composeRule.onNodeWithTag("experience_owner_passphrase_input").performTextInput("test-only-passphrase")
+        composeRule.onNodeWithTag("folio_owner_passphrase_input").performTextInput("test-only-passphrase")
         waitForSecureWindow(true)
         assertSecureWindow(true)
 
-        composeRule.onNodeWithTag("experience_owner_passphrase_input").performTextClearance()
+        composeRule.onNodeWithTag("folio_owner_passphrase_input").performTextClearance()
         waitForSecureWindow(false)
         assertSecureWindow(false)
     }
@@ -212,7 +212,7 @@ class FolioVaultStartupInstrumentedTest {
 
         try {
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText("Bind this device").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Recipient access").fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
             try {
@@ -222,17 +222,17 @@ class FolioVaultStartupInstrumentedTest {
             }
             throw failure
         }
-        composeRule.onNodeWithText("Bind this device").assertIsDisplayed()
+        composeRule.onNodeWithText("Recipient access").assertIsDisplayed()
         composeRule.onNodeWithText("One-time activation code").assertIsDisplayed()
-        composeRule.onNodeWithText("Activate this device").assertIsDisplayed()
-        composeRule.onNodeWithTag("experience_recipient_activation_code_input").assertIsDisplayed()
+        composeRule.onNodeWithText("Activate protected document").assertIsDisplayed()
+        composeRule.onNodeWithTag("folio_recipient_activation_code_input").assertIsDisplayed()
 
         assertSecureWindow(false)
-        composeRule.onNodeWithTag("experience_recipient_activation_code_input").performTextInput("TEST-CODE-1234")
+        composeRule.onNodeWithTag("folio_recipient_activation_code_input").performTextInput("TEST-CODE-1234")
         waitForSecureWindow(true)
         assertSecureWindow(true)
 
-        composeRule.onNodeWithTag("experience_recipient_activation_code_input").performTextClearance()
+        composeRule.onNodeWithTag("folio_recipient_activation_code_input").performTextClearance()
         waitForSecureWindow(false)
         assertSecureWindow(false)
     }
