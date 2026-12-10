@@ -205,16 +205,8 @@ private fun AdaptiveSplitPane(
                 }
             }
             else -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    FolioContentSurface(Modifier.fillMaxWidth().padding(24.dp)) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Adjust the fold posture", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "The current hinge position leaves too little room for both panes. Rotate or unfold the device to continue with the full workspace.",
-                                color = FolioPalette.SecondaryInk,
-                            )
-                        }
-                    }
+                Box(Modifier.fillMaxSize()) {
+                    rightContent()
                 }
             }
         }
