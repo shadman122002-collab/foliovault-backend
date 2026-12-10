@@ -68,6 +68,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,7 @@ internal fun FolioProtectedReaderSurface(
     var didClose by remember { mutableStateOf(false) }
     val controlsEnabled = !viewer.isPrivacyVeilActive && !closeRequested
     val lampValue = lampProgress.value
-    val lampGlow = 0.04f + 0.20f * lampValue
+    val lampGlow = 0.20f * lampValue
 
     BackHandler(enabled = !closeRequested) { closeRequested = true }
 
@@ -456,7 +458,13 @@ private fun ReaderControls(
                     Text("Page $currentPage of $pageCount", style = MaterialTheme.typography.labelSmall, color = FolioPalette.SecondaryInk)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconButton(onClick = onLampToggle, enabled = enabled) {
+                    IconButton(
+                        onClick = onLampToggle,
+                        enabled = enabled,
+                        modifier = Modifier.semantics {
+                            stateDescription = if (lampLowered) "Lamp lowered; page illumination active" else "Lamp retracted; page illumination off"
+                        },
+                    ) {
                         Icon(
                             Icons.Outlined.Lightbulb,
                             contentDescription = if (lampLowered) "Retract reading lamp" else "Lower reading lamp",
