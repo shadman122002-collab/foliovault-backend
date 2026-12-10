@@ -489,7 +489,6 @@ class RecipientViewModel(
             it.copy(
                 isBusy = false,
                 isPreparingDocument = false,
-                preparationError = null,
                 statusBanner = "Page preparation continues on the vault server. Return to this document later.",
             )
         }
