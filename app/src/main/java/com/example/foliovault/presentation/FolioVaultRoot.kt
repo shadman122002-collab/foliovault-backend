@@ -15,6 +15,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -79,9 +81,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.PersistedDeviceBinding
@@ -1586,25 +1590,74 @@ private fun LampAssembly(cableHeight: androidx.compose.ui.unit.Dp, isLowered: Bo
 
 @Composable
 private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: String?, isLoading: Boolean, onRequest: () -> Unit, onRetry: () -> Unit) {
+    var zoom by rememberSaveable(page) { mutableStateOf(1f) }
+    var panX by rememberSaveable(page) { mutableStateOf(0f) }
+    var panY by rememberSaveable(page) { mutableStateOf(0f) }
+    var pageSize by remember(page) { mutableStateOf(IntSize.Zero) }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val nextZoom = (zoom * zoomChange).coerceIn(1f, 4f)
+        zoom = nextZoom
+        val maxX = pageSize.width * (nextZoom - 1f) / 2f
+        val maxY = pageSize.height * (nextZoom - 1f) / 2f
+        panX = (panX + panChange.x).coerceIn(-maxX, maxX)
+        panY = (panY + panChange.y).coerceIn(-maxY, maxY)
+    }
     LaunchedEffect(page) { onRequest() }
     FolioContentSurface(Modifier.fillMaxWidth()) {
-        when {
-            bitmap != null -> Image(bitmap.asImageBitmap(), contentDescription = "Protected PDF page $page", modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp), contentScale = ContentScale.FillWidth)
-            error != null -> Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Page $page could not be loaded", fontWeight = FontWeight.SemiBold)
-                Text(error, color = FolioPalette.SecondaryInk)
-                TextButton(onClick = onRetry) { Text("Retry page") }
-            }
-            else -> Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator()
-                Spacer(Modifier.height(8.dp))
-                Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                bitmap != null -> {
+                    Image(
+                        bitmap.asImageBitmap(),
+                        contentDescription = "Protected PDF page $page, zoom ${(zoom * 100).roundToInt()} percent",
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = 240.dp)
+                            .onSizeChanged { pageSize = it }
+                            .graphicsLayer {
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = panX
+                                translationY = panY
+                            }
+                            .clip(RoundedCornerShape(18.dp))
+                            .transformable(transformState),
+                        contentScale = ContentScale.FillWidth,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Page $page", modifier = Modifier.weight(1f), color = FolioPalette.SecondaryInk)
+                        TextButton(
+                            onClick = {
+                                val nextZoom = (zoom / 1.25f).coerceAtLeast(1f)
+                                zoom = nextZoom
+                                val maxX = pageSize.width * (nextZoom - 1f) / 2f
+                                val maxY = pageSize.height * (nextZoom - 1f) / 2f
+                                panX = panX.coerceIn(-maxX, maxX)
+                                panY = panY.coerceIn(-maxY, maxY)
+                            },
+                        ) { Text("−") }
+                        Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
+                        TextButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(4f) }) { Text("+") }
+                        TextButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }) { Text("Fit") }
+                    }
+                }
+                error != null -> Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Page $page could not be loaded", fontWeight = FontWeight.SemiBold)
+                    Text(error, color = FolioPalette.SecondaryInk)
+                    TextButton(onClick = onRetry) { Text("Retry page") }
+                }
+                else -> Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
+                }
             }
         }
     }
 }
-
-@Composable
 @Composable
 private fun OpalVaultPortal(cameraProgress: Float) {
     Box(
