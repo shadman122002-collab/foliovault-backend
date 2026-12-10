@@ -159,7 +159,7 @@ No old `ui/experience` source is a dependency or design template.
 8. Review all screens against the approved reference boards and accessibility/performance contract.
 9. Only after the full UI is complete, resume section-wise tests/build/CI and APK acceptance.
 
-**Current state:** old experience UI source has been removed from the isolated working branch. `MainActivity` still imports the removed root/theme and must be migrated as part of the replacement entry stage. The new UI source has not yet been implemented. Build/test/lint/CI/APK remain frozen.
+**Current state (superseded by the 10 December live continuation below):** the rejected `ui/experience/` source is removed from the isolated branch; `MainActivity` has been migrated to the new presentation root/theme while retaining secure-window and lifecycle wiring. The replacement UI is now in active source implementation, but Gate 2 is not yet complete. Build/test/lint/CI/APK remain frozen until the full replacement UI is complete.
 
 
 ## 10 December 2026 — initial replacement presentation source
@@ -195,3 +195,18 @@ No old `ui/experience` source is a dependency or design template.
 - Added width-aware Owner and Recipient navigation: compact/medium windows retain reachable horizontal destinations; expanded windows (840 dp and above) receive a dedicated vertical navigation column.
 - Added a Compose-drawn Milky Opal Vault shell with a separate Blue System Core center, avoiding AI-generated production imagery. The Welcome's authentic lake photograph and workspace rainforest photo remain optional atmosphere layers with a quiet gradient fallback.
 - The adaptive work is source-level only. Fold-hinge posture, split list/detail panes, large-font acceptance, touch/focus/TalkBack and actual device visual calibration remain outstanding.
+
+
+## 10 December 2026 — resumed replacement UI source completion
+
+- Verified canonical repository `shadman122007/foliovault-backend`, working branch `work/folio-ui-source-completion-20261209`, PR #8 open/draft/unmerged. Branch compares as 279 commits ahead / 0 behind `main` at base `0a725c339863fe0894871da14d546380b64aba87`. Latest source commit: `4c32e206e84ffda450c2dca53862b0a234234328`.
+- Confirmed the old `app/src/main/java/com/example/ui/experience/` source is removed on this branch. The replacement is in `com.example.foliovault.presentation.FolioVaultRoot`; preserved ViewModels, repository/API, encrypted binding store, Keystore proof and memory-only tokens remain the backing contracts.
+- Added Recipient grant detail with document metadata, activation reference, Keystore level/fingerprint, in-memory token status/expiry, access issues, refresh-access action and confirmed unlink.
+- Added Owner document detail with recipient assignment, file/page metadata, owner note, activation state, bound-device status, one-time-code issue and grant enable/disable actions. Owner profile now shows authenticated identity/session metadata alongside the local portrait.
+- Added adjustable local portrait crop (drag + zoom) with bounded source decode, private local save, cancellation handling and bitmap cleanup. Portrait remains cosmetic and does not affect authorization.
+- Replaced the small static vault emblem with a Compose-drawn Milky Opal shell/Blue System Core and a state-driven camera-approach transition after server health succeeds; role selection appears after the approach completes.
+- Added a dedicated Recipient server-preparation stage, tracked preparation binding in RecipientUiState, progress/error/retry/return-to-library behavior, and a resume action on the corresponding grant card. Server preparation remains required before the protected reader opens.
+- Added explicit per-page PDF zoom/pan gestures and +/-/Fit controls, plus optional 20/30/45/60-minute break reminders (off by default and paused while the privacy veil is active). PDF page pixels remain untouched by the lamp/bedtime surround.
+- Added tablet two-pane Owner/Recipient grant detail layouts and vertical separating-fold detection/hinge-aware split panes; compact navigation remains horizontally scrollable. Added hierarchical Android Back behavior for role, workspace, detail, preparation and reader routes.
+- Source-only work. No Gradle build, lint, unit/Robolectric/UI/instrumentation test, CI run, APK assembly, install, deployment or migration was run. The current head has no associated workflow run/status. The historical run #85 failure is from the pre-reset UI source and is not evidence about this new root.
+- Still outstanding before Gate 2 can be called complete: final full-screen vault/authorization choreography against the supplied reference; dark appearance/theme strategy; horizontal tabletop-fold and large-font composition; comprehensive accessibility/focus/TalkBack/reduced-motion checks; low-end performance and image-cache/network review; screen-by-screen comparison against the source-of-truth references; final source/API action audit. Only after the entire UI source milestone is complete may section-wise tests/build/CI/APK acceptance resume.
