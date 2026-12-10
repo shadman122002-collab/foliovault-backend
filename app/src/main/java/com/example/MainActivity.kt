@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
             BuildConfig.DEBUG &&
                 intent.getBooleanExtra(EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, false)
             )
+        val allowRoleSelectionForTests = BuildConfig.DEBUG &&
+            intent.getBooleanExtra(EXTRA_START_AT_WELCOME_FOR_TESTS, false)
         val repository = VaultRepository(
             bindingStore = SecureBindingStore(applicationContext),
             keyManager = AndroidKeystoreDeviceKeyManager(),
@@ -111,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     ownerViewModel = ownerViewModel,
                     recipientViewModel = recipientViewModel,
                     renderHeavyVisuals = renderHeavyVisuals,
+                    allowRoleSelectionForTests = allowRoleSelectionForTests,
                 )
             }
         }
