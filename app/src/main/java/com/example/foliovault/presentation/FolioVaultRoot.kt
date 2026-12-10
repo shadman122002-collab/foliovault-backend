@@ -321,7 +321,7 @@ private fun VaultWelcome(
 @Composable
 private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Unit, onSignIn: () -> Unit, onExit: () -> Unit) {
     FolioAtmosphere {
-        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onExit) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
             Text("Owner access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("Sign in with the Owner passphrase configured for this vault.", color = FolioPalette.SecondaryInk)
@@ -628,11 +628,16 @@ private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerVi
             Text("Recipient · " + document.recipientLabel, color = FolioPalette.SecondaryInk)
             Text(document.pageCount.toString() + " pages · " + formatBytes(document.fileSizeBytes.toLong()), style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
             Text(if (document.isEnabled) "Access enabled" else "Access disabled", color = if (document.isEnabled) FolioPalette.Success else FolioPalette.Warning)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { viewModel.generateActivationCode(document.documentId) }, enabled = document.isEnabled) { Text("Issue code") }
-                OutlinedButton(onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) }) {
-                    Text(if (document.isEnabled) "Disable" else "Enable")
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { viewModel.generateActivationCode(document.documentId) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = document.isEnabled,
+                ) { Text("Issue code") }
+                OutlinedButton(
+                    onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (document.isEnabled) "Disable" else "Enable") }
             }
             TextButton(onClick = { onOpenDetails(document.documentId) }) { Text("View grant details") }
         }
@@ -775,9 +780,9 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
                     Text(renewal.documentTitle, fontWeight = FontWeight.SemiBold)
                     Text(renewal.recipientLabel + " · " + renewal.deviceLabel, color = FolioPalette.SecondaryInk)
                     Text("Decision deadline " + renewal.decisionDeadline, style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.decideRenewal(renewal.id, true) }) { Text("Approve") }
-                        OutlinedButton(onClick = { viewModel.decideRenewal(renewal.id, false) }) { Text("Deny") }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { viewModel.decideRenewal(renewal.id, true) }, modifier = Modifier.fillMaxWidth()) { Text("Approve") }
+                        OutlinedButton(onClick = { viewModel.decideRenewal(renewal.id, false) }, modifier = Modifier.fillMaxWidth()) { Text("Deny") }
                     }
                 }
             }
@@ -1126,14 +1131,20 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                     Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
                     Text(document.title + " · " + device.keySecurityLevel, color = FolioPalette.SecondaryInk)
                     Text(device.keyFingerprint, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { viewModel.revokeDevice(device.deviceId) }, enabled = !device.isRevoked) { Text("Revoke") }
-                        OutlinedButton(onClick = { viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned) }) {
-                            Text(if (device.isDocumentBanned) "Unban grant" else "Ban grant")
-                        }
-                        OutlinedButton(onClick = { viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned) }) {
-                            Text(if (device.isGlobalDeviceBanned) "Unban device" else "Ban device")
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.revokeDevice(device.deviceId) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !device.isRevoked,
+                        ) { Text("Revoke") }
+                        OutlinedButton(
+                            onClick = { viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(if (device.isDocumentBanned) "Unban grant" else "Ban grant") }
+                        OutlinedButton(
+                            onClick = { viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Ban device") }
                     }
                 }
             }
@@ -1182,7 +1193,7 @@ private fun RecipientActivation(
     onBack: () -> Unit,
 ) {
     FolioAtmosphere {
-        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
             Text("Recipient access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("Enter the server address and your single-use code from the Owner.", color = FolioPalette.SecondaryInk)
@@ -1439,20 +1450,28 @@ private fun RecipientLibraryContent(
                     Text(binding.documentTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text("For " + binding.recipientLabel, color = FolioPalette.SecondaryInk)
                     Text(binding.pageCount.toString() + " pages · " + binding.keySecurityLevel, style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.openProtectedDocument(binding) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.openProtectedDocument(binding) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Icon(Icons.Outlined.Lock, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Open")
+                            Text("Open protected document")
                         }
-                        OutlinedButton(onClick = { onOpenDetails(binding.deviceId) }) { Text("Details") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { onOpenDetails(binding.deviceId) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Grant details") }
                         OutlinedButton(
                             onClick = { viewModel.renewTokenManually(binding) },
+                            modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isBusy,
                         ) { Text("Refresh access") }
-                        TextButton(onClick = { viewModel.unlinkDevice(binding) }) { Text("Unlink") }
+                        TextButton(
+                            onClick = { viewModel.unlinkDevice(binding) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Unlink") }
                     }
                     if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
                         TextButton(
@@ -1645,7 +1664,7 @@ private fun RecipientMessages(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Messages", style = MaterialTheme.typography.headlineSmall) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bindings.forEach { binding ->
                     FilterChip(
                         selected = selectedBinding?.deviceId == binding.deviceId,
@@ -1668,9 +1687,9 @@ private fun RecipientMessages(
                 }
             }
             items(timeline.requests.filter { it.status == "pending" }, key = { it.id }) { request ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) } }) { Text("Accept") }
-                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) } }) { Text("Reject") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) }, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
+                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) }, modifier = Modifier.fillMaxWidth()) { Text("Reject") }
                 }
             }
         }
@@ -1684,12 +1703,13 @@ private fun RecipientMessages(
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Message") },
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
                                     viewModel.startChatRequest(selectedBinding, draft)
                                     draft = ""
                                 },
+                                modifier = Modifier.fillMaxWidth(),
                                 enabled = draft.isNotBlank() && !state.isChatBusy,
                             ) { Text("Request chat") }
                             Button(
@@ -1697,6 +1717,7 @@ private fun RecipientMessages(
                                     viewModel.sendChatMessage(selectedBinding, draft)
                                     draft = ""
                                 },
+                                modifier = Modifier.fillMaxWidth(),
                                 enabled = draft.isNotBlank() && state.chatTimeline != null && !state.isChatBusy,
                             ) { Text("Send") }
                         }
