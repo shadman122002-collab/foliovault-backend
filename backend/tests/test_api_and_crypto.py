@@ -1461,3 +1461,162 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
             assert second_binding is not None and second_binding.is_revoked
             assert first_binding.access_expires_at is not None
             assert second_binding.access_expires_at is not None
+
+
+def test_chat_report_review_block_close_and_reopen_lifecycle():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(client, owner_token)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        created = client.post(
+            f"/api/v1/owner/chat/grants/{device_id}/requests",
+            headers=owner_headers,
+            json={"initial_message": "Please confirm that you can access this document."},
+        )
+        assert created.status_code == 201, created.text
+        conversation_id = created.json()["conversation_id"]
+        request_id = created.json()["id"]
+
+        accept_path = f"/api/v1/documents/{document_id}/chat/requests/{request_id}/accept"
+        accepted = client.post(
+            accept_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", accept_path),
+        )
+        assert accepted.status_code == 200, accepted.text
+
+        owner_message_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        owner_message = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "Please review the updated document summary."},
+        )
+        assert owner_message.status_code == 201, owner_message.text
+        message_id = owner_message.json()["id"]
+
+        report_path = f"/api/v1/documents/{document_id}/chat/reports"
+        report = client.post(
+            report_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", report_path),
+            json={
+                "message_id": message_id,
+                "category": "other",
+                "details": "Please review this message.",
+            },
+        )
+        assert report.status_code == 201, report.text
+        assert report.json()["status"] == "open"
+        assert report.json()["message_body"] == "Please review the updated document summary."
+
+        queue = client.get("/api/v1/owner/chat/reports", headers=owner_headers)
+        assert queue.status_code == 200, queue.text
+        assert any(item["id"] == report.json()["id"] for item in queue.json()["reports"])
+
+        review_path = f"/api/v1/owner/chat/reports/{report.json()['id']}/review"
+        reviewed = client.post(
+            review_path,
+            headers=owner_headers,
+            json={"decision": "hide_message", "review_note": "Hidden after Owner review."},
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        assert reviewed.json()["status"] == "resolved"
+        assert reviewed.json()["review_note"] == "Hidden after Owner review."
+
+        recipient_timeline_path = f"/api/v1/documents/{document_id}/chat"
+        recipient_timeline = client.get(
+            recipient_timeline_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "GET", recipient_timeline_path),
+        )
+        assert recipient_timeline.status_code == 200, recipient_timeline.text
+        assert all(message["id"] != message_id for message in recipient_timeline.json()["messages"])
+
+        owner_block_path = f"/api/v1/owner/chat/conversations/{conversation_id}/block"
+        blocked = client.post(owner_block_path, headers=owner_headers)
+        assert blocked.status_code == 200, blocked.text
+        assert blocked.json()["blocked_by_owner"] is True
+
+        recipient_send_path = f"/api/v1/documents/{document_id}/chat/messages"
+        blocked_send = client.post(
+            recipient_send_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_send_path),
+            json={"body": "This must not send while blocked."},
+        )
+        assert blocked_send.status_code == 403
+        assert blocked_send.json()["detail"]["code"] == "CHAT_BLOCKED_BY_OWNER"
+
+        owner_unblock_path = f"/api/v1/owner/chat/conversations/{conversation_id}/unblock"
+        unblocked = client.post(owner_unblock_path, headers=owner_headers)
+        assert unblocked.status_code == 200, unblocked.text
+        assert unblocked.json()["blocked_by_owner"] is False
+
+        owner_close_path = f"/api/v1/owner/chat/conversations/{conversation_id}/close"
+        closed = client.post(owner_close_path, headers=owner_headers)
+        assert closed.status_code == 200, closed.text
+        assert closed.json()["is_closed"] is True
+        closed_send = client.post(
+            recipient_send_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_send_path),
+            json={"body": "This must not send while closed."},
+        )
+        assert closed_send.status_code == 409
+        assert closed_send.json()["detail"]["code"] == "CHAT_CONVERSATION_CLOSED"
+
+        recipient_reopen_path = f"/api/v1/documents/{document_id}/chat/reopen"
+        reopened = client.post(
+            recipient_reopen_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_reopen_path),
+        )
+        assert reopened.status_code == 200, reopened.text
+        assert reopened.json()["is_closed"] is False
+
+        recipient_block_path = f"/api/v1/documents/{document_id}/chat/block"
+        recipient_block = client.post(
+            recipient_block_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_block_path),
+        )
+        assert recipient_block.status_code == 200, recipient_block.text
+        assert recipient_block.json()["blocked_by_recipient"] is True
+        owner_blocked_send = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "This must not send while Recipient blocked."},
+        )
+        assert owner_blocked_send.status_code == 403
+        assert owner_blocked_send.json()["detail"]["code"] == "CHAT_BLOCKED_BY_RECIPIENT"
+
+        recipient_unblock_path = f"/api/v1/documents/{document_id}/chat/unblock"
+        recipient_unblock = client.post(
+            recipient_unblock_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_unblock_path),
+        )
+        assert recipient_unblock.status_code == 200, recipient_unblock.text
+        assert recipient_unblock.json()["blocked_by_recipient"] is False
+
+        recipient_close_path = f"/api/v1/documents/{document_id}/chat/close"
+        recipient_closed = client.post(
+            recipient_close_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", recipient_close_path),
+        )
+        assert recipient_closed.status_code == 200, recipient_closed.text
+        owner_closed_send = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "This must not send after Recipient closes."},
+        )
+        assert owner_closed_send.status_code == 409
+        assert owner_closed_send.json()["detail"]["code"] == "CHAT_CONVERSATION_CLOSED"
+
+        owner_reopen_path = f"/api/v1/owner/chat/conversations/{conversation_id}/reopen"
+        owner_reopened = client.post(owner_reopen_path, headers=owner_headers)
+        assert owner_reopened.status_code == 200, owner_reopened.text
+        assert owner_reopened.json()["is_closed"] is False
+        final_send = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "Messaging is available again."},
+        )
+        assert final_send.status_code == 201, final_send.text
+
+        empty_queue = client.get("/api/v1/owner/chat/reports", headers=owner_headers)
+        assert empty_queue.status_code == 200, empty_queue.text
+        assert empty_queue.json()["reports"] == []
