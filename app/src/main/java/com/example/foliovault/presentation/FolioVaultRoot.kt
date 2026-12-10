@@ -2124,13 +2124,17 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
 }
 @Composable
 private fun OpalVaultPortal(cameraProgress: Float) {
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxWidth().height(280.dp)
             .semantics { contentDescription = "Milky Opal vault portal" },
         contentAlignment = Alignment.Center,
     ) {
+        val shellWidth = (maxWidth * 0.82f).coerceAtMost(320.dp)
+        val shellHeight = shellWidth * 0.876f
+        val scale = shellWidth / 258.dp
+        val corner = 42.dp * scale
         Box(
-            Modifier.size(326.dp)
+            Modifier.size(shellWidth * 1.26f)
                 .background(
                     Brush.radialGradient(
                         listOf(Color(0x99B9DCE7), Color(0x55D8CBE0), Color.Transparent),
@@ -2139,7 +2143,7 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                 ),
         )
         Box(
-            Modifier.size(258.dp, 226.dp)
+            Modifier.size(shellWidth, shellHeight)
                 .graphicsLayer {
                     rotationX = 19f - 10f * cameraProgress
                     rotationY = -25f + 25f * cameraProgress
@@ -2147,52 +2151,52 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                     scaleX = 0.64f + 0.36f * cameraProgress
                     scaleY = 0.64f + 0.36f * cameraProgress
                     cameraDistance = 17f * density
-                    shadowElevation = 24.dp.toPx()
+                    shadowElevation = (24.dp * scale).toPx()
                 }
-                .shadow(22.dp, RoundedCornerShape(42.dp))
-                .clip(RoundedCornerShape(42.dp))
+                .shadow(22.dp * scale, RoundedCornerShape(corner))
+                .clip(RoundedCornerShape(corner))
                 .background(
                     Brush.linearGradient(
                         listOf(Color(0xFFF7F1F4), Color(0xFFDDEAF0), Color(0xFFF8E9EA), Color(0xFFE5E1F0)),
                     ),
                 )
                 .border(
-                    1.5.dp,
+                    1.5.dp * scale,
                     Brush.linearGradient(listOf(Color.White, Color(0xFFB8D5E0), Color.White, Color(0xFFD9C6DB))),
-                    RoundedCornerShape(42.dp),
+                    RoundedCornerShape(corner),
                 ),
         ) {
             Box(
-                Modifier.fillMaxSize().padding(11.dp)
+                Modifier.fillMaxSize().padding(11.dp * scale)
                     .border(
-                        1.dp,
+                        1.dp * scale,
                         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFF9EBFCE), Color.White.copy(alpha = 0.8f))),
-                        RoundedCornerShape(34.dp),
+                        RoundedCornerShape(34.dp * scale),
                     ),
             )
             Box(
-                Modifier.align(Alignment.Center).size(148.dp)
+                Modifier.align(Alignment.Center).size(shellWidth * 0.574f)
                     .background(
                         Brush.radialGradient(listOf(Color(0xFFEAF8FA), Color(0xFF9DC8D8), Color(0xFF4F819D))),
                         CircleShape,
                     )
-                    .border(3.dp, Color.White.copy(alpha = 0.82f), CircleShape),
+                    .border(3.dp * scale, Color.White.copy(alpha = 0.82f), CircleShape),
             )
             Box(
-                Modifier.align(Alignment.Center).size(90.dp)
+                Modifier.align(Alignment.Center).size(shellWidth * 0.349f)
                     .background(
                         Brush.linearGradient(listOf(Color(0xFF315E7A), Color(0xFF79B4C5), Color(0xFF244E6B))),
-                        RoundedCornerShape(24.dp),
+                        RoundedCornerShape(24.dp * scale),
                     )
-                    .border(1.5.dp, Color.White.copy(alpha = 0.86f), RoundedCornerShape(24.dp)),
+                    .border(1.5.dp * scale, Color.White.copy(alpha = 0.86f), RoundedCornerShape(24.dp * scale)),
                 contentAlignment = Alignment.Center,
             ) {
                 CoreGlyph()
             }
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp).width(28.dp).height(2.dp).background(Color.White.copy(alpha = 0.9f)))
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).width(28.dp).height(2.dp).background(Color.White.copy(alpha = 0.9f)))
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).width(2.dp).height(24.dp).background(Color.White.copy(alpha = 0.86f)))
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).width(2.dp).height(24.dp).background(Color.White.copy(alpha = 0.86f)))
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp * scale).width(28.dp * scale).height(2.dp * scale).background(Color.White.copy(alpha = 0.9f)))
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp * scale).width(2.dp * scale).height(24.dp * scale).background(Color.White.copy(alpha = 0.86f)))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp * scale).width(2.dp * scale).height(24.dp * scale).background(Color.White.copy(alpha = 0.86f)))
         }
     }
 }
