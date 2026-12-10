@@ -1713,3 +1713,24 @@ def test_owner_folder_rejects_mixed_recipient_upload_and_move():
         )
         assert blank_recipient.status_code == 422
         assert blank_recipient.json()["detail"]["code"] == "INVALID_RECIPIENT_LABEL"
+
+
+def test_owner_storage_inventory_counts_managed_objects_and_requires_owner():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        assert document_id
+
+        headers = {"Authorization": f"Bearer {owner_token}"}
+        response = client.get("/api/v1/owner/storage/inventory", headers=headers)
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["source_object_count"] == 1
+        assert payload["source_bytes"] > 0
+        assert payload["prepared_page_object_count"] == 0
+        assert payload["prepared_page_bytes"] == 0
+        assert payload["total_object_count"] == 1
+        assert payload["total_bytes"] == payload["source_bytes"]
+
+        unauthenticated = client.get("/api/v1/owner/storage/inventory")
+        assert unauthenticated.status_code == 401
