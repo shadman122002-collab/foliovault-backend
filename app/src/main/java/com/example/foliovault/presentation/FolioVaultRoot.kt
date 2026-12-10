@@ -7,12 +7,14 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -100,6 +104,7 @@ import com.example.foliovault.design.FolioNatureScene
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 private enum class FolioRole { OWNER, RECIPIENT }
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY, PROFILE }
@@ -628,17 +633,24 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
 @Composable
 private fun OwnerProfile() {
     val context = LocalContext.current
+    val density = LocalDensity.current.density
     val store = remember(context) { LocalOwnerAvatarStore(context) }
     val scope = rememberCoroutineScope()
     var avatar by remember { mutableStateOf<Bitmap?>(null) }
+    var cropSource by remember { mutableStateOf<Bitmap?>(null) }
+    var cropScale by rememberSaveable { mutableStateOf(1f) }
+    var cropOffsetX by rememberSaveable { mutableStateOf(0f) }
+    var cropOffsetY by rememberSaveable { mutableStateOf(0f) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var isWorking by rememberSaveable { mutableStateOf(false) }
+    val cropViewportDp = 168f
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && !isWorking) {
             isWorking = true
-            status = "Preparing local portrait…"
+            status = "Preparing a private crop preview…"
             scope.launch {
-                val savedBitmap = withContext(Dispatchers.IO) {
+                val decoded = withContext(Dispatchers.IO) {
                     val maxBytes = 8 * 1024 * 1024
                     val scratch = ByteArray(maxBytes + 1)
                     try {
@@ -657,7 +669,7 @@ private fun OwnerProfile() {
                         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
                         var sample = 1
                         while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
-                        val decoded = BitmapFactory.decodeByteArray(
+                        BitmapFactory.decodeByteArray(
                             scratch,
                             0,
                             total,
@@ -665,83 +677,185 @@ private fun OwnerProfile() {
                                 inSampleSize = sample
                                 inPreferredConfig = Bitmap.Config.ARGB_8888
                             },
-                        ) ?: return@withContext null
-                        val side = minOf(decoded.width, decoded.height)
-                        val cropped = Bitmap.createBitmap(
-                            decoded,
-                            (decoded.width - side) / 2,
-                            (decoded.height - side) / 2,
-                            side,
-                            side,
                         )
-                        try {
-                            if (store.save(cropped)) cropped.copy(Bitmap.Config.ARGB_8888, false) else null
-                        } finally {
-                            if (cropped !== decoded && !cropped.isRecycled) cropped.recycle()
-                            if (!decoded.isRecycled) decoded.recycle()
-                        }
                     } finally {
                         scratch.fill(0)
                     }
                 }
                 isWorking = false
-                if (savedBitmap != null) {
-                    avatar?.let { if (!it.isRecycled) it.recycle() }
-                    avatar = savedBitmap
-                    status = "Portrait saved locally. It does not change Owner authorization."
+                if (decoded != null) {
+                    cropSource?.let { if (!it.isRecycled) it.recycle() }
+                    cropSource = decoded
+                    cropScale = 1f
+                    cropOffsetX = 0f
+                    cropOffsetY = 0f
+                    status = "Drag to reposition the portrait, then save the crop."
                 } else {
-                    status = "The image could not be saved. Choose a valid image under 8 MiB."
+                    status = "The image could not be opened. Choose a valid image under 8 MiB."
                 }
             }
         }
     }
+
     androidx.compose.runtime.LaunchedEffect(store) {
         avatar = withContext(Dispatchers.IO) { store.load() }
     }
     androidx.compose.runtime.DisposableEffect(avatar) {
         onDispose { avatar?.let { if (!it.isRecycled) it.recycle() } }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    androidx.compose.runtime.DisposableEffect(cropSource) {
+        onDispose { cropSource?.let { if (!it.isRecycled) it.recycle() } }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         item {
             Text("Owner profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text("The portrait is stored locally on this device. It never changes Owner authorization.", color = FolioPalette.SecondaryInk)
+            Text("Your optional identity portrait stays on this device. It never changes Owner authorization.", color = FolioPalette.SecondaryInk)
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (avatar != null && !avatar!!.isRecycled) {
-                        Image(avatar!!.asImageBitmap(), contentDescription = "Local Owner portrait", modifier = Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                    } else {
-                        Box(Modifier.size(112.dp).background(FolioPalette.Lavender, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("F", style = MaterialTheme.typography.displayMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
+                Column(
+                    Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (cropSource != null && !cropSource!!.isRecycled) {
+                        Box(
+                            Modifier.size(cropViewportDp.dp)
+                                .clip(CircleShape)
+                                .background(FolioPalette.Lavender)
+                                .pointerInput(cropSource, cropScale) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        val maxOffset = cropViewportDp * (cropScale - 1f) / 2f
+                                        cropOffsetX = (cropOffsetX + dragAmount.x / density).coerceIn(-maxOffset, maxOffset)
+                                        cropOffsetY = (cropOffsetY + dragAmount.y / density).coerceIn(-maxOffset, maxOffset)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                cropSource!!.asImageBitmap(),
+                                contentDescription = "Adjustable Owner portrait crop preview",
+                                modifier = Modifier.fillMaxSize().graphicsLayer {
+                                    scaleX = cropScale
+                                    scaleY = cropScale
+                                    translationX = cropOffsetX * density
+                                    translationY = cropOffsetY * density
+                                },
+                                contentScale = ContentScale.Crop,
+                            )
                         }
-                    }
-                    Text("Owner identity portrait", fontWeight = FontWeight.SemiBold)
-                    OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth(), enabled = !isWorking) {
-                        Text(if (isWorking) "Preparing portrait" else "Choose portrait")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                val removed = withContext(Dispatchers.IO) { store.delete() }
-                                if (removed) {
-                                    avatar?.let { if (!it.isRecycled) it.recycle() }
-                                    avatar = null
-                                    status = "Local portrait removed."
-                                } else status = "The local portrait could not be removed."
+                        Text("Drag to reposition")
+                        Text("Zoom", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
+                        Slider(
+                            value = cropScale,
+                            onValueChange = { next ->
+                                cropScale = next.coerceIn(1f, 3f)
+                                val maxOffset = cropViewportDp * (cropScale - 1f) / 2f
+                                cropOffsetX = cropOffsetX.coerceIn(-maxOffset, maxOffset)
+                                cropOffsetY = cropOffsetY.coerceIn(-maxOffset, maxOffset)
+                            },
+                            valueRange = 1f..3f,
+                        )
+                        Button(
+                            onClick = {
+                                val source = cropSource ?: return@Button
+                                val selectedScale = cropScale
+                                val selectedOffsetX = cropOffsetX
+                                val selectedOffsetY = cropOffsetY
+                                isWorking = true
+                                status = "Saving your local portrait…"
+                                scope.launch {
+                                    val savedBitmap = withContext(Dispatchers.IO) {
+                                        val minDimension = minOf(source.width, source.height)
+                                        val side = (minDimension / selectedScale).roundToInt().coerceIn(1, minDimension)
+                                        val viewportPx = cropViewportDp * density
+                                        val centerX = source.width / 2f - selectedOffsetX * density * side / viewportPx
+                                        val centerY = source.height / 2f - selectedOffsetY * density * side / viewportPx
+                                        val left = (centerX - side / 2f).roundToInt().coerceIn(0, source.width - side)
+                                        val top = (centerY - side / 2f).roundToInt().coerceIn(0, source.height - side)
+                                        val cropped = Bitmap.createBitmap(source, left, top, side, side)
+                                        try {
+                                            if (store.save(cropped)) cropped.copy(Bitmap.Config.ARGB_8888, false) else null
+                                        } finally {
+                                            if (cropped !== source && !cropped.isRecycled) cropped.recycle()
+                                        }
+                                    }
+                                    isWorking = false
+                                    cropSource?.let { if (!it.isRecycled) it.recycle() }
+                                    cropSource = null
+                                    if (savedBitmap != null) {
+                                        avatar?.let { if (!it.isRecycled) it.recycle() }
+                                        avatar = savedBitmap
+                                        status = "Portrait saved locally. It does not change Owner authorization."
+                                    } else {
+                                        status = "The portrait could not be saved. Try a different crop."
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isWorking,
+                        ) { Text(if (isWorking) "Saving portrait…" else "Save portrait") }
+                        TextButton(
+                            onClick = {
+                                cropSource?.let { if (!it.isRecycled) it.recycle() }
+                                cropSource = null
+                                status = "Portrait selection cancelled."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isWorking,
+                        ) { Text("Cancel crop") }
+                    } else {
+                        if (avatar != null && !avatar!!.isRecycled) {
+                            Image(
+                                avatar!!.asImageBitmap(),
+                                contentDescription = "Local Owner portrait",
+                                modifier = Modifier.size(112.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(112.dp).background(FolioPalette.Lavender, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("F", style = MaterialTheme.typography.displayMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isWorking,
-                    ) { Text("Remove portrait") }
+                        }
+                        Text("Owner identity portrait", fontWeight = FontWeight.SemiBold)
+                        OutlinedButton(
+                            onClick = { picker.launch("image/*") },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isWorking,
+                        ) { Text(if (isWorking) "Preparing portrait" else "Choose portrait") }
+                        OutlinedButton(
+                            onClick = {
+                                isWorking = true
+                                scope.launch {
+                                    val removed = withContext(Dispatchers.IO) { store.delete() }
+                                    isWorking = false
+                                    if (removed) {
+                                        avatar?.let { if (!it.isRecycled) it.recycle() }
+                                        avatar = null
+                                        status = "Local portrait removed."
+                                    } else status = "The local portrait could not be removed."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isWorking,
+                        ) { Text("Remove portrait") }
+                    }
                     status?.let { Text(it, color = FolioPalette.SecondaryInk) }
-                    Text("Center-cropped locally · compressed to the store's configured cap · no cloud upload.", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
+                    Text("Private local storage · 8 MiB source limit · adjustable circular crop · compressed portrait cap.", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
                 }
             }
         }
     }
 }
-
 @Composable
 private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
