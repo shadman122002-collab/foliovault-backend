@@ -965,9 +965,14 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
             }
         }
         state.renewalRequestsError?.let { item { Text(it, color = FolioPalette.Danger) } }
+        if (state.isActivityBusy) {
+            item {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
         if (state.isActivityBusy && state.renewalRequests.isEmpty() && state.activityNotifications.isEmpty()) {
             item { LoadingSurface("Loading renewals and activity…") }
-        } else if (!state.isActivityBusy && state.renewalRequests.isEmpty()) {
+        } else if (!state.isActivityBusy && state.renewalRequests.isEmpty() && state.renewalRequestsError == null) {
             item { EmptySurface("There are no pending renewal requests.") }
         }
         items(state.renewalRequests, key = { it.id }) { renewal ->
