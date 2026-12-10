@@ -1745,7 +1745,14 @@ private fun RecipientWorkspace(
                     if (!showRail) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecipientArea.entries.forEach { item ->
-                                FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
+                                FilterChip(
+                                    selected = area == item,
+                                    onClick = {
+                                        if (area == RecipientArea.MESSAGES && item != RecipientArea.MESSAGES) viewModel.clearChatState()
+                                        area = item
+                                    },
+                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                )
                             }
                         }
                     }
