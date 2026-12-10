@@ -926,8 +926,19 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                 onClick = { selectedFolderId = null; folderMenuExpanded = false },
                             )
                             state.folders.forEach { folder ->
+                                val compatible = folder.documents.isEmpty() || (
+                                    recipient.isNotBlank() && folder.documents.all {
+                                        it.recipientLabel.trim().equals(recipient.trim(), ignoreCase = true)
+                                    }
+                                )
                                 DropdownMenuItem(
-                                    text = { Text(folder.name + " · " + folder.documentCount + " PDFs") },
+                                    enabled = compatible,
+                                    text = {
+                                        Text(
+                                            folder.name + " · " + folder.documentCount + " PDFs" +
+                                                if (compatible) "" else " · another Recipient",
+                                        )
+                                    },
                                     onClick = { selectedFolderId = folder.folderId; folderMenuExpanded = false },
                                 )
                             }
@@ -941,8 +952,18 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                         minLines = 2,
                         enabled = !state.isBusy && !isPreflighting,
                     )
+                    val selectedFolder = state.folders.firstOrNull { it.folderId == selectedFolderId }
+                    val selectedFolderCompatible = selectedFolder?.documents?.all {
+                        it.recipientLabel.trim().equals(recipient.trim(), ignoreCase = true)
+                    } ?: true
                     if (selectedUris.size > 1 && selectedFolderId == null) {
                         Text("Choose a Folder before uploading multiple PDFs.", color = FolioPalette.Warning)
+                    }
+                    if (selectedFolderId != null && !selectedFolderCompatible) {
+                        Text(
+                            "This folder already contains PDFs for a different Recipient. Choose a matching folder.",
+                            color = FolioPalette.Warning,
+                        )
                     }
                     localError?.let { LiveStatusText(it, FolioPalette.Danger) }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
@@ -993,7 +1014,8 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isBusy && !isPreflighting && selectedUris.isNotEmpty() && recipient.isNotBlank(),
+                        enabled = !state.isBusy && !isPreflighting && selectedUris.isNotEmpty() &&
+                            recipient.isNotBlank() && selectedFolderCompatible,
                     ) {
                         when {
                             isPreflighting -> {
@@ -1101,6 +1123,9 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
             }
         }
         items(state.folders, key = { it.folderId }) { folder ->
+            val folderCanIssueCodes = folder.documents.isNotEmpty() &&
+                folder.documents.map { it.recipientLabel.trim().lowercase() }.distinct().size == 1 &&
+                folder.documents.all { it.isEnabled && it.activeDeviceCount == 0 }
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1131,8 +1156,15 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                         ) { Text("Delete") }
                         Button(
                             onClick = { viewModel.issueFolderActivationCodes(folder.folderId) },
-                            enabled = folder.documentCount > 0 && !state.isFoldersBusy,
+                            enabled = folderCanIssueCodes && !state.isFoldersBusy,
                         ) { Text("Issue codes") }
+                    }
+                    if (folder.documents.isNotEmpty() && !folderCanIssueCodes) {
+                        Text(
+                            "Codes require PDFs for one Recipient, all grants enabled, and no active device bindings.",
+                            color = FolioPalette.Warning,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
             }
@@ -1400,8 +1432,12 @@ private fun OwnerDocumentDetail(
                             onClick = { viewModel.moveDocumentToFolder(document.documentId, null); folderMenuExpanded = false },
                         )
                         state.folders.forEach { folder ->
+                            val compatible = folder.documents.isEmpty() || folder.documents.all {
+                                it.recipientLabel.trim().equals(document.recipientLabel.trim(), ignoreCase = true)
+                            }
                             DropdownMenuItem(
-                                text = { Text(folder.name) },
+                                enabled = compatible,
+                                text = { Text(folder.name + if (compatible) "" else " · another Recipient") },
                                 onClick = { viewModel.moveDocumentToFolder(document.documentId, folder.folderId); folderMenuExpanded = false },
                             )
                         }
