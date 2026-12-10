@@ -54,7 +54,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -86,7 +85,6 @@ import com.example.ui.viewmodel.RecipientUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -105,9 +103,6 @@ internal fun FolioProtectedReaderSurface(
     val pageCount = viewer.totalPages.coerceAtLeast(1)
     val currentPage = viewer.currentPage.coerceIn(1, pageCount)
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val scrollToPage: (Int) -> Unit = { index ->
-        scope.launch { listState.animateScrollToItem(index.coerceIn(0, pageCount - 1)) }
     }
     val fold = rememberSeparatingFold()
     val lampProgress = remember { Animatable(0f) }
@@ -225,15 +220,6 @@ internal fun FolioProtectedReaderSurface(
                                 onLampToggle = { lampLowered = !lampLowered },
                                 onBedtimeToggle = { bedtimeMode = !bedtimeMode },
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                onPrevious = {
-                                    val targetPage = currentPage - 1
-                                                                        scrollToPage(targetPage - 1)
-                                },
-                                onNext = {
-                                    val targetPage = currentPage + 1
-                                    scrollToPage(targetPage - 1)
-                                    scrollToPage(targetPage - 1)
-                                },
                                 onBreakMinutes = {
                                     breakReminderMinutes = it
                                     breakElapsedMinutes = 0
@@ -278,8 +264,6 @@ internal fun FolioProtectedReaderSurface(
                                 onLampToggle = { lampLowered = !lampLowered },
                                 onBedtimeToggle = { bedtimeMode = !bedtimeMode },
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                onPrevious = { scrollToPage(currentPage - 2) },
-                                onNext = { scrollToPage(currentPage) },
                                 onBreakMinutes = {
                                     breakReminderMinutes = it
                                     breakElapsedMinutes = 0
@@ -324,8 +308,6 @@ internal fun FolioProtectedReaderSurface(
                                 onLampToggle = { lampLowered = !lampLowered },
                                 onBedtimeToggle = { bedtimeMode = !bedtimeMode },
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                onPrevious = { scrollToPage(currentPage - 2) },
-                                onNext = { scrollToPage(currentPage) },
                                 onBreakMinutes = {
                                     breakReminderMinutes = it
                                     breakElapsedMinutes = 0
@@ -368,8 +350,6 @@ internal fun FolioProtectedReaderSurface(
                             onLampToggle = { lampLowered = !lampLowered },
                             onBedtimeToggle = { bedtimeMode = !bedtimeMode },
                             onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                            onPrevious = { scrollToPage(currentPage - 2) },
-                            onNext = { scrollToPage(currentPage) },
                             onBreakMinutes = {
                                 breakReminderMinutes = it
                                 breakElapsedMinutes = 0
@@ -464,8 +444,6 @@ private fun ReaderControls(
     onLampToggle: () -> Unit,
     onBedtimeToggle: () -> Unit,
     onZoomChange: (Float) -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
     onBreakMinutes: (Int) -> Unit,
 ) {
     FolioGlassSurface(modifier) {
@@ -499,31 +477,6 @@ private fun ReaderControls(
                     }
                     Text(if (lampLowered) "Retract lamp" else "Lower lamp", style = MaterialTheme.typography.labelSmall, color = FolioPalette.SecondaryInk)
                 }
-            }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = onPrevious,
-                    enabled = enabled && currentPage > 1,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("Previous") }
-                Text(
-                    "Page $currentPage of $pageCount",
-                    modifier = Modifier.semantics {
-                        contentDescription = "Current page $currentPage of $pageCount"
-                        liveRegion = LiveRegionMode.Polite
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = FolioPalette.SecondaryInk,
-                )
-                TextButton(
-                    onClick = onNext,
-                    enabled = enabled && currentPage < pageCount,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("Next") }
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
